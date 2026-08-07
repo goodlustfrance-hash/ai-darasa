@@ -1,0 +1,639 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Download,
+  Eye,
+  FileText,
+  FileUp,
+  Mic,
+  Pencil,
+  Plus,
+  Redo2,
+  Save,
+  Trash2,
+  Undo2,
+} from "lucide-react";
+import { PageTransition } from "@/components/animations";
+import { BlockEditor, UploadButton } from "@/components/builder/block-editor";
+import { CourseAppearance } from "@/components/builder/course-appearance";
+import { downloadCourseHtml } from "@/lib/course-export";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { getCourse, saveCourse } from "@/lib/course-store";
+import { adminBaseFor, useRole } from "@/lib/role";
+import type { Course, Lesson, LessonAttachment } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+const MAX_HISTORY = 50;
+const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 Mo en mode démo (localStorage)
+
+export default function CourseEditorPage() {
+  const params = useParams<{ courseId: string }>();
+  const role = useRole();
+  const adminBase = adminBaseFor(role);
+  const [course, setCourse] = React.useState<Course | null>(null);
+  const [selectedLessonId, setSelectedLessonId] = React.useState<string | null>(null);
+  const [openModules, setOpenModules] = React.useState<Set<string>>(new Set());
+  const [editingModuleId, setEditingModuleId] = React.useState<string | null>(null);
+  const [saved, setSaved] = React.useState(false);
+  const [ttsLoading, setTtsLoading] = React.useState(false);
+  const [historyVersion, setHistoryVersion] = React.useState(0);
+
+  // Historique annuler / rétablir
+  const pastRef = React.useRef<Course[]>([]);
+  const futureRef = React.useRef<Course[]>([]);
+
+  React.useEffect(() => {
+    const c = getCourse(params.courseId);
+    if (c) {
+      setCourse(c);
+      setOpenModules(new Set(c.modules.map((m) => m.id)));
+      const first = c.modules[0]?.lessons[0];
+      if (first) setSelectedLessonId(first.id);
+    }
+  }, [params.courseId]);
+
+  const selectedLesson = React.useMemo(() => {
+    if (!course || !selectedLessonId) return null;
+    for (const mod of course.modules) {
+      const lesson = mod.lessons.find((l) => l.id === selectedLessonId);
+      if (lesson) return lesson;
+    }
+    return null;
+  }, [course, selectedLessonId]);
+
+  function updateCourse(updater: (c: Course) => Course) {
+    setCourse((prev) => {
+      if (!prev) return prev;
+      // Dédoublonnage StrictMode : ne pousse pas deux fois le même état
+      if (pastRef.current[pastRef.current.length - 1] !== prev) {
+        pastRef.current = [...pastRef.current.slice(-(MAX_HISTORY - 1)), prev];
+        futureRef.current = [];
+      }
+      return updater(structuredClone(prev));
+    });
+    setHistoryVersion((v) => v + 1);
+  }
+
+  function undo() {
+    if (!course || pastRef.current.length === 0) return;
+    const previous = pastRef.current[pastRef.current.length - 1];
+    pastRef.current = pastRef.current.slice(0, -1);
+    futureRef.current = [...futureRef.current, course];
+    setCourse(previous);
+    setHistoryVersion((v) => v + 1);
+  }
+
+  function redo() {
+    if (!course || futureRef.current.length === 0) return;
+    const next = futureRef.current[futureRef.current.length - 1];
+    futureRef.current = futureRef.current.slice(0, -1);
+    pastRef.current = [...pastRef.current, course];
+    setCourse(next);
+    setHistoryVersion((v) => v + 1);
+  }
+
+  const canUndo = pastRef.current.length > 0;
+  const canRedo = futureRef.current.length > 0;
+
+  // Raccourcis Ctrl+Z / Ctrl+Y (hors champs de saisie, qui ont leur propre undo)
+  React.useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement;
+      if (
+        target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.isContentEditable
+      )
+        return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      } else if (
+        ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "z")
+      ) {
+        e.preventDefault();
+        redo();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [course, historyVersion]);
+
+  function updateLesson(lessonId: string, patch: Partial<Lesson>) {
+    updateCourse((c) => {
+      for (const mod of c.modules) {
+        const idx = mod.lessons.findIndex((l) => l.id === lessonId);
+        if (idx >= 0) mod.lessons[idx] = { ...mod.lessons[idx], ...patch };
+      }
+      return c;
+    });
+  }
+
+  function persist() {
+    if (!course) return;
+    saveCourse(course);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  }
+
+  async function generateVoiceOver() {
+    if (!selectedLesson) return;
+    setTtsLoading(true);
+    try {
+      const res = await fetch("/api/ai/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: selectedLesson.text_content, lang: "fr" }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? "Erreur TTS");
+      }
+      const blob = await res.blob();
+      const audioUrl = URL.createObjectURL(blob);
+      const vttFr = res.headers.get("x-subtitles-vtt")
+        ? decodeURIComponent(res.headers.get("x-subtitles-vtt")!)
+        : null;
+      updateLesson(selectedLesson.id, {
+        audio_url: audioUrl,
+        subtitles_vtt_fr: vttFr ?? selectedLesson.subtitles_vtt_fr,
+      });
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Erreur TTS");
+    } finally {
+      setTtsLoading(false);
+    }
+  }
+
+  if (!course) {
+    return (
+      <PageTransition className="mx-auto max-w-3xl py-20 text-center">
+        <p className="text-muted-foreground">Cours introuvable.</p>
+        <Button variant="outline" className="mt-4" asChild>
+          <Link href="/admin-pro"><ArrowLeft className="h-4 w-4" /> Retour</Link>
+        </Button>
+      </PageTransition>
+    );
+  }
+
+  return (
+    <PageTransition className="mx-auto max-w-7xl space-y-6">
+      {/* Barre d'actions */}
+      <div className="glass sticky top-4 z-30 flex flex-wrap items-center gap-2 rounded-xl border p-3">
+        <Button variant="ghost" size="icon" asChild aria-label="Retour">
+          <Link href={adminBase}><ArrowLeft className="h-4 w-4" /></Link>
+        </Button>
+        <Input
+          value={course.title}
+          onChange={(e) => updateCourse((c) => ({ ...c, title: e.target.value }))}
+          className="max-w-md border-0 bg-transparent text-lg font-bold focus-visible:ring-1"
+        />
+        <div className="flex items-center gap-1 rounded-lg border p-0.5">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            disabled={!canUndo}
+            onClick={undo}
+            title="Annuler (Ctrl+Z)"
+            aria-label="Annuler"
+          >
+            <Undo2 className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            disabled={!canRedo}
+            onClick={redo}
+            title="Rétablir (Ctrl+Y)"
+            aria-label="Rétablir"
+          >
+            <Redo2 className="h-4 w-4" />
+          </Button>
+        </div>
+        <div className="ml-auto flex items-center gap-3">
+          <label className="flex items-center gap-2 text-sm">
+            <Switch
+              checked={course.is_published}
+              onCheckedChange={(v) => updateCourse((c) => ({ ...c, is_published: v }))}
+            />
+            {course.is_published ? (
+              <Badge variant="success">Publié</Badge>
+            ) : (
+              <Badge variant="warning">Brouillon</Badge>
+            )}
+          </label>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => downloadCourseHtml(course)}
+            title="Télécharger le cours seul en page HTML autonome (sans dashboard)"
+          >
+            <Download className="h-4 w-4" /> Télécharger le cours
+          </Button>
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/preview/${course.id}?from=${adminBase}`}>
+              <Eye className="h-4 w-4" /> Prévisualiser
+            </Link>
+          </Button>
+          <Button variant="gradient" size="sm" onClick={persist}>
+            {saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+            {saved ? "Enregistré" : "Enregistrer"}
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+        {/* Arborescence modules / leçons */}
+        <aside className="glass h-fit space-y-2 rounded-xl border p-4">
+          <p className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Apparence du cours
+          </p>
+          <div className="space-y-2 rounded-lg border p-3">
+            <div className="relative h-24 overflow-hidden rounded-md bg-gradient-to-br from-violet-500 to-cyan-400">
+              {course.cover_image && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={course.cover_image}
+                  alt="Couverture"
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Input
+                value={course.cover_image ?? ""}
+                onChange={(e) =>
+                  updateCourse((c) => ({ ...c, cover_image: e.target.value || undefined }))
+                }
+                placeholder="URL de l'image de couverture"
+                className="h-8 text-xs"
+              />
+              <UploadButton
+                accept="image/*"
+                className="h-8 px-2"
+                onFile={(dataUrl) => updateCourse((c) => ({ ...c, cover_image: dataUrl }))}
+              />
+            </div>
+            <textarea
+              value={course.description}
+              onChange={(e) => updateCourse((c) => ({ ...c, description: e.target.value }))}
+              placeholder="Description du cours"
+              rows={3}
+              className="w-full rounded-md border border-input bg-transparent px-2.5 py-1.5 text-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </div>
+
+          <CourseAppearance
+            course={course}
+            onThemeChange={(theme) => updateCourse((c) => ({ ...c, theme }))}
+            onVoiceChange={(voice) => updateCourse((c) => ({ ...c, voice }))}
+          />
+
+          <p className="px-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Structure du cours
+          </p>
+          {course.modules.map((mod, mi) => (
+            <div key={mod.id}>
+              <div className="group/mod flex items-center gap-1">
+                {editingModuleId === mod.id ? (
+                  <Input
+                    autoFocus
+                    value={mod.title}
+                    onChange={(e) =>
+                      updateCourse((c) => {
+                        const m = c.modules.find((x) => x.id === mod.id);
+                        if (m) m.title = e.target.value;
+                        return c;
+                      })
+                    }
+                    onBlur={() => setEditingModuleId(null)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === "Escape") setEditingModuleId(null);
+                    }}
+                    className="h-8 flex-1 text-sm font-semibold"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOpenModules((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(mod.id)) next.delete(mod.id);
+                        else next.add(mod.id);
+                        return next;
+                      })
+                    }
+                    className="flex min-w-0 flex-1 items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold hover:bg-secondary"
+                  >
+                    {openModules.has(mod.id) ? (
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                    ) : (
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                    )}
+                    <span className="truncate">{mi + 1}. {mod.title}</span>
+                  </button>
+                )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 shrink-0 opacity-0 transition-opacity group-hover/mod:opacity-100"
+                  aria-label="Renommer le module"
+                  title="Renommer le module"
+                  onClick={() => setEditingModuleId(mod.id)}
+                >
+                  <Pencil className="h-3 w-3" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 shrink-0 opacity-0 transition-opacity group-hover/mod:opacity-100"
+                  aria-label="Supprimer le module"
+                  title="Supprimer le module (annulable avec Ctrl+Z)"
+                  onClick={() => {
+                    if (!confirm(`Supprimer le module « ${mod.title} » et ses leçons ?\n(Annulable ensuite avec le bouton Annuler)`)) return;
+                    updateCourse((c) => ({
+                      ...c,
+                      modules: c.modules.filter((m) => m.id !== mod.id),
+                    }));
+                  }}
+                >
+                  <Trash2 className="h-3 w-3 text-destructive" />
+                </Button>
+              </div>
+              {openModules.has(mod.id) && (
+                <div className="ml-4 space-y-0.5 border-l pl-2">
+                  {mod.lessons.map((lesson, li) => (
+                    <div key={lesson.id} className="group/les flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedLessonId(lesson.id)}
+                        className={cn(
+                          "flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition-colors",
+                          selectedLessonId === lesson.id
+                            ? "bg-primary/10 font-medium text-primary"
+                            : "text-muted-foreground hover:bg-secondary"
+                        )}
+                      >
+                        <span className="text-xs">{mi + 1}.{li + 1}</span>
+                        <span className="truncate">{lesson.title}</span>
+                        {lesson.audio_url && <Mic className="ml-auto h-3 w-3 shrink-0 text-emerald-500" />}
+                      </button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 shrink-0 opacity-0 transition-opacity group-hover/les:opacity-100"
+                        aria-label="Supprimer la leçon"
+                        title="Supprimer la leçon (annulable avec Ctrl+Z)"
+                        onClick={() => {
+                          if (!confirm(`Supprimer la leçon « ${lesson.title} » ?`)) return;
+                          updateCourse((c) => {
+                            const m = c.modules.find((x) => x.id === mod.id);
+                            if (m) m.lessons = m.lessons.filter((l) => l.id !== lesson.id);
+                            return c;
+                          });
+                          if (selectedLessonId === lesson.id) setSelectedLessonId(null);
+                        }}
+                      >
+                        <Trash2 className="h-3 w-3 text-destructive" />
+                      </Button>
+                    </div>
+                  ))}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full justify-start text-xs text-muted-foreground"
+                    onClick={() =>
+                      updateCourse((c) => {
+                        const m = c.modules.find((x) => x.id === mod.id)!;
+                        const lessonId = `les-${Date.now()}`;
+                        m.lessons.push({
+                          id: lessonId,
+                          module_id: mod.id,
+                          title: "Nouvelle leçon",
+                          text_content: "",
+                          audio_url: null,
+                          subtitles_vtt_fr: null,
+                          subtitles_vtt_en: null,
+                          blocks: [],
+                          attachments: [],
+                          order: m.lessons.length,
+                        });
+                        return c;
+                      })
+                    }
+                  >
+                    <Plus className="h-3 w-3" /> Leçon
+                  </Button>
+                </div>
+              )}
+            </div>
+          ))}
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full"
+            onClick={() =>
+              updateCourse((c) => {
+                const modId = `mod-${Date.now()}`;
+                c.modules.push({
+                  id: modId,
+                  course_id: c.id,
+                  title: `Module ${c.modules.length + 1}`,
+                  order: c.modules.length,
+                  lessons: [],
+                });
+                setOpenModules((prev) => new Set(prev).add(modId));
+                setEditingModuleId(modId);
+                return c;
+              })
+            }
+          >
+            <Plus className="h-3.5 w-3.5" /> Ajouter un module
+          </Button>
+        </aside>
+
+        {/* Éditeur de leçon */}
+        <section className="space-y-4">
+          {selectedLesson ? (
+            <>
+              <div className="glass flex flex-wrap items-center gap-3 rounded-xl border p-4">
+                <Input
+                  value={selectedLesson.title}
+                  onChange={(e) => updateLesson(selectedLesson.id, { title: e.target.value })}
+                  className="max-w-sm font-semibold"
+                  placeholder="Titre de la leçon"
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="ml-auto"
+                  disabled={ttsLoading || !selectedLesson.text_content}
+                  onClick={generateVoiceOver}
+                >
+                  <Mic className={cn("h-4 w-4", ttsLoading && "animate-pulse text-primary")} />
+                  {ttsLoading ? "Génération de la voix…" : "Générer la voix off (FR)"}
+                </Button>
+              </div>
+
+              {selectedLesson.audio_url && (
+                <div className="glass rounded-xl border p-4">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Voix off générée
+                  </p>
+                  <audio controls src={selectedLesson.audio_url} className="w-full" />
+                </div>
+              )}
+
+              <AttachmentsEditor
+                attachments={selectedLesson.attachments ?? []}
+                onChange={(attachments) => updateLesson(selectedLesson.id, { attachments })}
+              />
+
+              <BlockEditor
+                blocks={selectedLesson.blocks}
+                onChange={(blocks) => updateLesson(selectedLesson.id, { blocks })}
+              />
+            </>
+          ) : (
+            <div className="glass flex h-64 items-center justify-center rounded-xl border text-muted-foreground">
+              Sélectionnez une leçon dans la structure du cours
+            </div>
+          )}
+        </section>
+      </div>
+    </PageTransition>
+  );
+}
+
+// ============================================================
+// Supports de cours téléchargeables (documents attachés)
+// ============================================================
+
+function AttachmentsEditor({
+  attachments,
+  onChange,
+}: {
+  attachments: LessonAttachment[];
+  onChange: (attachments: LessonAttachment[]) => void;
+}) {
+  const [name, setName] = React.useState("");
+  const [url, setUrl] = React.useState("");
+  const fileRef = React.useRef<HTMLInputElement>(null);
+
+  function addFromUrl() {
+    if (!url.trim()) return;
+    onChange([
+      ...attachments,
+      {
+        id: `att-${Date.now()}`,
+        name: name.trim() || url.split("/").pop() || "Document",
+        url: url.trim(),
+      },
+    ]);
+    setName("");
+    setUrl("");
+  }
+
+  function addFromFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > MAX_UPLOAD_BYTES) {
+      alert(
+        `Fichier trop volumineux pour le mode démo (max 2 Mo).\nEn production, les fichiers sont stockés sur Supabase Storage sans cette limite.`
+      );
+      return;
+    }
+    // Mode démo : encodage en data URL (persisté en localStorage).
+    // En production : upload vers le bucket Supabase "course-media".
+    const reader = new FileReader();
+    reader.onload = () =>
+      onChange([
+        ...attachments,
+        {
+          id: `att-${Date.now()}`,
+          name: file.name,
+          url: reader.result as string,
+          size: file.size,
+        },
+      ]);
+    reader.readAsDataURL(file);
+  }
+
+  return (
+    <div className="glass rounded-xl border p-4">
+      <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <Download className="h-3.5 w-3.5 text-primary" />
+        Supports de cours téléchargeables
+      </p>
+
+      {attachments.length > 0 && (
+        <ul className="mb-3 space-y-1.5">
+          {attachments.map((att) => (
+            <li
+              key={att.id}
+              className="group flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"
+            >
+              <FileText className="h-4 w-4 shrink-0 text-primary" />
+              <span className="min-w-0 flex-1 truncate">{att.name}</span>
+              {att.size != null && (
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {(att.size / 1024).toFixed(0)} Ko
+                </span>
+              )}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+                aria-label="Retirer le document"
+                onClick={() => onChange(attachments.filter((a) => a.id !== att.id))}
+              >
+                <Trash2 className="h-3 w-3 text-destructive" />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Nom du document (optionnel)"
+          className="h-8 max-w-[220px] text-xs"
+        />
+        <Input
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          placeholder="URL du document (PDF, DOCX, ZIP…)"
+          className="h-8 flex-1 text-xs"
+          onKeyDown={(e) => e.key === "Enter" && addFromUrl()}
+        />
+        <Button variant="outline" size="sm" onClick={addFromUrl} disabled={!url.trim()}>
+          <Plus className="h-3.5 w-3.5" /> Ajouter
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
+          <FileUp className="h-3.5 w-3.5" /> Importer un fichier
+        </Button>
+        <input ref={fileRef} type="file" className="hidden" onChange={addFromFile} />
+      </div>
+      <p className="mt-2 text-[11px] text-muted-foreground">
+        Les étudiants pourront télécharger ces documents depuis le lecteur de cours.
+      </p>
+    </div>
+  );
+}

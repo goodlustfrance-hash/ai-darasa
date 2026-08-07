@@ -1,0 +1,233 @@
+import { NextRequest, NextResponse } from "next/server";
+import { and, eq, inArray } from "drizzle-orm";
+import { getDb, isDbConfigured, schema } from "@/lib/db";
+import { AuthError, audit, requireUser } from "@/lib/auth";
+import { PRO_PERMISSIONS, isValidPermission } from "@/lib/permissions";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+// ============================================================
+// Validation des comptes.
+//
+// GET  → liste des demandes que l'utilisateur courant peut traiter :
+//        Super Admin  → tous les comptes PRO_ADMIN en attente
+//        Admin PRO    → les étudiants en attente de SON organisation
+//
+// POST → décision : { user_id, decision: "approve" | "reject",
+//                     reason?, permissions?, course_ids? }
+// ============================================================
+
+export async function GET() {
+  if (!isDbConfigured()) {
+    return NextResponse.json({ error: "Base de données non configurée." }, { status: 503 });
+  }
+  const db = getDb()!;
+
+  try {
+    const me = await requireUser();
+
+    if (me.role === "SUPER_ADMIN") {
+      const rows = await db
+        .select({ user: schema.users, org: schema.organizations })
+        .from(schema.users)
+        .leftJoin(schema.organizations, eq(schema.organizations.id, schema.users.orgId))
+        .where(
+          and(
+            eq(schema.users.status, "PENDING"),
+            inArray(schema.users.role, ["PRO_ADMIN", "SUPER_ADMIN"])
+          )
+        );
+
+      return NextResponse.json({
+        scope: "platform",
+        permissions: PRO_PERMISSIONS,
+        pending: rows.map((r) => ({
+          id: r.user.id,
+          name: r.user.name,
+          email: r.user.email,
+          role: r.user.role,
+          organization: r.org?.name ?? r.user.requestedOrgName,
+          organization_slug: r.org?.slug ?? null,
+          created_at: r.user.createdAt,
+        })),
+      });
+    }
+
+    // Admin PRO : uniquement les étudiants de son organisation
+    if (!me.orgId) {
+      return NextResponse.json({ scope: "organization", pending: [], courses: [] });
+    }
+
+    const [pending, courses] = await Promise.all([
+      db
+        .select()
+        .from(schema.users)
+        .where(
+          and(
+            eq(schema.users.status, "PENDING"),
+            eq(schema.users.role, "STUDENT"),
+            eq(schema.users.orgId, me.orgId)
+          )
+        ),
+      db
+        .select({
+          id: schema.courses.id,
+          title: schema.courses.title,
+          isPublished: schema.courses.isPublished,
+        })
+        .from(schema.courses)
+        .where(eq(schema.courses.orgId, me.orgId)),
+    ]);
+
+    return NextResponse.json({
+      scope: "organization",
+      courses,
+      pending: pending.map((u) => ({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        created_at: u.createdAt,
+      })),
+    });
+  } catch (e) {
+    if (e instanceof AuthError) {
+      return NextResponse.json({ error: e.message }, { status: 401 });
+    }
+    console.error("approvals GET error:", e);
+    return NextResponse.json({ error: "Erreur serveur." }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  if (!isDbConfigured()) {
+    return NextResponse.json({ error: "Base de données non configurée." }, { status: 503 });
+  }
+  const db = getDb()!;
+
+  try {
+    const me = await requireUser();
+    const body = await req.json();
+    const userId = String(body.user_id ?? "");
+    const decision = body.decision === "approve" ? "approve" : "reject";
+    const reason = String(body.reason ?? "").trim();
+    const permissions: string[] = Array.isArray(body.permissions) ? body.permissions : [];
+    const courseIds: string[] = Array.isArray(body.course_ids) ? body.course_ids : [];
+
+    if (!userId) {
+      return NextResponse.json({ error: "Compte cible manquant." }, { status: 400 });
+    }
+
+    const [target] = await db
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.id, userId))
+      .limit(1);
+    if (!target) {
+      return NextResponse.json({ error: "Compte introuvable." }, { status: 404 });
+    }
+    if (target.status !== "PENDING") {
+      return NextResponse.json(
+        { error: "Ce compte a déjà été traité." },
+        { status: 409 }
+      );
+    }
+
+    // --- Contrôle d'autorisation : qui peut valider qui ---
+    if (target.role === "STUDENT") {
+      const allowed =
+        me.role === "SUPER_ADMIN" ||
+        (me.role === "PRO_ADMIN" &&
+          me.orgId === target.orgId &&
+          me.permissions.includes("students:approve"));
+      if (!allowed) {
+        return NextResponse.json(
+          { error: "Vous n'êtes pas autorisé à valider ce compte étudiant." },
+          { status: 403 }
+        );
+      }
+    } else if (me.role !== "SUPER_ADMIN") {
+      return NextResponse.json(
+        { error: "Seul un Super Admin peut valider un compte administrateur." },
+        { status: 403 }
+      );
+    }
+
+    if (decision === "reject") {
+      await db
+        .update(schema.users)
+        .set({
+          status: "REJECTED",
+          rejectionReason: reason || null,
+          approvedBy: me.id,
+          approvedAt: new Date(),
+        })
+        .where(eq(schema.users.id, userId));
+
+      await audit(me.id, "user.rejected", "user", userId, { reason });
+      return NextResponse.json({ ok: true, status: "REJECTED" });
+    }
+
+    // --- Validation ---
+    const grantedPermissions =
+      target.role === "PRO_ADMIN"
+        ? permissions.filter(isValidPermission)
+        : [];
+
+    await db
+      .update(schema.users)
+      .set({
+        status: "ACTIVE",
+        permissions: grantedPermissions,
+        approvedBy: me.id,
+        approvedAt: new Date(),
+        rejectionReason: null,
+      })
+      .where(eq(schema.users.id, userId));
+
+    // Activer l'organisation demandée en même temps que son Admin PRO
+    if (target.role === "PRO_ADMIN" && target.orgId) {
+      await db
+        .update(schema.organizations)
+        .set({ status: "ACTIVE" })
+        .where(eq(schema.organizations.id, target.orgId));
+    }
+
+    // Accorder les formations sélectionnées à l'étudiant
+    if (target.role === "STUDENT" && courseIds.length > 0 && target.orgId) {
+      const orgCourses = await db
+        .select({ id: schema.courses.id })
+        .from(schema.courses)
+        .where(eq(schema.courses.orgId, target.orgId));
+      const allowedIds = new Set(orgCourses.map((c) => c.id));
+
+      const values = courseIds
+        .filter((id) => allowedIds.has(id))
+        .map((courseId) => ({
+          userId,
+          courseId,
+          status: "APPROVED" as const,
+          grantedBy: me.id,
+          grantedAt: new Date(),
+        }));
+
+      if (values.length > 0) {
+        await db.insert(schema.enrollments).values(values).onConflictDoNothing();
+      }
+    }
+
+    await audit(me.id, "user.approved", "user", userId, {
+      permissions: grantedPermissions,
+      courses: courseIds.length,
+    });
+
+    return NextResponse.json({ ok: true, status: "ACTIVE" });
+  } catch (e) {
+    if (e instanceof AuthError) {
+      return NextResponse.json({ error: e.message }, { status: 401 });
+    }
+    console.error("approvals POST error:", e);
+    return NextResponse.json({ error: "Erreur serveur." }, { status: 500 });
+  }
+}

@@ -1,0 +1,625 @@
+"use client";
+
+import * as React from "react";
+import { ChevronDown, ChevronRight, Loader2, Palette, PanelLeft, Volume2 } from "lucide-react";
+import { UploadButton } from "@/components/builder/block-editor";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import {
+  GRADIENT_ANGLES,
+  GRADIENT_PRESETS,
+  SOLID_PRESETS,
+  buildGradient,
+} from "@/lib/block-style";
+import { FONTS, FONT_CATEGORIES } from "@/lib/fonts";
+import { DEFAULT_VOICE_SETTINGS } from "@/lib/speech";
+import { DEFAULT_VOICE_ID, voicesForLang } from "@/lib/voices";
+import type { Course, CourseTheme, CourseVoiceSettings } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+// ============================================================
+// Habillage complet de la page de cours + réglages de la voix off.
+// ============================================================
+
+export function CourseAppearance({
+  course,
+  onThemeChange,
+  onVoiceChange,
+}: {
+  course: Course;
+  onThemeChange: (theme: CourseTheme) => void;
+  onVoiceChange: (voice: CourseVoiceSettings) => void;
+}) {
+  const theme = course.theme ?? { background_type: "none" };
+  const voice = course.voice ?? DEFAULT_VOICE_SETTINGS;
+  const setTheme = (patch: Partial<CourseTheme>) => onThemeChange({ ...theme, ...patch });
+  const setVoice = (patch: Partial<CourseVoiceSettings>) => onVoiceChange({ ...voice, ...patch });
+
+  return (
+    <div className="space-y-3">
+      <Section icon={Palette} title="Fond de la page" defaultOpen>
+        <BackgroundPicker theme={theme} setTheme={setTheme} />
+      </Section>
+
+      <Section icon={PanelLeft} title="Sommaire (colonne de gauche)">
+        <SidebarPicker theme={theme} setTheme={setTheme} />
+      </Section>
+
+      <Section icon={Volume2} title="Voix off">
+        <VoicePicker voice={voice} setVoice={setVoice} />
+      </Section>
+    </div>
+  );
+}
+
+// ---------- Conteneur pliable ----------
+
+function Section({
+  icon: Icon,
+  title,
+  defaultOpen = false,
+  children,
+}: {
+  icon: React.ElementType;
+  title: string;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = React.useState(defaultOpen);
+  return (
+    <div className="rounded-lg border">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center gap-1.5 px-3 py-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:bg-secondary/50"
+      >
+        {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+        <Icon className="h-3.5 w-3.5 text-primary" />
+        {title}
+      </button>
+      {open && <div className="space-y-3 border-t p-3">{children}</div>}
+    </div>
+  );
+}
+
+// ---------- Fond de page ----------
+
+function BackgroundPicker({
+  theme,
+  setTheme,
+}: {
+  theme: CourseTheme;
+  setTheme: (patch: Partial<CourseTheme>) => void;
+}) {
+  const [customFrom, setCustomFrom] = React.useState("#4c1d95");
+  const [customTo, setCustomTo] = React.useState("#06b6d4");
+  const [angle, setAngle] = React.useState(135);
+
+  const bgTypes = [
+    { key: "none" as const, label: "Aucun" },
+    { key: "gradient" as const, label: "Dégradé" },
+    { key: "color" as const, label: "Uni" },
+    { key: "image" as const, label: "Image" },
+  ];
+
+  return (
+    <>
+      <div className="grid grid-cols-4 gap-1">
+        {bgTypes.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => setTheme({ background_type: t.key })}
+            className={cn(
+              "rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors",
+              (theme.background_type ?? "none") === t.key
+                ? "border-primary bg-primary/10 text-primary"
+                : "text-muted-foreground hover:bg-secondary"
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {theme.background_type === "gradient" && (
+        <div className="space-y-3">
+          <div>
+            <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">
+              {GRADIENT_PRESETS.length} dégradés prêts à l&apos;emploi
+            </p>
+            <div className="grid grid-cols-5 gap-1.5">
+              {GRADIENT_PRESETS.map((g) => (
+                <button
+                  key={g.label}
+                  type="button"
+                  title={g.label}
+                  onClick={() => setTheme({ background_value: g.value })}
+                  style={{ background: g.value }}
+                  className={cn(
+                    "h-9 rounded-md border transition-transform hover:scale-105",
+                    theme.background_value === g.value &&
+                      "ring-2 ring-primary ring-offset-1 ring-offset-background"
+                  )}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2 rounded-md border p-2.5">
+            <p className="text-[11px] font-medium text-muted-foreground">
+              Créer mon dégradé
+            </p>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                value={customFrom}
+                onChange={(e) => setCustomFrom(e.target.value)}
+                className="h-8 w-10 cursor-pointer rounded border bg-transparent p-0.5"
+                title="Couleur de départ"
+              />
+              <span className="text-xs text-muted-foreground">→</span>
+              <input
+                type="color"
+                value={customTo}
+                onChange={(e) => setCustomTo(e.target.value)}
+                className="h-8 w-10 cursor-pointer rounded border bg-transparent p-0.5"
+                title="Couleur d'arrivée"
+              />
+              <div
+                className="h-8 flex-1 rounded border"
+                style={{ background: buildGradient(customFrom, customTo, angle) }}
+              />
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-[11px] text-muted-foreground">Sens</span>
+              {GRADIENT_ANGLES.map((a) => (
+                <button
+                  key={a.value}
+                  type="button"
+                  onClick={() => setAngle(a.value)}
+                  className={cn(
+                    "h-6 w-6 rounded text-xs transition-colors",
+                    angle === a.value ? "bg-primary text-primary-foreground" : "hover:bg-secondary"
+                  )}
+                >
+                  {a.label}
+                </button>
+              ))}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 w-full text-[11px]"
+              onClick={() =>
+                setTheme({ background_value: buildGradient(customFrom, customTo, angle) })
+              }
+            >
+              Appliquer ce dégradé
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {theme.background_type === "color" && (
+        <div className="space-y-2">
+          <p className="text-[11px] font-medium text-muted-foreground">
+            {SOLID_PRESETS.length} couleurs unies
+          </p>
+          <div className="grid grid-cols-5 gap-1.5">
+            {SOLID_PRESETS.map((c) => (
+              <button
+                key={c.value}
+                type="button"
+                title={c.label}
+                onClick={() => setTheme({ background_value: c.value })}
+                style={{ background: c.value }}
+                className={cn(
+                  "h-9 rounded-md border transition-transform hover:scale-105",
+                  theme.background_value === c.value &&
+                    "ring-2 ring-primary ring-offset-1 ring-offset-background"
+                )}
+              />
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="color"
+              value={theme.background_value ?? "#0d0d12"}
+              onChange={(e) => setTheme({ background_value: e.target.value })}
+              className="h-8 w-10 cursor-pointer rounded border bg-transparent p-0.5"
+            />
+            <Input
+              value={theme.background_value ?? ""}
+              onChange={(e) => setTheme({ background_value: e.target.value })}
+              placeholder="#0d0d12"
+              className="h-8 font-mono text-xs"
+            />
+          </div>
+        </div>
+      )}
+
+      {theme.background_type === "image" && (
+        <div className="space-y-2">
+          <div className="flex gap-2">
+            <Input
+              value={theme.background_value ?? ""}
+              onChange={(e) => setTheme({ background_value: e.target.value })}
+              placeholder="URL de l'image de fond"
+              className="h-8 text-xs"
+            />
+            <UploadButton
+              accept="image/*"
+              className="h-8 px-2"
+              onFile={(dataUrl) => setTheme({ background_value: dataUrl })}
+            />
+          </div>
+          {theme.background_value && (
+            <div
+              className="h-16 rounded-md border bg-cover bg-center"
+              style={{ backgroundImage: `url(${theme.background_value})` }}
+            />
+          )}
+          <div className="flex items-center gap-2">
+            <span className="whitespace-nowrap text-[11px] text-muted-foreground">Lisibilité</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round((theme.overlay_opacity ?? 0.8) * 100)}
+              onChange={(e) => setTheme({ overlay_opacity: Number(e.target.value) / 100 })}
+              className="h-1 flex-1 accent-[hsl(var(--brand-primary))]"
+            />
+            <span className="w-8 text-right text-[11px] tabular-nums text-muted-foreground">
+              {Math.round((theme.overlay_opacity ?? 0.8) * 100)}%
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Police et couleur de texte du cours */}
+      <div className="space-y-2 border-t pt-3">
+        <div className="flex items-center gap-2">
+          <span className="w-14 shrink-0 text-[11px] text-muted-foreground">Police</span>
+          <select
+            value={theme.font_family ?? ""}
+            onChange={(e) => setTheme({ font_family: e.target.value || undefined })}
+            className="h-8 flex-1 rounded border border-input bg-background px-1.5 text-xs"
+            style={{ fontFamily: theme.font_family }}
+          >
+            <option value="">Par défaut</option>
+            {FONT_CATEGORIES.map((cat) => (
+              <optgroup key={cat} label={cat}>
+                {FONTS.filter((f) => f.category === cat && f.value).map((f) => (
+                  <option key={f.label} value={f.value}>
+                    {f.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-14 shrink-0 text-[11px] text-muted-foreground">Texte</span>
+          <input
+            type="color"
+            value={theme.text_color ?? "#e8e8ec"}
+            onChange={(e) => setTheme({ text_color: e.target.value })}
+            className="h-8 w-10 cursor-pointer rounded border bg-transparent p-0.5"
+          />
+          {theme.text_color && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-[11px]"
+              onClick={() => setTheme({ text_color: undefined })}
+            >
+              Auto
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {theme.background_type !== "none" && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 w-full text-[11px] text-muted-foreground"
+          onClick={() => setTheme({ background_type: "none", background_value: undefined })}
+        >
+          Retirer le fond
+        </Button>
+      )}
+    </>
+  );
+}
+
+// ---------- Sommaire (colonne de gauche du lecteur) ----------
+
+function SidebarPicker({
+  theme,
+  setTheme,
+}: {
+  theme: CourseTheme;
+  setTheme: (patch: Partial<CourseTheme>) => void;
+}) {
+  const rows: { key: keyof CourseTheme; label: string; fallback: string }[] = [
+    { key: "sidebar_bg", label: "Fond", fallback: "#111118" },
+    { key: "sidebar_title_color", label: "Titres de module", fallback: "#8b8b99" },
+    { key: "sidebar_text_color", label: "Leçons", fallback: "#c4c4d0" },
+    { key: "sidebar_active_color", label: "Leçon active", fallback: "#8b5cf6" },
+  ];
+
+  return (
+    <>
+      {rows.map((r) => (
+        <div key={r.key} className="flex items-center gap-2">
+          <span className="flex-1 text-[11px] text-muted-foreground">{r.label}</span>
+          <input
+            type="color"
+            value={(theme[r.key] as string) ?? r.fallback}
+            onChange={(e) => setTheme({ [r.key]: e.target.value } as Partial<CourseTheme>)}
+            className="h-7 w-10 cursor-pointer rounded border bg-transparent p-0.5"
+          />
+          {theme[r.key] && (
+            <button
+              type="button"
+              onClick={() => setTheme({ [r.key]: undefined } as Partial<CourseTheme>)}
+              className="text-xs text-muted-foreground hover:text-foreground"
+              title="Valeur automatique"
+            >
+              ↺
+            </button>
+          )}
+        </div>
+      ))}
+
+      <div className="space-y-1 border-t pt-2">
+        <div className="flex justify-between text-[11px] text-muted-foreground">
+          <span>Taille du texte</span>
+          <span className="tabular-nums">{theme.sidebar_font_size ?? 14} px</span>
+        </div>
+        <input
+          type="range"
+          min={11}
+          max={22}
+          value={theme.sidebar_font_size ?? 14}
+          onChange={(e) => setTheme({ sidebar_font_size: Number(e.target.value) })}
+          className="h-1 w-full accent-[hsl(var(--brand-primary))]"
+        />
+      </div>
+
+      {/* Aperçu du sommaire */}
+      <div
+        className="space-y-1 rounded-md border p-2"
+        style={{
+          background: theme.sidebar_bg,
+          fontSize: theme.sidebar_font_size ?? 14,
+        }}
+      >
+        <p
+          className="text-[10px] font-semibold uppercase tracking-wider"
+          style={{ color: theme.sidebar_title_color }}
+        >
+          Module 1 · Introduction
+        </p>
+        <p style={{ color: theme.sidebar_active_color, fontWeight: 600 }}>
+          ● Leçon active
+        </p>
+        <p style={{ color: theme.sidebar_text_color }}>○ Autre leçon</p>
+      </div>
+    </>
+  );
+}
+
+// ---------- Voix off ----------
+
+function VoicePicker({
+  voice,
+  setVoice,
+}: {
+  voice: CourseVoiceSettings;
+  setVoice: (patch: Partial<CourseVoiceSettings>) => void;
+}) {
+  const [testing, setTesting] = React.useState<string | null>(null);
+  const audioRef = React.useRef<HTMLAudioElement | null>(null);
+  const engine = voice.engine ?? "neural";
+  const available = voicesForLang(voice.lang);
+
+  async function testVoice(voiceId: string) {
+    setTesting(voiceId);
+    try {
+      const res = await fetch("/api/ai/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text:
+            voice.lang === "fr"
+              ? "Bonjour, voici un aperçu de la voix off de votre cours."
+              : "Hello, this is a preview of your course voice-over.",
+          lang: voice.lang,
+          voice_id: voiceId,
+          rate: voice.rate,
+          pitch: voice.pitch,
+        }),
+      });
+      if (!res.ok) throw new Error("Erreur TTS");
+      const blob = await res.blob();
+      audioRef.current?.pause();
+      const audio = new Audio(URL.createObjectURL(blob));
+      audioRef.current = audio;
+      audio.onended = () => setTesting(null);
+      await audio.play();
+    } catch {
+      setTesting(null);
+      alert("Impossible de générer l'aperçu vocal (vérifiez la connexion réseau du serveur).");
+    }
+  }
+
+  return (
+    <>
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] text-muted-foreground">Proposer la voix off</span>
+        <Switch checked={voice.enabled} onCheckedChange={(v) => setVoice({ enabled: v })} />
+      </div>
+
+      {!voice.enabled ? (
+        <p className="text-[11px] text-muted-foreground">
+          Désactivée — aucun bouton son ne sera proposé aux étudiants.
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {/* Moteur */}
+          <div className="grid grid-cols-2 gap-1">
+            {(
+              [
+                { key: "neural", label: "Neurale ✨", hint: "Voix humaines HD" },
+                { key: "browser", label: "Navigateur", hint: "Hors ligne, basique" },
+              ] as const
+            ).map((e) => (
+              <button
+                key={e.key}
+                type="button"
+                onClick={() => setVoice({ engine: e.key })}
+                className={cn(
+                  "rounded-md border px-2 py-1.5 text-left transition-colors",
+                  engine === e.key
+                    ? "border-primary bg-primary/10"
+                    : "hover:bg-secondary"
+                )}
+              >
+                <span
+                  className={cn(
+                    "block text-[11px] font-semibold",
+                    engine === e.key ? "text-primary" : "text-foreground"
+                  )}
+                >
+                  {e.label}
+                </span>
+                <span className="block text-[10px] text-muted-foreground">{e.hint}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Langue */}
+          <div className="flex gap-1">
+            {(["fr", "en"] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                onClick={() =>
+                  setVoice({
+                    lang: l,
+                    voice_id: voicesForLang(l)[0]?.id,
+                  })
+                }
+                className={cn(
+                  "flex-1 rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors",
+                  voice.lang === l
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-secondary"
+                )}
+              >
+                {l === "fr" ? "🇫🇷 Français" : "🇬🇧 English"}
+              </button>
+            ))}
+          </div>
+
+          {/* Choix de la voix neurale */}
+          {engine === "neural" && (
+            <div className="space-y-1">
+              <p className="text-[11px] font-medium text-muted-foreground">
+                {available.length} voix neurales disponibles
+              </p>
+              <div className="max-h-56 space-y-1 overflow-y-auto pr-1">
+                {available.map((v) => {
+                  const selected = (voice.voice_id ?? DEFAULT_VOICE_ID) === v.id;
+                  return (
+                    <div
+                      key={v.id}
+                      className={cn(
+                        "flex items-start gap-2 rounded-md border p-2 transition-colors",
+                        selected ? "border-primary bg-primary/5" : "hover:bg-secondary/50"
+                      )}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setVoice({ voice_id: v.id })}
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <span
+                          className={cn(
+                            "block text-xs font-semibold",
+                            selected && "text-primary"
+                          )}
+                        >
+                          {v.label}{" "}
+                          <span className="font-normal text-muted-foreground">
+                            · {v.gender === "F" ? "♀" : "♂"} {v.accent}
+                          </span>
+                        </span>
+                        <span className="block text-[10px] leading-snug text-muted-foreground">
+                          {v.description}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => testVoice(v.id)}
+                        title="Écouter cette voix"
+                        className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded hover:bg-secondary"
+                      >
+                        {testing === v.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                        ) : (
+                          <Volume2 className="h-3.5 w-3.5 text-muted-foreground" />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Vitesse / hauteur */}
+          <div className="space-y-1">
+            <div className="flex justify-between text-[11px] text-muted-foreground">
+              <span>Vitesse</span>
+              <span className="tabular-nums">{voice.rate.toFixed(2)}×</span>
+            </div>
+            <input
+              type="range"
+              min={0.5}
+              max={1.5}
+              step={0.05}
+              value={voice.rate}
+              onChange={(e) => setVoice({ rate: Number(e.target.value) })}
+              className="h-1 w-full accent-[hsl(var(--brand-primary))]"
+            />
+          </div>
+          <div className="space-y-1">
+            <div className="flex justify-between text-[11px] text-muted-foreground">
+              <span>Hauteur de voix</span>
+              <span className="tabular-nums">{voice.pitch.toFixed(2)}</span>
+            </div>
+            <input
+              type="range"
+              min={0.5}
+              max={1.5}
+              step={0.05}
+              value={voice.pitch}
+              onChange={(e) => setVoice({ pitch: Number(e.target.value) })}
+              className="h-1 w-full accent-[hsl(var(--brand-primary))]"
+            />
+          </div>
+
+          <p className="rounded-md bg-secondary/60 p-2 text-[10px] leading-relaxed text-muted-foreground">
+            Activez ensuite la voix <strong>bloc par bloc</strong> avec le bouton « Voix »
+            de chaque bloc. L&apos;étudiant pourra seulement activer ou couper le son.
+          </p>
+        </div>
+      )}
+    </>
+  );
+}

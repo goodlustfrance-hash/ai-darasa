@@ -1,0 +1,264 @@
+// ============================================================
+// AI Darasa — Modèle de données (aligné sur supabase/schema.sql)
+// ============================================================
+
+export type UserRole = "SUPER_ADMIN" | "PRO_ADMIN" | "STUDENT";
+
+export interface Organization {
+  id: string;
+  name: string;
+  logo_url: string | null;
+  primary_color: string;   // hex, ex: "#8b5cf6"
+  secondary_color: string; // hex
+  domain: string | null;   // domaine autorisé pour l'embed
+  created_at: string;
+}
+
+export interface User {
+  id: string;
+  org_id: string | null;
+  role: UserRole;
+  email: string;
+  name: string;
+  avatar_url?: string | null;
+}
+
+// ---- Blocs de contenu (éditeur drag & drop + player) ----
+
+export type BlockType =
+  | "text"
+  | "heading"
+  | "image"
+  | "video"
+  | "pdf"
+  | "quiz"
+  | "code"
+  | "embed";
+
+/** Mise en forme appliquée à un bloc par le créateur du cours. */
+export interface BlockStyle {
+  color?: string;        // couleur du texte (hex)
+  bgColor?: string;      // fond du bloc (hex ou "transparent")
+  fontSize?: number;     // taille en px
+  fontFamily?: string;   // pile de polices CSS
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  uppercase?: boolean;
+  align?: "left" | "center" | "right";
+}
+
+export interface BaseBlock {
+  id: string;
+  type: BlockType;
+  style?: BlockStyle;
+  /** Voix off activée sur ce bloc (lecture du contenu textuel) */
+  voice?: boolean;
+}
+
+export interface TextBlock extends BaseBlock {
+  type: "text";
+  content: string;
+  /** Version HTML enrichie (stylage mot par mot). Prime sur `content` si présente. */
+  html?: string;
+}
+
+export interface HeadingBlock extends BaseBlock {
+  type: "heading";
+  content: string;
+  html?: string;
+  level: 1 | 2 | 3;
+}
+
+export interface ImageBlock extends BaseBlock {
+  type: "image";
+  url: string;
+  caption?: string;
+}
+
+export interface VideoBlock extends BaseBlock {
+  type: "video";
+  url: string; // YouTube / Vimeo / fichier stocké
+  title?: string;
+}
+
+export interface PdfBlock extends BaseBlock {
+  type: "pdf";
+  url: string;
+  title?: string;
+}
+
+export interface CodeBlock extends BaseBlock {
+  type: "code";
+  language: string;
+  content: string;
+}
+
+export interface QuizQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correct_index: number;
+  explanation: string;
+}
+
+export interface QuizBlock extends BaseBlock {
+  type: "quiz";
+  title: string;
+  questions: QuizQuestion[];
+}
+
+/** Bloc libre : iframe, HTML/CSS/JS personnalisé, widget externe. */
+export interface EmbedBlock extends BaseBlock {
+  type: "embed";
+  html: string;
+  height?: number; // hauteur du cadre en px (défaut 400)
+  title?: string;
+}
+
+export type LessonBlock =
+  | TextBlock
+  | HeadingBlock
+  | ImageBlock
+  | VideoBlock
+  | PdfBlock
+  | CodeBlock
+  | QuizBlock
+  | EmbedBlock;
+
+// ---- Entités de cours ----
+
+/** Document téléchargeable attaché à une leçon (support de cours). */
+export interface LessonAttachment {
+  id: string;
+  name: string;
+  url: string;      // URL publique ou data URL (mode démo)
+  size?: number;    // octets, si connu
+}
+
+export interface Lesson {
+  id: string;
+  module_id: string;
+  title: string;
+  text_content: string;       // texte explicatif complet généré par l'IA
+  audio_url: string | null;   // voix off TTS
+  subtitles_vtt_fr: string | null;
+  subtitles_vtt_en: string | null;
+  blocks: LessonBlock[];      // blocks_json
+  attachments?: LessonAttachment[]; // supports de cours téléchargeables
+  order: number;
+}
+
+export interface CourseModule {
+  id: string;
+  course_id: string;
+  title: string;
+  order: number;
+  lessons: Lesson[];
+}
+
+/** Habillage de la page de cours (défini par le créateur). */
+export interface CourseTheme {
+  /** "none" | couleur unie | dégradé CSS | image de fond */
+  background_type?: "none" | "color" | "gradient" | "image";
+  background_value?: string;
+  /** Couleur de texte forcée (sinon thème clair/sombre du visiteur) */
+  text_color?: string;
+  /** Opacité du voile posé sur l'image de fond (0 à 1) pour la lisibilité */
+  overlay_opacity?: number;
+  /** Police par défaut du cours */
+  font_family?: string;
+
+  // --- Panneau « structure du cours » (sommaire de gauche) ---
+  sidebar_bg?: string;
+  sidebar_text_color?: string;
+  sidebar_active_color?: string;
+  sidebar_title_color?: string;
+  sidebar_font_size?: number;
+}
+
+/** Réglages de la voix off, paramétrés par le créateur. */
+export interface CourseVoiceSettings {
+  enabled: boolean;      // voix off proposée sur ce cours
+  lang: "fr" | "en";
+  rate: number;          // vitesse 0.5 → 1.5
+  pitch: number;         // hauteur 0.5 → 1.5
+  autoplay: boolean;     // lecture automatique à l'ouverture de la leçon
+  /** "neural" = voix Edge-TTS haute qualité ; "browser" = synthèse locale */
+  engine?: "neural" | "browser";
+  /** Identifiant de la voix neurale (ex. "fr-FR-DeniseNeural") */
+  voice_id?: string;
+}
+
+export interface Course {
+  id: string;
+  org_id: string;
+  title: string;
+  description: string;
+  objectives: string[];
+  cover_gradient?: string;
+  cover_image?: string; // URL d'image de couverture (Unsplash, Supabase Storage…)
+  theme?: CourseTheme;
+  voice?: CourseVoiceSettings;
+  is_published: boolean;
+  created_at: string;
+  modules: CourseModule[];
+}
+
+export interface Enrollment {
+  id: string;
+  user_id: string;
+  course_id: string;
+  progress_percentage: number;
+  completed_lesson_ids: string[];
+  completed: boolean;
+}
+
+export interface Certificate {
+  id: string;
+  user_id: string;
+  course_id: string;
+  issued_at: string;
+  pdf_url: string | null;
+}
+
+// ---- Médias fournis par le formateur avant génération ----
+
+export interface UserMedia {
+  id: string;               // "img-1", "vid-2"…
+  kind: "image" | "video";
+  label: string;            // nom / description pour que l'IA sache où le placer
+  url: string;              // data URL (upload) ou lien (YouTube, Vimeo, mp4…)
+}
+
+// ---- Réponse du moteur IA (structure attendue de Gemini) ----
+
+export interface AIGeneratedCourse {
+  title: string;
+  description: string;
+  objectives: string[];
+  /** Prompt anglais pour générer l'image de couverture du cours */
+  cover_image_prompt?: string;
+  modules: {
+    title: string;
+    lessons: {
+      title: string;
+      text_content: string;
+      /** Prompt anglais pour générer l'illustration de la leçon */
+      image_prompt?: string;
+      /** Légende française de l'illustration */
+      image_caption?: string;
+      /** Requête de recherche YouTube pour une vidéo pertinente */
+      video_search?: string;
+      /** Ids des médias fournis par le formateur à placer dans cette leçon */
+      media_ids?: string[];
+      exercise?: string;
+      quiz?: {
+        question: string;
+        options: string[];
+        correct_index: number;
+        explanation: string;
+      }[];
+    }[];
+  }[];
+}

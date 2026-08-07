@@ -1,0 +1,204 @@
+import { NextRequest, NextResponse } from "next/server";
+import { and, eq, isNull } from "drizzle-orm";
+import { getDb, isDbConfigured, schema } from "@/lib/db";
+import { AuthError, audit, requireProAdmin } from "@/lib/auth";
+import { encryptSecret, previewKey } from "@/lib/crypto";
+import { DEFAULT_MODELS, PROVIDER_LABELS, type Provider } from "@/lib/ai/providers";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+// ============================================================
+// Gestion des clés API.
+//
+// scope = "platform" (Super Admin) ou "organization" (Admin PRO).
+// Les clés sont chiffrées (AES-256-GCM) avant insertion et ne sont
+// JAMAIS renvoyées en clair — seul un aperçu masqué est exposé.
+// ============================================================
+
+const PROVIDERS: Provider[] = ["anthropic", "openai", "gemini"];
+const EXTRA_PROVIDERS = ["elevenlabs", "kie", "replicate"];
+const ALL_PROVIDERS = [...PROVIDERS, ...EXTRA_PROVIDERS];
+
+export async function GET(req: NextRequest) {
+  if (!isDbConfigured()) {
+    return NextResponse.json({ error: "Base de données non configurée." }, { status: 503 });
+  }
+  const db = getDb()!;
+
+  try {
+    const me = await requireProAdmin();
+    const scope = req.nextUrl.searchParams.get("scope") === "platform" ? "platform" : "organization";
+
+    if (scope === "platform" && me.role !== "SUPER_ADMIN") {
+      return NextResponse.json({ error: "Réservé au Super Admin." }, { status: 403 });
+    }
+    if (scope === "organization" && !me.orgId) {
+      return NextResponse.json({ scope, keys: [], catalog: catalog() });
+    }
+
+    const rows = await db
+      .select()
+      .from(schema.apiKeys)
+      .where(
+        scope === "platform"
+          ? isNull(schema.apiKeys.orgId)
+          : eq(schema.apiKeys.orgId, me.orgId!)
+      );
+
+    return NextResponse.json({
+      scope,
+      catalog: catalog(),
+      keys: rows.map((k) => ({
+        provider: k.provider,
+        preview: k.keyPreview,
+        model: k.model,
+        is_active: k.isActive,
+        created_at: k.createdAt,
+      })),
+    });
+  } catch (e) {
+    if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
+    console.error("api-keys GET error:", e);
+    return NextResponse.json({ error: "Erreur serveur." }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  if (!isDbConfigured()) {
+    return NextResponse.json({ error: "Base de données non configurée." }, { status: 503 });
+  }
+  const db = getDb()!;
+
+  try {
+    const me = await requireProAdmin();
+    const body = await req.json();
+    const provider = String(body.provider ?? "");
+    const apiKey = String(body.api_key ?? "").trim();
+    const model = String(body.model ?? "").trim() || null;
+    const scope = body.scope === "platform" ? "platform" : "organization";
+
+    if (!ALL_PROVIDERS.includes(provider)) {
+      return NextResponse.json({ error: "Fournisseur inconnu." }, { status: 400 });
+    }
+    if (scope === "platform" && me.role !== "SUPER_ADMIN") {
+      return NextResponse.json({ error: "Réservé au Super Admin." }, { status: 403 });
+    }
+    if (
+      scope === "organization" &&
+      me.role === "PRO_ADMIN" &&
+      !me.permissions.includes("apikeys:write")
+    ) {
+      return NextResponse.json(
+        { error: "Le Super Admin ne vous a pas accordé la gestion des clés API." },
+        { status: 403 }
+      );
+    }
+
+    const orgId = scope === "platform" ? null : me.orgId;
+    if (scope === "organization" && !orgId) {
+      return NextResponse.json({ error: "Aucune organisation associée." }, { status: 400 });
+    }
+
+    // Clé vide = suppression
+    if (!apiKey) {
+      await db
+        .delete(schema.apiKeys)
+        .where(
+          and(
+            orgId ? eq(schema.apiKeys.orgId, orgId) : isNull(schema.apiKeys.orgId),
+            eq(schema.apiKeys.provider, provider)
+          )
+        );
+      await audit(me.id, "apikey.deleted", "api_key", provider, { scope });
+      return NextResponse.json({ ok: true, deleted: true });
+    }
+
+    const encrypted = encryptSecret(apiKey);
+    const preview = previewKey(apiKey);
+
+    const existing = await db
+      .select({ id: schema.apiKeys.id })
+      .from(schema.apiKeys)
+      .where(
+        and(
+          orgId ? eq(schema.apiKeys.orgId, orgId) : isNull(schema.apiKeys.orgId),
+          eq(schema.apiKeys.provider, provider)
+        )
+      )
+      .limit(1);
+
+    if (existing[0]) {
+      await db
+        .update(schema.apiKeys)
+        .set({ encryptedKey: encrypted, keyPreview: preview, model, isActive: true })
+        .where(eq(schema.apiKeys.id, existing[0].id));
+    } else {
+      await db.insert(schema.apiKeys).values({
+        orgId,
+        provider,
+        encryptedKey: encrypted,
+        keyPreview: preview,
+        model,
+        createdBy: me.id,
+      });
+    }
+
+    await audit(me.id, "apikey.updated", "api_key", provider, { scope });
+    return NextResponse.json({ ok: true, preview });
+  } catch (e) {
+    if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
+    console.error("api-keys POST error:", e);
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "Erreur serveur." },
+      { status: 500 }
+    );
+  }
+}
+
+function catalog() {
+  return [
+    {
+      provider: "anthropic",
+      label: PROVIDER_LABELS.anthropic,
+      purpose: "Génération de cours — la plus haute qualité rédactionnelle",
+      default_model: DEFAULT_MODELS.anthropic,
+      console: "https://console.anthropic.com/settings/keys",
+    },
+    {
+      provider: "openai",
+      label: PROVIDER_LABELS.openai,
+      purpose: "Génération de cours (alternative)",
+      default_model: DEFAULT_MODELS.openai,
+      console: "https://platform.openai.com/api-keys",
+    },
+    {
+      provider: "gemini",
+      label: PROVIDER_LABELS.gemini,
+      purpose: "Génération de cours — offre gratuite généreuse",
+      default_model: DEFAULT_MODELS.gemini,
+      console: "https://aistudio.google.com/apikey",
+    },
+    {
+      provider: "elevenlabs",
+      label: "ElevenLabs",
+      purpose: "Voix off ultra-réalistes (sinon Edge-TTS gratuit)",
+      default_model: "",
+      console: "https://elevenlabs.io/app/settings/api-keys",
+    },
+    {
+      provider: "replicate",
+      label: "Replicate",
+      purpose: "Génération d'images et de vidéos premium",
+      default_model: "",
+      console: "https://replicate.com/account/api-tokens",
+    },
+    {
+      provider: "kie",
+      label: "kie.ai",
+      purpose: "Images et vidéos premium (Flux, Veo)",
+      default_model: "",
+      console: "https://kie.ai/api-key",
+    },
+  ];
+}

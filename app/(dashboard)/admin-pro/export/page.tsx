@@ -1,0 +1,164 @@
+"use client";
+
+import * as React from "react";
+import { Check, Code2, Copy, Download, Globe, ShieldCheck } from "lucide-react";
+import { PageTransition } from "@/components/animations";
+import { useBranding } from "@/components/branding-provider";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { downloadCourseHtml } from "@/lib/course-export";
+import { loadCourses } from "@/lib/course-store";
+import { demoCourses } from "@/lib/demo-data";
+
+export default function ExportPage() {
+  const { branding } = useBranding();
+  const [courseId, setCourseId] = React.useState(demoCourses[0].id);
+  const [copied, setCopied] = React.useState<string | null>(null);
+
+  // Calculée après montage pour éviter un mismatch d'hydratation SSR/client
+  const [appUrl, setAppUrl] = React.useState("https://app.aidarasa.com");
+  React.useEffect(() => {
+    setAppUrl(window.location.origin);
+  }, []);
+  const embedUrl = `${appUrl}/embed/${courseId}`;
+  const domain = branding.domain || "votre-site.fr";
+
+  const iframeCode = `<iframe
+  src="${embedUrl}"
+  width="100%"
+  height="720"
+  style="border:0;border-radius:16px;overflow:hidden"
+  allow="autoplay; fullscreen"
+  loading="lazy"
+  title="Cours AI Darasa"
+></iframe>`;
+
+  const widgetCode = `<!-- Widget AI Darasa (Web Component) -->
+<script src="${appUrl}/api/embed/${courseId}?format=js" defer></script>
+<ai-darasa-course course-id="${courseId}"></ai-darasa-course>`;
+
+  function copy(code: string, key: string) {
+    navigator.clipboard.writeText(code);
+    setCopied(key);
+    setTimeout(() => setCopied(null), 1500);
+  }
+
+  return (
+    <PageTransition className="mx-auto max-w-4xl space-y-8">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Export &amp; Embed</h1>
+        <p className="mt-1 text-muted-foreground">
+          Intégrez vos cours sur n&apos;importe quel site — la progression des
+          étudiants reste synchronisée avec la plateforme.
+        </p>
+      </div>
+
+      <Card className="glass border-0">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Globe className="h-5 w-5 text-primary" /> Cours à exporter
+          </CardTitle>
+          <CardDescription>Sélectionnez le cours puis copiez le code</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid gap-2 sm:grid-cols-2">
+            {demoCourses
+              .filter((c) => c.org_id === "org-acme")
+              .map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setCourseId(c.id)}
+                  className={`rounded-lg border p-3 text-left text-sm transition-all ${
+                    courseId === c.id
+                      ? "border-primary/50 bg-primary/5 ring-1 ring-primary/30"
+                      : "hover:bg-secondary/50"
+                  }`}
+                >
+                  <span className="font-medium">{c.title}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {c.modules.length} modules
+                  </span>
+                </button>
+              ))}
+          </div>
+
+          <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" />
+            <span>
+              Intégration restreinte au domaine{" "}
+              <Badge variant="success" className="font-mono">{domain}</Badge> — configurable
+              dans <span className="font-medium">Marque blanche</span>.
+            </span>
+          </div>
+
+          {/* Téléchargement du cours en fichier autonome */}
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
+            <Download className="h-5 w-5 shrink-0 text-primary" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium">Télécharger le cours entier</p>
+              <p className="text-xs text-muted-foreground">
+                Un seul fichier HTML autonome : uniquement le cours (aucun dashboard),
+                quiz interactifs, voix off et progression inclus. Ouvrable hors ligne ou
+                déposable sur n&apos;importe quel hébergement.
+              </p>
+            </div>
+            <Button
+              variant="gradient"
+              onClick={() => {
+                // loadCourses() inclut les éditions locales (thème, voix, blocs)
+                const course = loadCourses().find((c) => c.id === courseId);
+                if (course) downloadCourseHtml(course, branding.name);
+              }}
+            >
+              <Download className="h-4 w-4" /> Fichier .html
+            </Button>
+          </div>
+
+          <Tabs defaultValue="iframe">
+            <TabsList>
+              <TabsTrigger value="iframe">
+                <Globe className="h-4 w-4" /> Iframe
+              </TabsTrigger>
+              <TabsTrigger value="widget">
+                <Code2 className="h-4 w-4" /> Web Component
+              </TabsTrigger>
+            </TabsList>
+
+            {[
+              { key: "iframe", code: iframeCode, note: "Solution simple : collez ce code dans votre page HTML." },
+              { key: "widget", code: widgetCode, note: "Widget encapsulé (HTML/CSS/JS) avec Shadow DOM, style isolé de votre site." },
+            ].map(({ key, code, note }) => (
+              <TabsContent key={key} value={key} className="space-y-3">
+                <div className="relative">
+                  <pre className="scrollbar-thin overflow-x-auto rounded-lg border bg-zinc-950 p-4 text-xs leading-relaxed text-zinc-100 dark:bg-black/50">
+                    <code>{code}</code>
+                  </pre>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="absolute right-3 top-3"
+                    onClick={() => copy(code, key)}
+                  >
+                    {copied === key ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-500" /> Copié
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" /> Copier
+                      </>
+                    )}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">{note}</p>
+              </TabsContent>
+            ))}
+          </Tabs>
+        </CardContent>
+      </Card>
+    </PageTransition>
+  );
+}

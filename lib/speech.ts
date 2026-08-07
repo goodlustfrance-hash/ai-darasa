@@ -1,0 +1,230 @@
+"use client";
+
+import { htmlToPlainText } from "./sanitize";
+import type { CourseVoiceSettings, LessonBlock } from "./types";
+
+// ============================================================
+// Voix off côté navigateur (Web Speech API) — gratuite, sans clé,
+// sans stockage. Le créateur active la voix bloc par bloc et règle
+// langue/vitesse/hauteur ; l'étudiant ne fait qu'activer ou couper.
+// ============================================================
+
+export const DEFAULT_VOICE_SETTINGS: CourseVoiceSettings = {
+  enabled: false,
+  lang: "fr",
+  rate: 1,
+  pitch: 1,
+  autoplay: false,
+  engine: "neural",
+  voice_id: "fr-FR-DeniseNeural",
+};
+
+export function speechSupported(): boolean {
+  return typeof window !== "undefined" && "speechSynthesis" in window;
+}
+
+/** Extrait le texte lisible d'un bloc (null si le bloc n'a rien à dire). */
+export function blockSpeechText(block: LessonBlock): string | null {
+  switch (block.type) {
+    case "heading":
+    case "text": {
+      // Le HTML enrichi prime : on en extrait le texte lisible
+      if (block.html) {
+        const plain = htmlToPlainText(block.html);
+        return plain || null;
+      }
+      return block.content.trim() || null;
+    }
+    case "image":
+      return block.caption?.trim() || null;
+    case "quiz":
+      return (
+        `${block.title}. ` +
+        block.questions
+          .map(
+            (q, i) =>
+              `Question ${i + 1}. ${q.question}. ` +
+              q.options.map((o, oi) => `${String.fromCharCode(65 + oi)}. ${o}.`).join(" ")
+          )
+          .join(" ")
+      );
+    case "video":
+    case "pdf":
+    case "embed":
+      return block.title?.trim() || null;
+    case "code":
+      return null; // on ne lit pas le code à voix haute
+  }
+}
+
+function pickVoice(lang: "fr" | "en"): SpeechSynthesisVoice | null {
+  const prefix = lang === "fr" ? "fr" : "en";
+  const voices = window.speechSynthesis.getVoices();
+  return (
+    voices.find((v) => v.lang.toLowerCase().startsWith(prefix) && v.localService) ??
+    voices.find((v) => v.lang.toLowerCase().startsWith(prefix)) ??
+    null
+  );
+}
+
+export interface SpeechController {
+  speak: (texts: string[], onIndexChange?: (index: number) => void) => void;
+  stop: () => void;
+  pause: () => void;
+  resume: () => void;
+}
+
+/** Lit une suite de textes à la file ; rappelle l'index en cours. */
+export function createSpeech(settings: CourseVoiceSettings): SpeechController {
+  let cancelled = false;
+
+  function stop() {
+    cancelled = true;
+    if (speechSupported()) window.speechSynthesis.cancel();
+  }
+
+  function speak(texts: string[], onIndexChange?: (index: number) => void) {
+    if (!speechSupported() || texts.length === 0) return;
+    stop();
+    cancelled = false;
+    window.speechSynthesis.cancel();
+
+    const voice = pickVoice(settings.lang);
+    let i = 0;
+
+    const next = () => {
+      if (cancelled || i >= texts.length) {
+        onIndexChange?.(-1);
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(texts[i]);
+      utter.lang = settings.lang === "fr" ? "fr-FR" : "en-US";
+      if (voice) utter.voice = voice;
+      utter.rate = settings.rate;
+      utter.pitch = settings.pitch;
+      onIndexChange?.(i);
+      utter.onend = () => {
+        i += 1;
+        next();
+      };
+      utter.onerror = () => {
+        i += 1;
+        next();
+      };
+      window.speechSynthesis.speak(utter);
+    };
+
+    // Certains navigateurs chargent les voix de façon asynchrone
+    if (window.speechSynthesis.getVoices().length === 0) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.onvoiceschanged = null;
+        next();
+      };
+    } else {
+      next();
+    }
+  }
+
+  return {
+    speak,
+    stop,
+    pause: () => speechSupported() && window.speechSynthesis.pause(),
+    resume: () => speechSupported() && window.speechSynthesis.resume(),
+  };
+}
+
+// ============================================================
+// Voix neurales (Edge-TTS via /api/ai/tts) — qualité humaine.
+// Les extraits sont mis en cache pour éviter de régénérer.
+// ============================================================
+
+const audioCache = new Map<string, string>();
+
+async function fetchNeuralAudio(
+  text: string,
+  settings: CourseVoiceSettings
+): Promise<string> {
+  const key = `${settings.voice_id}|${settings.rate}|${settings.pitch}|${text.slice(0, 200)}`;
+  const cached = audioCache.get(key);
+  if (cached) return cached;
+
+  const res = await fetch("/api/ai/tts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      text,
+      lang: settings.lang,
+      voice_id: settings.voice_id,
+      rate: settings.rate,
+      pitch: settings.pitch,
+    }),
+  });
+  if (!res.ok) throw new Error("TTS indisponible");
+  const url = URL.createObjectURL(await res.blob());
+  audioCache.set(key, url);
+  return url;
+}
+
+/** Lecteur neural : enchaîne les extraits audio, avec repli navigateur. */
+export function createNeuralSpeech(settings: CourseVoiceSettings): SpeechController {
+  let cancelled = false;
+  let audio: HTMLAudioElement | null = null;
+  const browserFallback = createSpeech(settings);
+
+  function stop() {
+    cancelled = true;
+    if (audio) {
+      audio.pause();
+      audio = null;
+    }
+    browserFallback.stop();
+  }
+
+  function speak(texts: string[], onIndexChange?: (index: number) => void) {
+    stop();
+    cancelled = false;
+    let i = 0;
+
+    const next = async () => {
+      if (cancelled || i >= texts.length) {
+        onIndexChange?.(-1);
+        return;
+      }
+      onIndexChange?.(i);
+      try {
+        const url = await fetchNeuralAudio(texts[i], settings);
+        if (cancelled) return;
+        audio = new Audio(url);
+        audio.onended = () => {
+          i += 1;
+          next();
+        };
+        audio.onerror = () => {
+          i += 1;
+          next();
+        };
+        await audio.play();
+      } catch {
+        // Serveur TTS injoignable → bascule sur la synthèse du navigateur
+        if (!cancelled) browserFallback.speak(texts.slice(i), (j) =>
+          onIndexChange?.(j >= 0 ? i + j : -1)
+        );
+      }
+    };
+    next();
+  }
+
+  return {
+    speak,
+    stop,
+    pause: () => audio?.pause(),
+    resume: () => audio?.play(),
+  };
+}
+
+/** Choisit le moteur selon les réglages du créateur. */
+export function createSpeechEngine(settings: CourseVoiceSettings): SpeechController {
+  return (settings.engine ?? "neural") === "neural"
+    ? createNeuralSpeech(settings)
+    : createSpeech(settings);
+}

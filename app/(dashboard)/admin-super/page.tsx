@@ -1,0 +1,244 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import {
+  BookOpen,
+  Building2,
+  Database,
+  Eye,
+  GraduationCap,
+  Pencil,
+} from "lucide-react";
+import { PageTransition, StaggerContainer, StaggerItem } from "@/components/animations";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { countLessons } from "@/lib/demo-data";
+import { loadCourses } from "@/lib/course-store";
+import { loadOrgs } from "@/lib/org-store";
+import { AreaChart, BarChart, DonutChart } from "@/components/charts";
+import { loadPeople, progressBuckets, signupSeries } from "@/lib/people-store";
+import type { Person } from "@/lib/people-store";
+import type { Course, Organization } from "@/lib/types";
+import { formatDate } from "@/lib/utils";
+
+export default function SuperAdminPage() {
+  const [orgs, setOrgs] = React.useState<Organization[]>([]);
+  const [courses, setCourses] = React.useState<Course[]>([]);
+  const [people, setPeople] = React.useState<Person[]>([]);
+  const [storageKb, setStorageKb] = React.useState(0);
+
+  React.useEffect(() => {
+    setOrgs(loadOrgs());
+    setCourses(loadCourses());
+    setPeople(loadPeople());
+    // Estimation du stockage local utilisé par la plateforme (mode démo)
+    try {
+      let bytes = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i)!;
+        if (k.startsWith("ai-darasa")) bytes += (localStorage.getItem(k) ?? "").length * 2;
+      }
+      setStorageKb(Math.round(bytes / 1024));
+    } catch {}
+  }, []);
+
+  const totalLessons = courses.reduce((acc, c) => acc + countLessons(c), 0);
+  const published = courses.filter((c) => c.is_published).length;
+
+  const stats = [
+    { label: "Clients PRO", value: String(orgs.length), sub: "organisations actives", icon: Building2, href: "/admin-super/clients" },
+    { label: "Comptes", value: String(people.length), sub: `${people.filter((p) => p.role === "STUDENT").length} étudiants`, icon: GraduationCap, href: "/admin-super/users" },
+    { label: "Cours sur la plateforme", value: String(courses.length), sub: `${published} publiés`, icon: BookOpen, href: "#courses" },
+    { label: "Leçons au total", value: String(totalLessons), sub: "tous clients confondus", icon: BookOpen, href: "#courses" },
+  ];
+
+  return (
+    <PageTransition className="mx-auto max-w-6xl space-y-8">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Vue globale</h1>
+        <p className="mt-1 text-muted-foreground">
+          Supervision de l&apos;ensemble de la plateforme — accès complet à tous les
+          clients et tous les cours
+        </p>
+      </div>
+
+      <StaggerContainer className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {stats.map((s) => (
+          <StaggerItem key={s.label}>
+            <Link href={s.href} className="block">
+              <Card className="glass border-0 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/10">
+                <CardContent className="p-6">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground">{s.label}</p>
+                      <p className="mt-1 text-3xl font-bold tracking-tight">{s.value}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{s.sub}</p>
+                    </div>
+                    <span className="rounded-lg bg-primary/10 p-2.5 text-primary">
+                      <s.icon className="h-5 w-5" />
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+          </StaggerItem>
+        ))}
+      </StaggerContainer>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="glass border-0">
+          <CardHeader>
+            <CardTitle>Clients PRO</CardTitle>
+            <CardDescription>
+              <Link href="/admin-super/clients" className="text-primary hover:underline">
+                Gérer les organisations →
+              </Link>
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {orgs.map((org) => {
+              const orgCourses = courses.filter((c) => c.org_id === org.id).length;
+              return (
+                <div key={org.id} className="flex items-center gap-4 rounded-lg border p-3">
+                  <span
+                    className="flex h-10 w-10 items-center justify-center rounded-lg text-sm font-bold text-white"
+                    style={{
+                      background: `linear-gradient(135deg, ${org.primary_color}, ${org.secondary_color})`,
+                    }}
+                  >
+                    {org.name.slice(0, 2).toUpperCase()}
+                  </span>
+                  <div className="flex-1">
+                    <p className="font-medium">{org.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {orgCourses} cours · {org.domain ?? "sans domaine"} · depuis le{" "}
+                      {formatDate(org.created_at)}
+                    </p>
+                  </div>
+                  <Badge variant={org.domain ? "success" : "secondary"}>
+                    {org.domain ? "Actif" : "Interne"}
+                  </Badge>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+
+        <Card className="glass border-0" id="courses">
+          <CardHeader>
+            <CardTitle>Tous les cours de la plateforme</CardTitle>
+            <CardDescription>
+              Accès Super Admin : édition et prévisualisation de n&apos;importe quel cours
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {courses.map((course) => {
+              const org = orgs.find((o) => o.id === course.org_id);
+              return (
+                <div key={course.id} className="space-y-2 rounded-lg border p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-medium leading-tight">{course.title}</p>
+                    <Badge variant={course.is_published ? "success" : "warning"}>
+                      {course.is_published ? "Publié" : "Brouillon"}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs text-muted-foreground">
+                      {org?.name ?? "Client supprimé"} · {course.modules.length} modules ·{" "}
+                      {countLessons(course)} leçons
+                    </p>
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" asChild>
+                        <Link href={`/admin-pro/builder/${course.id}`}>
+                          <Pencil className="h-3 w-3" /> Éditer
+                        </Link>
+                      </Button>
+                      <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" asChild>
+                        <Link href={`/student/player/${course.id}`}>
+                          <Eye className="h-3 w-3" /> Voir
+                        </Link>
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Courbes détaillées */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="glass border-0">
+          <CardHeader>
+            <CardTitle>Croissance de la plateforme</CardTitle>
+            <CardDescription>Comptes cumulés sur 12 semaines</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AreaChart data={signupSeries(people)} />
+          </CardContent>
+        </Card>
+
+        <Card className="glass border-0">
+          <CardHeader>
+            <CardTitle>Comptes par organisation</CardTitle>
+            <CardDescription>Répartition entre vos clients PRO</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DonutChart
+              data={orgs.map((o) => ({
+                label: o.name,
+                value: people.filter((p) => p.org_id === o.id).length,
+                color: o.primary_color,
+              }))}
+            />
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="glass border-0">
+          <CardHeader>
+            <CardTitle>Cours par organisation</CardTitle>
+            <CardDescription>Volume de contenu produit par client</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <BarChart
+              data={orgs.map((o) => ({
+                label: o.name,
+                value: courses.filter((c) => c.org_id === o.id).length,
+              }))}
+              horizontal
+            />
+          </CardContent>
+        </Card>
+
+        <Card className="glass border-0">
+          <CardHeader>
+            <CardTitle>Avancement global des étudiants</CardTitle>
+            <CardDescription>Toutes organisations confondues</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DonutChart data={progressBuckets(people)} />
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="glass border-0">
+        <CardHeader>
+          <CardTitle>Stockage plateforme</CardTitle>
+          <CardDescription>
+            Mode démo : {storageKb} Ko utilisés en localStorage (limite navigateur ≈ 5 Mo).
+            En production : Supabase Storage (1 Go gratuit).
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Progress value={Math.min(100, Math.round((storageKb / 5120) * 100))} className="h-3" />
+        </CardContent>
+      </Card>
+    </PageTransition>
+  );
+}

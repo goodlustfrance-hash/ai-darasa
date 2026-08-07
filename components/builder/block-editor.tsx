@@ -1,0 +1,845 @@
+"use client";
+
+import * as React from "react";
+import { Reorder, useDragControls } from "framer-motion";
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  CaseUpper,
+  CheckCircle2,
+  Circle,
+  Code2,
+  CodeSquare,
+  FileText,
+  GripVertical,
+  Heading1,
+  HelpCircle,
+  Image as ImageIcon,
+  Italic,
+  Palette,
+  Plus,
+  Trash2,
+  Type,
+  Underline,
+  Upload,
+  Video,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/builder/rich-text-editor";
+import { FONTS, FONT_CATEGORIES } from "@/lib/fonts";
+import type { BlockStyle, BlockType, LessonBlock, QuizBlock } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+// ============================================================
+// Éditeur de blocs drag & drop (leçon) — réorganisation à la
+// souris via Framer Motion Reorder, édition inline par bloc.
+// ============================================================
+
+const BLOCK_PALETTE: { type: BlockType; label: string; icon: React.ElementType }[] = [
+  { type: "heading", label: "Titre", icon: Heading1 },
+  { type: "text", label: "Texte", icon: Type },
+  { type: "image", label: "Image", icon: ImageIcon },
+  { type: "video", label: "Vidéo", icon: Video },
+  { type: "pdf", label: "PDF", icon: FileText },
+  { type: "quiz", label: "Quiz", icon: HelpCircle },
+  { type: "code", label: "Code", icon: Code2 },
+  { type: "embed", label: "HTML / Iframe", icon: CodeSquare },
+];
+
+/** Blocs dont le contenu peut être lu par la voix off. */
+const VOICEABLE: BlockType[] = ["heading", "text", "quiz", "image"];
+
+function newBlock(type: BlockType): LessonBlock {
+  const id = `blk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  switch (type) {
+    case "heading":
+      return { id, type, content: "Nouveau titre", level: 2 };
+    case "text":
+      return { id, type, content: "" };
+    case "image":
+      return { id, type, url: "", caption: "" };
+    case "video":
+      return { id, type, url: "", title: "" };
+    case "pdf":
+      return { id, type, url: "", title: "Document PDF" };
+    case "code":
+      return { id, type, language: "javascript", content: "// Votre code ici" };
+    case "embed":
+      return {
+        id,
+        type,
+        title: "Contenu intégré",
+        height: 400,
+        html: `<!-- Collez ici votre iframe ou votre HTML/CSS/JS -->\n<div style="font-family:system-ui;text-align:center;padding:2rem">\n  <h2 style="color:#8b5cf6">Votre contenu interactif</h2>\n  <p>Remplacez ce code par le vôtre.</p>\n</div>`,
+      };
+    case "quiz":
+      return {
+        id,
+        type,
+        title: "Quiz",
+        questions: [
+          {
+            id: `q-${Date.now()}`,
+            question: "Votre question ?",
+            options: ["Option A", "Option B", "Option C"],
+            correct_index: 0,
+            explanation: "Explication de la bonne réponse.",
+          },
+        ],
+      };
+  }
+}
+
+export function BlockEditor({
+  blocks,
+  onChange,
+}: {
+  blocks: LessonBlock[];
+  onChange: (blocks: LessonBlock[]) => void;
+}) {
+  function updateBlock(id: string, patch: Partial<LessonBlock>) {
+    onChange(
+      blocks.map((b) => (b.id === id ? ({ ...b, ...patch } as LessonBlock) : b))
+    );
+  }
+
+  function removeBlock(id: string) {
+    onChange(blocks.filter((b) => b.id !== id));
+  }
+
+  function addBlock(type: BlockType, index?: number) {
+    const b = newBlock(type);
+    if (index == null) onChange([...blocks, b]);
+    else onChange([...blocks.slice(0, index), b, ...blocks.slice(index)]);
+  }
+
+  return (
+    <div className="space-y-4">
+      <Reorder.Group
+        axis="y"
+        values={blocks}
+        onReorder={onChange}
+        className="space-y-1"
+      >
+        {blocks.map((block, i) => (
+          <React.Fragment key={block.id}>
+            <EditableBlock
+              block={block}
+              onUpdate={(patch) => updateBlock(block.id, patch)}
+              onRemove={() => removeBlock(block.id)}
+            />
+            {/* Insertion rapide juste sous ce bloc */}
+            <InsertDivider onInsert={(type) => addBlock(type, i + 1)} />
+          </React.Fragment>
+        ))}
+      </Reorder.Group>
+
+      {/* Palette d'insertion */}
+      <div className="rounded-xl border-2 border-dashed p-4">
+        <p className="mb-3 flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+          <Plus className="h-4 w-4" /> Ajouter un bloc
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {BLOCK_PALETTE.map((item) => (
+            <Button
+              key={item.type}
+              variant="outline"
+              size="sm"
+              onClick={() => addBlock(item.type)}
+            >
+              <item.icon className="h-3.5 w-3.5" /> {item.label}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Séparateur discret qui déploie la palette pour insérer un bloc à cet endroit. */
+function InsertDivider({ onInsert }: { onInsert: (type: BlockType) => void }) {
+  const [open, setOpen] = React.useState(false);
+
+  return (
+    <div className="group/ins relative py-1">
+      {!open ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex w-full items-center gap-2 opacity-0 transition-opacity focus:opacity-100 group-hover/ins:opacity-100"
+          title="Insérer un bloc ici"
+        >
+          <span className="h-px flex-1 bg-primary/30" />
+          <span className="flex items-center gap-1 rounded-full border border-primary/40 bg-background px-2 py-0.5 text-[11px] font-medium text-primary">
+            <Plus className="h-3 w-3" /> Insérer un bloc
+          </span>
+          <span className="h-px flex-1 bg-primary/30" />
+        </button>
+      ) : (
+        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/5 p-2">
+          {BLOCK_PALETTE.map((item) => (
+            <Button
+              key={item.type}
+              variant="outline"
+              size="sm"
+              className="h-7 bg-background px-2 text-[11px]"
+              onClick={() => {
+                onInsert(item.type);
+                setOpen(false);
+              }}
+            >
+              <item.icon className="h-3 w-3" /> {item.label}
+            </Button>
+          ))}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-auto h-7 px-2 text-[11px] text-muted-foreground"
+            onClick={() => setOpen(false)}
+          >
+            Annuler
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EditableBlock({
+  block,
+  onUpdate,
+  onRemove,
+}: {
+  block: LessonBlock;
+  onUpdate: (patch: Partial<LessonBlock>) => void;
+  onRemove: () => void;
+}) {
+  const controls = useDragControls();
+  const meta = BLOCK_PALETTE.find((p) => p.type === block.type);
+  const [showStyle, setShowStyle] = React.useState(false);
+  const canSpeak = VOICEABLE.includes(block.type);
+
+  return (
+    <Reorder.Item
+      value={block}
+      dragListener={false}
+      dragControls={controls}
+      className="glass group relative rounded-xl border p-4"
+      whileDrag={{ scale: 1.02, boxShadow: "0 16px 40px -12px rgba(0,0,0,0.4)" }}
+    >
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onPointerDown={(e) => controls.start(e)}
+          className="cursor-grab touch-none rounded p-1 text-muted-foreground hover:bg-secondary active:cursor-grabbing"
+          aria-label="Réorganiser"
+        >
+          <GripVertical className="h-4 w-4" />
+        </button>
+        {meta && (
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <meta.icon className="h-3.5 w-3.5 text-primary" /> {meta.label}
+          </span>
+        )}
+
+        <div className="ml-auto flex items-center gap-1">
+          {canSpeak && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={cn(
+                "h-7 gap-1.5 px-2 text-xs",
+                block.voice
+                  ? "bg-primary/10 text-primary hover:bg-primary/15"
+                  : "text-muted-foreground"
+              )}
+              onClick={() => onUpdate({ voice: !block.voice } as Partial<LessonBlock>)}
+              title={
+                block.voice
+                  ? "Voix off activée sur ce bloc — cliquez pour désactiver"
+                  : "Activer la voix off sur ce bloc"
+              }
+            >
+              {block.voice ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              {block.voice ? "Voix ON" : "Voix"}
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(
+              "h-7 gap-1.5 px-2 text-xs",
+              showStyle ? "bg-secondary" : "text-muted-foreground"
+            )}
+            onClick={() => setShowStyle((v) => !v)}
+            title="Mise en forme"
+          >
+            <Palette className="h-3.5 w-3.5" /> Style
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            onClick={onRemove}
+            aria-label="Supprimer le bloc"
+          >
+            <Trash2 className="h-3.5 w-3.5 text-destructive" />
+          </Button>
+        </div>
+      </div>
+
+      {showStyle && (
+        <StyleToolbar
+          style={block.style}
+          onChange={(style) => onUpdate({ style } as Partial<LessonBlock>)}
+        />
+      )}
+
+      <BlockFields block={block} onUpdate={onUpdate} />
+    </Reorder.Item>
+  );
+}
+
+// ============================================================
+// Barre de mise en forme d'un bloc
+// ============================================================
+
+const TEXT_COLORS = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#3b82f6", "#8b5cf6", "#ec4899", "#64748b", "#000000", "#ffffff"];
+
+function StyleToolbar({
+  style,
+  onChange,
+}: {
+  style?: BlockStyle;
+  onChange: (style: BlockStyle) => void;
+}) {
+  const s = style ?? {};
+  const set = (patch: Partial<BlockStyle>) => onChange({ ...s, ...patch });
+
+  const toggles = [
+    { key: "bold" as const, icon: Bold, label: "Gras" },
+    { key: "italic" as const, icon: Italic, label: "Italique" },
+    { key: "underline" as const, icon: Underline, label: "Souligné" },
+    { key: "uppercase" as const, icon: CaseUpper, label: "MAJUSCULES" },
+  ];
+  const aligns = [
+    { key: "left" as const, icon: AlignLeft, label: "Gauche" },
+    { key: "center" as const, icon: AlignCenter, label: "Centré" },
+    { key: "right" as const, icon: AlignRight, label: "Droite" },
+  ];
+
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border bg-secondary/40 p-2.5">
+      {/* Gras / italique / souligné / majuscules */}
+      <div className="flex gap-0.5">
+        {toggles.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            title={t.label}
+            onClick={() => set({ [t.key]: !s[t.key] } as Partial<BlockStyle>)}
+            className={cn(
+              "flex h-7 w-7 items-center justify-center rounded transition-colors",
+              s[t.key] ? "bg-primary text-primary-foreground" : "hover:bg-background"
+            )}
+          >
+            <t.icon className="h-3.5 w-3.5" />
+          </button>
+        ))}
+      </div>
+
+      {/* Alignement */}
+      <div className="flex gap-0.5 border-l pl-3">
+        {aligns.map((a) => (
+          <button
+            key={a.key}
+            type="button"
+            title={a.label}
+            onClick={() => set({ align: s.align === a.key ? undefined : a.key })}
+            className={cn(
+              "flex h-7 w-7 items-center justify-center rounded transition-colors",
+              s.align === a.key ? "bg-primary text-primary-foreground" : "hover:bg-background"
+            )}
+          >
+            <a.icon className="h-3.5 w-3.5" />
+          </button>
+        ))}
+      </div>
+
+      {/* Police du bloc entier */}
+      <div className="flex items-center gap-2 border-l pl-3">
+        <span className="text-xs text-muted-foreground">Police</span>
+        <select
+          value={s.fontFamily ?? ""}
+          onChange={(e) => set({ fontFamily: e.target.value || undefined })}
+          className="h-7 max-w-[150px] rounded border border-input bg-background px-1.5 text-xs"
+          style={{ fontFamily: s.fontFamily }}
+        >
+          <option value="">Par défaut</option>
+          {FONT_CATEGORIES.map((cat) => (
+            <optgroup key={cat} label={cat}>
+              {FONTS.filter((f) => f.category === cat && f.value).map((f) => (
+                <option key={f.label} value={f.value}>
+                  {f.label}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </div>
+
+      {/* Taille */}
+      <div className="flex items-center gap-2 border-l pl-3">
+        <span className="text-xs text-muted-foreground">Taille</span>
+        <input
+          type="range"
+          min={12}
+          max={56}
+          step={1}
+          value={s.fontSize ?? 16}
+          onChange={(e) => set({ fontSize: Number(e.target.value) })}
+          className="h-1 w-24 accent-[hsl(var(--brand-primary))]"
+        />
+        <span className="w-9 text-xs tabular-nums text-muted-foreground">
+          {s.fontSize ?? 16}px
+        </span>
+        {s.fontSize && (
+          <button
+            type="button"
+            onClick={() => set({ fontSize: undefined })}
+            className="text-xs text-muted-foreground hover:text-foreground"
+            title="Taille par défaut"
+          >
+            ↺
+          </button>
+        )}
+      </div>
+
+      {/* Couleur du texte */}
+      <div className="flex items-center gap-1.5 border-l pl-3">
+        <span className="text-xs text-muted-foreground">Texte</span>
+        {TEXT_COLORS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            title={c}
+            onClick={() => set({ color: s.color === c ? undefined : c })}
+            style={{ background: c }}
+            className={cn(
+              "h-5 w-5 rounded-full border transition-transform hover:scale-110",
+              s.color === c && "ring-2 ring-primary ring-offset-1 ring-offset-background"
+            )}
+          />
+        ))}
+        <input
+          type="color"
+          value={s.color ?? "#000000"}
+          onChange={(e) => set({ color: e.target.value })}
+          className="h-5 w-6 cursor-pointer rounded border-0 bg-transparent p-0"
+          title="Couleur personnalisée"
+        />
+      </div>
+
+      {/* Fond du bloc */}
+      <div className="flex items-center gap-1.5 border-l pl-3">
+        <span className="text-xs text-muted-foreground">Fond</span>
+        <input
+          type="color"
+          value={s.bgColor && s.bgColor !== "transparent" ? s.bgColor : "#f1f5f9"}
+          onChange={(e) => set({ bgColor: e.target.value })}
+          className="h-5 w-6 cursor-pointer rounded border-0 bg-transparent p-0"
+          title="Couleur de fond du bloc"
+        />
+        {s.bgColor && s.bgColor !== "transparent" && (
+          <button
+            type="button"
+            onClick={() => set({ bgColor: undefined })}
+            className="text-xs text-muted-foreground hover:text-foreground"
+            title="Retirer le fond"
+          >
+            ↺
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function BlockFields({
+  block,
+  onUpdate,
+}: {
+  block: LessonBlock;
+  onUpdate: (patch: Partial<LessonBlock>) => void;
+}) {
+  switch (block.type) {
+    case "heading":
+      return (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <select
+              value={block.level}
+              onChange={(e) => onUpdate({ level: Number(e.target.value) as 1 | 2 | 3 })}
+              className="h-8 rounded-md border border-input bg-transparent px-2 text-xs"
+            >
+              <option value={1}>H1</option>
+              <option value={2}>H2</option>
+              <option value={3}>H3</option>
+            </select>
+            <span className="text-[11px] text-muted-foreground">
+              Sélectionnez des lettres pour les styliser individuellement
+            </span>
+          </div>
+          <RichTextEditor
+            html={block.html}
+            plainText={block.content}
+            singleLine
+            minHeight={44}
+            placeholder="Titre de section"
+            onChange={({ html, content }) => onUpdate({ html, content })}
+            className={cn(block.level === 1 ? "text-lg" : "text-base")}
+          />
+        </div>
+      );
+    case "text":
+      return (
+        <RichTextEditor
+          html={block.html}
+          plainText={block.content}
+          placeholder="Rédigez votre contenu…"
+          onChange={({ html, content }) => onUpdate({ html, content })}
+        />
+      );
+    case "image":
+      return (
+        <div className="space-y-2">
+          <div className="flex gap-2">
+            <Input
+              value={block.url}
+              onChange={(e) => onUpdate({ url: e.target.value })}
+              placeholder="URL de l'image (https://…)"
+            />
+            <UploadButton
+              accept="image/*"
+              label="Importer"
+              onFile={(dataUrl) => onUpdate({ url: dataUrl })}
+            />
+          </div>
+          <Input
+            value={block.caption ?? ""}
+            onChange={(e) => onUpdate({ caption: e.target.value })}
+            placeholder="Légende (optionnel)"
+          />
+          {block.url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={block.url} alt={block.caption ?? ""} className="max-h-48 rounded-lg border object-cover" />
+          )}
+        </div>
+      );
+    case "video":
+      return (
+        <div className="space-y-2">
+          <div className="flex gap-2">
+            <Input
+              value={block.url}
+              onChange={(e) => onUpdate({ url: e.target.value })}
+              placeholder="URL YouTube / Vimeo / fichier vidéo"
+            />
+            <UploadButton
+              accept="video/*"
+              label="Importer"
+              maxBytes={4 * 1024 * 1024}
+              onFile={(dataUrl) => onUpdate({ url: dataUrl })}
+            />
+          </div>
+          <Input
+            value={block.title ?? ""}
+            onChange={(e) => onUpdate({ title: e.target.value })}
+            placeholder="Titre de la vidéo (optionnel)"
+          />
+        </div>
+      );
+    case "pdf":
+      return (
+        <div className="space-y-2">
+          <div className="flex gap-2">
+            <Input
+              value={block.url}
+              onChange={(e) => onUpdate({ url: e.target.value })}
+              placeholder="URL du document PDF"
+            />
+            <UploadButton
+              accept=".pdf"
+              label="Importer"
+              onFile={(dataUrl) => onUpdate({ url: dataUrl })}
+            />
+          </div>
+          <Input
+            value={block.title ?? ""}
+            onChange={(e) => onUpdate({ title: e.target.value })}
+            placeholder="Titre du document"
+          />
+        </div>
+      );
+    case "code":
+      return (
+        <div className="space-y-2">
+          <Input
+            value={block.language}
+            onChange={(e) => onUpdate({ language: e.target.value })}
+            placeholder="Langage (python, javascript…)"
+            className="max-w-[200px] font-mono text-xs"
+          />
+          <Textarea
+            value={block.content}
+            onChange={(e) => onUpdate({ content: e.target.value })}
+            rows={6}
+            className="font-mono text-xs"
+            spellCheck={false}
+          />
+        </div>
+      );
+    case "embed":
+      return (
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-2">
+            <Input
+              value={block.title ?? ""}
+              onChange={(e) => onUpdate({ title: e.target.value })}
+              placeholder="Titre du contenu intégré"
+              className="max-w-[260px]"
+            />
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">Hauteur</span>
+              <Input
+                type="number"
+                min={100}
+                max={1200}
+                step={20}
+                value={block.height ?? 400}
+                onChange={(e) => onUpdate({ height: Number(e.target.value) || 400 })}
+                className="w-24"
+              />
+              <span className="text-xs text-muted-foreground">px</span>
+            </div>
+          </div>
+          <Textarea
+            value={block.html}
+            onChange={(e) => onUpdate({ html: e.target.value })}
+            rows={8}
+            spellCheck={false}
+            className="font-mono text-xs"
+            placeholder="<iframe src='…'></iframe>  ou  votre HTML/CSS/JS complet"
+          />
+          <p className="text-[11px] text-muted-foreground">
+            Collez une iframe (YouTube, Genially, Figma, Google Slides…) ou écrivez
+            directement du HTML/CSS/JS. Le rendu est isolé dans un cadre sécurisé.
+          </p>
+          {block.html.trim() && (
+            <div className="overflow-hidden rounded-lg border">
+              <p className="border-b bg-secondary/50 px-3 py-1 text-[11px] font-medium text-muted-foreground">
+                Aperçu
+              </p>
+              <iframe
+                srcDoc={block.html}
+                title={block.title ?? "Aperçu"}
+                sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"
+                className="w-full bg-white"
+                style={{ height: Math.min(block.height ?? 400, 300) }}
+              />
+            </div>
+          )}
+        </div>
+      );
+    case "quiz":
+      return <QuizFields block={block} onUpdate={onUpdate} />;
+  }
+}
+
+/** Bouton d'import de fichier → data URL (mode démo, persisté en localStorage).
+ *  En production : upload vers le bucket Supabase "course-media". */
+export function UploadButton({
+  accept,
+  label,
+  maxBytes = 2 * 1024 * 1024,
+  className,
+  onFile,
+}: {
+  accept: string;
+  label?: string;
+  maxBytes?: number;
+  className?: string;
+  onFile: (dataUrl: string) => void;
+}) {
+  const ref = React.useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        className={cn("h-10 shrink-0", className)}
+        title="Importer un fichier depuis votre ordinateur"
+        onClick={() => ref.current?.click()}
+      >
+        <Upload className="h-3.5 w-3.5" /> {label}
+      </Button>
+      <input
+        ref={ref}
+        type="file"
+        accept={accept}
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          if (file.size > maxBytes) {
+            alert(
+              `Fichier trop volumineux (max ${Math.round(maxBytes / 1024 / 1024)} Mo en mode démo).\nUtilisez plutôt son URL, ou configurez Supabase Storage pour lever cette limite.`
+            );
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => onFile(reader.result as string);
+          reader.readAsDataURL(file);
+        }}
+      />
+    </>
+  );
+}
+
+function QuizFields({
+  block,
+  onUpdate,
+}: {
+  block: QuizBlock;
+  onUpdate: (patch: Partial<QuizBlock>) => void;
+}) {
+  function updateQuestion(qIndex: number, patch: Partial<QuizBlock["questions"][number]>) {
+    const questions = block.questions.map((q, i) => (i === qIndex ? { ...q, ...patch } : q));
+    onUpdate({ questions });
+  }
+
+  function addQuestion() {
+    onUpdate({
+      questions: [
+        ...block.questions,
+        {
+          id: `q-${Date.now()}`,
+          question: "Nouvelle question ?",
+          options: ["Option A", "Option B"],
+          correct_index: 0,
+          explanation: "",
+        },
+      ],
+    });
+  }
+
+  function removeQuestion(qIndex: number) {
+    onUpdate({ questions: block.questions.filter((_, i) => i !== qIndex) });
+  }
+
+  return (
+    <div className="space-y-4">
+      <Input
+        value={block.title}
+        onChange={(e) => onUpdate({ title: e.target.value })}
+        placeholder="Titre du quiz"
+        className="font-semibold"
+      />
+      {block.questions.map((q, qi) => (
+        <div key={q.id} className="space-y-2 rounded-lg border bg-secondary/30 p-3">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-primary">Q{qi + 1}</span>
+            <Input
+              value={q.question}
+              onChange={(e) => updateQuestion(qi, { question: e.target.value })}
+              placeholder="Question"
+            />
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 shrink-0"
+              onClick={() => removeQuestion(qi)}
+              aria-label="Supprimer la question"
+            >
+              <Trash2 className="h-3.5 w-3.5 text-destructive" />
+            </Button>
+          </div>
+          <p className="pl-6 text-xs text-muted-foreground">
+            Cliquez sur <span className="font-semibold text-emerald-500">✓ Correcte</span> pour
+            définir la bonne réponse de la question.
+          </p>
+          {q.options.map((opt, oi) => {
+            const isCorrect = q.correct_index === oi;
+            return (
+            <div key={oi} className="flex items-center gap-2 pl-6">
+              <button
+                type="button"
+                onClick={() => updateQuestion(qi, { correct_index: oi })}
+                title={isCorrect ? "Bonne réponse actuelle" : "Définir comme bonne réponse"}
+                className={cn(
+                  "flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold transition-all",
+                  isCorrect
+                    ? "border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                    : "border-input text-muted-foreground hover:border-emerald-500/50 hover:text-emerald-500"
+                )}
+              >
+                {isCorrect ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
+                {isCorrect ? "Correcte" : "Marquer"}
+              </button>
+              <Input
+                value={opt}
+                onChange={(e) => {
+                  const options = [...q.options];
+                  options[oi] = e.target.value;
+                  updateQuestion(qi, { options });
+                }}
+                className={cn("h-8 text-sm", isCorrect && "border-emerald-500/50")}
+              />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 shrink-0"
+                onClick={() =>
+                  updateQuestion(qi, {
+                    options: q.options.filter((_, i) => i !== oi),
+                    correct_index: q.correct_index >= oi && q.correct_index > 0 ? q.correct_index - 1 : q.correct_index,
+                  })
+                }
+                aria-label="Supprimer l'option"
+              >
+                <Trash2 className="h-3 w-3" />
+              </Button>
+            </div>
+            );
+          })}
+          <div className="flex gap-2 pl-6">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => updateQuestion(qi, { options: [...q.options, `Option ${String.fromCharCode(65 + q.options.length)}`] })}
+            >
+              <Plus className="h-3 w-3" /> Option
+            </Button>
+          </div>
+          <Textarea
+            value={q.explanation}
+            onChange={(e) => updateQuestion(qi, { explanation: e.target.value })}
+            placeholder="Explication de la bonne réponse"
+            rows={2}
+            className="text-sm"
+          />
+        </div>
+      ))}
+      <Button variant="outline" size="sm" onClick={addQuestion}>
+        <Plus className="h-3.5 w-3.5" /> Ajouter une question
+      </Button>
+    </div>
+  );
+}

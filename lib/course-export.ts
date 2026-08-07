@@ -1,0 +1,411 @@
+"use client";
+
+import { blockStyleToInline } from "./block-style";
+import { sanitizeHtml } from "./sanitize";
+import { DEFAULT_VOICE_SETTINGS } from "./speech";
+import type { Course, LessonBlock } from "./types";
+import { extractYoutubeId } from "./youtube";
+
+// ============================================================
+// Export du cours en page HTML autonome (un seul fichier).
+// Contient uniquement le cours — aucun dashboard, aucune
+// dépendance externe : quiz interactifs, voix off, progression.
+// ============================================================
+
+function esc(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderBlock(block: LessonBlock): string {
+  const style = blockStyleToInline(block.style);
+  const styleAttr = style ? ` style="${style}"` : "";
+  const voiceAttr = block.voice ? ` data-voice="1"` : "";
+
+  switch (block.type) {
+    case "heading":
+      return `<h${block.level} class="blk h${block.level}"${styleAttr}${voiceAttr} data-speech="${esc(block.content)}">${
+        block.html ? sanitizeHtml(block.html) : esc(block.content)
+      }</h${block.level}>`;
+    case "text":
+      return `<div class="blk txt"${styleAttr}${voiceAttr} data-speech="${esc(block.content)}">${
+        block.html
+          ? sanitizeHtml(block.html)
+          : block.content
+              .split("\n\n")
+              .map((p) => `<p>${esc(p)}</p>`)
+              .join("")
+      }</div>`;
+    case "image":
+      return `<figure class="blk"${block.style?.align ? ` style="text-align:${block.style.align}"` : ""}${voiceAttr} data-speech="${esc(block.caption ?? "")}">
+        <img src="${esc(block.url)}" alt="${esc(block.caption ?? "")}" />
+        ${block.caption ? `<figcaption${styleAttr}>${esc(block.caption)}</figcaption>` : ""}
+      </figure>`;
+    case "video": {
+      const yt = extractYoutubeId(block.url);
+      const isFile = !yt && /\.(mp4|webm|ogg)(\?|$)/i.test(block.url);
+      const src = yt ? `https://www.youtube.com/embed/${yt}` : block.url;
+      return `<div class="blk frame">${
+        isFile
+          ? `<video controls src="${esc(block.url)}"></video>`
+          : `<iframe src="${esc(src)}" title="${esc(block.title ?? "Vidéo")}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`
+      }</div>`;
+    }
+    case "pdf":
+      return `<div class="blk doc">
+        <div class="doc-head">${esc(block.title ?? "Document PDF")}</div>
+        <iframe src="${esc(block.url)}" title="${esc(block.title ?? "PDF")}"></iframe>
+      </div>`;
+    case "code":
+      return `<div class="blk doc">
+        <div class="doc-head mono">${esc(block.language)}</div>
+        <pre class="code"><code>${esc(block.content)}</code></pre>
+      </div>`;
+    case "embed":
+      return `<div class="blk doc">
+        ${block.title ? `<div class="doc-head">${esc(block.title)}</div>` : ""}
+        <iframe class="embed" srcdoc="${esc(block.html)}" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation" style="height:${block.height ?? 400}px"></iframe>
+      </div>`;
+    case "quiz":
+      return `<div class="blk quiz" data-quiz='${JSON.stringify(block.questions).replace(/'/g, "&#39;")}'>
+        <h3>${esc(block.title)}</h3>
+        <div class="quiz-body"></div>
+      </div>`;
+  }
+}
+
+export function buildStandaloneHtml(course: Course, brandName = "AI Darasa"): string {
+  const voice = course.voice ?? DEFAULT_VOICE_SETTINGS;
+  const theme = course.theme;
+
+  let bgCss = "";
+  if (theme?.background_type === "image" && theme.background_value) {
+    bgCss = `background-image:url('${theme.background_value}');background-size:cover;background-position:center;background-attachment:fixed`;
+  } else if (
+    (theme?.background_type === "gradient" || theme?.background_type === "color") &&
+    theme.background_value
+  ) {
+    bgCss = `background:${theme.background_value}`;
+  }
+  const textCss = [
+    theme?.text_color ? `color:${theme.text_color}` : "",
+    theme?.font_family ? `font-family:${theme.font_family}` : "",
+  ]
+    .filter(Boolean)
+    .join(";");
+
+  // Habillage du sommaire défini par le créateur
+  const sb = theme ?? {};
+  const sidebarCss = [
+    sb.sidebar_bg ? `aside{background:${sb.sidebar_bg};padding:.75rem;border-radius:12px}` : "",
+    sb.sidebar_title_color ? `.toc-title{color:${sb.sidebar_title_color}}` : "",
+    sb.sidebar_text_color ? `.toc-item{color:${sb.sidebar_text_color}}` : "",
+    sb.sidebar_active_color
+      ? `.toc-item.active{color:${sb.sidebar_active_color};background:color-mix(in srgb,${sb.sidebar_active_color} 15%,transparent)}`
+      : "",
+    sb.sidebar_font_size ? `.toc-item{font-size:${sb.sidebar_font_size}px}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n  ");
+
+  const lessonsHtml = course.modules
+    .map((mod, mi) =>
+      mod.lessons
+        .map(
+          (les, li) => `<article class="lesson" id="les-${mi}-${li}" data-index="${mi}-${li}" hidden>
+            ${les.blocks.map(renderBlock).join("\n")}
+            ${
+              (les.attachments?.length ?? 0) > 0
+                ? `<div class="blk doc"><div class="doc-head">Supports de cours</div><ul class="files">${les.attachments!
+                    .map(
+                      (a) =>
+                        `<li><a href="${esc(a.url)}" download="${esc(a.name)}" target="_blank" rel="noopener">⬇ ${esc(a.name)}</a></li>`
+                    )
+                    .join("")}</ul></div>`
+                : ""
+            }
+            <div class="nav-actions"><button class="btn-primary next-btn">Valider et continuer →</button></div>
+          </article>`
+        )
+        .join("\n")
+    )
+    .join("\n");
+
+  const tocHtml = course.modules
+    .map(
+      (mod, mi) => `<div class="toc-mod">
+        <p class="toc-title">Module ${mi + 1} · ${esc(mod.title)}</p>
+        ${mod.lessons
+          .map(
+            (les, li) =>
+              `<button class="toc-item" data-target="les-${mi}-${li}"><span class="dot"></span>${esc(les.title)}</button>`
+          )
+          .join("")}
+      </div>`
+    )
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>${esc(course.title)}</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  :root{--primary:#8b5cf6;--secondary:#06b6d4;--bg:#0d0d12;--fg:#e8e8ec;--muted:#9a9aa6;--card:#16161c;--border:#2a2a35}
+  @media (prefers-color-scheme: light){:root{--bg:#fcfcfd;--fg:#16161c;--muted:#64646f;--card:#fff;--border:#e4e4e9}}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);line-height:1.65;${bgCss};${textCss}}
+  .overlay{position:fixed;inset:0;background:var(--bg);opacity:${theme?.background_type === "image" ? (theme.overlay_opacity ?? 0.8) : 0};pointer-events:none;z-index:0}
+  .wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 1rem}
+  header.top{position:sticky;top:0;z-index:20;backdrop-filter:blur(12px);background:color-mix(in srgb,var(--bg) 80%,transparent);border-bottom:1px solid var(--border)}
+  .top-in{display:flex;align-items:center;gap:1rem;padding:.75rem 1rem;max-width:1100px;margin:0 auto}
+  .top-title{font-weight:600;font-size:.95rem;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar{height:6px;background:var(--border);border-radius:99px;overflow:hidden;width:140px}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--primary),var(--secondary));transition:width .6s cubic-bezier(.22,1,.36,1)}
+  .pct{font-size:.78rem;color:var(--primary);font-weight:600;min-width:34px}
+  button{font:inherit;cursor:pointer}
+  .icon-btn{background:transparent;border:1px solid var(--border);color:inherit;border-radius:8px;padding:.4rem .6rem;display:inline-flex;align-items:center;gap:.35rem;font-size:.8rem}
+  .icon-btn.on{background:var(--primary);border-color:var(--primary);color:#fff}
+  .layout{display:grid;grid-template-columns:260px 1fr;gap:2rem;padding:1.5rem 0}
+  @media(max-width:820px){.layout{grid-template-columns:1fr}aside{order:2}}
+  aside{position:sticky;top:70px;align-self:start;max-height:calc(100vh - 90px);overflow:auto}
+  .toc-mod{margin-bottom:1rem}
+  .toc-title{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 .4rem;font-weight:600}
+  .toc-item{display:flex;align-items:center;gap:.5rem;width:100%;text-align:left;background:transparent;border:0;color:var(--muted);padding:.45rem .6rem;border-radius:8px;font-size:.88rem}
+  .toc-item:hover{background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--fg)}
+  .toc-item.active{background:color-mix(in srgb,var(--primary) 15%,transparent);color:var(--primary);font-weight:600}
+  .toc-item.done .dot{background:#10b981;border-color:#10b981}
+  .dot{width:10px;height:10px;border-radius:99px;border:2px solid var(--muted);flex:0 0 auto}
+  .lesson{max-width:760px}
+  .blk{margin:0 0 1.5rem}
+  .blk.speaking{outline:2px solid var(--primary);outline-offset:6px;border-radius:12px}
+  h1.h1{font-size:2rem;font-weight:700;letter-spacing:-.02em;margin:.5rem 0 1rem}
+  h2.h2{font-size:1.5rem;font-weight:700;margin:.5rem 0 .8rem}
+  h3.h3{font-size:1.2rem;font-weight:700;margin:.5rem 0 .6rem}
+  .txt p{margin:0 0 1rem}
+  figure{margin:0}
+  figure img{width:100%;border-radius:12px;border:1px solid var(--border);display:block}
+  figcaption{text-align:center;font-size:.85rem;color:var(--muted);margin-top:.5rem}
+  .frame{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#000}
+  .frame iframe,.frame video{width:100%;aspect-ratio:16/9;border:0;display:block}
+  .doc{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--card)}
+  .doc-head{padding:.5rem 1rem;border-bottom:1px solid var(--border);font-size:.85rem;font-weight:600}
+  .doc-head.mono{font-family:ui-monospace,monospace;font-size:.75rem;color:var(--muted);font-weight:400}
+  .doc iframe{width:100%;height:480px;border:0;display:block;background:#fff}
+  .doc iframe.embed{height:400px}
+  pre.code{margin:0;padding:1rem;overflow-x:auto;background:#0a0a0f;color:#6ee7b7;font-size:.82rem;line-height:1.6}
+  .files{list-style:none;margin:0;padding:.75rem}
+  .files li{margin-bottom:.4rem}
+  .files a{color:var(--primary);text-decoration:none;font-size:.9rem}
+  .files a:hover{text-decoration:underline}
+  .quiz{border:2px solid color-mix(in srgb,var(--primary) 30%,transparent);border-radius:14px;padding:1.5rem;background:var(--card)}
+  .quiz h3{margin:0 0 1rem;font-size:1.1rem}
+  .q{margin-bottom:1.25rem}
+  .q>p{font-weight:600;margin:0 0 .6rem}
+  .opt{display:flex;align-items:center;gap:.7rem;width:100%;text-align:left;border:1px solid var(--border);background:transparent;color:inherit;border-radius:10px;padding:.7rem;margin-bottom:.45rem;font-size:.9rem}
+  .opt:hover:not(:disabled){border-color:color-mix(in srgb,var(--primary) 40%,transparent)}
+  .opt .lt{width:24px;height:24px;border-radius:99px;border:1px solid var(--border);display:grid;place-items:center;font-size:.72rem;font-weight:700;flex:0 0 auto}
+  .opt.sel{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,transparent)}
+  .opt.sel .lt{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .opt.good{border-color:#10b981;background:color-mix(in srgb,#10b981 12%,transparent)}
+  .opt.good .lt{background:#10b981;color:#fff;border-color:#10b981}
+  .opt.bad{border-color:#ef4444;background:color-mix(in srgb,#ef4444 12%,transparent)}
+  .opt.bad .lt{background:#ef4444;color:#fff;border-color:#ef4444}
+  .expl{font-size:.85rem;padding:.7rem;border-radius:8px;background:color-mix(in srgb,#10b981 10%,transparent);margin-top:.5rem}
+  .expl.ko{background:color-mix(in srgb,#f59e0b 12%,transparent)}
+  .btn-primary{background:linear-gradient(90deg,var(--primary),var(--secondary));color:#fff;border:0;border-radius:10px;padding:.7rem 1.4rem;font-weight:600;font-size:.92rem}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed}
+  .nav-actions{border-top:1px solid var(--border);padding-top:1.5rem;margin-top:1rem;display:flex;gap:1rem;align-items:center}
+  .done-msg{color:#10b981;font-size:.88rem}
+  .finish{margin-top:2rem;padding:2rem;text-align:center;border:2px solid color-mix(in srgb,var(--primary) 30%,transparent);border-radius:16px;background:var(--card)}
+  footer{text-align:center;padding:2rem 1rem;color:var(--muted);font-size:.8rem;border-top:1px solid var(--border);position:relative;z-index:1}
+  .txt ul,.txt ol{margin:0 0 1rem 1.5rem}
+  .txt a{color:var(--primary)}
+  ${sidebarCss}
+</style>
+</head>
+<body>
+<div class="overlay"></div>
+<header class="top">
+  <div class="top-in">
+    <span class="top-title">${esc(course.title)}</span>
+    <div class="bar"><i id="bar"></i></div>
+    <span class="pct" id="pct">0%</span>
+    ${
+      voice.enabled
+        ? `<button class="icon-btn" id="sound" title="Activer / couper la voix off">🔇 Voix</button>`
+        : ""
+    }
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="layout">
+    <aside id="toc">${tocHtml}</aside>
+    <main id="main">
+      ${lessonsHtml}
+      <div class="finish" id="finish" hidden>
+        <h2>Félicitations 🎉</h2>
+        <p>Vous avez terminé <strong>${esc(course.title)}</strong>.</p>
+      </div>
+    </main>
+  </div>
+</div>
+
+<footer>${esc(course.title)} — propulsé par ${esc(brandName)}</footer>
+
+<script>
+(function(){
+  var VOICE = ${JSON.stringify(voice)};
+  var lessons = Array.prototype.slice.call(document.querySelectorAll('.lesson'));
+  var tocItems = Array.prototype.slice.call(document.querySelectorAll('.toc-item'));
+  var done = {};
+  var current = 0;
+  var soundOn = false;
+
+  function progress(){
+    var n = Object.keys(done).length;
+    var pct = lessons.length ? Math.round(n / lessons.length * 100) : 0;
+    document.getElementById('bar').style.width = pct + '%';
+    document.getElementById('pct').textContent = pct + '%';
+    document.getElementById('finish').hidden = pct < 100;
+  }
+
+  function show(i){
+    if (i < 0 || i >= lessons.length) return;
+    stopSpeech();
+    current = i;
+    lessons.forEach(function(l, idx){ l.hidden = idx !== i; });
+    tocItems.forEach(function(t, idx){ t.classList.toggle('active', idx === i); });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (soundOn) speakLesson();
+  }
+
+  tocItems.forEach(function(t, i){ t.addEventListener('click', function(){ show(i); }); });
+
+  lessons.forEach(function(les, i){
+    var btn = les.querySelector('.next-btn');
+    if (!btn) return;
+    if (i === lessons.length - 1) btn.textContent = 'Terminer le cours ✓';
+    btn.addEventListener('click', function(){
+      done[i] = true;
+      tocItems[i] && tocItems[i].classList.add('done');
+      progress();
+      if (i < lessons.length - 1) show(i + 1);
+    });
+  });
+
+  // ---- Quiz interactifs ----
+  document.querySelectorAll('.quiz').forEach(function(quiz){
+    var questions = JSON.parse(quiz.getAttribute('data-quiz'));
+    var body = quiz.querySelector('.quiz-body');
+    var answers = {};
+    var submitted = false;
+
+    function render(){
+      body.innerHTML = '';
+      questions.forEach(function(q, qi){
+        var wrap = document.createElement('div');
+        wrap.className = 'q';
+        var p = document.createElement('p');
+        p.textContent = (qi + 1) + '. ' + q.question;
+        wrap.appendChild(p);
+        q.options.forEach(function(opt, oi){
+          var b = document.createElement('button');
+          b.className = 'opt';
+          b.disabled = submitted;
+          if (answers[qi] === oi && !submitted) b.classList.add('sel');
+          if (submitted && oi === q.correct_index) b.classList.add('good');
+          if (submitted && answers[qi] === oi && oi !== q.correct_index) b.classList.add('bad');
+          b.innerHTML = '<span class="lt">' + String.fromCharCode(65 + oi) + '</span><span>' + opt + '</span>';
+          b.addEventListener('click', function(){ answers[qi] = oi; render(); });
+          wrap.appendChild(b);
+        });
+        if (submitted) {
+          var e = document.createElement('div');
+          e.className = 'expl' + (answers[qi] === q.correct_index ? '' : ' ko');
+          e.textContent = '💡 ' + q.explanation;
+          wrap.appendChild(e);
+        }
+        body.appendChild(wrap);
+      });
+      var act = document.createElement('button');
+      act.className = 'btn-primary';
+      if (submitted) {
+        var score = questions.filter(function(q, i){ return answers[i] === q.correct_index; }).length;
+        act.textContent = 'Score : ' + score + '/' + questions.length + ' — Recommencer';
+        act.addEventListener('click', function(){ answers = {}; submitted = false; render(); });
+      } else {
+        var n = Object.keys(answers).length;
+        act.textContent = 'Valider mes réponses (' + n + '/' + questions.length + ')';
+        act.disabled = n < questions.length;
+        act.addEventListener('click', function(){ submitted = true; render(); });
+      }
+      body.appendChild(act);
+    }
+    render();
+  });
+
+  // ---- Voix off (Web Speech API) ----
+  var speaking = null;
+  function stopSpeech(){
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    if (speaking) { speaking.classList.remove('speaking'); speaking = null; }
+  }
+  function speakLesson(){
+    if (!('speechSynthesis' in window)) return;
+    stopSpeech();
+    var les = lessons[current];
+    var blocks = Array.prototype.slice.call(les.querySelectorAll('[data-voice="1"]'));
+    var i = 0;
+    function next(){
+      if (!soundOn || i >= blocks.length) { stopSpeech(); return; }
+      var el = blocks[i];
+      var text = el.getAttribute('data-speech') || el.textContent || '';
+      if (!text.trim()) { i++; next(); return; }
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = VOICE.lang === 'en' ? 'en-US' : 'fr-FR';
+      u.rate = VOICE.rate; u.pitch = VOICE.pitch;
+      if (speaking) speaking.classList.remove('speaking');
+      el.classList.add('speaking'); speaking = el;
+      u.onend = function(){ i++; next(); };
+      u.onerror = function(){ i++; next(); };
+      window.speechSynthesis.speak(u);
+    }
+    next();
+  }
+  var soundBtn = document.getElementById('sound');
+  if (soundBtn) {
+    soundBtn.addEventListener('click', function(){
+      soundOn = !soundOn;
+      soundBtn.classList.toggle('on', soundOn);
+      soundBtn.textContent = soundOn ? '🔊 Voix' : '🔇 Voix';
+      if (soundOn) speakLesson(); else stopSpeech();
+    });
+  }
+
+  show(0);
+  progress();
+})();
+</script>
+</body>
+</html>`;
+}
+
+/** Télécharge le cours en fichier HTML autonome. */
+export function downloadCourseHtml(course: Course, brandName?: string) {
+  const html = buildStandaloneHtml(course, brandName);
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${course.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 50)}.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+}

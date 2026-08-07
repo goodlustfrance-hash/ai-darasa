@@ -1,0 +1,158 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Clock, GraduationCap, LogIn, Palette, ShieldCheck } from "lucide-react";
+import { PageTransition } from "@/components/animations";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { setActiveOrg, setRole } from "@/lib/role";
+
+const DEMO_ROLES = [
+  { role: "SUPER_ADMIN", label: "Super Admin", icon: ShieldCheck, href: "/admin-super", desc: "Propriétaire du site" },
+  { role: "PRO_ADMIN", label: "Admin PRO", icon: Palette, href: "/admin-pro", desc: "Client marque blanche" },
+  { role: "STUDENT", label: "Étudiant", icon: GraduationCap, href: "/student", desc: "Apprenant" },
+] as const;
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [error, setError] = React.useState<string | null>(null);
+  const [pending, setPending] = React.useState(false);
+  const [loading, setLoading] = React.useState(false);
+  const [dbReady, setDbReady] = React.useState<boolean | null>(null);
+
+  React.useEffect(() => {
+    fetch("/api/admin/status", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setDbReady(Boolean(d?.database?.configured)))
+      .catch(() => setDbReady(false));
+  }, []);
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setPending(false);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPending(Boolean(data.pending));
+        throw new Error(data.error ?? "Connexion impossible.");
+      }
+      // Aligne l'affichage local (menu, organisation active) sur le compte réel
+      setRole(data.user.role);
+      if (data.user.orgId) setActiveOrg(data.user.orgId);
+      router.push(data.redirect);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erreur inattendue.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <PageTransition className="w-full max-w-md">
+      <div className="glass-strong rounded-2xl p-8">
+        <h1 className="text-2xl font-bold tracking-tight">Bon retour 👋</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Connectez-vous à votre espace AI Darasa
+        </p>
+
+        <form onSubmit={onSubmit} className="mt-6 space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              placeholder="vous@entreprise.fr"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="password">Mot de passe</Label>
+            <Input
+              id="password"
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
+
+          {error && (
+            <div
+              className={
+                pending
+                  ? "flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm"
+                  : "text-sm text-destructive"
+              }
+            >
+              {pending && <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />}
+              <span>{error}</span>
+            </div>
+          )}
+
+          <Button type="submit" variant="gradient" className="w-full" disabled={loading}>
+            <LogIn className="h-4 w-4" />
+            {loading ? "Connexion…" : "Se connecter"}
+          </Button>
+        </form>
+
+        {dbReady === false && (
+          <>
+            <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="h-px flex-1 bg-border" />
+              Mode démonstration
+              <span className="h-px flex-1 bg-border" />
+            </div>
+            <p className="mb-3 text-center text-xs text-muted-foreground">
+              Aucune base de données configurée : explorez les trois espaces sans compte.
+            </p>
+            <div className="grid gap-2">
+              {DEMO_ROLES.map((r) => (
+                <Link
+                  key={r.role}
+                  href={r.href}
+                  onClick={() => {
+                    setRole(r.role);
+                    setActiveOrg(r.role === "SUPER_ADMIN" ? "org-darasa" : "org-acme");
+                  }}
+                  className="group flex items-center gap-3 rounded-lg border p-3 transition-all hover:border-primary/40 hover:bg-primary/5"
+                >
+                  <r.icon className="h-5 w-5 text-primary" />
+                  <span className="flex-1">
+                    <span className="block text-sm font-medium">{r.label}</span>
+                    <span className="block text-xs text-muted-foreground">{r.desc}</span>
+                  </span>
+                  <span className="text-xs text-primary opacity-0 transition-opacity group-hover:opacity-100">
+                    Entrer →
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
+
+        <p className="mt-6 text-center text-sm text-muted-foreground">
+          Pas de compte ?{" "}
+          <Link href="/register" className="font-medium text-primary hover:underline">
+            Créer un compte
+          </Link>
+        </p>
+      </div>
+    </PageTransition>
+  );
+}

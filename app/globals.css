@@ -1,0 +1,138 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Marque blanche : surchargées dynamiquement par le BrandingProvider */
+    --brand-primary: 262 83% 66%;   /* violet */
+    --brand-secondary: 189 94% 43%; /* cyan */
+
+    --background: 0 0% 99%;
+    --foreground: 240 10% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 8%;
+    --primary: var(--brand-primary);
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 5% 94%;
+    --secondary-foreground: 240 6% 12%;
+    --muted: 240 5% 95%;
+    --muted-foreground: 240 4% 42%;
+    --accent: var(--brand-secondary);
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 6% 89%;
+    --input: 240 6% 87%;
+    --ring: var(--brand-primary);
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: 240 12% 5%;
+    --foreground: 240 6% 94%;
+    --card: 240 10% 8%;
+    --card-foreground: 240 6% 94%;
+    --secondary: 240 6% 13%;
+    --secondary-foreground: 240 5% 90%;
+    --muted: 240 6% 12%;
+    --muted-foreground: 240 5% 60%;
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 6% 16%;
+    --input: 240 6% 18%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.25);
+  }
+}
+
+@layer components {
+  /* Verre biseauté / Glassmorphism */
+  .glass {
+    @apply border border-white/10 bg-white/60 backdrop-blur-xl dark:bg-white/[0.04];
+    box-shadow:
+      inset 0 1px 0 0 hsl(0 0% 100% / 0.08),
+      0 8px 32px -8px hsl(240 20% 2% / 0.25);
+  }
+
+  .glass-strong {
+    @apply border border-white/15 bg-white/75 backdrop-blur-2xl dark:bg-zinc-900/70;
+    box-shadow:
+      inset 0 1px 0 0 hsl(0 0% 100% / 0.1),
+      0 16px 48px -12px hsl(240 20% 2% / 0.4);
+  }
+
+  /* Effet shimmer pendant la génération IA */
+  .shimmer {
+    @apply relative overflow-hidden;
+  }
+  .shimmer::after {
+    content: "";
+    @apply absolute inset-0 animate-shimmer bg-shimmer-gradient;
+    background-size: 200% 100%;
+  }
+
+  .text-gradient {
+    @apply bg-gradient-to-r from-[hsl(var(--brand-primary))] to-[hsl(var(--brand-secondary))] bg-clip-text text-transparent;
+  }
+
+  /* Halo décoratif de fond */
+  .bg-aurora {
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 0%, hsl(var(--brand-primary) / 0.15), transparent),
+      radial-gradient(ellipse 50% 35% at 85% 10%, hsl(var(--brand-secondary) / 0.12), transparent);
+  }
+}
+
+@layer components {
+  /* Zone d'édition de texte enrichi */
+  .rich-editor p {
+    margin-bottom: 0.75rem;
+  }
+  .rich-editor p:last-child {
+    margin-bottom: 0;
+  }
+  .rich-editor:focus {
+    outline: none;
+  }
+
+  /* Rendu du contenu enrichi côté étudiant */
+  .rich-content p {
+    margin-bottom: 1rem;
+  }
+  .rich-content p:last-child {
+    margin-bottom: 0;
+  }
+  .rich-content ul,
+  .rich-content ol {
+    margin: 0 0 1rem 1.5rem;
+    list-style: revert;
+  }
+  .rich-content a {
+    @apply text-primary underline underline-offset-2;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-muted-foreground/30;
+  }
+  .perspective-1000 {
+    perspective: 1000px;
+  }
+}

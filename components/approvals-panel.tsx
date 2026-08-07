@@ -1,0 +1,321 @@
+"use client";
+
+import * as React from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  BookOpen,
+  Check,
+  Clock,
+  Loader2,
+  ShieldCheck,
+  UserCheck,
+  X,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { cn, formatDate } from "@/lib/utils";
+
+// ============================================================
+// File d'attente des validations.
+//  - Super Admin : valide les Admin PRO et leur accorde des droits
+//  - Admin PRO   : valide ses étudiants et leur ouvre des formations
+// ============================================================
+
+interface PendingAccount {
+  id: string;
+  name: string;
+  email: string;
+  role: "SUPER_ADMIN" | "PRO_ADMIN" | "STUDENT";
+  organization?: string | null;
+  organization_slug?: string | null;
+  created_at: string;
+}
+
+interface CourseRef {
+  id: string;
+  title: string;
+  isPublished: boolean;
+}
+
+interface PermissionDef {
+  key: string;
+  label: string;
+}
+
+export function ApprovalsPanel() {
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [scope, setScope] = React.useState<"platform" | "organization">("organization");
+  const [pending, setPending] = React.useState<PendingAccount[]>([]);
+  const [courses, setCourses] = React.useState<CourseRef[]>([]);
+  const [permissions, setPermissions] = React.useState<PermissionDef[]>([]);
+  const [selected, setSelected] = React.useState<Record<string, string[]>>({});
+  const [busy, setBusy] = React.useState<string | null>(null);
+  const [rejecting, setRejecting] = React.useState<string | null>(null);
+  const [reason, setReason] = React.useState("");
+
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/approvals", { cache: "no-store" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Chargement impossible.");
+      setScope(data.scope);
+      setPending(data.pending ?? []);
+      setCourses(data.courses ?? []);
+      setPermissions(data.permissions ?? []);
+      // Par défaut : tous les droits pour un Admin PRO, aucun cours présélectionné
+      if (data.scope === "platform" && data.permissions) {
+        const defaults: Record<string, string[]> = {};
+        for (const p of data.pending ?? []) {
+          defaults[p.id] = (data.permissions as PermissionDef[]).map((x) => x.key);
+        }
+        setSelected(defaults);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erreur inattendue.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    load();
+  }, [load]);
+
+  function toggle(userId: string, value: string) {
+    setSelected((prev) => {
+      const current = prev[userId] ?? [];
+      return {
+        ...prev,
+        [userId]: current.includes(value)
+          ? current.filter((v) => v !== value)
+          : [...current, value],
+      };
+    });
+  }
+
+  async function decide(userId: string, decision: "approve" | "reject") {
+    setBusy(userId);
+    try {
+      const res = await fetch("/api/admin/approvals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: userId,
+          decision,
+          reason: decision === "reject" ? reason : undefined,
+          permissions: scope === "platform" ? selected[userId] ?? [] : undefined,
+          course_ids: scope === "organization" ? selected[userId] ?? [] : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Action impossible.");
+      setPending((prev) => prev.filter((p) => p.id !== userId));
+      setRejecting(null);
+      setReason("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erreur inattendue.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (loading) {
+    return (
+      <Card className="glass border-0">
+        <CardContent className="flex items-center gap-3 p-6 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> Chargement des demandes…
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {error && (
+        <Card className="border-destructive/40 bg-destructive/5">
+          <CardContent className="p-4 text-sm text-destructive">{error}</CardContent>
+        </Card>
+      )}
+
+      <Card className="glass border-0">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <UserCheck className="h-5 w-5 text-primary" />
+            {scope === "platform"
+              ? "Demandes de comptes administrateurs"
+              : "Demandes de comptes étudiants"}
+            {pending.length > 0 && <Badge variant="warning">{pending.length}</Badge>}
+          </CardTitle>
+          <CardDescription>
+            {scope === "platform"
+              ? "Validez le compte et choisissez les droits accordés à chaque client PRO."
+              : "Validez le compte et ouvrez l'accès aux formations concernées."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {pending.length === 0 && (
+            <p className="flex items-center gap-2 rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+              <Check className="h-4 w-4 text-emerald-500" />
+              Aucune demande en attente.
+            </p>
+          )}
+
+          <AnimatePresence>
+            {pending.map((account) => {
+              const chosen = selected[account.id] ?? [];
+              return (
+                <motion.div
+                  key={account.id}
+                  layout
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  className="space-y-3 rounded-xl border p-4"
+                >
+                  <div className="flex flex-wrap items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                      {account.name.slice(0, 2).toUpperCase()}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium">{account.name}</p>
+                      <p className="text-xs text-muted-foreground">{account.email}</p>
+                      {account.organization && (
+                        <p className="mt-0.5 text-xs">
+                          <span className="text-muted-foreground">Organisation : </span>
+                          <span className="font-medium">{account.organization}</span>
+                          {account.organization_slug && (
+                            <span className="ml-1 font-mono text-[11px] text-muted-foreground">
+                              ({account.organization_slug})
+                            </span>
+                          )}
+                        </p>
+                      )}
+                    </div>
+                    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Clock className="h-3.5 w-3.5" />
+                      {formatDate(account.created_at)}
+                    </span>
+                  </div>
+
+                  {/* Droits (Super Admin) */}
+                  {scope === "platform" && permissions.length > 0 && (
+                    <div className="space-y-1.5 rounded-lg bg-secondary/40 p-3">
+                      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Droits accordés
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {permissions.map((p) => (
+                          <button
+                            key={p.key}
+                            type="button"
+                            onClick={() => toggle(account.id, p.key)}
+                            className={cn(
+                              "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                              chosen.includes(p.key)
+                                ? "border-primary bg-primary/15 text-primary"
+                                : "text-muted-foreground hover:bg-background"
+                            )}
+                          >
+                            {chosen.includes(p.key) ? "✓ " : ""}
+                            {p.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Formations (Admin PRO) */}
+                  {scope === "organization" && (
+                    <div className="space-y-1.5 rounded-lg bg-secondary/40 p-3">
+                      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <BookOpen className="h-3.5 w-3.5 text-primary" /> Formations accordées
+                      </p>
+                      {courses.length === 0 ? (
+                        <p className="text-[11px] text-muted-foreground">
+                          Aucune formation dans votre organisation pour le moment.
+                        </p>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {courses.map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => toggle(account.id, c.id)}
+                              className={cn(
+                                "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                                chosen.includes(c.id)
+                                  ? "border-primary bg-primary/15 text-primary"
+                                  : "text-muted-foreground hover:bg-background"
+                              )}
+                            >
+                              {chosen.includes(c.id) ? "✓ " : ""}
+                              {c.title}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {rejecting === account.id ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Input
+                        autoFocus
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        placeholder="Motif du refus (communiqué au demandeur)"
+                        className="h-9 flex-1"
+                      />
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        disabled={busy === account.id}
+                        onClick={() => decide(account.id, "reject")}
+                      >
+                        Confirmer le refus
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => setRejecting(null)}>
+                        Annuler
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="gradient"
+                        size="sm"
+                        disabled={busy === account.id}
+                        onClick={() => decide(account.id, "approve")}
+                      >
+                        {busy === account.id ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Check className="h-4 w-4" />
+                        )}
+                        Valider le compte
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setRejecting(account.id);
+                          setReason("");
+                        }}
+                      >
+                        <X className="h-4 w-4" /> Refuser
+                      </Button>
+                    </div>
+                  )}
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

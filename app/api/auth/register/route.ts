@@ -1,0 +1,152 @@
+import { NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { getDb, isDbConfigured, schema } from "@/lib/db";
+import { audit, hashPassword, validatePassword } from "@/lib/auth";
+import { slugify } from "@/lib/utils";
+
+export const runtime = "nodejs";
+
+// ============================================================
+// POST /api/auth/register
+//
+// Toute inscription crée un compte en statut PENDING :
+//  - Un futur Admin PRO attend la validation du Super Admin
+//  - Un étudiant attend la validation de l'Admin PRO de son organisation
+// Aucun compte ne peut se connecter avant validation.
+// ============================================================
+
+export async function POST(req: NextRequest) {
+  if (!isDbConfigured()) {
+    return NextResponse.json(
+      { error: "Base de données non configurée. Renseignez DATABASE_URL dans .env." },
+      { status: 503 }
+    );
+  }
+  const db = getDb()!;
+
+  try {
+    const body = await req.json();
+    const email = String(body.email ?? "").trim().toLowerCase();
+    const name = String(body.name ?? "").trim();
+    const password = String(body.password ?? "");
+    const accountType = body.account_type === "PRO_ADMIN" ? "PRO_ADMIN" : "STUDENT";
+    const orgSlug = String(body.org_slug ?? "").trim().toLowerCase();
+    const requestedOrgName = String(body.organization_name ?? "").trim();
+
+    if (!email || !name) {
+      return NextResponse.json({ error: "Nom et email obligatoires." }, { status: 400 });
+    }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      return NextResponse.json({ error: "Adresse email invalide." }, { status: 400 });
+    }
+    const pwdError = validatePassword(password);
+    if (pwdError) return NextResponse.json({ error: pwdError }, { status: 400 });
+
+    // Un étudiant doit indiquer l'organisation qu'il rejoint
+    let orgId: string | null = null;
+    if (accountType === "STUDENT") {
+      if (!orgSlug) {
+        return NextResponse.json(
+          { error: "Indiquez le code de votre organisation (fourni par votre formateur)." },
+          { status: 400 }
+        );
+      }
+      const org = await db
+        .select()
+        .from(schema.organizations)
+        .where(eq(schema.organizations.slug, orgSlug))
+        .limit(1);
+      if (!org[0]) {
+        return NextResponse.json(
+          { error: "Aucune organisation ne correspond à ce code." },
+          { status: 404 }
+        );
+      }
+      if (org[0].status !== "ACTIVE") {
+        return NextResponse.json(
+          { error: "Cette organisation n'est pas encore active." },
+          { status: 403 }
+        );
+      }
+      orgId = org[0].id;
+    } else if (!requestedOrgName) {
+      return NextResponse.json(
+        { error: "Indiquez le nom de votre organisation." },
+        { status: 400 }
+      );
+    }
+
+    const existing = await db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(eq(schema.users.email, email))
+      .limit(1);
+    if (existing[0]) {
+      return NextResponse.json(
+        { error: "Un compte existe déjà avec cette adresse email." },
+        { status: 409 }
+      );
+    }
+
+    // Amorçage : le tout premier compte de la plateforme devient Super Admin actif
+    const [{ count } = { count: 0 }] = await db
+      .select({ count: schema.users.id })
+      .from(schema.users)
+      .limit(1)
+      .then((r) => [{ count: r.length }]);
+    const isFirstAccount = count === 0;
+
+    const [created] = await db
+      .insert(schema.users)
+      .values({
+        email,
+        name,
+        passwordHash: await hashPassword(password),
+        role: isFirstAccount ? "SUPER_ADMIN" : accountType,
+        status: isFirstAccount ? "ACTIVE" : "PENDING",
+        orgId,
+        requestedOrgName: accountType === "PRO_ADMIN" ? requestedOrgName : null,
+        permissions: [],
+      })
+      .returning({ id: schema.users.id, role: schema.users.role, status: schema.users.status });
+
+    // L'organisation demandée est créée en attente, liée au demandeur
+    if (accountType === "PRO_ADMIN" && !isFirstAccount && requestedOrgName) {
+      let slug = slugify(requestedOrgName) || "organisation";
+      const clash = await db
+        .select({ id: schema.organizations.id })
+        .from(schema.organizations)
+        .where(eq(schema.organizations.slug, slug))
+        .limit(1);
+      if (clash[0]) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
+
+      const [org] = await db
+        .insert(schema.organizations)
+        .values({ name: requestedOrgName, slug, status: "PENDING" })
+        .returning({ id: schema.organizations.id });
+
+      await db
+        .update(schema.users)
+        .set({ orgId: org.id })
+        .where(eq(schema.users.id, created.id));
+    }
+
+    await audit(created.id, "user.registered", "user", created.id, {
+      role: created.role,
+      status: created.status,
+    });
+
+    return NextResponse.json({
+      ok: true,
+      status: created.status,
+      message: isFirstAccount
+        ? "Compte Super Admin créé et activé — vous êtes le propriétaire de la plateforme."
+        : accountType === "PRO_ADMIN"
+          ? "Demande enregistrée. Un Super Admin doit valider votre compte avant la première connexion."
+          : "Demande enregistrée. Votre formateur doit valider votre compte avant la première connexion.",
+    });
+  } catch (e) {
+    console.error("register error:", e);
+    return NextResponse.json({ error: "Erreur lors de l'inscription." }, { status: 500 });
+  }
+}

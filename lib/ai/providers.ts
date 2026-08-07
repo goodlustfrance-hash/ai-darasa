@@ -1,0 +1,258 @@
+import "server-only";
+import { eq, isNull, and } from "drizzle-orm";
+import { getDb, schema } from "@/lib/db";
+import { decryptSecret } from "@/lib/crypto";
+
+// ============================================================
+// Moteur de génération multi-fournisseurs.
+// Les clés sont résolues côté serveur : organisation → plateforme
+// → variables d'environnement. Elles ne transitent jamais par le
+// navigateur (elles sont chiffrées au repos en base).
+// ============================================================
+
+export type Provider = "anthropic" | "openai" | "gemini";
+
+export interface ResolvedKey {
+  provider: Provider;
+  apiKey: string;
+  model?: string;
+  source: "organization" | "platform" | "environment";
+}
+
+/** Modèles par défaut de chaque fournisseur. */
+export const DEFAULT_MODELS: Record<Provider, string> = {
+  anthropic: "claude-opus-5",
+  openai: "gpt-4o",
+  gemini: "gemini-flash-latest",
+};
+
+export const PROVIDER_LABELS: Record<Provider, string> = {
+  anthropic: "Anthropic Claude",
+  openai: "OpenAI",
+  gemini: "Google Gemini",
+};
+
+const ENV_KEYS: Record<Provider, string | undefined> = {
+  anthropic: undefined,
+  openai: undefined,
+  gemini: undefined,
+};
+
+function envKey(provider: Provider): string | undefined {
+  switch (provider) {
+    case "anthropic":
+      return process.env.ANTHROPIC_API_KEY;
+    case "openai":
+      return process.env.OPENAI_API_KEY;
+    case "gemini":
+      return process.env.GEMINI_API_KEY;
+  }
+}
+
+/**
+ * Résout la clé effective pour une organisation.
+ * Ordre : clé de l'organisation → clé de la plateforme → .env du serveur.
+ */
+export async function resolveKey(
+  provider: Provider,
+  orgId: string | null
+): Promise<ResolvedKey | null> {
+  const db = getDb();
+
+  if (db) {
+    // 1. Clé propre à l'organisation
+    if (orgId) {
+      const [own] = await db
+        .select()
+        .from(schema.apiKeys)
+        .where(
+          and(
+            eq(schema.apiKeys.orgId, orgId),
+            eq(schema.apiKeys.provider, provider),
+            eq(schema.apiKeys.isActive, true)
+          )
+        )
+        .limit(1);
+      if (own) {
+        return {
+          provider,
+          apiKey: decryptSecret(own.encryptedKey),
+          model: own.model ?? undefined,
+          source: "organization",
+        };
+      }
+    }
+
+    // 2. Clé de la plateforme (org_id NULL)
+    const [platform] = await db
+      .select()
+      .from(schema.apiKeys)
+      .where(
+        and(
+          isNull(schema.apiKeys.orgId),
+          eq(schema.apiKeys.provider, provider),
+          eq(schema.apiKeys.isActive, true)
+        )
+      )
+      .limit(1);
+    if (platform) {
+      return {
+        provider,
+        apiKey: decryptSecret(platform.encryptedKey),
+        model: platform.model ?? undefined,
+        source: "platform",
+      };
+    }
+  }
+
+  // 3. Variable d'environnement
+  const fromEnv = envKey(provider);
+  if (fromEnv) {
+    return { provider, apiKey: fromEnv, source: "environment" };
+  }
+  return null;
+}
+
+/** Premier fournisseur disponible, dans l'ordre de préférence. */
+export async function resolveAnyKey(orgId: string | null): Promise<ResolvedKey | null> {
+  for (const provider of ["anthropic", "openai", "gemini"] as Provider[]) {
+    const key = await resolveKey(provider, orgId);
+    if (key) return key;
+  }
+  return null;
+}
+
+// ============================================================
+// Génération de texte — interface unique pour les trois fournisseurs
+// ============================================================
+
+export interface GenerateOptions {
+  system: string;
+  prompt: string;
+  maxTokens?: number;
+}
+
+export async function generateText(
+  key: ResolvedKey,
+  options: GenerateOptions
+): Promise<string> {
+  const model = key.model || DEFAULT_MODELS[key.provider];
+  switch (key.provider) {
+    case "anthropic":
+      return generateWithClaude(key.apiKey, model, options);
+    case "openai":
+      return generateWithOpenAI(key.apiKey, model, options);
+    case "gemini":
+      return generateWithGemini(key.apiKey, model, options);
+  }
+}
+
+async function generateWithClaude(
+  apiKey: string,
+  model: string,
+  { system, prompt, maxTokens = 32000 }: GenerateOptions
+): Promise<string> {
+  const { default: Anthropic } = await import("@anthropic-ai/sdk");
+  const client = new Anthropic({ apiKey });
+
+  // Streaming : indispensable au-delà de ~16k tokens de sortie
+  // pour ne pas heurter le délai d'expiration HTTP du SDK.
+  const stream = client.beta.messages.stream({
+    model,
+    max_tokens: maxTokens,
+    system,
+    messages: [{ role: "user", content: prompt }],
+    // Bascule automatique si les classificateurs de sûreté déclinent la requête
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+  } as Parameters<typeof client.beta.messages.stream>[0]);
+
+  const message = await stream.finalMessage();
+
+  if (message.stop_reason === "refusal") {
+    throw new Error(
+      "La requête a été déclinée par les filtres de sûreté du modèle. Reformulez le contenu source."
+    );
+  }
+
+  return message.content
+    .filter((b): b is Extract<typeof b, { type: "text" }> => b.type === "text")
+    .map((b) => b.text)
+    .join("");
+}
+
+async function generateWithOpenAI(
+  apiKey: string,
+  model: string,
+  { system, prompt, maxTokens = 16000 }: GenerateOptions
+): Promise<string> {
+  const { default: OpenAI } = await import("openai");
+  const client = new OpenAI({ apiKey });
+
+  const completion = await client.chat.completions.create({
+    model,
+    max_completion_tokens: maxTokens,
+    response_format: { type: "json_object" },
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: prompt },
+    ],
+  });
+
+  return completion.choices[0]?.message?.content ?? "";
+}
+
+async function generateWithGemini(
+  apiKey: string,
+  model: string,
+  { system, prompt, maxTokens = 32768 }: GenerateOptions
+): Promise<string> {
+  const { GoogleGenerativeAI } = await import("@google/generative-ai");
+  const genAI = new GoogleGenerativeAI(apiKey);
+
+  const candidates = [model, "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
+  let lastError: unknown = null;
+
+  for (const candidate of candidates) {
+    try {
+      const gen = genAI.getGenerativeModel({
+        model: candidate,
+        generationConfig: {
+          temperature: 0.5,
+          responseMimeType: "application/json",
+          maxOutputTokens: maxTokens,
+        },
+      });
+      const result = await gen.generateContent([system, `\n\n${prompt}`]);
+      return result.response.text();
+    } catch (e) {
+      lastError = e;
+      const msg = e instanceof Error ? e.message : String(e);
+      if (/api key|API_KEY_INVALID|UNAUTHENTICATED|401/i.test(msg)) {
+        throw new Error("Clé API Gemini invalide.");
+      }
+      if (/quota|429|404|not found|deprecated/i.test(msg)) continue;
+      throw e;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Gemini indisponible");
+}
+
+/** Extrait un objet JSON d'une réponse de modèle, tolérant aux enrobages. */
+export function parseJsonResponse<T>(raw: string): T {
+  const cleaned = raw
+    .replace(/^\s*```json?\s*/i, "")
+    .replace(/```\s*$/, "")
+    .trim();
+  try {
+    return JSON.parse(cleaned) as T;
+  } catch {
+    // Repli : isole le premier objet JSON complet
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+      return JSON.parse(cleaned.slice(start, end + 1)) as T;
+    }
+    throw new Error("Réponse du modèle illisible (JSON invalide).");
+  }
+}
