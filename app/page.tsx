@@ -251,7 +251,7 @@ export default function LandingPage() {
           {/* Logo */}
           <Link href="/" className="flex shrink-0 items-center" onClick={() => setMenuOpen(false)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="AI Darasa" className="h-10 w-auto object-contain" />
+            <img src="/logo.png" alt="AI Darasa" className="h-[7.5rem] w-auto object-contain" />
           </Link>
 
           {/* Navigation desktop */}
@@ -727,7 +727,7 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-4 md:flex-row md:justify-between">
           <div className="flex items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="AI Darasa" className="h-8 w-auto object-contain" />
+            <img src="/logo.png" alt="AI Darasa" className="h-24 w-auto object-contain" />
             <span className="font-bold text-white">AI Darasa</span>
             <span className="text-blue-300/40">·</span>
             <span>Plateforme LMS propulsée par l&apos;IA</span>

@@ -7,7 +7,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className="bg-aurora flex min-h-screen flex-col">
       <header className="container flex h-16 items-center justify-between">
         <Link href="/" className="flex items-center">
-          <Image src="/logo.png" alt="AI Darasa" width={120} height={40} className="h-10 w-auto object-contain" />
+          <Image src="/logo.png" alt="AI Darasa" width={360} height={120} className="h-[7.5rem] w-auto object-contain" />
         </Link>
         <ThemeToggle />
       </header>

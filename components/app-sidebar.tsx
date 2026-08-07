@@ -103,7 +103,7 @@ export function AppSidebar() {
         <img
           src={branding.logoUrl ?? "/logo.png"}
           alt={branding.name}
-          className="h-10 w-auto object-contain"
+          className="h-[7.5rem] w-auto object-contain"
         />
       </Link>
 
