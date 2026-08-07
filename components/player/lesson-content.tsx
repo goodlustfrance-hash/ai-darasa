@@ -2,11 +2,12 @@
 
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CheckCircle2, FileText, XCircle } from "lucide-react";
+import { CheckCircle2, FileText, Pause, Play, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { LessonBlock, QuizBlock } from "@/lib/types";
 import { blockMarginStyle, blockStyleToCss } from "@/lib/block-style";
+import { blockSpeechText } from "@/lib/speech";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { extractYoutubeId } from "@/lib/youtube";
 import { cn } from "@/lib/utils";
@@ -19,33 +20,123 @@ export function LessonContent({
   blocks,
   onQuizComplete,
   speakingBlockId,
+  activeBlockId,
+  activeCharIdx,
+  onPlayBlock,
 }: {
   blocks: LessonBlock[];
   onQuizComplete?: (score: number, total: number) => void;
-  /** Bloc actuellement lu par la voix off (surligné) */
+  /** Bloc lu par la voix auto (surlignage global hérité) */
   speakingBlockId?: string | null;
+  /** Bloc actuellement lu via clic-pour-écouter */
+  activeBlockId?: string | null;
+  /** Position char courante dans le texte (événement boundary) */
+  activeCharIdx?: number;
+  /** Callback clic-pour-écouter : (blockId, text) */
+  onPlayBlock?: (blockId: string, text: string) => void;
 }) {
   return (
     <div className="space-y-6">
-      {blocks.map((block) => (
-        <div
-          key={block.id}
-          style={blockMarginStyle(block.style)}
-          className={cn(
-            "scroll-mt-24 rounded-xl transition-shadow",
-            speakingBlockId === block.id &&
-              "shadow-[0_0_0_2px_hsl(var(--brand-primary)/0.5)] ring-offset-2"
-          )}
-          data-block-id={block.id}
-        >
-          <BlockView block={block} onQuizComplete={onQuizComplete} />
-        </div>
-      ))}
+      {blocks.map((block) => {
+        const speechText = onPlayBlock ? blockSpeechText(block) : null;
+        const isPlaying = activeBlockId === block.id;
+        const isAutoSpeaking = speakingBlockId === block.id;
+
+        return (
+          <div
+            key={block.id}
+            style={blockMarginStyle(block.style)}
+            className={cn(
+              "scroll-mt-24 rounded-xl transition-shadow",
+              (isPlaying || isAutoSpeaking) &&
+                "shadow-[0_0_0_2px_hsl(var(--brand-primary)/0.5)]"
+            )}
+            data-block-id={block.id}
+          >
+            {/* Bouton lecture (si la voix est activée sur ce bloc) */}
+            {speechText && block.voice && onPlayBlock && (
+              <div className="mb-1.5 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => onPlayBlock(block.id, speechText)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all",
+                    isPlaying
+                      ? "bg-primary text-primary-foreground shadow-md"
+                      : "bg-secondary text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                  )}
+                  aria-label={isPlaying ? "Arrêter la lecture" : "Écouter ce bloc"}
+                >
+                  {isPlaying ? (
+                    <Pause className="h-3 w-3" />
+                  ) : (
+                    <Play className="h-3 w-3" />
+                  )}
+                  {isPlaying ? "Arrêt" : "Écouter"}
+                </button>
+              </div>
+            )}
+
+            <BlockView block={block} onQuizComplete={onQuizComplete} />
+
+            {/* Bandeau sous-titre avec surlignage mot par mot */}
+            <AnimatePresence>
+              {isPlaying && speechText && (
+                <motion.div
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <SubtitleStrip text={speechText} charIdx={activeCharIdx ?? -1} />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-// Classe appliquée aux blocs textuels pour rester lisibles (colonne de lecture)
+// ── Bandeau sous-titre ──────────────────────────────────────
+
+function SubtitleStrip({ text, charIdx }: { text: string; charIdx: number }) {
+  const words = React.useMemo(() => {
+    const result: Array<{ text: string; start: number }> = [];
+    const re = /\S+/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      result.push({ text: m[0], start: m.index });
+    }
+    return result;
+  }, [text]);
+
+  return (
+    <div className="mt-2 rounded-xl border bg-black/85 px-4 py-3 text-sm leading-relaxed text-white backdrop-blur-sm dark:bg-black/60">
+      {words.map((w, i) => {
+        const nextStart = words[i + 1]?.start ?? text.length;
+        const active = charIdx >= 0 && charIdx >= w.start && charIdx < nextStart;
+        return (
+          <React.Fragment key={i}>
+            {i > 0 && " "}
+            <span
+              className={cn(
+                "transition-colors duration-75",
+                active && "rounded bg-yellow-400 px-0.5 font-semibold text-black"
+              )}
+            >
+              {w.text}
+            </span>
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── Vue d'un bloc ───────────────────────────────────────────
+
 const TEXT_COL = "max-w-3xl mx-auto";
 
 function BlockView({
@@ -94,7 +185,6 @@ function BlockView({
         </div>
       );
     case "image": {
-      // Largeur configurée via style.maxWidth, sinon pleine largeur
       const imgStyle: React.CSSProperties = {
         textAlign: block.style?.align,
         ...(block.style?.maxWidth ? { maxWidth: block.style.maxWidth, margin: "0 auto" } : {}),
@@ -112,7 +202,6 @@ function BlockView({
       );
     }
     case "embed": {
-      // Largeur : block.width (champ dédié embed) OU style.maxWidth
       const embedWidth = block.width ?? block.style?.maxWidth;
       const containerStyle: React.CSSProperties = embedWidth
         ? { width: embedWidth, maxWidth: "100%" }
@@ -186,7 +275,7 @@ function BlockView({
   }
 }
 
-// ---- Quiz interactif en temps réel ----
+// ── Quiz interactif ─────────────────────────────────────────
 
 function QuizView({
   block,
