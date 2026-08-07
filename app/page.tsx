@@ -16,11 +16,13 @@ import {
   LayoutDashboard,
   LayoutTemplate,
   Layers,
+  Menu,
   Mic,
   Palette,
   ShieldCheck,
   Sparkles,
   Users,
+  X,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -69,6 +71,7 @@ function dashboardHref(role: string) {
 export default function LandingPage() {
   const [orgs, setOrgs] = React.useState<PublicOrg[]>([]);
   const [session, setSession] = React.useState<SessionState>(null);
+  const [menuOpen, setMenuOpen] = React.useState(false);
 
   React.useEffect(() => {
     fetch("/api/public/courses")
@@ -97,14 +100,16 @@ export default function LandingPage() {
     <div className="bg-aurora min-h-screen">
       {/* Header */}
       <header className="glass sticky top-0 z-50 border-b">
-        <div className="container flex h-16 items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5">
+        <div className="container flex h-16 items-center justify-between gap-3">
+          <Link href="/" className="flex shrink-0 items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[hsl(var(--brand-primary))] to-[hsl(var(--brand-secondary))] text-white shadow-lg shadow-primary/30">
               <GraduationCap className="h-5 w-5" />
             </span>
             <span className="text-lg font-bold tracking-tight">AI Darasa</span>
           </Link>
-          <nav className="flex items-center gap-2">
+
+          {/* Desktop nav */}
+          <nav className="hidden items-center gap-2 sm:flex">
             <ThemeToggle />
             {session ? (
               <Button variant="gradient" asChild>
@@ -125,7 +130,44 @@ export default function LandingPage() {
               </>
             )}
           </nav>
+
+          {/* Mobile: theme toggle + hamburger */}
+          <div className="flex items-center gap-1 sm:hidden">
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+              className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-secondary"
+            >
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
+
+        {/* Mobile dropdown menu */}
+        {menuOpen && (
+          <div className="glass-strong border-t px-4 py-3 sm:hidden">
+            {session ? (
+              <Button variant="gradient" className="w-full" asChild onClick={() => setMenuOpen(false)}>
+                <Link href={session.dashboardHref}>
+                  <LayoutDashboard className="h-4 w-4" /> Tableau de bord
+                </Link>
+              </Button>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <Button variant="outline" className="w-full" asChild onClick={() => setMenuOpen(false)}>
+                  <Link href="/login">Connexion</Link>
+                </Button>
+                <Button variant="gradient" className="w-full" asChild onClick={() => setMenuOpen(false)}>
+                  <Link href="/register">
+                    S&apos;inscrire <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
       </header>
 
       {/* Hero */}

@@ -12,8 +12,10 @@ import {
   Download,
   FileText,
   FolderDown,
+  List,
   Maximize2,
   Minimize2,
+  X,
 } from "lucide-react";
 import { AudioPlayer } from "@/components/player/audio-player";
 import { LessonContent } from "@/components/player/lesson-content";
@@ -25,8 +27,9 @@ import { themeToCss } from "@/lib/block-style";
 import {
   DEFAULT_VOICE_SETTINGS,
   blockSpeechText,
-  speechSupported,
+  createSpeechEngine,
 } from "@/lib/speech";
+import type { SpeechController } from "@/lib/speech";
 import {
   courseProgress,
   loadProgress,
@@ -56,6 +59,7 @@ export function CoursePlayer({
   );
   const [lessonId, setLessonId] = React.useState(allLessons[0]?.id ?? null);
   const [focusMode, setFocusMode] = React.useState(false);
+  const [showOutline, setShowOutline] = React.useState(false);
   const [completedIds, setCompletedIds] = React.useState<string[]>([]);
   const [progress, setProgress] = React.useState(0);
 
@@ -75,62 +79,37 @@ export function CoursePlayer({
 
   const voiceSettings = course.voice ?? DEFAULT_VOICE_SETTINGS;
 
-  // ── Lecture audio par bloc (clic) + surlignage mot par mot ──
+  // ── Lecture par bloc — voix configurée dans le builder ──
   const [activeBlockId, setActiveBlockId] = React.useState<string | null>(null);
-  const [activeCharIdx, setActiveCharIdx] = React.useState(-1);
-  const activeUtterRef = React.useRef<SpeechSynthesisUtterance | null>(null);
+  const engineRef = React.useRef<SpeechController | null>(null);
 
   const stopBlockAudio = React.useCallback(() => {
-    if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+    engineRef.current?.stop();
+    engineRef.current = null;
     setActiveBlockId(null);
-    setActiveCharIdx(-1);
   }, []);
+
+  // Fermer le plan au changement de leçon
+  React.useEffect(() => { setShowOutline(false); }, [lessonId]);
 
   // Arrêt au changement de leçon ou démontage
   React.useEffect(() => { stopBlockAudio(); }, [lessonId, stopBlockAudio]);
   React.useEffect(() => stopBlockAudio, [stopBlockAudio]);
 
   function playBlock(blockId: string, text: string) {
-    // Même bloc → bascule arrêt/lecture
     if (activeBlockId === blockId) {
       stopBlockAudio();
       return;
     }
     stopBlockAudio();
-    if (!speechSupported()) return;
 
+    const engine = createSpeechEngine(voiceSettings);
+    engineRef.current = engine;
     setActiveBlockId(blockId);
-    setActiveCharIdx(0);
 
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = voiceSettings.lang === "fr" ? "fr-FR" : "en-US";
-    utter.rate = voiceSettings.rate ?? 1;
-    utter.pitch = voiceSettings.pitch ?? 1;
-
-    utter.onboundary = (e) => {
-      if (e.name === "word") setActiveCharIdx(e.charIndex);
-    };
-    utter.onend = () => { setActiveBlockId(null); setActiveCharIdx(-1); };
-    utter.onerror = () => { setActiveBlockId(null); setActiveCharIdx(-1); };
-
-    activeUtterRef.current = utter;
-
-    const doSpeak = () => {
-      const voices = window.speechSynthesis.getVoices();
-      const prefix = voiceSettings.lang === "fr" ? "fr" : "en";
-      const voice = voices.find((v) => v.lang.toLowerCase().startsWith(prefix)) ?? null;
-      if (voice) utter.voice = voice;
-      window.speechSynthesis.speak(utter);
-    };
-
-    if (window.speechSynthesis.getVoices().length === 0) {
-      window.speechSynthesis.onvoiceschanged = () => {
-        window.speechSynthesis.onvoiceschanged = null;
-        doSpeak();
-      };
-    } else {
-      doSpeak();
-    }
+    engine.speak([text], (idx) => {
+      if (idx < 0) setActiveBlockId(null);
+    });
   }
 
   React.useEffect(() => {
@@ -173,7 +152,7 @@ export function CoursePlayer({
 
         {/* Barre supérieure */}
         <header className="glass sticky top-0 z-40 border-b">
-          <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-4">
+          <div className="flex h-14 items-center gap-1 px-3 sm:gap-3 sm:px-4">
             {!embedded && (
               <Button variant="ghost" size="icon" asChild aria-label="Retour" className="shrink-0">
                 <Link href={backHref}>
@@ -181,9 +160,21 @@ export function CoursePlayer({
                 </Link>
               </Button>
             )}
+            {/* Bouton plan du cours — mobile uniquement */}
+            {!focusMode && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowOutline((v) => !v)}
+                aria-label="Plan du cours"
+                className="shrink-0 lg:hidden"
+              >
+                {showOutline ? <X className="h-4 w-4" /> : <List className="h-4 w-4" />}
+              </Button>
+            )}
             <span className="min-w-0 flex-1 truncate text-sm font-semibold">{course.title}</span>
-            <div className="flex shrink-0 items-center gap-2">
-              <div className="flex w-24 items-center gap-1.5 sm:w-40">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+              <div className="flex w-20 items-center gap-1 sm:w-40">
                 <Progress value={progress} className="h-1.5" />
                 <span className="whitespace-nowrap text-xs font-medium text-primary">{progress}%</span>
               </div>
@@ -199,6 +190,67 @@ export function CoursePlayer({
             </div>
           </div>
         </header>
+
+        {/* ── Tiroir plan du cours — mobile uniquement ── */}
+        <AnimatePresence>
+          {showOutline && !focusMode && !isLg && (
+            <>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-30 bg-black/50 lg:hidden"
+                onClick={() => setShowOutline(false)}
+              />
+              <motion.div
+                initial={{ x: "-100%" }}
+                animate={{ x: 0 }}
+                exit={{ x: "-100%" }}
+                transition={{ type: "spring", stiffness: 350, damping: 35 }}
+                className="scrollbar-thin fixed left-0 top-14 z-40 h-[calc(100dvh-3.5rem)] w-72 overflow-y-auto border-r bg-background/95 p-4 backdrop-blur-md lg:hidden"
+              >
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Plan du cours
+                </p>
+                <div className="space-y-4">
+                  {course.modules.map((mod, mi) => (
+                    <div key={mod.id}>
+                      <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        Module {mi + 1} · {mod.title}
+                      </p>
+                      <div className="space-y-0.5">
+                        {mod.lessons.map((l) => {
+                          const done = completedIds.includes(l.id);
+                          const active = l.id === lessonId;
+                          return (
+                            <button
+                              key={l.id}
+                              type="button"
+                              onClick={() => setLessonId(l.id)}
+                              className={cn(
+                                "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors",
+                                active
+                                  ? "bg-primary/10 font-medium text-primary"
+                                  : "text-muted-foreground hover:bg-secondary"
+                              )}
+                            >
+                              {done ? (
+                                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                              ) : (
+                                <Circle className="h-4 w-4 shrink-0 opacity-40" />
+                              )}
+                              <span className="truncate">{l.title}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
 
         <div className="flex flex-1 overflow-hidden">
           {/* Plan du cours — uniquement sur écrans lg+ en JS (pas de CSS hidden) */}
@@ -292,7 +344,6 @@ export function CoursePlayer({
                     <LessonContent
                       blocks={lesson.blocks}
                       activeBlockId={activeBlockId}
-                      activeCharIdx={activeCharIdx}
                       onPlayBlock={hasVoiceBlocks ? playBlock : undefined}
                     />
 

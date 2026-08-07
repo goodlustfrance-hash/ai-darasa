@@ -3,6 +3,7 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, FileText, Pause, Play, XCircle } from "lucide-react";
+// AnimatePresence/motion used by QuizView
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { LessonBlock, QuizBlock } from "@/lib/types";
@@ -21,114 +22,39 @@ export function LessonContent({
   onQuizComplete,
   speakingBlockId,
   activeBlockId,
-  activeCharIdx,
   onPlayBlock,
 }: {
   blocks: LessonBlock[];
   onQuizComplete?: (score: number, total: number) => void;
-  /** Bloc lu par la voix auto (surlignage global hérité) */
   speakingBlockId?: string | null;
-  /** Bloc actuellement lu via clic-pour-écouter */
   activeBlockId?: string | null;
-  /** Position char courante dans le texte (événement boundary) */
-  activeCharIdx?: number;
-  /** Callback clic-pour-écouter : (blockId, text) */
   onPlayBlock?: (blockId: string, text: string) => void;
 }) {
   return (
     <div className="space-y-6">
       {blocks.map((block) => {
         const speechText = onPlayBlock ? blockSpeechText(block) : null;
-        const isPlaying = activeBlockId === block.id;
-        const isAutoSpeaking = speakingBlockId === block.id;
+        const isPlaying = activeBlockId === block.id || speakingBlockId === block.id;
 
         return (
           <div
             key={block.id}
             style={blockMarginStyle(block.style)}
             className={cn(
-              "scroll-mt-24 rounded-xl transition-shadow",
-              (isPlaying || isAutoSpeaking) &&
-                "shadow-[0_0_0_2px_hsl(var(--brand-primary)/0.5)]"
+              "scroll-mt-24 rounded-xl transition-all duration-300",
+              isPlaying && "ring-2 ring-primary/60 ring-offset-2"
             )}
             data-block-id={block.id}
           >
-            {/* Bouton lecture (si la voix est activée sur ce bloc) */}
-            {speechText && block.voice && onPlayBlock && (
-              <div className="mb-1.5 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => onPlayBlock(block.id, speechText)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all",
-                    isPlaying
-                      ? "bg-primary text-primary-foreground shadow-md"
-                      : "bg-secondary text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                  )}
-                  aria-label={isPlaying ? "Arrêter la lecture" : "Écouter ce bloc"}
-                >
-                  {isPlaying ? (
-                    <Pause className="h-3 w-3" />
-                  ) : (
-                    <Play className="h-3 w-3" />
-                  )}
-                  {isPlaying ? "Arrêt" : "Écouter"}
-                </button>
-              </div>
-            )}
-
-            <BlockView block={block} onQuizComplete={onQuizComplete} />
-
-            {/* Bandeau sous-titre avec surlignage mot par mot */}
-            <AnimatePresence>
-              {isPlaying && speechText && (
-                <motion.div
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <SubtitleStrip text={speechText} charIdx={activeCharIdx ?? -1} />
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <BlockView
+              block={block}
+              onQuizComplete={onQuizComplete}
+              isPlaying={isPlaying}
+              onPlayBlock={speechText && block.voice && onPlayBlock
+                ? () => onPlayBlock(block.id, speechText)
+                : undefined}
+            />
           </div>
-        );
-      })}
-    </div>
-  );
-}
-
-// ── Bandeau sous-titre ──────────────────────────────────────
-
-function SubtitleStrip({ text, charIdx }: { text: string; charIdx: number }) {
-  const words = React.useMemo(() => {
-    const result: Array<{ text: string; start: number }> = [];
-    const re = /\S+/g;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(text)) !== null) {
-      result.push({ text: m[0], start: m.index });
-    }
-    return result;
-  }, [text]);
-
-  return (
-    <div className="mt-2 rounded-xl border bg-black/85 px-4 py-3 text-sm leading-relaxed text-white backdrop-blur-sm dark:bg-black/60">
-      {words.map((w, i) => {
-        const nextStart = words[i + 1]?.start ?? text.length;
-        const active = charIdx >= 0 && charIdx >= w.start && charIdx < nextStart;
-        return (
-          <React.Fragment key={i}>
-            {i > 0 && " "}
-            <span
-              className={cn(
-                "transition-colors duration-75",
-                active && "rounded bg-yellow-400 px-0.5 font-semibold text-black"
-              )}
-            >
-              {w.text}
-            </span>
-          </React.Fragment>
         );
       })}
     </div>
@@ -139,12 +65,36 @@ function SubtitleStrip({ text, charIdx }: { text: string; charIdx: number }) {
 
 const TEXT_COL = "max-w-3xl mx-auto";
 
+/** Bouton lecture flottant en haut à droite du bloc */
+function PlayButton({ isPlaying, onClick }: { isPlaying: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "float-right ml-3 mb-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-all",
+        isPlaying
+          ? "bg-primary text-primary-foreground shadow"
+          : "bg-secondary/80 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+      )}
+      aria-label={isPlaying ? "Arrêter la lecture" : "Écouter"}
+    >
+      {isPlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+      {isPlaying ? "Stop" : "Écouter"}
+    </button>
+  );
+}
+
 function BlockView({
   block,
   onQuizComplete,
+  isPlaying = false,
+  onPlayBlock,
 }: {
   block: LessonBlock;
   onQuizComplete?: (score: number, total: number) => void;
+  isPlaying?: boolean;
+  onPlayBlock?: () => void;
 }) {
   const style = blockStyleToCss(block.style);
 
@@ -158,30 +108,34 @@ function BlockView({
         !block.style?.fontSize && block.level === 2 && "text-2xl",
         !block.style?.fontSize && block.level === 3 && "text-xl"
       );
-      return block.html ? (
-        <Tag
-          style={style}
-          className={cls}
-          dangerouslySetInnerHTML={{ __html: sanitizeHtml(block.html) }}
-        />
-      ) : (
-        <Tag style={style} className={cls}>
-          {block.content}
-        </Tag>
+      return (
+        <div className={cn(TEXT_COL, isPlaying && "bg-primary/5 rounded-lg px-3 py-1 -mx-3")}>
+          {onPlayBlock && <PlayButton isPlaying={isPlaying} onClick={onPlayBlock} />}
+          {block.html ? (
+            <Tag style={style} className={cls} dangerouslySetInnerHTML={{ __html: sanitizeHtml(block.html) }} />
+          ) : (
+            <Tag style={style} className={cls}>{block.content}</Tag>
+          )}
+        </div>
       );
     }
     case "text":
-      return block.html ? (
-        <div
-          style={style}
-          className={cn(TEXT_COL, "rich-content space-y-4 leading-relaxed text-foreground/90")}
-          dangerouslySetInnerHTML={{ __html: sanitizeHtml(block.html) }}
-        />
-      ) : (
-        <div style={style} className={cn(TEXT_COL, "space-y-4 leading-relaxed text-foreground/90")}>
-          {block.content.split("\n\n").map((para, i) => (
-            <p key={i}>{para}</p>
-          ))}
+      return (
+        <div className={cn(TEXT_COL, isPlaying && "bg-primary/5 rounded-lg px-3 py-1 -mx-3")}>
+          {onPlayBlock && <PlayButton isPlaying={isPlaying} onClick={onPlayBlock} />}
+          {block.html ? (
+            <div
+              style={style}
+              className="rich-content space-y-4 leading-relaxed text-foreground/90"
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(block.html) }}
+            />
+          ) : (
+            <div style={style} className="space-y-4 leading-relaxed text-foreground/90">
+              {block.content.split("\n\n").map((para, i) => (
+                <p key={i}>{para}</p>
+              ))}
+            </div>
+          )}
         </div>
       );
     case "image": {
@@ -191,6 +145,11 @@ function BlockView({
       };
       return (
         <figure className="space-y-2" style={imgStyle}>
+          {onPlayBlock && (
+            <div className="flex justify-end">
+              <PlayButton isPlaying={isPlaying} onClick={onPlayBlock} />
+            </div>
+          )}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={block.url} alt={block.caption ?? ""} className="w-full rounded-xl border" />
           {block.caption && (
@@ -203,6 +162,7 @@ function BlockView({
     }
     case "embed": {
       const embedWidth = block.width ?? block.style?.maxWidth;
+      const iframeHeight = block.height ?? 400;
       const containerStyle: React.CSSProperties = embedWidth
         ? { width: embedWidth, maxWidth: "100%" }
         : {};
@@ -213,13 +173,16 @@ function BlockView({
               {block.title}
             </div>
           )}
-          <iframe
-            srcDoc={block.html}
-            title={block.title ?? "Contenu intégré"}
-            sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"
-            className="w-full bg-white"
-            style={{ height: block.height ?? 400 }}
-          />
+          {/* Sur mobile, on limite la hauteur et on permet le scroll interne */}
+          <div className="w-full overflow-auto" style={{ maxHeight: Math.max(iframeHeight, 300) }}>
+            <iframe
+              srcDoc={block.html}
+              title={block.title ?? "Contenu intégré"}
+              sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"
+              className="bg-white"
+              style={{ width: Math.max(block.width ?? 600, 600), height: iframeHeight, display: "block" }}
+            />
+          </div>
         </div>
       );
     }
