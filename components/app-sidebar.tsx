@@ -6,7 +6,6 @@ import {
   BarChart3,
   Building2,
   Globe,
-  GraduationCap,
   Home,
   Key,
   LayoutDashboard,
@@ -99,16 +98,13 @@ export function AppSidebar() {
 
   return (
     <aside className="glass-strong fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r p-4 md:flex">
-      <Link href="/" className="mb-8 flex items-center gap-2.5 px-2">
-        {branding.logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={branding.logoUrl} alt={branding.name} className="h-8 w-8 rounded-lg object-contain" />
-        ) : (
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[hsl(var(--brand-primary))] to-[hsl(var(--brand-secondary))] text-white shadow-lg shadow-primary/30">
-            <GraduationCap className="h-5 w-5" />
-          </span>
-        )}
-        <span className="text-lg font-bold tracking-tight">{branding.name}</span>
+      <Link href="/" className="mb-8 flex items-center px-2">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={branding.logoUrl ?? "/logo.png"}
+          alt={branding.name}
+          className="h-10 w-auto object-contain"
+        />
       </Link>
 
       <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">

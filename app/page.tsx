@@ -85,37 +85,6 @@ function StarRating({ score }: { score: number }) {
   );
 }
 
-// Logo SVG AI Darasa (inspiré du logo officiel : livre ouvert + nœuds IA + lettre D)
-function AiDarasaLogo({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" className={className} aria-label="AI Darasa">
-      {/* Pages du livre */}
-      <path d="M22 30 L6 36 L6 14 L22 8 Z"  fill="#1a56db" opacity="0.9" />
-      <path d="M22 30 L38 36 L38 14 L22 8 Z" fill="#f97316" opacity="0.9" />
-      {/* Tranche */}
-      <rect x="21" y="8" width="2" height="22" fill="#0c2e82" />
-      {/* Lettre D */}
-      <text x="22" y="26" textAnchor="middle" fontFamily="Arial Black, sans-serif" fontSize="11" fontWeight="900" fill="white">D</text>
-      {/* Nœuds IA */}
-      <circle cx="22" cy="4"  r="2.2" fill="#f97316" />
-      <circle cx="14" cy="6"  r="1.6" fill="#60a5fa" />
-      <circle cx="30" cy="5"  r="1.6" fill="#60a5fa" />
-      <circle cx="10" cy="11" r="1.1" fill="#93c5fd" />
-      <circle cx="34" cy="10" r="1.1" fill="#93c5fd" />
-      {/* Lignes de connexion */}
-      <line x1="22" y1="4"  x2="14" y2="6"  stroke="#93c5fd" strokeWidth="0.9" />
-      <line x1="22" y1="4"  x2="30" y2="5"  stroke="#93c5fd" strokeWidth="0.9" />
-      <line x1="14" y1="6"  x2="10" y2="11" stroke="#bfdbfe" strokeWidth="0.6" />
-      <line x1="30" y1="5"  x2="34" y2="10" stroke="#bfdbfe" strokeWidth="0.6" />
-      <line x1="22" y1="6"  x2="22" y2="8"  stroke="#1a56db" strokeWidth="1.2" />
-      {/* Étoiles décoratives */}
-      <circle cx="6"  cy="5"  r="1.1" fill="#fbbf24" />
-      <circle cx="38" cy="3"  r="1.3" fill="#fbbf24" />
-      <circle cx="35" cy="1"  r="0.8" fill="#fbbf24" />
-    </svg>
-  );
-}
-
 // Illustration héros (cards flottantes)
 function HeroIllustration() {
   return (
@@ -280,11 +249,9 @@ export default function LandingPage() {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
 
           {/* Logo */}
-          <Link href="/" className="flex shrink-0 items-center gap-2.5" onClick={() => setMenuOpen(false)}>
-            <AiDarasaLogo className="h-10 w-10" />
-            <span className="text-xl font-extrabold tracking-tight text-[#0f1f3d]">
-              AI <span className="text-[#f97316]">Darasa</span>
-            </span>
+          <Link href="/" className="flex shrink-0 items-center" onClick={() => setMenuOpen(false)}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt="AI Darasa" className="h-10 w-auto object-contain" />
           </Link>
 
           {/* Navigation desktop */}
@@ -759,7 +726,8 @@ export default function LandingPage() {
       <footer className="border-t bg-[#0a1628] py-10 text-center text-sm text-blue-300/60">
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-4 md:flex-row md:justify-between">
           <div className="flex items-center gap-2.5">
-            <AiDarasaLogo className="h-7 w-7" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt="AI Darasa" className="h-8 w-auto object-contain" />
             <span className="font-bold text-white">AI Darasa</span>
             <span className="text-blue-300/40">·</span>
             <span>Plateforme LMS propulsée par l&apos;IA</span>

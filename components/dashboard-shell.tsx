@@ -9,7 +9,6 @@ import {
   BookOpen,
   Building2,
   Globe,
-  GraduationCap,
   Home,
   Key,
   LayoutDashboard,
@@ -104,15 +103,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       {!isPlayer && (
         <header className="glass-strong fixed left-0 right-0 top-0 z-50 flex h-14 items-center justify-between border-b px-4 md:hidden">
           <Link href="/" className="flex items-center gap-2 min-w-0">
-            {branding.logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={branding.logoUrl} alt={branding.name} className="h-7 w-7 shrink-0 rounded-lg object-contain" />
-            ) : (
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[hsl(var(--brand-primary))] to-[hsl(var(--brand-secondary))] text-white">
-                <GraduationCap className="h-4 w-4" />
-              </span>
-            )}
-            <span className="truncate text-sm font-bold">{branding.name}</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={branding.logoUrl ?? "/logo.png"}
+              alt={branding.name}
+              className="h-8 w-auto shrink-0 object-contain"
+            />
           </Link>
           <div className="ml-2 flex shrink-0 items-center gap-1">
             <ThemeToggle />
@@ -187,7 +183,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       {/* ── Contenu principal ── */}
       <main
         className={cn(
-          "min-h-screen",
+          "min-h-screen overflow-x-clip",
           isPlayer
             ? "p-0"
             : "pt-14 px-4 pb-8 md:pt-0 md:ml-64 md:px-10 md:py-10"

@@ -7,7 +7,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-aurora min-h-screen">
+    <div className="bg-aurora min-h-screen overflow-x-clip">
       <AppSidebar />
       <DashboardShell>{children}</DashboardShell>
     </div>
