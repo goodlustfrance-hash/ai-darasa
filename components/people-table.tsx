@@ -325,8 +325,20 @@ export function PeopleTable({
                                       {e.progress} %
                                     </span>
                                   </div>
-                                  <Badge variant={e.completed ? "success" : "secondary"}>
-                                    {e.completed ? "Terminé" : "En cours"}
+                                  <Badge
+                                    variant={
+                                      e.status === "PENDING"
+                                        ? "warning"
+                                        : e.completed
+                                          ? "success"
+                                          : "secondary"
+                                    }
+                                  >
+                                    {e.status === "PENDING"
+                                      ? "En attente"
+                                      : e.completed
+                                        ? "Terminé"
+                                        : "En cours"}
                                   </Badge>
                                 </div>
                               );

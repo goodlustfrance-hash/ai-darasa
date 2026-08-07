@@ -15,6 +15,7 @@ export interface LearnerEnrollment {
   completed: boolean;
   last_active: string;   // ISO
   quiz_score: number | null;
+  status?: string;       // "PENDING" | "APPROVED" | "REJECTED" (DB mode)
 }
 
 export interface Person {

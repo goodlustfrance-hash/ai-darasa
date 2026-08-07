@@ -24,6 +24,7 @@ export default function StudentsPage() {
   const [courses, setCourses] = React.useState<Course[]>([]);
   const [orgs, setOrgs] = React.useState<Organization[]>([]);
   const [orgId, setOrgId] = React.useState<string>("org-acme");
+  const [dbMode, setDbMode] = React.useState(false);
 
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
@@ -34,13 +35,20 @@ export default function StudentsPage() {
   }, []);
 
   React.useEffect(() => {
+    // Détection du mode DB pour savoir si le filtre orgId s'applique côté client
+    fetch("/api/admin/status", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setDbMode(Boolean(d?.database?.configured)))
+      .catch(() => {});
     refresh();
     fetchCourses().then(setCourses).catch(() => setCourses([]));
     setOrgs(loadOrgs());
     setOrgId(getActiveOrg());
   }, [refresh]);
 
-  const myPeople = people.filter((p) => p.org_id === orgId);
+  // En mode DB, l'API /api/admin/students scope déjà les étudiants à l'org de l'admin.
+  // Le filtre localStorage orgId n'est utile qu'en mode démo.
+  const myPeople = dbMode ? people : people.filter((p) => p.org_id === orgId);
   const students = myPeople.filter((p) => p.role === "STUDENT");
   const active = students.filter((p) => isActive(p));
   const certified = students.filter((p) => p.enrollments.some((e) => e.completed));

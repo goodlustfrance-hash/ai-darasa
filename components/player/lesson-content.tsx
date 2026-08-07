@@ -44,6 +44,9 @@ export function LessonContent({
   );
 }
 
+// Classe appliquée aux blocs textuels pour rester lisibles (colonne de lecture)
+const TEXT_COL = "max-w-3xl mx-auto";
+
 function BlockView({
   block,
   onQuizComplete,
@@ -57,6 +60,7 @@ function BlockView({
     case "heading": {
       const Tag = (`h${block.level}` as unknown) as keyof JSX.IntrinsicElements;
       const cls = cn(
+        TEXT_COL,
         "font-bold tracking-tight",
         !block.style?.fontSize && block.level === 1 && "text-3xl",
         !block.style?.fontSize && block.level === 2 && "text-2xl",
@@ -78,34 +82,42 @@ function BlockView({
       return block.html ? (
         <div
           style={style}
-          className="rich-content space-y-4 leading-relaxed text-foreground/90"
+          className={cn(TEXT_COL, "rich-content space-y-4 leading-relaxed text-foreground/90")}
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(block.html) }}
         />
       ) : (
-        <div style={style} className="space-y-4 leading-relaxed text-foreground/90">
+        <div style={style} className={cn(TEXT_COL, "space-y-4 leading-relaxed text-foreground/90")}>
           {block.content.split("\n\n").map((para, i) => (
             <p key={i}>{para}</p>
           ))}
         </div>
       );
-    case "image":
+    case "image": {
+      // Largeur configurée via style.maxWidth, sinon pleine largeur
+      const imgStyle: React.CSSProperties = {
+        textAlign: block.style?.align,
+        ...(block.style?.maxWidth ? { maxWidth: block.style.maxWidth, margin: "0 auto" } : {}),
+      };
       return (
-        <figure className="space-y-2" style={{ textAlign: block.style?.align }}>
+        <figure className="space-y-2" style={imgStyle}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={block.url} alt={block.caption ?? ""} className="w-full rounded-xl border" />
           {block.caption && (
-            <figcaption style={style} className="text-center text-sm text-muted-foreground">
+            <figcaption style={{ color: style.color }} className="text-center text-sm text-muted-foreground">
               {block.caption}
             </figcaption>
           )}
         </figure>
       );
-    case "embed":
+    }
+    case "embed": {
+      // Largeur : block.width (champ dédié embed) OU style.maxWidth
+      const embedWidth = block.width ?? block.style?.maxWidth;
+      const containerStyle: React.CSSProperties = embedWidth
+        ? { width: embedWidth, maxWidth: "100%" }
+        : {};
       return (
-        <div
-          className="overflow-hidden rounded-xl border"
-          style={block.width ? { width: block.width, maxWidth: "100%" } : undefined}
-        >
+        <div className="overflow-hidden rounded-xl border" style={containerStyle}>
           {block.title && (
             <div className="border-b bg-secondary/50 px-4 py-2 text-sm font-medium">
               {block.title}
@@ -120,12 +132,16 @@ function BlockView({
           />
         </div>
       );
+    }
     case "video": {
       const ytId = extractYoutubeId(block.url);
       const src = ytId ? `https://www.youtube.com/embed/${ytId}` : block.url;
       const isFile = !ytId && /\.(mp4|webm|ogg)(\?|$)/i.test(block.url);
+      const videoStyle: React.CSSProperties = block.style?.maxWidth
+        ? { maxWidth: block.style.maxWidth, margin: "0 auto" }
+        : {};
       return (
-        <div className="overflow-hidden rounded-xl border bg-black">
+        <div className="overflow-hidden rounded-xl border bg-black" style={videoStyle}>
           {isFile ? (
             <video controls src={block.url} className="aspect-video w-full" />
           ) : (
@@ -151,7 +167,7 @@ function BlockView({
       );
     case "code":
       return (
-        <div className="overflow-hidden rounded-xl border">
+        <div className={cn(TEXT_COL, "overflow-hidden rounded-xl border")}>
           <div className="border-b bg-secondary/50 px-4 py-1.5 font-mono text-xs text-muted-foreground">
             {block.language}
           </div>
@@ -161,7 +177,11 @@ function BlockView({
         </div>
       );
     case "quiz":
-      return <QuizView block={block} onComplete={onQuizComplete} />;
+      return (
+        <div className={TEXT_COL}>
+          <QuizView block={block} onComplete={onQuizComplete} />
+        </div>
+      );
   }
 }
 

@@ -59,14 +59,14 @@ function toPersonShape(s: ApiStudent): Person {
     name: s.name,
     email: s.email,
     created_at: s.created_at,
-    enrollments: s.enrollments
-      .filter((e) => e.status === "APPROVED")
-      .map((e) => ({
-        course_id: e.course_id,
-        progress: e.progress,
-        completed: e.completed,
-        last_active: e.last_active ?? s.created_at,
-        quiz_score: e.quiz_score,
-      })),
+    enrollments: s.enrollments.map((e) => ({
+      course_id: e.course_id,
+      progress: e.progress,
+      completed: e.completed,
+      last_active: e.last_active ?? s.created_at,
+      quiz_score: e.quiz_score,
+      // Conserver le statut pour affichage dans le tableau admin
+      status: e.status,
+    })),
   };
 }

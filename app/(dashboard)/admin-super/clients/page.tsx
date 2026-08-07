@@ -1,32 +1,67 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Building2, Check, Pencil, Trash2, X } from "lucide-react";
+import { Building2, Check, Mail, Pencil, Trash2, X } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { fetchCourses } from "@/lib/course-service";
 import { deleteOrg, loadOrgs, newOrg, saveOrg } from "@/lib/org-store";
-import type { Course, Organization } from "@/lib/types";
+import type { Organization } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 
+// Org enrichie (DB mode) avec admins et nb de cours
+interface DbOrg {
+  id: string;
+  name: string;
+  slug: string | null;
+  primary_color: string;
+  logo_url?: string | null;
+  status: string;
+  created_at: string | Date;
+  course_count: number;
+  admins: { id: string; name: string; email: string; status: string }[];
+}
+
 export default function ClientsPage() {
-  const [orgs, setOrgs] = React.useState<Organization[]>([]);
-  const [courses, setCourses] = React.useState<Course[]>([]);
+  const [dbOrgs, setDbOrgs] = React.useState<DbOrg[] | null>(null);
+  const [demoOrgs, setDemoOrgs] = React.useState<Organization[]>([]);
   const [editing, setEditing] = React.useState<Organization | null>(null);
   const [isNew, setIsNew] = React.useState(false);
+  const [dbMode, setDbMode] = React.useState(false);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    setOrgs(loadOrgs());
-    fetchCourses().then(setCourses).catch(() => setCourses([]));
+    // Détecter le mode
+    fetch("/api/admin/status", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        const isDb = Boolean(d?.database?.configured);
+        setDbMode(isDb);
+        if (isDb) {
+          return fetch("/api/admin/super/orgs", { cache: "no-store" })
+            .then((r) => r.json())
+            .then((d) => setDbOrgs(d.orgs ?? []))
+            .catch((e) => setLoadError(e.message ?? "Impossible de charger les organisations."));
+        } else {
+          setDemoOrgs(loadOrgs());
+        }
+      })
+      .catch(() => setDemoOrgs(loadOrgs()));
   }, []);
 
   function refresh() {
-    setOrgs(loadOrgs());
+    if (dbMode) {
+      fetch("/api/admin/super/orgs", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((d) => setDbOrgs(d.orgs ?? []))
+        .catch(() => {});
+    } else {
+      setDemoOrgs(loadOrgs());
+    }
   }
 
   function startCreate() {
@@ -52,23 +87,36 @@ export default function ClientsPage() {
     refresh();
   }
 
+  // En mode DB, on affiche les orgs DB; en mode démo, localStorage
+  const showDbOrgs = dbMode && dbOrgs !== null;
+
   return (
     <PageTransition className="mx-auto max-w-6xl space-y-8">
       <div className="flex items-end justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Clients PRO</h1>
           <p className="mt-1 text-muted-foreground">
-            Créez, modifiez et supprimez les organisations en marque blanche
+            {showDbOrgs
+              ? "Organisations enregistrées sur la plateforme"
+              : "Créez, modifiez et supprimez les organisations en marque blanche"}
           </p>
         </div>
-        <Button variant="gradient" onClick={startCreate}>
-          <Building2 className="h-4 w-4" /> Nouveau client
-        </Button>
+        {!showDbOrgs && (
+          <Button variant="gradient" onClick={startCreate}>
+            <Building2 className="h-4 w-4" /> Nouveau client
+          </Button>
+        )}
       </div>
 
-      {/* Formulaire création / édition */}
+      {loadError && (
+        <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          {loadError}
+        </div>
+      )}
+
+      {/* Formulaire demo seulement */}
       <AnimatePresence>
-        {editing && (
+        {editing && !showDbOrgs && (
           <motion.div
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -144,31 +192,110 @@ export default function ClientsPage() {
         )}
       </AnimatePresence>
 
-      <Card className="glass border-0">
-        <CardContent className="p-0">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
-                <th className="p-4 font-medium">Organisation</th>
-                <th className="p-4 font-medium">Domaine embed</th>
-                <th className="p-4 font-medium">Cours</th>
-                <th className="p-4 font-medium">Créé le</th>
-                <th className="p-4 font-medium">Statut</th>
-                <th className="p-4 text-right font-medium">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orgs.map((org) => {
-                const courseCount = courses.filter((c) => c.org_id === org.id).length;
-                return (
+      {/* Table mode DB */}
+      {showDbOrgs ? (
+        <Card className="glass border-0">
+          <CardContent className="p-0">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
+                  <th className="p-4 font-medium">Organisation</th>
+                  <th className="p-4 font-medium">Admin PRO</th>
+                  <th className="p-4 font-medium">Cours</th>
+                  <th className="p-4 font-medium">Créé le</th>
+                  <th className="p-4 font-medium">Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dbOrgs!.map((org) => (
+                  <tr key={org.id} className="border-b transition-colors last:border-0 hover:bg-secondary/40">
+                    <td className="p-4">
+                      <div className="flex items-center gap-3">
+                        {org.logo_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={org.logo_url} alt={org.name} className="h-9 w-9 rounded-lg object-contain" />
+                        ) : (
+                          <span
+                            className="flex h-9 w-9 items-center justify-center rounded-lg text-xs font-bold text-white"
+                            style={{ background: org.primary_color }}
+                          >
+                            {org.name.slice(0, 2).toUpperCase()}
+                          </span>
+                        )}
+                        <div>
+                          <span className="font-medium">{org.name}</span>
+                          {org.slug && (
+                            <p className="text-xs text-muted-foreground font-mono">{org.slug}</p>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="p-4">
+                      {org.admins.length === 0 ? (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      ) : (
+                        <div className="space-y-1">
+                          {org.admins.map((a) => (
+                            <div key={a.id} className="flex items-center gap-1.5 text-xs">
+                              <span className="font-medium">{a.name}</span>
+                              <span className="text-muted-foreground">·</span>
+                              <span className="flex items-center gap-0.5 text-muted-foreground">
+                                <Mail className="h-3 w-3" />
+                                {a.email}
+                              </span>
+                              <Badge
+                                variant={a.status === "ACTIVE" ? "success" : a.status === "PENDING" ? "warning" : "secondary"}
+                                className="text-[10px] py-0 px-1.5"
+                              >
+                                {a.status === "ACTIVE" ? "Actif" : a.status === "PENDING" ? "En attente" : a.status}
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </td>
+                    <td className="p-4 font-medium">{org.course_count}</td>
+                    <td className="p-4 text-muted-foreground">{formatDate(String(org.created_at))}</td>
+                    <td className="p-4">
+                      <Badge variant={org.status === "ACTIVE" ? "success" : "secondary"}>
+                        {org.status === "ACTIVE" ? "Actif" : org.status}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))}
+                {dbOrgs!.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-muted-foreground">
+                      Aucune organisation enregistrée.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+      ) : (
+        /* Table mode démo (localStorage) */
+        <Card className="glass border-0">
+          <CardContent className="p-0">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
+                  <th className="p-4 font-medium">Organisation</th>
+                  <th className="p-4 font-medium">Domaine embed</th>
+                  <th className="p-4 font-medium">Créé le</th>
+                  <th className="p-4 font-medium">Statut</th>
+                  <th className="p-4 text-right font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {demoOrgs.map((org) => (
                   <tr key={org.id} className="border-b transition-colors last:border-0 hover:bg-secondary/40">
                     <td className="p-4">
                       <div className="flex items-center gap-3">
                         <span
                           className="flex h-9 w-9 items-center justify-center rounded-lg text-xs font-bold text-white"
-                          style={{
-                            background: `linear-gradient(135deg, ${org.primary_color}, ${org.secondary_color})`,
-                          }}
+                          style={{ background: `linear-gradient(135deg, ${org.primary_color}, ${org.secondary_color})` }}
                         >
                           {org.name.slice(0, 2).toUpperCase()}
                         </span>
@@ -176,7 +303,6 @@ export default function ClientsPage() {
                       </div>
                     </td>
                     <td className="p-4 text-muted-foreground">{org.domain ?? "—"}</td>
-                    <td className="p-4">{courseCount}</td>
                     <td className="p-4 text-muted-foreground">{formatDate(org.created_at)}</td>
                     <td className="p-4">
                       <Badge variant={org.domain ? "success" : "secondary"}>
@@ -185,40 +311,28 @@ export default function ClientsPage() {
                     </td>
                     <td className="p-4">
                       <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label="Modifier"
-                          title="Modifier"
-                          onClick={() => startEdit(org)}
-                        >
+                        <Button variant="ghost" size="icon" aria-label="Modifier" onClick={() => startEdit(org)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label="Supprimer"
-                          title="Supprimer"
-                          onClick={() => remove(org)}
-                        >
+                        <Button variant="ghost" size="icon" aria-label="Supprimer" onClick={() => remove(org)}>
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
                     </td>
                   </tr>
-                );
-              })}
-              {orgs.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="p-8 text-center text-muted-foreground">
-                    Aucun client — créez le premier avec « Nouveau client ».
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
+                ))}
+                {demoOrgs.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-muted-foreground">
+                      Aucun client — créez le premier avec « Nouveau client ».
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+      )}
     </PageTransition>
   );
 }

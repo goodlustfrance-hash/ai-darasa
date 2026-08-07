@@ -247,7 +247,7 @@ export function CoursePlayer({
 
         {/* Contenu de la leçon */}
         <main className="flex-1">
-          <div className={cn("mx-auto px-6 py-10", focusMode ? "max-w-2xl" : "max-w-3xl")}>
+          <div className="px-6 py-10 w-full">
             <AnimatePresence mode="wait">
               {lesson ? (
                 <motion.article
