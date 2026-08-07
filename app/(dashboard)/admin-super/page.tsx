@@ -19,8 +19,9 @@ import { countLessons } from "@/lib/demo-data";
 import { fetchCourses } from "@/lib/course-service";
 import { loadOrgs } from "@/lib/org-store";
 import { AreaChart, BarChart, DonutChart } from "@/components/charts";
-import { loadPeople, progressBuckets, signupSeries } from "@/lib/people-store";
+import { progressBuckets, signupSeries } from "@/lib/people-store";
 import type { Person } from "@/lib/people-store";
+import { fetchStudents } from "@/lib/student-service";
 import type { Course, Organization } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 
@@ -33,7 +34,7 @@ export default function SuperAdminPage() {
   React.useEffect(() => {
     setOrgs(loadOrgs());
     fetchCourses().then(setCourses).catch(() => setCourses([]));
-    setPeople(loadPeople());
+    fetchStudents().then(setPeople).catch(() => setPeople([]));
     // Estimation du stockage local utilisé par la plateforme (mode démo)
     try {
       let bytes = 0;

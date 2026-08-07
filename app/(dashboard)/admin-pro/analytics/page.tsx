@@ -13,11 +13,11 @@ import { fetchCourses } from "@/lib/course-service";
 import {
   averageProgress,
   isActive,
-  loadPeople,
   progressBuckets,
   signupSeries,
 } from "@/lib/people-store";
 import type { Person } from "@/lib/people-store";
+import { fetchStudents } from "@/lib/student-service";
 import { getActiveOrg } from "@/lib/role";
 import type { Course } from "@/lib/types";
 
@@ -29,7 +29,7 @@ export default function AnalyticsPage() {
   const [orgId, setOrgId] = React.useState("org-acme");
 
   React.useEffect(() => {
-    setPeople(loadPeople());
+    fetchStudents().then(setPeople).catch(() => setPeople([]));
     fetchCourses().then(setCourses).catch(() => setCourses([]));
     setOrgId(getActiveOrg());
   }, []);

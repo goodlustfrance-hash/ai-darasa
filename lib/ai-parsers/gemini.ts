@@ -91,8 +91,8 @@ export async function generateCourseFromContent(
           "Clé API Gemini invalide — vérifiez GEMINI_API_KEY dans .env (clé gratuite sur aistudio.google.com/apikey)."
         );
       }
-      // Modèle retiré/introuvable ou quota atteint : on tente le suivant
-      if (/quota|429|404|not found|deprecated/i.test(msg)) continue;
+      // Modèle retiré/introuvable, quota atteint ou serveur surchargé : on tente le suivant
+      if (/quota|429|404|503|not found|deprecated|unavailable|high demand/i.test(msg)) continue;
       throw e;
     }
   }
@@ -101,6 +101,11 @@ export async function generateCourseFromContent(
   if (/quota|429/i.test(lastMsg)) {
     throw new Error(
       "Quota Gemini gratuit dépassé — patientez une minute puis réessayez."
+    );
+  }
+  if (/503|unavailable|high demand/i.test(lastMsg)) {
+    throw new Error(
+      "Les serveurs Gemini sont surchargés en ce moment — réessayez dans quelques secondes."
     );
   }
   throw new Error(

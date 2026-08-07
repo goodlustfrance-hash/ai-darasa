@@ -1,9 +1,10 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import Link from "next/link";
-import { Flame, PlayCircle, Trophy } from "lucide-react";
+import { ArrowRight, BookOpen, Flame, Layers, PlayCircle, Trophy } from "lucide-react";
 import { PageTransition, StaggerContainer, StaggerItem } from "@/components/animations";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { CourseCard } from "@/components/course-card";
@@ -11,19 +12,50 @@ import { courseProgress } from "@/lib/course-store";
 import { fetchCourses } from "@/lib/course-service";
 import type { Course } from "@/lib/types";
 
+interface PublicCourse {
+  id: string;
+  title: string;
+  description: string;
+  cover_image?: string;
+  cover_gradient?: string;
+  modules: number;
+  lessons: number;
+}
+
+interface PublicOrg {
+  id: string;
+  name: string;
+  slug?: string;
+  courses: PublicCourse[];
+}
+
 export default function StudentPage() {
   const [courses, setCourses] = React.useState<Course[]>([]);
+  const [availableOrgs, setAvailableOrgs] = React.useState<PublicOrg[]>([]);
 
   React.useEffect(() => {
-    fetchCourses().then((all) => setCourses(all.filter((c) => c.is_published && c.modules.length > 0))).catch(() => setCourses([]));
+    fetchCourses()
+      .then((all) => setCourses(all.filter((c) => c.is_published && c.modules.length > 0)))
+      .catch(() => setCourses([]));
+
+    fetch("/api/public/courses")
+      .then((r) => r.json())
+      .then((d) => setAvailableOrgs(d.orgs ?? []))
+      .catch(() => {});
   }, []);
+
+  // Formations disponibles = publiées et non déjà inscrites
+  const enrolledIds = new Set(courses.map((c) => c.id));
+  const available: PublicCourse[] = availableOrgs.flatMap((o) =>
+    o.courses.filter((c) => !enrolledIds.has(c.id))
+  );
 
   return (
     <PageTransition className="mx-auto max-w-6xl space-y-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Bonjour Sam 👋</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Mon espace apprenant</h1>
         <p className="mt-1 text-muted-foreground">
-          Reprenez là où vous vous êtes arrêté
+          Continuez votre apprentissage ou découvrez de nouvelles formations
         </p>
       </div>
 
@@ -88,19 +120,75 @@ export default function StudentPage() {
         </StaggerItem>
       </StaggerContainer>
 
-      <div>
-        <h2 className="mb-4 text-xl font-semibold tracking-tight">Mes cours</h2>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {courses.map((course) => (
-            <CourseCard
-              key={course.id}
-              course={course}
-              href={`/student/player/${course.id}`}
-              progress={courseProgress(course)}
-            />
-          ))}
+      {/* Mes cours */}
+      {courses.length > 0 && (
+        <div>
+          <h2 className="mb-4 text-xl font-semibold tracking-tight">Mes cours</h2>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {courses.map((course) => (
+              <CourseCard
+                key={course.id}
+                course={course}
+                href={`/student/player/${course.id}`}
+                progress={courseProgress(course)}
+              />
+            ))}
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Catalogue — formations disponibles */}
+      {available.length > 0 && (
+        <div>
+          <h2 className="mb-1 text-xl font-semibold tracking-tight">Formations disponibles</h2>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Découvrez d&apos;autres formations et demandez votre inscription.
+          </p>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {available.map((course) => (
+              <div
+                key={course.id}
+                className="group flex flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10"
+              >
+                <div
+                  className={`relative h-36 overflow-hidden bg-gradient-to-br ${course.cover_gradient ?? "from-violet-500 to-cyan-400"}`}
+                >
+                  {course.cover_image && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={course.cover_image}
+                      alt={course.title}
+                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+                </div>
+                <div className="flex flex-1 flex-col gap-2 p-4">
+                  <h4 className="line-clamp-2 font-semibold leading-snug group-hover:text-primary">
+                    {course.title}
+                  </h4>
+                  <p className="line-clamp-2 flex-1 text-sm text-muted-foreground">
+                    {course.description}
+                  </p>
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      <Layers className="h-3 w-3" /> {course.modules} module{course.modules !== 1 ? "s" : ""}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <BookOpen className="h-3 w-3" /> {course.lessons} leçon{course.lessons !== 1 ? "s" : ""}
+                    </span>
+                  </div>
+                  <Button variant="outline" size="sm" className="mt-1 w-full" asChild>
+                    <Link href="/register">
+                      Demander l&apos;accès <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </PageTransition>
   );
 }

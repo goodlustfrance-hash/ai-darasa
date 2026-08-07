@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
   Building2,
@@ -10,8 +10,8 @@ import {
   Home,
   Key,
   LayoutDashboard,
+  LogOut,
   Palette,
-  Sparkles,
   UserCheck,
   Users,
   Wand2,
@@ -21,7 +21,7 @@ import {
 import { motion } from "framer-motion";
 import { useBranding } from "@/components/branding-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { useRole } from "@/lib/role";
+import { useRole, setRole } from "@/lib/role";
 import { cn } from "@/lib/utils";
 
 type NavItem = { href: string; label: string; icon: React.ElementType };
@@ -66,8 +66,17 @@ const NAV: Record<string, { title: string; items: NavItem[] }> = {
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { branding } = useBranding();
   const role = useRole();
+
+  async function handleLogout() {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {}
+    setRole("PRO_ADMIN");
+    router.push("/login");
+  }
 
   // Le menu suit le RÔLE, pas l'URL : un Super Admin qui ouvre le
   // Course Builder (/admin-pro/builder) garde son menu Super Admin.
@@ -132,18 +141,20 @@ export function AppSidebar() {
 
       <div className="mt-auto space-y-2">
         <div className="glass flex items-center justify-between rounded-lg px-3 py-2">
-          <span className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Sparkles className="h-3.5 w-3.5 text-primary" />
-            Propulsé par Gemini
-          </span>
+          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Home className="h-3 w-3" />
+            <Link href="/" className="hover:text-foreground">Accueil</Link>
+          </div>
           <ThemeToggle />
         </div>
-        <div className="flex items-center gap-1 px-1 text-xs text-muted-foreground">
-          <Home className="h-3 w-3" />
-          <Link href="/" className="hover:text-foreground">Accueil</Link>
-          <span className="mx-1">·</span>
-          <Link href="/login" className="hover:text-foreground">Changer de rôle</Link>
-        </div>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+        >
+          <LogOut className="h-4 w-4" />
+          Déconnexion
+        </button>
       </div>
     </aside>
   );

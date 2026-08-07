@@ -11,11 +11,11 @@ import { loadOrgs } from "@/lib/org-store";
 import {
   averageProgress,
   isActive,
-  loadPeople,
   progressBuckets,
   signupSeries,
 } from "@/lib/people-store";
 import type { Person } from "@/lib/people-store";
+import { fetchStudents } from "@/lib/student-service";
 import { getActiveOrg } from "@/lib/role";
 import type { Course, Organization } from "@/lib/types";
 
@@ -25,7 +25,13 @@ export default function StudentsPage() {
   const [orgs, setOrgs] = React.useState<Organization[]>([]);
   const [orgId, setOrgId] = React.useState<string>("org-acme");
 
-  const refresh = React.useCallback(() => setPeople(loadPeople()), []);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+
+  const refresh = React.useCallback(() => {
+    fetchStudents()
+      .then(setPeople)
+      .catch((e) => setLoadError(e instanceof Error ? e.message : "Erreur de chargement."));
+  }, []);
 
   React.useEffect(() => {
     refresh();
@@ -62,6 +68,11 @@ export default function StudentsPage() {
 
   return (
     <PageTransition className="mx-auto max-w-6xl space-y-8">
+      {loadError && (
+        <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          {loadError}
+        </div>
+      )}
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Mes étudiants</h1>
         <p className="mt-1 text-muted-foreground">

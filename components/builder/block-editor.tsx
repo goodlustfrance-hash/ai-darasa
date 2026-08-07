@@ -467,6 +467,36 @@ function StyleToolbar({
           </button>
         )}
       </div>
+
+      {/* Largeur max du bloc */}
+      <div className="flex items-center gap-2 border-l pl-3">
+        <span className="text-xs text-muted-foreground">Largeur</span>
+        <input
+          type="range"
+          min={200}
+          max={1400}
+          step={20}
+          value={s.maxWidth ?? 1400}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            set({ maxWidth: v >= 1400 ? undefined : v });
+          }}
+          className="h-1 w-24 accent-[hsl(var(--brand-primary))]"
+        />
+        <span className="w-14 text-xs tabular-nums text-muted-foreground">
+          {s.maxWidth ? `${s.maxWidth}px` : "100%"}
+        </span>
+        {s.maxWidth && (
+          <button
+            type="button"
+            onClick={() => set({ maxWidth: undefined })}
+            className="text-xs text-muted-foreground hover:text-foreground"
+            title="Largeur pleine"
+          >
+            ↺
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -613,9 +643,20 @@ function BlockFields({
               value={block.title ?? ""}
               onChange={(e) => onUpdate({ title: e.target.value })}
               placeholder="Titre du contenu intégré"
-              className="max-w-[260px]"
+              className="max-w-[200px]"
             />
             <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">Largeur</span>
+              <Input
+                type="number"
+                min={200}
+                max={2560}
+                step={10}
+                placeholder="100%"
+                value={block.width ?? ""}
+                onChange={(e) => onUpdate({ width: e.target.value ? Number(e.target.value) : undefined })}
+                className="w-24"
+              />
               <span className="text-xs text-muted-foreground">Hauteur</span>
               <Input
                 type="number"

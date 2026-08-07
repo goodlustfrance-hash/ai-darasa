@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CheckCircle2, Code2, FileText, XCircle } from "lucide-react";
+import { CheckCircle2, FileText, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { LessonBlock, QuizBlock } from "@/lib/types";
@@ -102,10 +102,12 @@ function BlockView({
       );
     case "embed":
       return (
-        <div className="overflow-hidden rounded-xl border">
+        <div
+          className="overflow-hidden rounded-xl border"
+          style={block.width ? { width: block.width, maxWidth: "100%" } : undefined}
+        >
           {block.title && (
-            <div className="flex items-center gap-2 border-b bg-secondary/50 px-4 py-2 text-sm font-medium">
-              <Code2 className="h-4 w-4 text-primary" />
+            <div className="border-b bg-secondary/50 px-4 py-2 text-sm font-medium">
               {block.title}
             </div>
           )}

@@ -46,6 +46,7 @@ export interface BlockStyle {
   underline?: boolean;
   uppercase?: boolean;
   align?: "left" | "center" | "right";
+  maxWidth?: number;     // largeur max du bloc en px — null = 100%
 }
 
 export interface BaseBlock {
@@ -113,6 +114,7 @@ export interface EmbedBlock extends BaseBlock {
   type: "embed";
   html: string;
   height?: number; // hauteur du cadre en px (défaut 400)
+  width?: number;  // largeur en px — null = 100%
   title?: string;
 }
 

@@ -20,6 +20,7 @@ export function blockStyleToCss(style?: BlockStyle): React.CSSProperties {
     textAlign: style.align,
     padding: style.bgColor && style.bgColor !== "transparent" ? "1rem" : undefined,
     borderRadius: style.bgColor && style.bgColor !== "transparent" ? "0.75rem" : undefined,
+    maxWidth: style.maxWidth ? `${style.maxWidth}px` : undefined,
   };
 }
 

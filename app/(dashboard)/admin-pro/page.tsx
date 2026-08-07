@@ -7,6 +7,7 @@ import { PageTransition, StaggerContainer, StaggerItem } from "@/components/anim
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CourseCard } from "@/components/course-card";
+import { NewCourseDialog } from "@/components/new-course-dialog";
 import { fetchCourses } from "@/lib/course-service";
 import { countLessons } from "@/lib/demo-data";
 import type { Course } from "@/lib/types";
@@ -15,16 +16,24 @@ export default function AdminProPage() {
   const [courses, setCourses] = React.useState<Course[]>([]);
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
+  const [newCourseOpen, setNewCourseOpen] = React.useState(false);
 
-  React.useEffect(() => {
+  const reload = React.useCallback(() => {
     fetchCourses()
       .then(setCourses)
       .catch((e) => setError(e instanceof Error ? e.message : "Chargement impossible."))
       .finally(() => setLoading(false));
   }, []);
 
+  React.useEffect(() => { reload(); }, [reload]);
+
   return (
     <PageTransition className="mx-auto max-w-6xl space-y-8">
+      <NewCourseDialog
+        open={newCourseOpen}
+        onClose={() => { setNewCourseOpen(false); reload(); }}
+      />
+
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Tableau de bord</h1>
@@ -32,11 +41,16 @@ export default function AdminProPage() {
             Gérez les cours et l&apos;expérience de vos étudiants
           </p>
         </div>
-        <Button variant="gradient" asChild>
-          <Link href="/admin-pro/builder">
-            <Sparkles className="h-4 w-4" /> Générer un cours IA
-          </Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setNewCourseOpen(true)}>
+            <Plus className="h-4 w-4" /> Nouvelle formation
+          </Button>
+          <Button variant="gradient" asChild>
+            <Link href="/admin-pro/builder">
+              <Sparkles className="h-4 w-4" /> Générer avec l&apos;IA
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <StaggerContainer className="grid gap-4 sm:grid-cols-3">
@@ -72,10 +86,8 @@ export default function AdminProPage() {
       <div>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-semibold tracking-tight">Vos cours</h2>
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/admin-pro/builder">
-              <Plus className="h-4 w-4" /> Nouveau cours
-            </Link>
+          <Button variant="outline" size="sm" onClick={() => setNewCourseOpen(true)}>
+            <Plus className="h-4 w-4" /> Nouveau cours
           </Button>
         </div>
 
@@ -96,15 +108,20 @@ export default function AdminProPage() {
 
         {!error && !loading && courses.length === 0 && (
           <Card className="border-dashed">
-            <CardContent className="space-y-3 p-8 text-center">
+            <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
               <p className="text-sm text-muted-foreground">
                 Aucun cours pour le moment.
               </p>
-              <Button variant="gradient" size="sm" asChild>
-                <Link href="/admin-pro/builder">
-                  <Sparkles className="h-4 w-4" /> Créer mon premier cours
-                </Link>
-              </Button>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => setNewCourseOpen(true)}>
+                  <Plus className="h-4 w-4" /> Cours vide
+                </Button>
+                <Button variant="gradient" size="sm" asChild>
+                  <Link href="/admin-pro/builder">
+                    <Sparkles className="h-4 w-4" /> Générer avec l&apos;IA
+                  </Link>
+                </Button>
+              </div>
             </CardContent>
           </Card>
         )}

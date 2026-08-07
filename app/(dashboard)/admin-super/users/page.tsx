@@ -11,11 +11,11 @@ import { loadOrgs } from "@/lib/org-store";
 import {
   averageProgress,
   isActive,
-  loadPeople,
   progressBuckets,
   signupSeries,
 } from "@/lib/people-store";
 import type { Person } from "@/lib/people-store";
+import { fetchStudents } from "@/lib/student-service";
 import type { Course, Organization } from "@/lib/types";
 
 export default function AllUsersPage() {
@@ -23,7 +23,9 @@ export default function AllUsersPage() {
   const [courses, setCourses] = React.useState<Course[]>([]);
   const [orgs, setOrgs] = React.useState<Organization[]>([]);
 
-  const refresh = React.useCallback(() => setPeople(loadPeople()), []);
+  const refresh = React.useCallback(() => {
+    fetchStudents().then(setPeople).catch(() => setPeople([]));
+  }, []);
 
   React.useEffect(() => {
     refresh();

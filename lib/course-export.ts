@@ -64,11 +64,16 @@ function renderBlock(block: LessonBlock): string {
         <div class="doc-head mono">${esc(block.language)}</div>
         <pre class="code"><code>${esc(block.content)}</code></pre>
       </div>`;
-    case "embed":
-      return `<div class="blk doc">
+    case "embed": {
+      const embedStyle = [
+        `height:${block.height ?? 400}px`,
+        block.width ? `width:${block.width}px;max-width:100%` : "",
+      ].filter(Boolean).join(";");
+      return `<div class="blk doc"${block.width ? ` style="width:${block.width}px;max-width:100%"` : ""}>
         ${block.title ? `<div class="doc-head">${esc(block.title)}</div>` : ""}
-        <iframe class="embed" srcdoc="${esc(block.html)}" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation" style="height:${block.height ?? 400}px"></iframe>
+        <iframe class="embed" srcdoc="${esc(block.html)}" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation" style="${embedStyle}"></iframe>
       </div>`;
+    }
     case "quiz":
       return `<div class="blk quiz" data-quiz='${JSON.stringify(block.questions).replace(/'/g, "&#39;")}'>
         <h3>${esc(block.title)}</h3>
@@ -77,7 +82,11 @@ function renderBlock(block: LessonBlock): string {
   }
 }
 
-export function buildStandaloneHtml(course: Course, brandName = "AI Darasa"): string {
+export function buildStandaloneHtml(
+  course: Course,
+  brandName = "AI Darasa",
+  appUrl = ""
+): string {
   const voice = course.voice ?? DEFAULT_VOICE_SETTINGS;
   const theme = course.theme;
 
@@ -351,34 +360,130 @@ export function buildStandaloneHtml(course: Course, brandName = "AI Darasa"): st
     render();
   });
 
-  // ---- Voix off (Web Speech API) ----
+  // ---- Voix off ----
+  // 1. Essaie d'appeler l'API TTS neurale du serveur (même voix que dans l'éditeur)
+  // 2. Si le serveur est inaccessible (hors-ligne, autre domaine), repli Web Speech API
+  var APP_URL = ${JSON.stringify(appUrl)};
+  var audioCache = {};
+  var currentAudio = null;
   var speaking = null;
+
   function stopSpeech(){
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
+    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     if (speaking) { speaking.classList.remove('speaking'); speaking = null; }
   }
-  function speakLesson(){
+
+  // Sélectionne la voix la plus naturelle disponible pour la locale donnée
+  function pickBestVoice(locale){
+    var voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return null;
+    var lang = locale.split('-')[0].toLowerCase();
+    // Candidats dans la bonne langue
+    var candidates = voices.filter(function(v){
+      return v.lang.toLowerCase().startsWith(lang);
+    });
+    if (!candidates.length) return null;
+    // Score de qualité : Microsoft Natural > Google > Online > défaut, compact en dernier
+    candidates.sort(function(a, b){
+      function score(v){
+        var n = v.name.toLowerCase();
+        var s = 0;
+        if (n.includes('natural')) s += 6;
+        if (n.includes('microsoft')) s += 4;
+        if (n.includes('google')) s += 3;
+        if (n.includes('online')) s += 2;
+        if (n.includes('premium')) s += 1;
+        if (n.includes('compact') || n.includes('lite')) s -= 8;
+        if (v.lang === locale) s += 2;
+        return s;
+      }
+      return score(b) - score(a);
+    });
+    return candidates[0];
+  }
+
+  function browserSpeak(texts, index, el){
     if (!('speechSynthesis' in window)) return;
+    var voiceLocale = VOICE.voice_id
+      ? VOICE.voice_id.split('-').slice(0,2).join('-')
+      : (VOICE.lang === 'en' ? 'en-US' : 'fr-FR');
+
+    function doSpeak(){
+      var voice = pickBestVoice(voiceLocale);
+      var u = new SpeechSynthesisUtterance(texts[index]);
+      u.lang = voiceLocale;
+      u.rate = VOICE.rate; u.pitch = VOICE.pitch;
+      if (voice) u.voice = voice;
+      if (speaking) speaking.classList.remove('speaking');
+      el.classList.add('speaking'); speaking = el;
+      u.onend = function(){ speakNext(texts, index + 1); };
+      u.onerror = function(){ speakNext(texts, index + 1); };
+      window.speechSynthesis.speak(u);
+    }
+
+    // Les voix sont parfois chargées de façon asynchrone
+    if (window.speechSynthesis.getVoices().length) {
+      doSpeak();
+    } else {
+      window.speechSynthesis.addEventListener('voiceschanged', function onLoaded(){
+        window.speechSynthesis.removeEventListener('voiceschanged', onLoaded);
+        doSpeak();
+      });
+    }
+  }
+
+  function speakNext(texts, index){
+    if (!soundOn) { stopSpeech(); return; }
+    var les = lessons[current];
+    var blocks = Array.prototype.slice.call(les.querySelectorAll('[data-voice="1"]'));
+    if (index >= blocks.length) { stopSpeech(); return; }
+    var el = blocks[index];
+    var text = el.getAttribute('data-speech') || el.textContent || '';
+    if (!text.trim()) { speakNext(texts, index + 1); return; }
+
+    if (speaking) speaking.classList.remove('speaking');
+    el.classList.add('speaking'); speaking = el;
+
+    if (!APP_URL || !VOICE.voice_id) {
+      browserSpeak(texts, index, el);
+      return;
+    }
+    var cacheKey = VOICE.voice_id + '|' + text.slice(0, 100);
+    if (audioCache[cacheKey]) {
+      currentAudio = new Audio(audioCache[cacheKey]);
+      currentAudio.onended = function(){ speakNext(texts, index + 1); };
+      currentAudio.onerror = function(){ browserSpeak(texts, index, el); };
+      currentAudio.play().catch(function(){ browserSpeak(texts, index, el); });
+      return;
+    }
+    fetch(APP_URL + '/api/ai/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: text, lang: VOICE.lang, voice_id: VOICE.voice_id, rate: VOICE.rate, pitch: VOICE.pitch })
+    }).then(function(r){
+      if (!r.ok) throw new Error('tts-error');
+      return r.blob();
+    }).then(function(blob){
+      var url = URL.createObjectURL(blob);
+      audioCache[cacheKey] = url;
+      if (!soundOn) return;
+      currentAudio = new Audio(url);
+      currentAudio.onended = function(){ speakNext(texts, index + 1); };
+      currentAudio.onerror = function(){ speakNext(texts, index + 1); };
+      currentAudio.play();
+    }).catch(function(){
+      browserSpeak(texts, index, el);
+    });
+  }
+
+  function speakLesson(){
     stopSpeech();
     var les = lessons[current];
     var blocks = Array.prototype.slice.call(les.querySelectorAll('[data-voice="1"]'));
-    var i = 0;
-    function next(){
-      if (!soundOn || i >= blocks.length) { stopSpeech(); return; }
-      var el = blocks[i];
-      var text = el.getAttribute('data-speech') || el.textContent || '';
-      if (!text.trim()) { i++; next(); return; }
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = VOICE.lang === 'en' ? 'en-US' : 'fr-FR';
-      u.rate = VOICE.rate; u.pitch = VOICE.pitch;
-      if (speaking) speaking.classList.remove('speaking');
-      el.classList.add('speaking'); speaking = el;
-      u.onend = function(){ i++; next(); };
-      u.onerror = function(){ i++; next(); };
-      window.speechSynthesis.speak(u);
-    }
-    next();
+    if (blocks.length === 0) return;
+    var texts = blocks.map(function(el){ return el.getAttribute('data-speech') || el.textContent || ''; });
+    speakNext(texts, 0);
   }
   var soundBtn = document.getElementById('sound');
   if (soundBtn) {
@@ -400,7 +505,8 @@ export function buildStandaloneHtml(course: Course, brandName = "AI Darasa"): st
 
 /** Télécharge le cours en fichier HTML autonome. */
 export function downloadCourseHtml(course: Course, brandName?: string) {
-  const html = buildStandaloneHtml(course, brandName);
+  const appUrl = typeof window !== "undefined" ? window.location.origin : "";
+  const html = buildStandaloneHtml(course, brandName, appUrl);
   const blob = new Blob([html], { type: "text/html;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

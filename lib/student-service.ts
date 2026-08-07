@@ -1,0 +1,72 @@
+"use client";
+
+import { loadPeople, type Person } from "./people-store";
+import type { UserRole } from "./types";
+
+// Vérifie si la base de données est configurée (réutilise le même endpoint)
+let dbMode: boolean | null = null;
+async function useDatabase(): Promise<boolean> {
+  if (dbMode !== null) return dbMode;
+  try {
+    const res = await fetch("/api/admin/status", { cache: "no-store" });
+    const data = await res.json();
+    dbMode = Boolean(data?.database?.configured);
+  } catch {
+    dbMode = false;
+  }
+  return dbMode;
+}
+
+/** Charge les étudiants depuis la DB ou le localStorage selon la config. */
+export async function fetchStudents(): Promise<Person[]> {
+  if (!(await useDatabase())) {
+    return loadPeople();
+  }
+
+  const res = await fetch("/api/admin/students", { cache: "no-store" });
+  if (!res.ok) {
+    if (res.status === 401) throw new Error("Session expirée — reconnectez-vous.");
+    throw new Error("Impossible de charger les étudiants.");
+  }
+  const data = await res.json();
+
+  return (data.students as ApiStudent[]).map(toPersonShape);
+}
+
+interface ApiStudent {
+  id: string;
+  org_id: string | null;
+  email: string;
+  name: string;
+  status: string;
+  created_at: string;
+  last_login_at: string | null;
+  enrollments: {
+    course_id: string;
+    progress: number;
+    completed: boolean;
+    quiz_score: number | null;
+    last_active: string;
+    status: string;
+  }[];
+}
+
+function toPersonShape(s: ApiStudent): Person {
+  return {
+    id: s.id,
+    org_id: s.org_id,
+    role: "STUDENT" as UserRole,
+    name: s.name,
+    email: s.email,
+    created_at: s.created_at,
+    enrollments: s.enrollments
+      .filter((e) => e.status === "APPROVED")
+      .map((e) => ({
+        course_id: e.course_id,
+        progress: e.progress,
+        completed: e.completed,
+        last_active: e.last_active ?? s.created_at,
+        quiz_score: e.quiz_score,
+      })),
+  };
+}

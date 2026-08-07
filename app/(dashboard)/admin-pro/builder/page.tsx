@@ -140,7 +140,7 @@ export default function BuilderPage() {
           <Wand2 className="h-7 w-7 text-primary" /> Course Builder IA
         </h1>
         <p className="mt-1 text-muted-foreground">
-          Importez vos ressources — Gemini structure un cours complet : modules,
+          Importez vos ressources — l&apos;IA structure un cours complet : modules,
           leçons, exercices et quiz.
         </p>
       </div>
@@ -354,7 +354,7 @@ export default function BuilderPage() {
                   ⚡ Résultat de démonstration — activez la génération réelle
                 </CardTitle>
                 <CardDescription>
-                  Aucune clé Gemini n&apos;est configurée. Trois étapes (gratuit) :
+                  Aucune clé IA n&apos;est configurée. Trois étapes (gratuit) :
                 </CardDescription>
               </CardHeader>
               <CardContent>
