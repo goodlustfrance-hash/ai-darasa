@@ -33,6 +33,8 @@ npm run db:push
 
 ## Étape 2 — Pousser le code sur GitHub
 
+> **Sous PowerShell (Windows), `&&` n'existe pas.** Lancez chaque commande sur sa propre ligne — c'est ce que fait ce guide.
+
 Depuis le dossier du projet :
 
 ```bash
@@ -40,16 +42,34 @@ git init
 ```
 
 ```bash
-git add . && git commit -m "AI Darasa - plateforme LMS"
+git add .
 ```
-
-Créez un dépôt **privé** nommé `ai-darasa` sur [github.com/new](https://github.com/new), puis :
 
 ```bash
-git remote add origin https://github.com/VOTRE-COMPTE/ai-darasa.git && git branch -M main && git push -u origin main
+git commit -m "AI Darasa - plateforme LMS"
 ```
 
-Le fichier `.env` est exclu par `.gitignore` : vos secrets ne partent pas sur GitHub, c'est voulu.
+```bash
+git branch -M main
+```
+
+Créez un dépôt **privé** nommé `ai-darasa` sur [github.com/new](https://github.com/new) — sans README ni .gitignore, le dépôt doit rester vide. Puis reliez-le et envoyez le code :
+
+```bash
+git remote add origin https://github.com/VOTRE-COMPTE/ai-darasa.git
+```
+
+```bash
+git push -u origin main
+```
+
+Le fichier `.env` est exclu par `.gitignore` : vos secrets ne partent pas sur GitHub, c'est voulu. Pour le vérifier vous-même à tout moment :
+
+```bash
+git ls-files | Select-String "^.env"
+```
+
+Seul `.env.example` (le modèle vide) doit apparaître.
 
 ---
 
@@ -135,10 +155,28 @@ Aucun compte en attente ne peut se connecter : la vérification a lieu côté se
 
 ## Ensuite
 
-Chaque `git push` sur `main` redéploie automatiquement. Pour appliquer une évolution du schéma de base :
+Chaque `git push` sur `main` redéploie automatiquement. Pour envoyer une modification :
 
 ```bash
-npm run db:generate && npm run db:push
+git add .
+```
+
+```bash
+git commit -m "Description de la modification"
+```
+
+```bash
+git push
+```
+
+Pour appliquer une évolution du schéma de base :
+
+```bash
+npm run db:generate
+```
+
+```bash
+npm run db:push
 ```
 
 Pour inspecter les données : `npm run db:studio`, ou la console SQL de Neon.
