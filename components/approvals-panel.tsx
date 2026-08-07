@@ -134,6 +134,28 @@ export function ApprovalsPanel() {
     );
   }
 
+  // Session expirée ou absente : on n'affiche que l'invitation à se reconnecter,
+  // sans prétendre qu'il n'y a aucune demande — on n'en sait rien.
+  if (error && pending.length === 0) {
+    const needsLogin = /authentifi|validé|Réservé/i.test(error);
+    return (
+      <Card className="border-destructive/40 bg-destructive/5">
+        <CardContent className="space-y-3 p-6">
+          <p className="text-sm text-destructive">{error}</p>
+          {needsLogin ? (
+            <Button variant="outline" size="sm" asChild>
+              <a href="/login">Se connecter</a>
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" onClick={load}>
+              Réessayer
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {error && (
