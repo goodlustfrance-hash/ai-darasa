@@ -157,7 +157,8 @@ export default function SuperAdminPage() {
                         </Link>
                       </Button>
                       <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" asChild>
-                        <Link href={`/student/player/${course.id}`}>
+                        {/* Aperçu formateur : ne bascule pas sur l'espace étudiant */}
+                        <Link href={`/preview/${course.id}?from=/admin-super`}>
                           <Eye className="h-3 w-3" /> Voir
                         </Link>
                       </Button>

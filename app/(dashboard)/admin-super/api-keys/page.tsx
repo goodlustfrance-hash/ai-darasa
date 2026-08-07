@@ -1,25 +1,23 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, ExternalLink, Key, RefreshCw, XCircle } from "lucide-react";
+import { CheckCircle2, Database, Key, RefreshCw, ShieldCheck, XCircle } from "lucide-react";
 import { PageTransition } from "@/components/animations";
-import { ApiKeysPanel } from "@/components/api-keys-panel";
+import { ServerApiKeysPanel } from "@/components/server-api-keys-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { loadPlatformKeys, savePlatformKeys } from "@/lib/api-keys-store";
-import type { ApiKeySet } from "@/lib/api-keys-store";
 
 interface AdminStatus {
-  gemini: { configured: boolean; preview: string | null; model: string };
-  supabase: { configured: boolean };
-  tts: { configured: boolean };
+  database: { configured: boolean; provider: string };
+  encryption: { configured: boolean };
+  providers: Record<string, { configured: boolean; source: string; model?: string }>;
+  tts: { configured: boolean; engine: string };
 }
 
 export default function ApiKeysPage() {
   const [status, setStatus] = React.useState<AdminStatus | null>(null);
   const [loading, setLoading] = React.useState(true);
-  const [keys, setKeys] = React.useState<ApiKeySet>({});
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -35,42 +33,38 @@ export default function ApiKeysPage() {
 
   React.useEffect(() => {
     load();
-    setKeys(loadPlatformKeys());
   }, [load]);
 
-  function handleSave(next: ApiKeySet) {
-    savePlatformKeys(next);
-    setKeys(next);
-  }
-
-  const services = status
+  // Repli sûr : si le serveur ne répond pas, on n'essaie pas de lire ses champs
+  const infra = status
     ? [
         {
-          name: "Google Gemini (serveur)",
-          env: "GEMINI_API_KEY",
-          ok: status.gemini.configured,
-          detail: status.gemini.configured
-            ? `Clé ${status.gemini.preview} · modèle : ${status.gemini.model}`
-            : "Aucune clé dans .env — utilisez le panneau ci-dessous",
-          action: { label: "Console", href: "https://aistudio.google.com/apikey" },
+          name: "Base de données",
+          detail: status.database.configured
+            ? `${status.database.provider} — connectée`
+            : "Non configurée : données en localStorage (mode démonstration)",
+          ok: status.database.configured,
+          icon: Database,
         },
         {
-          name: "Supabase (base de données)",
-          env: "NEXT_PUBLIC_SUPABASE_URL / ANON_KEY",
-          ok: status.supabase.configured,
-          detail: status.supabase.configured
-            ? "Projet connecté"
-            : "Non configuré — données en localStorage (mode démo)",
-          action: { label: "Console", href: "https://supabase.com/dashboard" },
+          name: "Chiffrement des secrets",
+          detail: status.encryption.configured
+            ? "ENCRYPTION_KEY présente — les clés API sont chiffrées au repos"
+            : "ENCRYPTION_KEY manquante : impossible d'enregistrer des clés",
+          ok: status.encryption.configured,
+          icon: ShieldCheck,
         },
         {
-          name: "Edge-TTS — 14 voix neurales",
-          env: "— (gratuit, sans clé)",
+          name: "Voix off",
+          detail: status.tts.engine,
           ok: status.tts.configured,
-          detail: "Français (France, Québec, Suisse, Belgique) et anglais (US, UK, Australie)",
-          action: null,
+          icon: Key,
         },
       ]
+    : [];
+
+  const envProviders = status
+    ? Object.entries(status.providers).filter(([, v]) => v.configured)
     : [];
 
   return (
@@ -79,7 +73,7 @@ export default function ApiKeysPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Clés API de la plateforme</h1>
           <p className="mt-1 text-muted-foreground">
-            Clés utilisées par défaut pour toutes les organisations
+            Utilisées par défaut pour toutes les organisations qui n&apos;ont pas les leurs
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={load} disabled={loading}>
@@ -87,21 +81,17 @@ export default function ApiKeysPage() {
         </Button>
       </div>
 
-      <ApiKeysPanel
-        title="Vos clés — niveau plateforme"
+      <ServerApiKeysPanel
+        scope="platform"
+        title="Clés de la plateforme"
         description="Elles s'appliquent à tous les clients PRO qui n'ont pas défini les leurs."
-        keys={keys}
-        onSave={handleSave}
-        scopeNote="Ces clés sont conservées dans votre navigateur (mode démonstration) et transmises au serveur uniquement au moment d'un appel IA. En production, stockez-les chiffrées côté Supabase pour qu'elles ne transitent jamais par le navigateur."
       />
 
       <Card className="glass border-0">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Key className="h-5 w-5 text-primary" /> Services du serveur (.env)
-          </CardTitle>
+          <CardTitle>Infrastructure</CardTitle>
           <CardDescription>
-            État réel de la configuration côté serveur. Après modification du fichier{" "}
+            État réel du serveur. Après modification du fichier{" "}
             <code className="rounded bg-secondary px-1.5 py-0.5">.env</code>, redémarrez avec{" "}
             <code className="rounded bg-secondary px-1.5 py-0.5">npm run dev</code>.
           </CardDescription>
@@ -110,7 +100,12 @@ export default function ApiKeysPage() {
           {loading && !status && (
             <p className="p-4 text-sm text-muted-foreground">Vérification…</p>
           )}
-          {services.map((s) => (
+          {!loading && !status && (
+            <p className="p-4 text-sm text-destructive">
+              Serveur injoignable. Vérifiez que <code>npm run dev</code> tourne.
+            </p>
+          )}
+          {infra.map((s) => (
             <div key={s.name} className="flex flex-wrap items-center gap-3 rounded-lg border p-4">
               {s.ok ? (
                 <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
@@ -119,22 +114,30 @@ export default function ApiKeysPage() {
               )}
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{s.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  <span className="font-mono">{s.env}</span> · {s.detail}
-                </p>
+                <p className="text-xs text-muted-foreground">{s.detail}</p>
               </div>
               <Badge variant={s.ok ? "success" : "warning"}>
-                {s.ok ? "Connecté" : "À configurer"}
+                {s.ok ? "Actif" : "À configurer"}
               </Badge>
-              {s.action && (
-                <Button variant="outline" size="sm" asChild>
-                  <a href={s.action.href} target="_blank" rel="noopener noreferrer">
-                    {s.action.label} <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </Button>
-              )}
             </div>
           ))}
+
+          {envProviders.length > 0 && (
+            <div className="rounded-lg border border-dashed p-4">
+              <p className="text-sm font-medium">Clés présentes dans le fichier .env</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Elles servent de dernier repli, après les clés enregistrées ci-dessus.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {envProviders.map(([name, v]) => (
+                  <Badge key={name} variant="secondary" className="font-mono text-[10px]">
+                    {name}
+                    {v.model ? ` · ${v.model}` : ""}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
     </PageTransition>
