@@ -234,7 +234,7 @@ export default function SuperAdminPage() {
           <CardTitle>Stockage plateforme</CardTitle>
           <CardDescription>
             Mode démo : {storageKb} Ko utilisés en localStorage (limite navigateur ≈ 5 Mo).
-            En production : Supabase Storage (1 Go gratuit).
+            En production : stockage en nuage (base de données + fichiers).
           </CardDescription>
         </CardHeader>
         <CardContent>

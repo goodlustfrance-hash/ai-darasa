@@ -25,26 +25,68 @@ interface FieldDef {
 }
 
 const FIELDS: FieldDef[] = [
+  // ---- Génération de cours (texte) ----
+  {
+    key: "anthropic",
+    label: "Anthropic Claude — génération de cours",
+    placeholder: "sk-ant-…",
+    href: "https://console.anthropic.com/settings/keys",
+    hint: "Recommandé : modèles Claude Opus / Sonnet, très bons en structuration de cours.",
+    testable: true,
+  },
   {
     key: "gemini",
     label: "Google Gemini — génération de cours",
-    placeholder: "Collez votre clé Gemini",
+    placeholder: "AIza…",
     href: "https://aistudio.google.com/apikey",
-    hint: "Gratuit. Sans clé, la génération tourne en mode démonstration.",
+    hint: "Gratuit jusqu'à une certaine limite. Modèle rapide et multimodal.",
     testable: true,
   },
   {
     key: "gemini_model",
     label: "Modèle Gemini (optionnel)",
     placeholder: "gemini-pro-latest",
-    hint: "Laissez vide pour le modèle rapide par défaut. « gemini-pro-latest » donne des cours plus riches.",
+    hint: "Laissez vide pour le modèle rapide par défaut.",
   },
   {
+    key: "openai",
+    label: "OpenAI (GPT-4o) — génération de cours",
+    placeholder: "sk-…",
+    href: "https://platform.openai.com/api-keys",
+    hint: "GPT-4o ou GPT-4o-mini selon votre plan.",
+    testable: true,
+  },
+  {
+    key: "groq",
+    label: "Groq — Llama ultra-rapide (optionnel)",
+    placeholder: "gsk_…",
+    href: "https://console.groq.com/keys",
+    hint: "Gratuit. Inférence très rapide via Llama 3.3 70B. Idéal pour les tests et prototypes.",
+    testable: true,
+  },
+  {
+    key: "mistral",
+    label: "Mistral AI — génération de cours (optionnel)",
+    placeholder: "Clé Mistral",
+    href: "https://console.mistral.ai/api-keys/",
+    hint: "Modèles Mistral Large ou Small. Bon rapport qualité/prix.",
+    testable: true,
+  },
+  {
+    key: "deepseek",
+    label: "DeepSeek — génération de cours (optionnel)",
+    placeholder: "sk-…",
+    href: "https://platform.deepseek.com/api_keys",
+    hint: "Modèle deepseek-chat, très performant et peu coûteux.",
+    testable: true,
+  },
+  // ---- Médias & voix ----
+  {
     key: "kie",
-    label: "kie.ai — images et vidéos premium (optionnel)",
+    label: "kie.ai — images et vidéos IA (optionnel)",
     placeholder: "Clé kie.ai",
     href: "https://kie.ai/api-key",
-    hint: "Payant. Sans clé, les illustrations sont générées gratuitement.",
+    hint: "Génération d'images et de vidéos premium pour enrichir vos cours.",
   },
   {
     key: "elevenlabs",

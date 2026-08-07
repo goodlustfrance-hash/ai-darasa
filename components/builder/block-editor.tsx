@@ -497,6 +497,45 @@ function StyleToolbar({
           </button>
         )}
       </div>
+
+      {/* Marges (position du bloc) */}
+      <div className="flex items-center gap-2 border-l pl-3">
+        <span className="text-xs text-muted-foreground">Marges</span>
+        {(
+          [
+            { key: "marginTop" as const, label: "↑" },
+            { key: "marginBottom" as const, label: "↓" },
+            { key: "marginLeft" as const, label: "←" },
+            { key: "marginRight" as const, label: "→" },
+          ] as { key: keyof BlockStyle & `margin${string}`; label: string }[]
+        ).map(({ key, label }) => (
+          <label key={key} className="flex items-center gap-1" title={key}>
+            <span className="text-[10px] text-muted-foreground">{label}</span>
+            <input
+              type="number"
+              min={-300}
+              max={300}
+              step={4}
+              value={(s[key] as number | undefined) ?? 0}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                set({ [key]: v === 0 ? undefined : v });
+              }}
+              className="h-6 w-14 rounded border border-input bg-background px-1 text-center text-xs tabular-nums"
+            />
+          </label>
+        ))}
+        {(s.marginTop || s.marginRight || s.marginBottom || s.marginLeft) && (
+          <button
+            type="button"
+            onClick={() => set({ marginTop: undefined, marginRight: undefined, marginBottom: undefined, marginLeft: undefined })}
+            className="text-xs text-muted-foreground hover:text-foreground"
+            title="Réinitialiser les marges"
+          >
+            ↺
+          </button>
+        )}
+      </div>
     </div>
   );
 }

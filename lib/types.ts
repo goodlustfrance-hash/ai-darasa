@@ -47,6 +47,10 @@ export interface BlockStyle {
   uppercase?: boolean;
   align?: "left" | "center" | "right";
   maxWidth?: number;     // largeur max du bloc en px — null = 100%
+  marginTop?: number;    // marge supérieure en px (peut être négative)
+  marginRight?: number;
+  marginBottom?: number;
+  marginLeft?: number;
 }
 
 export interface BaseBlock {

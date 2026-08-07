@@ -46,6 +46,7 @@ export async function GET() {
         .where(whereClause),
       db
         .select({
+          id: schema.enrollments.id,
           userId: schema.enrollments.userId,
           courseId: schema.enrollments.courseId,
           status: schema.enrollments.status,
@@ -74,6 +75,7 @@ export async function GET() {
       created_at: s.createdAt,
       last_login_at: s.lastLoginAt,
       enrollments: (enrollByUser.get(s.id) ?? []).map((e) => ({
+        id: e.id,
         course_id: e.courseId,
         progress: e.progressPercentage,
         completed: e.completed,

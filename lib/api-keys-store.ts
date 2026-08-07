@@ -13,10 +13,14 @@
 
 export interface ApiKeySet {
   gemini?: string;       // clé Google Gemini (génération de cours)
-  gemini_model?: string; // modèle préféré (ex. gemini-pro-latest)
-  openai?: string;       // optionnel : autre fournisseur de texte
-  kie?: string;          // optionnel : kie.ai (images/vidéos premium)
-  elevenlabs?: string;   // optionnel : voix premium
+  gemini_model?: string; // modèle préféré
+  openai?: string;       // OpenAI GPT
+  anthropic?: string;    // Anthropic Claude
+  groq?: string;         // Groq (Llama ultra-rapide, gratuit)
+  mistral?: string;      // Mistral AI
+  deepseek?: string;     // DeepSeek
+  kie?: string;          // kie.ai (images/vidéos premium)
+  elevenlabs?: string;   // voix premium
 }
 
 const PLATFORM_KEY = "ai-darasa-keys-platform";
@@ -64,6 +68,10 @@ export function effectiveKeys(orgId?: string | null): ApiKeySet {
     gemini: org.gemini || platform.gemini,
     gemini_model: org.gemini_model || platform.gemini_model,
     openai: org.openai || platform.openai,
+    anthropic: org.anthropic || platform.anthropic,
+    groq: org.groq || platform.groq,
+    mistral: org.mistral || platform.mistral,
+    deepseek: org.deepseek || platform.deepseek,
     kie: org.kie || platform.kie,
     elevenlabs: org.elevenlabs || platform.elevenlabs,
   };

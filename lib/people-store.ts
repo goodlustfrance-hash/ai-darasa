@@ -10,12 +10,17 @@ import type { UserRole } from "./types";
 // ============================================================
 
 export interface LearnerEnrollment {
+  id?: string;           // UUID enrollment (DB mode uniquement)
   course_id: string;
   progress: number;      // 0 → 100
   completed: boolean;
   last_active: string;   // ISO
   quiz_score: number | null;
   status?: string;       // "PENDING" | "APPROVED" | "REJECTED" (DB mode)
+}
+
+export interface PersonStatus {
+  account: string;       // "PENDING" | "ACTIVE" | "SUSPENDED"
 }
 
 export interface Person {
@@ -26,6 +31,7 @@ export interface Person {
   email: string;
   created_at: string;
   enrollments: LearnerEnrollment[];
+  account_status?: string; // "PENDING" | "ACTIVE" | "SUSPENDED" (DB mode)
 }
 
 const STORAGE_KEY = "ai-darasa-people";

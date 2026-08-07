@@ -10,7 +10,7 @@ import { decryptSecret } from "@/lib/crypto";
 // navigateur (elles sont chiffrées au repos en base).
 // ============================================================
 
-export type Provider = "anthropic" | "openai" | "gemini";
+export type Provider = "anthropic" | "openai" | "gemini" | "groq" | "mistral" | "deepseek";
 
 export interface ResolvedKey {
   provider: Provider;
@@ -24,19 +24,21 @@ export const DEFAULT_MODELS: Record<Provider, string> = {
   anthropic: "claude-opus-5",
   openai: "gpt-4o",
   gemini: "gemini-flash-latest",
+  groq: "llama-3.3-70b-versatile",
+  mistral: "mistral-large-latest",
+  deepseek: "deepseek-chat",
 };
 
 export const PROVIDER_LABELS: Record<Provider, string> = {
   anthropic: "Anthropic Claude",
   openai: "OpenAI",
   gemini: "Google Gemini",
+  groq: "Groq (Llama ultra-rapide)",
+  mistral: "Mistral AI",
+  deepseek: "DeepSeek",
 };
 
-const ENV_KEYS: Record<Provider, string | undefined> = {
-  anthropic: undefined,
-  openai: undefined,
-  gemini: undefined,
-};
+// (résolution réelle via la fonction envKey ci-dessous)
 
 function envKey(provider: Provider): string | undefined {
   switch (provider) {
@@ -46,6 +48,12 @@ function envKey(provider: Provider): string | undefined {
       return process.env.OPENAI_API_KEY;
     case "gemini":
       return process.env.GEMINI_API_KEY;
+    case "groq":
+      return process.env.GROQ_API_KEY;
+    case "mistral":
+      return process.env.MISTRAL_API_KEY;
+    case "deepseek":
+      return process.env.DEEPSEEK_API_KEY;
   }
 }
 
@@ -115,7 +123,7 @@ export async function resolveKey(
 
 /** Premier fournisseur disponible, dans l'ordre de préférence. */
 export async function resolveAnyKey(orgId: string | null): Promise<ResolvedKey | null> {
-  for (const provider of ["anthropic", "openai", "gemini"] as Provider[]) {
+  for (const provider of ["anthropic", "openai", "gemini", "groq", "mistral", "deepseek"] as Provider[]) {
     const key = await resolveKey(provider, orgId);
     if (key) return key;
   }
@@ -144,6 +152,12 @@ export async function generateText(
       return generateWithOpenAI(key.apiKey, model, options);
     case "gemini":
       return generateWithGemini(key.apiKey, model, options);
+    case "groq":
+      return generateWithOpenAICompat(key.apiKey, model, options, "https://api.groq.com/openai/v1");
+    case "mistral":
+      return generateWithOpenAICompat(key.apiKey, model, options, "https://api.mistral.ai/v1");
+    case "deepseek":
+      return generateWithOpenAICompat(key.apiKey, model, options, "https://api.deepseek.com/v1");
   }
 }
 
@@ -236,6 +250,29 @@ async function generateWithGemini(
     }
   }
   throw lastError instanceof Error ? lastError : new Error("Gemini indisponible");
+}
+
+/** Génération via API compatible OpenAI (Groq, Mistral, DeepSeek…). */
+async function generateWithOpenAICompat(
+  apiKey: string,
+  model: string,
+  { system, prompt, maxTokens = 16000 }: GenerateOptions,
+  baseURL: string
+): Promise<string> {
+  const { default: OpenAI } = await import("openai");
+  const client = new OpenAI({ apiKey, baseURL });
+
+  const completion = await client.chat.completions.create({
+    model,
+    max_completion_tokens: maxTokens,
+    response_format: { type: "json_object" },
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: prompt },
+    ],
+  });
+
+  return completion.choices[0]?.message?.content ?? "";
 }
 
 /** Extrait un objet JSON d'une réponse de modèle, tolérant aux enrobages. */

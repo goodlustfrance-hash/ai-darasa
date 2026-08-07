@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 // JAMAIS renvoyées en clair — seul un aperçu masqué est exposé.
 // ============================================================
 
-const PROVIDERS: Provider[] = ["anthropic", "openai", "gemini"];
+const PROVIDERS: Provider[] = ["anthropic", "openai", "gemini", "groq", "mistral", "deepseek"];
 const EXTRA_PROVIDERS = ["elevenlabs", "kie", "replicate"];
 const ALL_PROVIDERS = [...PROVIDERS, ...EXTRA_PROVIDERS];
 
@@ -161,14 +161,14 @@ function catalog() {
     {
       provider: "anthropic",
       label: PROVIDER_LABELS.anthropic,
-      purpose: "Génération de cours — la plus haute qualité rédactionnelle",
+      purpose: "Génération de cours — qualité rédactionnelle maximale",
       default_model: DEFAULT_MODELS.anthropic,
       console: "https://console.anthropic.com/settings/keys",
     },
     {
       provider: "openai",
       label: PROVIDER_LABELS.openai,
-      purpose: "Génération de cours (alternative)",
+      purpose: "Génération de cours — GPT-4o",
       default_model: DEFAULT_MODELS.openai,
       console: "https://platform.openai.com/api-keys",
     },
@@ -178,6 +178,27 @@ function catalog() {
       purpose: "Génération de cours — offre gratuite généreuse",
       default_model: DEFAULT_MODELS.gemini,
       console: "https://aistudio.google.com/apikey",
+    },
+    {
+      provider: "groq",
+      label: PROVIDER_LABELS.groq,
+      purpose: "Génération de cours — Llama 3.3 70B, inférence ultra-rapide, gratuit",
+      default_model: DEFAULT_MODELS.groq,
+      console: "https://console.groq.com/keys",
+    },
+    {
+      provider: "mistral",
+      label: PROVIDER_LABELS.mistral,
+      purpose: "Génération de cours — Mistral Large, bon rapport qualité/prix",
+      default_model: DEFAULT_MODELS.mistral,
+      console: "https://console.mistral.ai/api-keys/",
+    },
+    {
+      provider: "deepseek",
+      label: PROVIDER_LABELS.deepseek,
+      purpose: "Génération de cours — très performant et peu coûteux",
+      default_model: DEFAULT_MODELS.deepseek,
+      console: "https://platform.deepseek.com/api_keys",
     },
     {
       provider: "elevenlabs",
@@ -196,7 +217,7 @@ function catalog() {
     {
       provider: "kie",
       label: "kie.ai",
-      purpose: "Images et vidéos premium (Flux, Veo)",
+      purpose: "Images et vidéos IA premium (Flux, Veo)",
       default_model: "",
       console: "https://kie.ai/api-key",
     },

@@ -42,6 +42,7 @@ interface ApiStudent {
   created_at: string;
   last_login_at: string | null;
   enrollments: {
+    id?: string;
     course_id: string;
     progress: number;
     completed: boolean;
@@ -59,13 +60,14 @@ function toPersonShape(s: ApiStudent): Person {
     name: s.name,
     email: s.email,
     created_at: s.created_at,
+    account_status: s.status,
     enrollments: s.enrollments.map((e) => ({
+      id: e.id,
       course_id: e.course_id,
       progress: e.progress,
       completed: e.completed,
       last_active: e.last_active ?? s.created_at,
       quiz_score: e.quiz_score,
-      // Conserver le statut pour affichage dans le tableau admin
       status: e.status,
     })),
   };

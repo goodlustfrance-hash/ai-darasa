@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Flame, Layers, PlayCircle, Trophy } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, Flame, Layers, Loader2, PlayCircle, Trophy } from "lucide-react";
 import { PageTransition, StaggerContainer, StaggerItem } from "@/components/animations";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -32,6 +32,9 @@ interface PublicOrg {
 export default function StudentPage() {
   const [courses, setCourses] = React.useState<Course[]>([]);
   const [availableOrgs, setAvailableOrgs] = React.useState<PublicOrg[]>([]);
+  // État des demandes d'inscription : courseId → "idle"|"loading"|"sent"|"error"
+  const [enrollStatus, setEnrollStatus] = React.useState<Record<string, "idle" | "loading" | "sent" | "error">>({});
+  const [dbMode, setDbMode] = React.useState(false);
 
   React.useEffect(() => {
     fetchCourses()
@@ -42,7 +45,37 @@ export default function StudentPage() {
       .then((r) => r.json())
       .then((d) => setAvailableOrgs(d.orgs ?? []))
       .catch(() => {});
+
+    fetch("/api/admin/status", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setDbMode(Boolean(d?.database?.configured)))
+      .catch(() => {});
   }, []);
+
+  async function requestEnrollment(courseId: string) {
+    setEnrollStatus((prev) => ({ ...prev, [courseId]: "loading" }));
+    try {
+      const res = await fetch("/api/enrollments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ courseId }),
+      });
+      if (res.status === 401) {
+        // Session expirée — rediriger vers login
+        window.location.href = "/login";
+        return;
+      }
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        console.error("enrollment error:", d);
+        setEnrollStatus((prev) => ({ ...prev, [courseId]: "error" }));
+        return;
+      }
+      setEnrollStatus((prev) => ({ ...prev, [courseId]: "sent" }));
+    } catch {
+      setEnrollStatus((prev) => ({ ...prev, [courseId]: "error" }));
+    }
+  }
 
   // Formations disponibles = publiées et non déjà inscrites
   const enrolledIds = new Set(courses.map((c) => c.id));
@@ -178,11 +211,37 @@ export default function StudentPage() {
                       <BookOpen className="h-3 w-3" /> {course.lessons} leçon{course.lessons !== 1 ? "s" : ""}
                     </span>
                   </div>
-                  <Button variant="outline" size="sm" className="mt-1 w-full" asChild>
-                    <Link href="/register">
-                      Demander l&apos;accès <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </Button>
+                  {dbMode ? (
+                    (() => {
+                      const st = enrollStatus[course.id] ?? "idle";
+                      return (
+                        <Button
+                          variant={st === "sent" ? "ghost" : "outline"}
+                          size="sm"
+                          className="mt-1 w-full"
+                          disabled={st === "loading" || st === "sent"}
+                          onClick={() => requestEnrollment(course.id)}
+                        >
+                          {st === "loading" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                          {st === "sent" && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
+                          {st === "error" && "Erreur — réessayer"}
+                          {st === "sent"
+                            ? "Demande envoyée"
+                            : st === "loading"
+                              ? "Envoi…"
+                              : st === "error"
+                                ? "Erreur — réessayer"
+                                : <>Demander l&apos;accès <ArrowRight className="h-3.5 w-3.5" /></>}
+                        </Button>
+                      );
+                    })()
+                  ) : (
+                    <Button variant="outline" size="sm" className="mt-1 w-full" asChild>
+                      <Link href="/register">
+                        Demander l&apos;accès <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </Button>
+                  )}
                 </div>
               </div>
             ))}

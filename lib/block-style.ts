@@ -21,6 +21,10 @@ export function blockStyleToCss(style?: BlockStyle): React.CSSProperties {
     padding: style.bgColor && style.bgColor !== "transparent" ? "1rem" : undefined,
     borderRadius: style.bgColor && style.bgColor !== "transparent" ? "0.75rem" : undefined,
     maxWidth: style.maxWidth ? `${style.maxWidth}px` : undefined,
+    marginTop: style.marginTop != null ? `${style.marginTop}px` : undefined,
+    marginRight: style.marginRight != null ? `${style.marginRight}px` : undefined,
+    marginBottom: style.marginBottom != null ? `${style.marginBottom}px` : undefined,
+    marginLeft: style.marginLeft != null ? `${style.marginLeft}px` : undefined,
   };
 }
 

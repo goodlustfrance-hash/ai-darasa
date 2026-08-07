@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ChevronDown, ChevronRight, Search, Trash2, UserPlus, X } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, ChevronRight, Loader2, Search, Trash2, UserPlus, X, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -47,6 +47,48 @@ export function PeopleTable({
   const [expanded, setExpanded] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<Person | null>(null);
   const [isNew, setIsNew] = React.useState(false);
+  // enrollmentId → "idle"|"loading"|"approved"|"rejected"
+  const [enrollAction, setEnrollAction] = React.useState<Record<string, "idle" | "loading" | "approved" | "rejected">>({});
+  // userId → "idle"|"loading"|"activated"
+  const [activateAction, setActivateAction] = React.useState<Record<string, "idle" | "loading" | "activated">>({});
+
+  async function approveEnrollment(enrollmentId: string, action: "APPROVED" | "REVOKED") {
+    setEnrollAction((prev) => ({ ...prev, [enrollmentId]: "loading" }));
+    try {
+      const res = await fetch(`/api/enrollments/${enrollmentId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: action }),
+      });
+      if (res.ok) {
+        setEnrollAction((prev) => ({ ...prev, [enrollmentId]: action === "APPROVED" ? "approved" : "rejected" }));
+        onRefresh();
+      } else {
+        setEnrollAction((prev) => ({ ...prev, [enrollmentId]: "idle" }));
+      }
+    } catch {
+      setEnrollAction((prev) => ({ ...prev, [enrollmentId]: "idle" }));
+    }
+  }
+
+  async function activateUser(userId: string) {
+    setActivateAction((prev) => ({ ...prev, [userId]: "loading" }));
+    try {
+      const res = await fetch(`/api/admin/users/${userId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "ACTIVE" }),
+      });
+      if (res.ok) {
+        setActivateAction((prev) => ({ ...prev, [userId]: "activated" }));
+        onRefresh();
+      } else {
+        setActivateAction((prev) => ({ ...prev, [userId]: "idle" }));
+      }
+    } catch {
+      setActivateAction((prev) => ({ ...prev, [userId]: "idle" }));
+    }
+  }
 
   const filtered = people.filter((p) => {
     const q = query.toLowerCase();
@@ -255,9 +297,29 @@ export function PeopleTable({
                       </td>
                       <td className="p-4">
                         {p.role === "STUDENT" ? (
-                          <Badge variant={isActive(p) ? "success" : "secondary"}>
-                            {isActive(p) ? "Actif (7 j)" : "Inactif"}
-                          </Badge>
+                          <div className="flex flex-col gap-1.5">
+                            {p.account_status === "PENDING" && (
+                              <Badge variant="warning">Compte en attente</Badge>
+                            )}
+                            {p.account_status === "PENDING" ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-6 px-2 text-xs text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10"
+                                disabled={activateAction[p.id] === "loading" || activateAction[p.id] === "activated"}
+                                onClick={(e) => { e.stopPropagation(); activateUser(p.id); }}
+                              >
+                                {activateAction[p.id] === "loading"
+                                  ? <Loader2 className="h-3 w-3 animate-spin" />
+                                  : <CheckCircle2 className="h-3 w-3" />}
+                                {activateAction[p.id] === "activated" ? "Activé ✓" : "Activer le compte"}
+                              </Button>
+                            ) : (
+                              <Badge variant={isActive(p) ? "success" : "secondary"}>
+                                {isActive(p) ? "Actif (7 j)" : "Inactif"}
+                              </Badge>
+                            )}
+                          </div>
                         ) : (
                           <span className="text-xs text-muted-foreground">
                             depuis {formatDate(p.created_at)}
@@ -329,17 +391,51 @@ export function PeopleTable({
                                     variant={
                                       e.status === "PENDING"
                                         ? "warning"
-                                        : e.completed
-                                          ? "success"
-                                          : "secondary"
+                                        : e.status === "REVOKED"
+                                          ? "destructive"
+                                          : e.completed
+                                            ? "success"
+                                            : "secondary"
                                     }
                                   >
                                     {e.status === "PENDING"
                                       ? "En attente"
-                                      : e.completed
-                                        ? "Terminé"
-                                        : "En cours"}
+                                      : e.status === "REVOKED"
+                                        ? "Refusé"
+                                        : e.completed
+                                          ? "Terminé"
+                                          : "En cours"}
                                   </Badge>
+
+                                  {/* Boutons d'approbation pour les inscriptions PENDING */}
+                                  {e.status === "PENDING" && e.id && (() => {
+                                    const st = enrollAction[e.id] ?? "idle";
+                                    if (st === "approved") return <span className="text-xs text-emerald-500">Approuvé ✓</span>;
+                                    if (st === "rejected") return <span className="text-xs text-muted-foreground">Refusé</span>;
+                                    return (
+                                      <div className="flex gap-1">
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          className="h-6 px-2 text-xs text-emerald-600 hover:bg-emerald-500/10"
+                                          disabled={st === "loading"}
+                                          onClick={(ev) => { ev.stopPropagation(); approveEnrollment(e.id!, "APPROVED"); }}
+                                        >
+                                          {st === "loading" ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
+                                          Approuver
+                                        </Button>
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          className="h-6 px-2 text-xs text-destructive hover:bg-destructive/10"
+                                          disabled={st === "loading"}
+                                          onClick={(ev) => { ev.stopPropagation(); approveEnrollment(e.id!, "REVOKED"); }}
+                                        >
+                                          <XCircle className="h-3 w-3" /> Refuser
+                                        </Button>
+                                      </div>
+                                    );
+                                  })()}
                                 </div>
                               );
                             })}

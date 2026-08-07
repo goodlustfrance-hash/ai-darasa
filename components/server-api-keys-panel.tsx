@@ -162,7 +162,7 @@ export function ServerApiKeysPanel({
           const existing = stored.find((k) => k.provider === entry.provider);
           const draft = drafts[entry.provider] ?? "";
           const show = visible[entry.provider];
-          const isTextProvider = ["anthropic", "openai", "gemini"].includes(entry.provider);
+          const isTextProvider = ["anthropic", "openai", "gemini", "groq", "mistral", "deepseek"].includes(entry.provider);
 
           return (
             <div key={entry.provider} className="space-y-2 rounded-lg border p-4">
