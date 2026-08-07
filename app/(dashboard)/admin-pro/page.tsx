@@ -1,21 +1,27 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import { BookOpen, GraduationCap, Plus, Sparkles, Users } from "lucide-react";
 import { PageTransition, StaggerContainer, StaggerItem } from "@/components/animations";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CourseCard } from "@/components/course-card";
-import { demoCourses } from "@/lib/demo-data";
-
-const STATS = [
-  { label: "Cours actifs", value: "2", icon: BookOpen },
-  { label: "Étudiants", value: "148", icon: Users },
-  { label: "Taux de complétion", value: "73 %", icon: GraduationCap },
-];
+import { fetchCourses } from "@/lib/course-service";
+import { countLessons } from "@/lib/demo-data";
+import type { Course } from "@/lib/types";
 
 export default function AdminProPage() {
-  const courses = demoCourses.filter((c) => c.org_id === "org-acme");
+  const [courses, setCourses] = React.useState<Course[]>([]);
+  const [error, setError] = React.useState<string | null>(null);
+  const [loading, setLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    fetchCourses()
+      .then(setCourses)
+      .catch((e) => setError(e instanceof Error ? e.message : "Chargement impossible."))
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
     <PageTransition className="mx-auto max-w-6xl space-y-8">
@@ -34,7 +40,19 @@ export default function AdminProPage() {
       </div>
 
       <StaggerContainer className="grid gap-4 sm:grid-cols-3">
-        {STATS.map((s) => (
+        {[
+          { label: "Cours", value: String(courses.length), icon: BookOpen },
+          {
+            label: "Publiés",
+            value: String(courses.filter((c) => c.is_published).length),
+            icon: GraduationCap,
+          },
+          {
+            label: "Leçons au total",
+            value: String(courses.reduce((a, c) => a + countLessons(c), 0)),
+            icon: Users,
+          },
+        ].map((s) => (
           <StaggerItem key={s.label}>
             <Card className="glass border-0">
               <CardContent className="flex items-center gap-4 p-6">
@@ -60,6 +78,37 @@ export default function AdminProPage() {
             </Link>
           </Button>
         </div>
+
+        {error && (
+          <Card className="border-destructive/40 bg-destructive/5">
+            <CardContent className="space-y-3 p-5">
+              <p className="text-sm text-destructive">{error}</p>
+              <Button variant="outline" size="sm" asChild>
+                <a href="/login">Se connecter</a>
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {!error && loading && (
+          <p className="text-sm text-muted-foreground">Chargement des cours…</p>
+        )}
+
+        {!error && !loading && courses.length === 0 && (
+          <Card className="border-dashed">
+            <CardContent className="space-y-3 p-8 text-center">
+              <p className="text-sm text-muted-foreground">
+                Aucun cours pour le moment.
+              </p>
+              <Button variant="gradient" size="sm" asChild>
+                <Link href="/admin-pro/builder">
+                  <Sparkles className="h-4 w-4" /> Créer mon premier cours
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {courses.map((course) => (
             <CourseCard

@@ -1,0 +1,213 @@
+import { NextRequest, NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
+import { getDb, isDbConfigured, schema } from "@/lib/db";
+import { AuthError, audit, getCurrentUser, requireUser } from "@/lib/auth";
+import type { Course } from "@/lib/types";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+// ============================================================
+// GET    /api/courses/[courseId]  → lecture (droits vérifiés)
+// PUT    /api/courses/[courseId]  → mise à jour (formateur propriétaire)
+// DELETE /api/courses/[courseId]  → suppression
+// ============================================================
+
+function toCourse(row: typeof schema.courses.$inferSelect): Course {
+  const content = (row.contentJson ?? {}) as Record<string, unknown>;
+  return {
+    id: row.id,
+    org_id: row.orgId,
+    title: row.title,
+    description: row.description,
+    objectives: row.objectives ?? [],
+    cover_image: row.coverImage ?? undefined,
+    cover_gradient: row.coverGradient ?? undefined,
+    theme: (content.theme as Course["theme"]) ?? undefined,
+    voice: (content.voice as Course["voice"]) ?? undefined,
+    is_published: row.isPublished,
+    created_at: row.createdAt.toISOString(),
+    modules: (content.modules as Course["modules"]) ?? [],
+  };
+}
+
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: { courseId: string } }
+) {
+  if (!isDbConfigured()) {
+    return NextResponse.json({ error: "Base de données non configurée." }, { status: 503 });
+  }
+  const db = getDb()!;
+
+  try {
+    const [row] = await db
+      .select()
+      .from(schema.courses)
+      .where(eq(schema.courses.id, params.courseId))
+      .limit(1);
+    if (!row) return NextResponse.json({ error: "Cours introuvable." }, { status: 404 });
+
+    const me = await getCurrentUser();
+
+    // Un cours publié est lisible par l'iframe d'intégration (sans session)
+    if (!me) {
+      if (!row.isPublished) {
+        return NextResponse.json({ error: "Cours introuvable." }, { status: 404 });
+      }
+      return NextResponse.json({ course: toCourse(row) });
+    }
+
+    if (me.role === "SUPER_ADMIN") return NextResponse.json({ course: toCourse(row) });
+
+    if (me.role === "PRO_ADMIN") {
+      if (me.orgId !== row.orgId) {
+        return NextResponse.json({ error: "Cours introuvable." }, { status: 404 });
+      }
+      return NextResponse.json({ course: toCourse(row) });
+    }
+
+    // Étudiant : seulement si son formateur lui a ouvert l'accès
+    const [grant] = await db
+      .select({ id: schema.enrollments.id })
+      .from(schema.enrollments)
+      .where(
+        and(
+          eq(schema.enrollments.userId, me.id),
+          eq(schema.enrollments.courseId, row.id)
+        )
+      )
+      .limit(1);
+    if (!grant || !row.isPublished) {
+      return NextResponse.json(
+        { error: "Vous n'avez pas accès à cette formation." },
+        { status: 403 }
+      );
+    }
+    return NextResponse.json({ course: toCourse(row) });
+  } catch (e) {
+    console.error("course GET error:", e);
+    return NextResponse.json({ error: "Erreur serveur." }, { status: 500 });
+  }
+}
+
+export async function PUT(
+  req: NextRequest,
+  { params }: { params: { courseId: string } }
+) {
+  if (!isDbConfigured()) {
+    return NextResponse.json({ error: "Base de données non configurée." }, { status: 503 });
+  }
+  const db = getDb()!;
+
+  try {
+    const me = await requireUser();
+    if (me.role === "STUDENT") {
+      return NextResponse.json({ error: "Réservé aux formateurs." }, { status: 403 });
+    }
+
+    const [existing] = await db
+      .select()
+      .from(schema.courses)
+      .where(eq(schema.courses.id, params.courseId))
+      .limit(1);
+    if (!existing) return NextResponse.json({ error: "Cours introuvable." }, { status: 404 });
+
+    if (me.role === "PRO_ADMIN") {
+      if (me.orgId !== existing.orgId) {
+        return NextResponse.json({ error: "Accès refusé à ce cours." }, { status: 403 });
+      }
+      if (!me.permissions.includes("courses:write")) {
+        return NextResponse.json(
+          { error: "Le Super Admin ne vous a pas accordé la modification des cours." },
+          { status: 403 }
+        );
+      }
+    }
+
+    const body = (await req.json()) as { course?: Course };
+    const course = body.course;
+    if (!course?.title) {
+      return NextResponse.json({ error: "Cours invalide." }, { status: 400 });
+    }
+
+    // Publier peut demander un droit distinct
+    const wantsPublish = course.is_published && !existing.isPublished;
+    if (
+      wantsPublish &&
+      me.role === "PRO_ADMIN" &&
+      !me.permissions.includes("courses:publish")
+    ) {
+      return NextResponse.json(
+        { error: "Le Super Admin ne vous a pas accordé la publication des cours." },
+        { status: 403 }
+      );
+    }
+
+    const [updated] = await db
+      .update(schema.courses)
+      .set({
+        title: course.title,
+        description: course.description ?? "",
+        objectives: course.objectives ?? [],
+        coverImage: course.cover_image ?? null,
+        coverGradient: course.cover_gradient ?? null,
+        isPublished: course.is_published ?? false,
+        contentJson: {
+          modules: course.modules ?? [],
+          theme: course.theme ?? null,
+          voice: course.voice ?? null,
+        },
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.courses.id, params.courseId))
+      .returning();
+
+    await audit(me.id, "course.updated", "course", updated.id, {
+      published: updated.isPublished,
+    });
+    return NextResponse.json({ course: toCourse(updated) });
+  } catch (e) {
+    if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
+    console.error("course PUT error:", e);
+    return NextResponse.json({ error: "Erreur serveur." }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  _req: NextRequest,
+  { params }: { params: { courseId: string } }
+) {
+  if (!isDbConfigured()) {
+    return NextResponse.json({ error: "Base de données non configurée." }, { status: 503 });
+  }
+  const db = getDb()!;
+
+  try {
+    const me = await requireUser();
+    if (me.role === "STUDENT") {
+      return NextResponse.json({ error: "Réservé aux formateurs." }, { status: 403 });
+    }
+
+    const [existing] = await db
+      .select()
+      .from(schema.courses)
+      .where(eq(schema.courses.id, params.courseId))
+      .limit(1);
+    if (!existing) return NextResponse.json({ error: "Cours introuvable." }, { status: 404 });
+
+    if (me.role === "PRO_ADMIN" && me.orgId !== existing.orgId) {
+      return NextResponse.json({ error: "Accès refusé à ce cours." }, { status: 403 });
+    }
+
+    await db.delete(schema.courses).where(eq(schema.courses.id, params.courseId));
+    await audit(me.id, "course.deleted", "course", params.courseId, {
+      title: existing.title,
+    });
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
+    console.error("course DELETE error:", e);
+    return NextResponse.json({ error: "Erreur serveur." }, { status: 500 });
+  }
+}

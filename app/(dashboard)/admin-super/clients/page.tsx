@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { loadCourses } from "@/lib/course-store";
+import { fetchCourses } from "@/lib/course-service";
 import { deleteOrg, loadOrgs, newOrg, saveOrg } from "@/lib/org-store";
 import type { Course, Organization } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
@@ -22,7 +22,7 @@ export default function ClientsPage() {
 
   React.useEffect(() => {
     setOrgs(loadOrgs());
-    setCourses(loadCourses());
+    fetchCourses().then(setCourses).catch(() => setCourses([]));
   }, []);
 
   function refresh() {

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import Link from "next/link";
@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { countLessons } from "@/lib/demo-data";
-import { loadCourses } from "@/lib/course-store";
+import { fetchCourses } from "@/lib/course-service";
 import {
   averageProgress,
   isActive,
@@ -30,7 +30,7 @@ export default function AnalyticsPage() {
 
   React.useEffect(() => {
     setPeople(loadPeople());
-    setCourses(loadCourses());
+    fetchCourses().then(setCourses).catch(() => setCourses([]));
     setOrgId(getActiveOrg());
   }, []);
 

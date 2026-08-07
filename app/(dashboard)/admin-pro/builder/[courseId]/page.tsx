@@ -28,7 +28,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { getCourse, saveCourse } from "@/lib/course-store";
+// Renommé : `updateCourse` désigne déjà le helper d'état local de cette page
+import { fetchCourse, updateCourse as persistCourseToServer } from "@/lib/course-service";
 import { adminBaseFor, useRole } from "@/lib/role";
 import type { Course, Lesson, LessonAttachment } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -52,14 +53,34 @@ export default function CourseEditorPage() {
   const pastRef = React.useRef<Course[]>([]);
   const futureRef = React.useRef<Course[]>([]);
 
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [loadingCourse, setLoadingCourse] = React.useState(true);
+
   React.useEffect(() => {
-    const c = getCourse(params.courseId);
-    if (c) {
-      setCourse(c);
-      setOpenModules(new Set(c.modules.map((m) => m.id)));
-      const first = c.modules[0]?.lessons[0];
-      if (first) setSelectedLessonId(first.id);
-    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const c = await fetchCourse(params.courseId);
+        if (cancelled) return;
+        if (!c) {
+          setLoadError("Cours introuvable.");
+          return;
+        }
+        setCourse(c);
+        setOpenModules(new Set(c.modules.map((m) => m.id)));
+        const first = c.modules[0]?.lessons[0];
+        if (first) setSelectedLessonId(first.id);
+      } catch (e) {
+        if (!cancelled) {
+          setLoadError(e instanceof Error ? e.message : "Chargement impossible.");
+        }
+      } finally {
+        if (!cancelled) setLoadingCourse(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [params.courseId]);
 
   const selectedLesson = React.useMemo(() => {
@@ -141,11 +162,22 @@ export default function CourseEditorPage() {
     });
   }
 
-  function persist() {
+  const [saveError, setSaveError] = React.useState<string | null>(null);
+  const [saving, setSaving] = React.useState(false);
+
+  async function persist() {
     if (!course) return;
-    saveCourse(course);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await persistCourseToServer(course);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : "Enregistrement impossible.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function generateVoiceOver() {
@@ -177,13 +209,36 @@ export default function CourseEditorPage() {
     }
   }
 
-  if (!course) {
+  if (loadingCourse) {
     return (
       <PageTransition className="mx-auto max-w-3xl py-20 text-center">
-        <p className="text-muted-foreground">Cours introuvable.</p>
-        <Button variant="outline" className="mt-4" asChild>
-          <Link href="/admin-pro"><ArrowLeft className="h-4 w-4" /> Retour</Link>
-        </Button>
+        <p className="text-muted-foreground">Chargement du cours…</p>
+      </PageTransition>
+    );
+  }
+
+  if (!course) {
+    const needsLogin = /authentifi|validé|accès/i.test(loadError ?? "");
+    return (
+      <PageTransition className="mx-auto max-w-lg py-20 text-center">
+        <p className="text-lg font-medium">{loadError ?? "Cours introuvable."}</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {needsLogin
+            ? "Votre session a peut-être expiré."
+            : "Ce cours a peut-être été supprimé, ou appartient à une autre organisation."}
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <Button variant="outline" asChild>
+            <Link href={adminBase}>
+              <ArrowLeft className="h-4 w-4" /> Retour au tableau de bord
+            </Link>
+          </Button>
+          {needsLogin && (
+            <Button variant="gradient" asChild>
+              <a href="/login">Se connecter</a>
+            </Button>
+          )}
+        </div>
       </PageTransition>
     );
   }
@@ -249,12 +304,18 @@ export default function CourseEditorPage() {
               <Eye className="h-4 w-4" /> Prévisualiser
             </Link>
           </Button>
-          <Button variant="gradient" size="sm" onClick={persist}>
+          <Button variant="gradient" size="sm" onClick={persist} disabled={saving}>
             {saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
-            {saved ? "Enregistré" : "Enregistrer"}
+            {saving ? "Enregistrement…" : saved ? "Enregistré" : "Enregistrer"}
           </Button>
         </div>
       </div>
+
+      {saveError && (
+        <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
+          {saveError}
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
         {/* Arborescence modules / leçons */}

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import { Award, GraduationCap, TrendingUp, Users } from "lucide-react";
@@ -6,7 +6,7 @@ import { PageTransition, StaggerContainer, StaggerItem } from "@/components/anim
 import { AreaChart, BarChart, DonutChart } from "@/components/charts";
 import { PeopleTable } from "@/components/people-table";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { loadCourses } from "@/lib/course-store";
+import { fetchCourses } from "@/lib/course-service";
 import { loadOrgs } from "@/lib/org-store";
 import {
   averageProgress,
@@ -29,7 +29,7 @@ export default function StudentsPage() {
 
   React.useEffect(() => {
     refresh();
-    setCourses(loadCourses());
+    fetchCourses().then(setCourses).catch(() => setCourses([]));
     setOrgs(loadOrgs());
     setOrgId(getActiveOrg());
   }, [refresh]);

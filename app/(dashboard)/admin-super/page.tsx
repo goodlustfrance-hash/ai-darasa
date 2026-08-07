@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import Link from "next/link";
@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { countLessons } from "@/lib/demo-data";
-import { loadCourses } from "@/lib/course-store";
+import { fetchCourses } from "@/lib/course-service";
 import { loadOrgs } from "@/lib/org-store";
 import { AreaChart, BarChart, DonutChart } from "@/components/charts";
 import { loadPeople, progressBuckets, signupSeries } from "@/lib/people-store";
@@ -32,7 +32,7 @@ export default function SuperAdminPage() {
 
   React.useEffect(() => {
     setOrgs(loadOrgs());
-    setCourses(loadCourses());
+    fetchCourses().then(setCourses).catch(() => setCourses([]));
     setPeople(loadPeople());
     // Estimation du stockage local utilisé par la plateforme (mode démo)
     try {

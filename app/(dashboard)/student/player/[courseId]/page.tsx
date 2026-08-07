@@ -6,24 +6,33 @@ import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { CoursePlayer } from "@/components/player/course-player";
 import { Button } from "@/components/ui/button";
-import { getCourse } from "@/lib/course-store";
+import { fetchCourse } from "@/lib/course-service";
 import type { Course } from "@/lib/types";
 
 export default function PlayerPage() {
   const params = useParams<{ courseId: string }>();
   const [course, setCourse] = React.useState<Course | null | undefined>(undefined);
+  const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    setCourse(getCourse(params.courseId) ?? null);
+    fetchCourse(params.courseId)
+      .then((c) => setCourse(c))
+      .catch((e) => {
+        setError(e instanceof Error ? e.message : "Chargement impossible.");
+        setCourse(null);
+      });
   }, [params.courseId]);
 
   if (course === undefined) return null;
 
   if (course === null) {
     return (
-      <div className="mx-auto max-w-3xl py-20 text-center">
-        <p className="text-muted-foreground">Cours introuvable.</p>
-        <Button variant="outline" className="mt-4" asChild>
+      <div className="mx-auto max-w-lg py-20 text-center">
+        <p className="text-lg font-medium">{error ?? "Cours introuvable."}</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Votre formateur doit vous donner accès à cette formation.
+        </p>
+        <Button variant="outline" className="mt-6" asChild>
           <Link href="/student"><ArrowLeft className="h-4 w-4" /> Mes cours</Link>
         </Button>
       </div>

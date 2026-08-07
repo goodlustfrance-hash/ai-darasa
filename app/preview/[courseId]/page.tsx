@@ -7,7 +7,7 @@ import { ArrowLeft, Eye } from "lucide-react";
 import { CoursePlayer } from "@/components/player/course-player";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getCourse } from "@/lib/course-store";
+import { fetchCourse } from "@/lib/course-service";
 import type { Course } from "@/lib/types";
 
 // ============================================================
@@ -23,7 +23,9 @@ export default function PreviewPage() {
   const [course, setCourse] = React.useState<Course | null | undefined>(undefined);
 
   React.useEffect(() => {
-    setCourse(getCourse(params.courseId) ?? null);
+    fetchCourse(params.courseId)
+      .then((c) => setCourse(c))
+      .catch(() => setCourse(null));
   }, [params.courseId]);
 
   if (course === undefined) return null;

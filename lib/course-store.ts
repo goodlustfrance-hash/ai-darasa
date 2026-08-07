@@ -32,16 +32,24 @@ export function getCourse(courseId: string): Course | undefined {
   return loadCourses().find((c) => c.id === courseId);
 }
 
+/**
+ * Enregistrement dans le navigateur (mode démonstration).
+ * Laisse remonter les erreurs — notamment le dépassement de quota,
+ * qui faisait auparavant disparaître le cours sans le moindre message.
+ */
 export function saveCourse(course: Course) {
   if (typeof window === "undefined") return;
+  const saved = localStorage.getItem(STORAGE_KEY);
+  let localCourses: Course[] = [];
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    const localCourses: Course[] = saved ? JSON.parse(saved) : [];
-    const idx = localCourses.findIndex((c) => c.id === course.id);
-    if (idx >= 0) localCourses[idx] = course;
-    else localCourses.unshift(course);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(localCourses));
-  } catch {}
+    localCourses = saved ? JSON.parse(saved) : [];
+  } catch {
+    localCourses = []; // données corrompues : on repart proprement
+  }
+  const idx = localCourses.findIndex((c) => c.id === course.id);
+  if (idx >= 0) localCourses[idx] = course;
+  else localCourses.unshift(course);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(localCourses));
 }
 
 let counter = 0;

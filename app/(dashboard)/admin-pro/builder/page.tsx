@@ -24,7 +24,8 @@ import { MediaLibrary } from "@/components/builder/media-library";
 import { effectiveKeys } from "@/lib/api-keys-store";
 import { getActiveOrg, setActiveOrg, useRole } from "@/lib/role";
 import { loadOrgs } from "@/lib/org-store";
-import { aiCourseToEntity, saveCourse } from "@/lib/course-store";
+import { aiCourseToEntity } from "@/lib/course-store";
+import { createCourse } from "@/lib/course-service";
 import type { AIGeneratedCourse, Organization, UserMedia } from "@/lib/types";
 
 type SourceTab = "text" | "url" | "file" | "video";
@@ -106,12 +107,24 @@ export default function BuilderPage() {
     }
   }
 
-  function openInEditor() {
+  const [opening, setOpening] = React.useState(false);
+
+  async function openInEditor() {
     if (!result) return;
-    // Les médias du formateur sont réinjectés ici (URLs réelles)
-    const course = aiCourseToEntity(result, orgId, media);
-    saveCourse(course);
-    router.push(`/admin-pro/builder/${course.id}`);
+    setOpening(true);
+    setError(null);
+    try {
+      // Les médias du formateur sont réinjectés ici (URLs réelles)
+      const draft = aiCourseToEntity(result, orgId, media);
+      // createCourse renvoie le cours enregistré, avec son identifiant définitif
+      const saved = await createCourse(draft, orgId);
+      router.push(`/admin-pro/builder/${saved.id}`);
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Impossible d'enregistrer le cours."
+      );
+      setOpening(false);
+    }
   }
 
   const canGenerate =
@@ -389,8 +402,9 @@ export default function BuilderPage() {
                     <CardTitle className="text-2xl">{result.title}</CardTitle>
                     <CardDescription className="mt-2">{result.description}</CardDescription>
                   </div>
-                  <Button variant="gradient" onClick={openInEditor}>
-                    Ouvrir dans l&apos;éditeur <ArrowRight className="h-4 w-4" />
+                  <Button variant="gradient" onClick={openInEditor} disabled={opening}>
+                    {opening ? "Enregistrement…" : "Ouvrir dans l'éditeur"}
+                    {!opening && <ArrowRight className="h-4 w-4" />}
                   </Button>
                 </div>
               </CardHeader>

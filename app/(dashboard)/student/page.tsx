@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import Link from "next/link";
@@ -7,14 +7,15 @@ import { PageTransition, StaggerContainer, StaggerItem } from "@/components/anim
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { CourseCard } from "@/components/course-card";
-import { courseProgress, loadCourses } from "@/lib/course-store";
+import { courseProgress } from "@/lib/course-store";
+import { fetchCourses } from "@/lib/course-service";
 import type { Course } from "@/lib/types";
 
 export default function StudentPage() {
   const [courses, setCourses] = React.useState<Course[]>([]);
 
   React.useEffect(() => {
-    setCourses(loadCourses().filter((c) => c.is_published && c.modules.length > 0));
+    fetchCourses().then((all) => setCourses(all.filter((c) => c.is_published && c.modules.length > 0))).catch(() => setCourses([]));
   }, []);
 
   return (

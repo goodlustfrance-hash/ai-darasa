@@ -9,13 +9,23 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { downloadCourseHtml } from "@/lib/course-export";
-import { loadCourses } from "@/lib/course-store";
-import { demoCourses } from "@/lib/demo-data";
+import { fetchCourse, fetchCourses } from "@/lib/course-service";
+import type { Course } from "@/lib/types";
 
 export default function ExportPage() {
   const { branding } = useBranding();
-  const [courseId, setCourseId] = React.useState(demoCourses[0].id);
+  const [courses, setCourses] = React.useState<Course[]>([]);
+  const [courseId, setCourseId] = React.useState<string>("");
   const [copied, setCopied] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    fetchCourses()
+      .then((all) => {
+        setCourses(all);
+        if (all[0]) setCourseId(all[0].id);
+      })
+      .catch(() => setCourses([]));
+  }, []);
 
   // Calculée après montage pour éviter un mismatch d'hydratation SSR/client
   const [appUrl, setAppUrl] = React.useState("https://app.aidarasa.com");
@@ -63,9 +73,13 @@ export default function ExportPage() {
           <CardDescription>Sélectionnez le cours puis copiez le code</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+          {courses.length === 0 && (
+            <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+              Aucun cours à exporter pour le moment.
+            </p>
+          )}
           <div className="grid gap-2 sm:grid-cols-2">
-            {demoCourses
-              .filter((c) => c.org_id === "org-acme")
+            {courses
               .map((c) => (
                 <button
                   key={c.id}
@@ -107,10 +121,10 @@ export default function ExportPage() {
             </div>
             <Button
               variant="gradient"
-              onClick={() => {
-                // loadCourses() inclut les éditions locales (thème, voix, blocs)
-                const course = loadCourses().find((c) => c.id === courseId);
+              onClick={async () => {
+                const course = await fetchCourse(courseId);
                 if (course) downloadCourseHtml(course, branding.name);
+                else alert("Ce cours n'a pas pu être chargé.");
               }}
             >
               <Download className="h-4 w-4" /> Fichier .html
