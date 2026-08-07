@@ -196,7 +196,8 @@ export default function ClientsPage() {
       {showDbOrgs ? (
         <Card className="glass border-0">
           <CardContent className="p-0">
-            <table className="w-full text-sm">
+            <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
                   <th className="p-4 font-medium">Organisation</th>
@@ -272,13 +273,15 @@ export default function ClientsPage() {
                 )}
               </tbody>
             </table>
+            </div>
           </CardContent>
         </Card>
       ) : (
         /* Table mode démo (localStorage) */
         <Card className="glass border-0">
           <CardContent className="p-0">
-            <table className="w-full text-sm">
+            <div className="overflow-x-auto">
+            <table className="w-full min-w-[600px] text-sm">
               <thead>
                 <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
                   <th className="p-4 font-medium">Organisation</th>
@@ -330,6 +333,7 @@ export default function ClientsPage() {
                 )}
               </tbody>
             </table>
+            </div>
           </CardContent>
         </Card>
       )}

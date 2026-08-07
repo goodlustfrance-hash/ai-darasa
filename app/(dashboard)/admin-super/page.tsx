@@ -103,23 +103,23 @@ export default function SuperAdminPage() {
             {orgs.map((org) => {
               const orgCourses = courses.filter((c) => c.org_id === org.id).length;
               return (
-                <div key={org.id} className="flex items-center gap-4 rounded-lg border p-3">
+                <div key={org.id} className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
                   <span
-                    className="flex h-10 w-10 items-center justify-center rounded-lg text-sm font-bold text-white"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-bold text-white"
                     style={{
                       background: `linear-gradient(135deg, ${org.primary_color}, ${org.secondary_color})`,
                     }}
                   >
                     {org.name.slice(0, 2).toUpperCase()}
                   </span>
-                  <div className="flex-1">
-                    <p className="font-medium">{org.name}</p>
-                    <p className="text-xs text-muted-foreground">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{org.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
                       {orgCourses} cours · {org.domain ?? "sans domaine"} · depuis le{" "}
                       {formatDate(org.created_at)}
                     </p>
                   </div>
-                  <Badge variant={org.domain ? "success" : "secondary"}>
+                  <Badge variant={org.domain ? "success" : "secondary"} className="shrink-0">
                     {org.domain ? "Actif" : "Interne"}
                   </Badge>
                 </div>
@@ -140,18 +140,18 @@ export default function SuperAdminPage() {
               const org = orgs.find((o) => o.id === course.org_id);
               return (
                 <div key={course.id} className="space-y-2 rounded-lg border p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="font-medium leading-tight">{course.title}</p>
-                    <Badge variant={course.is_published ? "success" : "warning"}>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <p className="min-w-0 flex-1 truncate font-medium leading-tight">{course.title}</p>
+                    <Badge variant={course.is_published ? "success" : "warning"} className="shrink-0">
                       {course.is_published ? "Publié" : "Brouillon"}
                     </Badge>
                   </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="min-w-0 text-xs text-muted-foreground">
                       {org?.name ?? "Client supprimé"} · {course.modules.length} modules ·{" "}
                       {countLessons(course)} leçons
                     </p>
-                    <div className="flex gap-1">
+                    <div className="flex shrink-0 gap-1">
                       <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" asChild>
                         <Link href={`/admin-pro/builder/${course.id}`}>
                           <Pencil className="h-3 w-3" /> Éditer

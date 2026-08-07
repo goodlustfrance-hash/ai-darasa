@@ -116,7 +116,7 @@ export function PeopleTable({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[220px] flex-1">
+        <div className="relative min-w-0 flex-1 basis-48">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={query}
@@ -127,6 +127,7 @@ export function PeopleTable({
         </div>
         <Button
           variant="gradient"
+          className="shrink-0"
           onClick={() => {
             setEditing(newPerson(defaultOrgId));
             setIsNew(true);
@@ -223,7 +224,8 @@ export function PeopleTable({
 
       <Card className="glass border-0">
         <CardContent className="p-0">
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[700px] text-sm">
             <thead>
               <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
                 <th className="p-4 font-medium">Compte</th>
@@ -260,7 +262,7 @@ export function PeopleTable({
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
                             {p.name.slice(0, 2).toUpperCase()}
                           </span>
-                          <span className="min-w-0">
+                          <span className="min-w-0 max-w-[160px]">
                             <span className="block truncate font-medium">{p.name}</span>
                             <span className="block truncate text-xs text-muted-foreground">
                               {p.email}
@@ -455,6 +457,7 @@ export function PeopleTable({
               )}
             </tbody>
           </table>
+          </div>
         </CardContent>
       </Card>
     </div>

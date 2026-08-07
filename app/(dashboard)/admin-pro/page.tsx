@@ -41,7 +41,7 @@ export default function AdminProPage() {
             Gérez les cours et l&apos;expérience de vos étudiants
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setNewCourseOpen(true)}>
             <Plus className="h-4 w-4" /> Nouvelle formation
           </Button>
