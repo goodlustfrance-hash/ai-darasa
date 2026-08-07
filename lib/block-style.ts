@@ -21,11 +21,19 @@ export function blockStyleToCss(style?: BlockStyle): React.CSSProperties {
     padding: style.bgColor && style.bgColor !== "transparent" ? "1rem" : undefined,
     borderRadius: style.bgColor && style.bgColor !== "transparent" ? "0.75rem" : undefined,
     maxWidth: style.maxWidth ? `${style.maxWidth}px` : undefined,
-    marginTop: style.marginTop != null ? `${style.marginTop}px` : undefined,
-    marginRight: style.marginRight != null ? `${style.marginRight}px` : undefined,
-    marginBottom: style.marginBottom != null ? `${style.marginBottom}px` : undefined,
-    marginLeft: style.marginLeft != null ? `${style.marginLeft}px` : undefined,
+    // Les marges sont appliquées via blockMarginStyle() sur l'élément wrapper
   };
+}
+
+/** Retourne uniquement les propriétés de marge — à appliquer sur l'élément wrapper du bloc. */
+export function blockMarginStyle(style?: BlockStyle): React.CSSProperties {
+  if (!style) return {};
+  const s: React.CSSProperties = {};
+  if (style.marginTop != null) s.marginTop = `${style.marginTop}px`;
+  if (style.marginRight != null) s.marginRight = `${style.marginRight}px`;
+  if (style.marginBottom != null) s.marginBottom = `${style.marginBottom}px`;
+  if (style.marginLeft != null) s.marginLeft = `${style.marginLeft}px`;
+  return s;
 }
 
 /** Même conversion, mais en chaîne CSS inline (export HTML). */

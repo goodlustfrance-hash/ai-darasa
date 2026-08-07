@@ -6,7 +6,7 @@ import { CheckCircle2, FileText, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { LessonBlock, QuizBlock } from "@/lib/types";
-import { blockStyleToCss } from "@/lib/block-style";
+import { blockMarginStyle, blockStyleToCss } from "@/lib/block-style";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { extractYoutubeId } from "@/lib/youtube";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,7 @@ export function LessonContent({
       {blocks.map((block) => (
         <div
           key={block.id}
+          style={blockMarginStyle(block.style)}
           className={cn(
             "scroll-mt-24 rounded-xl transition-shadow",
             speakingBlockId === block.id &&

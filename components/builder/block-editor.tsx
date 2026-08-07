@@ -33,6 +33,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RichTextEditor } from "@/components/builder/rich-text-editor";
 import { FONTS, FONT_CATEGORIES } from "@/lib/fonts";
+import { blockMarginStyle } from "@/lib/block-style";
 import type { BlockStyle, BlockType, LessonBlock, QuizBlock } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -231,6 +232,7 @@ function EditableBlock({
       dragListener={false}
       dragControls={controls}
       className="glass group relative rounded-xl border p-4"
+      style={blockMarginStyle(block.style)}
       whileDrag={{ scale: 1.02, boxShadow: "0 16px 40px -12px rgba(0,0,0,0.4)" }}
     >
       <div className="mb-3 flex flex-wrap items-center gap-2">
