@@ -1,0 +1,184 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Award,
+  BarChart3,
+  BookOpen,
+  Building2,
+  Globe,
+  GraduationCap,
+  Home,
+  Key,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Palette,
+  Settings,
+  UserCheck,
+  Users,
+  Wand2,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useBranding } from "@/components/branding-provider";
+import { useRole, setRole } from "@/lib/role";
+import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
+
+type NavItem = { href: string; label: string; icon: React.ElementType };
+
+const NAV: Record<string, { title: string; items: NavItem[] }> = {
+  "admin-super": {
+    title: "Super Admin",
+    items: [
+      { href: "/admin-super", label: "Vue globale", icon: LayoutDashboard },
+      { href: "/admin-super/approvals", label: "Validations", icon: UserCheck },
+      { href: "/admin-super/clients", label: "Clients PRO", icon: Building2 },
+      { href: "/admin-super/users", label: "Comptes", icon: Users },
+      { href: "/admin-super/api-keys", label: "Clés API", icon: Key },
+      { href: "/admin-pro/builder", label: "Créer un cours", icon: Wand2 },
+      { href: "/admin-pro/branding", label: "Marque blanche", icon: Palette },
+      { href: "/admin-pro/analytics", label: "Analytics", icon: BarChart3 },
+      { href: "/admin-pro/export", label: "Export & Embed", icon: Globe },
+      { href: "/settings", label: "Paramètres", icon: Settings },
+    ],
+  },
+  "admin-pro": {
+    title: "Admin PRO",
+    items: [
+      { href: "/admin-pro", label: "Tableau de bord", icon: LayoutDashboard },
+      { href: "/admin-pro/approvals", label: "Validations", icon: UserCheck },
+      { href: "/admin-pro/builder", label: "Course Builder", icon: Wand2 },
+      { href: "/admin-pro/students", label: "Mes étudiants", icon: Users },
+      { href: "/admin-pro/branding", label: "Marque blanche", icon: Palette },
+      { href: "/admin-pro/analytics", label: "Analytics", icon: BarChart3 },
+      { href: "/admin-pro/api-keys", label: "Mes clés API", icon: Key },
+      { href: "/admin-pro/export", label: "Export & Embed", icon: Globe },
+      { href: "/settings", label: "Paramètres", icon: Settings },
+    ],
+  },
+  student: {
+    title: "Espace Étudiant",
+    items: [
+      { href: "/student", label: "Mes cours", icon: BookOpen },
+      { href: "/student/certificates", label: "Certificats", icon: Award },
+      { href: "/settings", label: "Paramètres", icon: Settings },
+    ],
+  },
+};
+
+export function DashboardShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { branding } = useBranding();
+  const role = useRole();
+  const [menuOpen, setMenuOpen] = React.useState(false);
+
+  const isPlayer = pathname.startsWith("/student/player/");
+
+  const section = pathname.startsWith("/student")
+    ? "student"
+    : role === "SUPER_ADMIN"
+      ? "admin-super"
+      : role === "STUDENT"
+        ? "student"
+        : "admin-pro";
+
+  const nav = NAV[section];
+
+  async function handleLogout() {
+    try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
+    setRole("PRO_ADMIN");
+    router.push("/login");
+  }
+
+  return (
+    <>
+      {/* Barre mobile (< md) — masquée pendant la lecture de cours */}
+      {!isPlayer && (
+        <header className="glass sticky top-0 z-50 flex items-center justify-between border-b px-4 py-3 md:hidden">
+          <Link href="/" className="flex items-center gap-2">
+            {branding.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={branding.logoUrl} alt={branding.name} className="h-7 w-7 rounded-lg object-contain" />
+            ) : (
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[hsl(var(--brand-primary))] to-[hsl(var(--brand-secondary))] text-white">
+                <GraduationCap className="h-4 w-4" />
+              </span>
+            )}
+            <span className="text-sm font-bold">{branding.name}</span>
+          </Link>
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            <Button variant="ghost" size="icon" onClick={() => setMenuOpen((v) => !v)} aria-label="Menu">
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </Button>
+          </div>
+        </header>
+      )}
+
+      {/* Drawer mobile */}
+      {menuOpen && !isPlayer && (
+        <div
+          className="fixed inset-0 z-40 md:hidden"
+          onClick={() => setMenuOpen(false)}
+        >
+          <div
+            className="glass-strong absolute left-0 top-[57px] w-64 border-r p-4 h-[calc(100vh-57px)] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {nav.title}
+            </p>
+            <nav className="flex flex-col gap-1">
+              {nav.items.map((item) => {
+                const active =
+                  item.href === `/${section}`
+                    ? pathname === item.href
+                    : pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMenuOpen(false)}
+                    className={cn(
+                      "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                      active
+                        ? "bg-primary/10 text-primary ring-1 ring-primary/20"
+                        : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                    )}
+                  >
+                    <item.icon className="h-4 w-4" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+            <div className="mt-4 space-y-2 border-t pt-4">
+              <div className="flex items-center justify-between rounded-lg px-3 py-2">
+                <Link href="/" className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+                  <Home className="h-3 w-3" /> Accueil
+                </Link>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+              >
+                <LogOut className="h-4 w-4" /> Déconnexion
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Contenu principal */}
+      <main className={cn("min-h-screen", isPlayer ? "p-0" : "p-6 md:ml-64 md:p-10")}>
+        {children}
+      </main>
+    </>
+  );
+}

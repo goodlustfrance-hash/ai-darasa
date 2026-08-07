@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   LogOut,
   Palette,
+  Settings,
   UserCheck,
   Users,
   Wand2,
@@ -40,6 +41,7 @@ const NAV: Record<string, { title: string; items: NavItem[] }> = {
       { href: "/admin-pro/branding", label: "Marque blanche", icon: Palette },
       { href: "/admin-pro/analytics", label: "Analytics", icon: BarChart3 },
       { href: "/admin-pro/export", label: "Export & Embed", icon: Globe },
+      { href: "/settings", label: "Paramètres", icon: Settings },
     ],
   },
   "admin-pro": {
@@ -53,6 +55,7 @@ const NAV: Record<string, { title: string; items: NavItem[] }> = {
       { href: "/admin-pro/analytics", label: "Analytics", icon: BarChart3 },
       { href: "/admin-pro/api-keys", label: "Mes clés API", icon: Key },
       { href: "/admin-pro/export", label: "Export & Embed", icon: Globe },
+      { href: "/settings", label: "Paramètres", icon: Settings },
     ],
   },
   student: {
@@ -60,6 +63,7 @@ const NAV: Record<string, { title: string; items: NavItem[] }> = {
     items: [
       { href: "/student", label: "Mes cours", icon: BookOpen },
       { href: "/student/certificates", label: "Certificats", icon: Award },
+      { href: "/settings", label: "Paramètres", icon: Settings },
     ],
   },
 };
@@ -69,6 +73,9 @@ export function AppSidebar() {
   const router = useRouter();
   const { branding } = useBranding();
   const role = useRole();
+
+  // Plein écran pendant la lecture d'un cours
+  if (pathname.startsWith("/student/player/")) return null;
 
   async function handleLogout() {
     try {

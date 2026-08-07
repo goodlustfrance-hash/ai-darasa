@@ -1,4 +1,5 @@
 import { AppSidebar } from "@/components/app-sidebar";
+import { DashboardShell } from "@/components/dashboard-shell";
 
 export default function DashboardLayout({
   children,
@@ -8,7 +9,7 @@ export default function DashboardLayout({
   return (
     <div className="bg-aurora min-h-screen">
       <AppSidebar />
-      <main className="min-h-screen p-6 md:ml-64 md:p-10">{children}</main>
+      <DashboardShell>{children}</DashboardShell>
     </div>
   );
 }

@@ -39,9 +39,5 @@ export default function PlayerPage() {
     );
   }
 
-  return (
-    <div className="-m-6 md:-m-10">
-      <CoursePlayer course={course} backHref="/student" />
-    </div>
-  );
+  return <CoursePlayer course={course} backHref="/student" />;
 }

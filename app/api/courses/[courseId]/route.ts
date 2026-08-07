@@ -67,9 +67,9 @@ export async function GET(
       return NextResponse.json({ course: toCourse(row) });
     }
 
-    // Étudiant : seulement si son formateur lui a ouvert l'accès
+    // Étudiant : seulement si son formateur a approuvé son inscription
     const [grant] = await db
-      .select({ id: schema.enrollments.id })
+      .select({ id: schema.enrollments.id, status: schema.enrollments.status })
       .from(schema.enrollments)
       .where(
         and(
@@ -78,7 +78,7 @@ export async function GET(
         )
       )
       .limit(1);
-    if (!grant || !row.isPublished) {
+    if (!grant || grant.status !== "APPROVED" || !row.isPublished) {
       return NextResponse.json(
         { error: "Vous n'avez pas accès à cette formation." },
         { status: 403 }
