@@ -37,28 +37,45 @@ function BlockItem({ block }: { block: PageBlock }) {
     }
 
     case "text":
+      if (block.html) {
+        return (
+          <div
+            className="leading-relaxed text-gray-700 prose prose-sm max-w-none"
+            dangerouslySetInnerHTML={{ __html: block.html }}
+          />
+        );
+      }
       return (
         <p className="whitespace-pre-wrap leading-relaxed text-gray-700">
           {block.text}
         </p>
       );
 
-    case "image":
+    case "image": {
+      const align = block.align ?? "center";
+      const width = block.imageWidth ?? "100%";
+      const wrapCls =
+        align === "left"   ? "flex justify-start" :
+        align === "right"  ? "flex justify-end"   :
+                             "flex justify-center";
       return (
-        <figure>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={block.src ?? ""}
-            alt={block.alt ?? ""}
-            className="w-full rounded-2xl border object-cover"
-          />
-          {block.caption && (
-            <figcaption className="mt-2 text-center text-sm text-gray-500">
-              {block.caption}
-            </figcaption>
-          )}
+        <figure className={wrapCls}>
+          <div style={{ width }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={block.src ?? ""}
+              alt={block.alt ?? ""}
+              className="w-full rounded-2xl border object-cover"
+            />
+            {block.caption && (
+              <figcaption className="mt-2 text-center text-sm text-gray-500">
+                {block.caption}
+              </figcaption>
+            )}
+          </div>
         </figure>
       );
+    }
 
     case "video": {
       const url    = block.url ?? "";

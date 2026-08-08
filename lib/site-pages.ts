@@ -9,10 +9,14 @@ export interface PageBlock {
   // heading
   level?:       1 | 2 | 3;
   text?:        string;
+  // text (rich HTML)
+  html?:        string;
   // image
   src?:         string;
   alt?:         string;
   caption?:     string;
+  align?:       "left" | "center" | "right";
+  imageWidth?:  string;
   // video — URL YouTube / Vimeo / directe
   url?:         string;
   videoTitle?:  string;
@@ -63,7 +67,7 @@ export function newBlock(type: PageBlockType): PageBlock {
   const id = crypto.randomUUID().slice(0, 8);
   switch (type) {
     case "heading":  return { id, type, level: 2, text: "Nouveau titre" };
-    case "text":     return { id, type, text: "Écrivez votre contenu ici…" };
+    case "text":     return { id, type, html: "<p>Écrivez votre contenu ici…</p>" };
     case "image":    return { id, type, src: "", alt: "", caption: "" };
     case "video":    return { id, type, url: "", videoTitle: "" };
     case "code":     return { id, type, code: "// votre code ici", language: "javascript" };

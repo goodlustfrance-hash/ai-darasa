@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft, Check, ChevronDown, ChevronUp, Code2, Eye,
   FileText, Heading1, Image as ImageIcon, Minus, Plus,
-  Save, Trash2, Type, Video,
+  Save, Trash2, Type, Upload, Video,
 } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { Button }   from "@/components/ui/button";
@@ -18,6 +18,7 @@ import {
   loadPage, savePage, newBlock, PREDEFINED_PAGES, CODE_LANGUAGES,
   type PageBlock, type PageBlockType, type SitePage,
 } from "@/lib/site-pages";
+import { RichTextEditor } from "@/components/rich-text-editor";
 import { cn } from "@/lib/utils";
 
 const BLOCK_TYPES: { type: PageBlockType; label: string; icon: React.ElementType; color: string }[] = [
@@ -48,23 +49,78 @@ function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: Page
   );
 
   if (block.type === "text") return (
-    <Textarea value={block.text ?? ""} onChange={e => update({ text: e.target.value })}
-      placeholder="Écrivez votre contenu. Markdown supporté : **gras**, *italique*, [lien](url)"
-      rows={5} className="resize-y font-mono text-sm" />
+    <RichTextEditor
+      key={block.id}
+      initialValue={block.html ?? block.text ?? ""}
+      onChange={html => update({ html, text: undefined })}
+    />
   );
 
   if (block.type === "image") return (
     <div className="space-y-3">
-      <Input value={block.src ?? ""} onChange={e => update({ src: e.target.value })}
-        placeholder="URL de l'image (https://…)" type="url" />
+      {/* URL ou fichier */}
+      <div className="flex gap-2">
+        <Input value={block.src?.startsWith("data:") ? "" : (block.src ?? "")}
+          onChange={e => update({ src: e.target.value })}
+          placeholder="URL de l'image (https://…)" type="url" className="flex-1" />
+        <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-600 hover:border-gray-300 hover:bg-gray-50 transition-colors">
+          <Upload className="h-3.5 w-3.5" />
+          Fichier
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={e => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              const reader = new FileReader();
+              reader.onload = ev => update({ src: ev.target?.result as string });
+              reader.readAsDataURL(file);
+            }}
+          />
+        </label>
+      </div>
+
+      {/* Aperçu */}
       {block.src && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={block.src} alt={block.alt} className="max-h-48 rounded-lg border object-cover" />
       )}
+
       <Input value={block.alt ?? ""} onChange={e => update({ alt: e.target.value })}
         placeholder="Texte alternatif (accessibilité)" />
       <Input value={block.caption ?? ""} onChange={e => update({ caption: e.target.value })}
         placeholder="Légende (optionnel)" />
+
+      {/* Alignement */}
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-gray-500 w-20 shrink-0">Alignement :</span>
+        {(["left", "center", "right"] as const).map(a => (
+          <button key={a} type="button" onClick={() => update({ align: a })}
+            className={cn("h-7 px-2 rounded text-xs transition-colors",
+              (block.align ?? "center") === a
+                ? "bg-[#0f1f3d] text-white"
+                : "border border-gray-200 text-gray-600 hover:bg-gray-50"
+            )}>
+            {a === "left" ? "← Gauche" : a === "center" ? "↔ Centre" : "→ Droite"}
+          </button>
+        ))}
+      </div>
+
+      {/* Largeur */}
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-gray-500 w-20 shrink-0">Largeur :</span>
+        {(["25%", "50%", "75%", "100%"] as const).map(w => (
+          <button key={w} type="button" onClick={() => update({ imageWidth: w })}
+            className={cn("h-7 px-2 rounded text-xs transition-colors",
+              (block.imageWidth ?? "100%") === w
+                ? "bg-[#0f1f3d] text-white"
+                : "border border-gray-200 text-gray-600 hover:bg-gray-50"
+            )}>
+            {w}
+          </button>
+        ))}
+      </div>
     </div>
   );
 
