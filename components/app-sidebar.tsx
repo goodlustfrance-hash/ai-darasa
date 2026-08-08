@@ -102,52 +102,58 @@ export function AppSidebar() {
   const nav = NAV[section];
 
   return (
-    <aside className="glass-strong fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r p-4 md:flex">
-      <Link href="/" className="mb-8 flex items-center px-2">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={branding.logoUrl ?? "/logo.png"}
-          alt={branding.name}
-          className="h-[7.5rem] w-auto object-contain"
-        />
-      </Link>
+    <aside className="glass-strong fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r md:flex">
+      {/* ── En-tête (logo + section) — fixe ── */}
+      <div className="shrink-0 px-4 pt-4 pb-2">
+        <Link href="/" className="mb-4 flex items-center px-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={branding.logoUrl ?? "/logo.png"}
+            alt={branding.name}
+            className="h-[7.5rem] w-auto object-contain"
+          />
+        </Link>
+        <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {nav.title}
+        </p>
+      </div>
 
-      <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {nav.title}
-      </p>
+      {/* ── Navigation — défile si trop d'items ── */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-1">
+        <nav className="flex flex-col gap-1">
+          {nav.items.map((item) => {
+            const active =
+              item.href === `/${section}`
+                ? pathname === item.href
+                : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  active
+                    ? "text-primary"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                )}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="sidebar-active"
+                    className="absolute inset-0 rounded-lg bg-primary/10 ring-1 ring-primary/20"
+                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                  />
+                )}
+                <item.icon className="relative z-10 h-4 w-4" />
+                <span className="relative z-10">{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
 
-      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto min-h-0 pb-2">
-        {nav.items.map((item) => {
-          const active =
-            item.href === `/${section}`
-              ? pathname === item.href
-              : pathname.startsWith(item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                active
-                  ? "text-primary"
-                  : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-              )}
-            >
-              {active && (
-                <motion.span
-                  layoutId="sidebar-active"
-                  className="absolute inset-0 rounded-lg bg-primary/10 ring-1 ring-primary/20"
-                  transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                />
-              )}
-              <item.icon className="relative z-10 h-4 w-4" />
-              <span className="relative z-10">{item.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
-
-      <div className="mt-auto space-y-2">
+      {/* ── Pied (Accueil + Déconnexion) — toujours visible ── */}
+      <div className="shrink-0 space-y-2 border-t px-4 py-3">
         <div className="glass flex items-center justify-between rounded-lg px-3 py-2">
           <div className="flex items-center gap-1 text-xs text-muted-foreground">
             <Home className="h-3 w-3" />
