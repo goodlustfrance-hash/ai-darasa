@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight, Award, BarChart3, BookOpen, CheckCircle2,
   ChevronRight, GraduationCap, LayoutDashboard, Layers,
-  Menu, Mic2, Play, Search, Sparkles, Star, Users, Wand2, X,
+  LogOut, Menu, Mic2, Play, Search, Sparkles, Star, Users, Wand2, X,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -174,6 +175,7 @@ const FEAT_ICONS = [Wand2, Mic2, BarChart3, Award] as const;
 
 export default function LandingPage() {
   const t = useT();
+  const router = useRouter();
 
   const [orgs, setOrgs]           = React.useState<PublicOrg[]>([]);
   const [session, setSession]     = React.useState<SessionState>(null);
@@ -216,6 +218,13 @@ export default function LandingPage() {
   const filtered  = search.trim()
     ? displayCourses.filter(c => c.title.toLowerCase().includes(search.toLowerCase()))
     : displayCourses;
+
+  async function handleLogout() {
+    try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
+    setSession(null);
+    setMenuOpen(false);
+    router.push("/");
+  }
 
   // Raccourcis personnalisation
   const accent    = hp.accentColor;
@@ -294,9 +303,14 @@ export default function LandingPage() {
             </nav>
             <div className="mt-3 flex flex-col gap-2">
               {session ? (
-                <Button asChild className={cn(primaryBtn("w-full"))} style={{ backgroundColor: accent }} onClick={() => setMenuOpen(false)}>
-                  <Link href={session.dashboardHref}><LayoutDashboard className="h-4 w-4" /> {t.nav.dashboard}</Link>
-                </Button>
+                <>
+                  <Button asChild className={cn(primaryBtn("w-full"))} style={{ backgroundColor: accent }} onClick={() => setMenuOpen(false)}>
+                    <Link href={session.dashboardHref}><LayoutDashboard className="h-4 w-4" /> {t.nav.dashboard}</Link>
+                  </Button>
+                  <Button variant="outline" className="w-full gap-2 border-red-200 text-red-600 hover:bg-red-50" onClick={handleLogout}>
+                    <LogOut className="h-4 w-4" /> Se déconnecter
+                  </Button>
+                </>
               ) : (
                 <>
                   <Button variant="outline" asChild className="w-full" onClick={() => setMenuOpen(false)}>
@@ -321,12 +335,13 @@ export default function LandingPage() {
               initial={{ opacity: 0, y: 28 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className="min-w-0"
             >
               <Badge className="mb-5 rounded-full border-white/20 bg-white/15 px-4 py-1.5 text-sm font-semibold" style={{ color: accent }}>
                 {t.hero.badge}
               </Badge>
 
-              <h1 className="text-4xl font-extrabold leading-tight tracking-tight md:text-5xl lg:text-6xl">
+              <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl md:text-5xl lg:text-6xl">
                 {t.hero.line1}<br />{t.hero.line2}<br />
                 <span style={{ color: accent }}>{t.hero.line3}</span>
               </h1>

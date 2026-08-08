@@ -20,17 +20,15 @@ import {
 } from "@/lib/site-pages";
 import { cn } from "@/lib/utils";
 
-// ── Config des types de blocs ─────────────────────────────────────────────────
 const BLOCK_TYPES: { type: PageBlockType; label: string; icon: React.ElementType; color: string }[] = [
-  { type: "heading",  label: "Titre",    icon: Heading1,   color: "bg-purple-100 text-purple-700" },
-  { type: "text",     label: "Texte",    icon: Type,       color: "bg-blue-100 text-blue-700" },
-  { type: "image",    label: "Image",    icon: ImageIcon,  color: "bg-green-100 text-green-700" },
-  { type: "video",    label: "Vidéo",    icon: Video,      color: "bg-orange-100 text-orange-700" },
-  { type: "code",     label: "Code",     icon: Code2,      color: "bg-gray-100 text-gray-700" },
-  { type: "divider",  label: "Séparateur", icon: Minus,    color: "bg-gray-100 text-gray-500" },
+  { type: "heading",  label: "Titre",      icon: Heading1,   color: "bg-purple-100 text-purple-700" },
+  { type: "text",     label: "Texte",      icon: Type,       color: "bg-blue-100 text-blue-700" },
+  { type: "image",    label: "Image",      icon: ImageIcon,  color: "bg-green-100 text-green-700" },
+  { type: "video",    label: "Vidéo",      icon: Video,      color: "bg-orange-100 text-orange-700" },
+  { type: "code",     label: "Code",       icon: Code2,      color: "bg-gray-100 text-gray-700" },
+  { type: "divider",  label: "Séparateur", icon: Minus,      color: "bg-gray-100 text-gray-500" },
 ];
 
-// ── Éditeur d'un bloc ─────────────────────────────────────────────────────────
 function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: PageBlock) => void }) {
   const update = (field: Partial<PageBlock>) => onChange({ ...block, ...field });
 
@@ -38,100 +36,57 @@ function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: Page
     <div className="space-y-3">
       <div className="flex gap-2">
         {([1, 2, 3] as const).map(lvl => (
-          <button
-            key={lvl}
-            type="button"
-            onClick={() => update({ level: lvl })}
-            className={cn(
-              "h-8 w-10 rounded-lg border text-sm font-bold transition-colors",
+          <button key={lvl} type="button" onClick={() => update({ level: lvl })}
+            className={cn("h-8 w-10 rounded-lg border text-sm font-bold transition-colors",
               block.level === lvl ? "border-[#0f1f3d] bg-[#0f1f3d] text-white" : "border-gray-200 hover:border-gray-300"
-            )}
-          >H{lvl}</button>
+            )}>H{lvl}</button>
         ))}
       </div>
-      <Input
-        value={block.text ?? ""}
-        onChange={e => update({ text: e.target.value })}
-        placeholder="Texte du titre"
-        className="font-semibold text-base"
-      />
+      <Input value={block.text ?? ""} onChange={e => update({ text: e.target.value })}
+        placeholder="Texte du titre" className="font-semibold text-base" />
     </div>
   );
 
   if (block.type === "text") return (
-    <Textarea
-      value={block.text ?? ""}
-      onChange={e => update({ text: e.target.value })}
+    <Textarea value={block.text ?? ""} onChange={e => update({ text: e.target.value })}
       placeholder="Écrivez votre contenu. Markdown supporté : **gras**, *italique*, [lien](url)"
-      rows={5}
-      className="resize-y font-mono text-sm"
-    />
+      rows={5} className="resize-y font-mono text-sm" />
   );
 
   if (block.type === "image") return (
     <div className="space-y-3">
-      <Input
-        value={block.src ?? ""}
-        onChange={e => update({ src: e.target.value })}
-        placeholder="URL de l'image (https://…)"
-        type="url"
-      />
+      <Input value={block.src ?? ""} onChange={e => update({ src: e.target.value })}
+        placeholder="URL de l'image (https://…)" type="url" />
       {block.src && (
-        /* eslint-disable-next-line @next/next/no-img-element */
+        // eslint-disable-next-line @next/next/no-img-element
         <img src={block.src} alt={block.alt} className="max-h-48 rounded-lg border object-cover" />
       )}
-      <Input
-        value={block.alt ?? ""}
-        onChange={e => update({ alt: e.target.value })}
-        placeholder="Texte alternatif (accessibilité)"
-      />
-      <Input
-        value={block.caption ?? ""}
-        onChange={e => update({ caption: e.target.value })}
-        placeholder="Légende (optionnel)"
-      />
+      <Input value={block.alt ?? ""} onChange={e => update({ alt: e.target.value })}
+        placeholder="Texte alternatif (accessibilité)" />
+      <Input value={block.caption ?? ""} onChange={e => update({ caption: e.target.value })}
+        placeholder="Légende (optionnel)" />
     </div>
   );
 
   if (block.type === "video") return (
     <div className="space-y-3">
-      <Input
-        value={block.url ?? ""}
-        onChange={e => update({ url: e.target.value })}
-        placeholder="URL YouTube, Vimeo ou directe (https://…)"
-        type="url"
-      />
-      <Input
-        value={block.videoTitle ?? ""}
-        onChange={e => update({ videoTitle: e.target.value })}
-        placeholder="Titre de la vidéo (optionnel)"
-      />
-      {block.url && (
-        <p className="text-xs text-gray-500">
-          ✓ URL configurée — la vidéo sera embarquée sur la page publique.
-        </p>
-      )}
+      <Input value={block.url ?? ""} onChange={e => update({ url: e.target.value })}
+        placeholder="URL YouTube, Vimeo ou directe (https://…)" type="url" />
+      <Input value={block.videoTitle ?? ""} onChange={e => update({ videoTitle: e.target.value })}
+        placeholder="Titre de la vidéo (optionnel)" />
+      {block.url && <p className="text-xs text-gray-500">✓ URL configurée — la vidéo sera embarquée sur la page publique.</p>}
     </div>
   );
 
   if (block.type === "code") return (
     <div className="space-y-3">
-      <select
-        value={block.language ?? "javascript"}
-        onChange={e => update({ language: e.target.value })}
-        className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f1f3d]/20"
-      >
-        {CODE_LANGUAGES.map(l => (
-          <option key={l} value={l}>{l}</option>
-        ))}
+      <select value={block.language ?? "javascript"} onChange={e => update({ language: e.target.value })}
+        className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f1f3d]/20">
+        {CODE_LANGUAGES.map(l => <option key={l} value={l}>{l}</option>)}
       </select>
-      <Textarea
-        value={block.code ?? ""}
-        onChange={e => update({ code: e.target.value })}
-        placeholder="// votre code ici"
-        rows={8}
-        className="resize-y font-mono text-sm bg-gray-900 text-green-400 rounded-xl border-gray-700"
-      />
+      <Textarea value={block.code ?? ""} onChange={e => update({ code: e.target.value })}
+        placeholder="// votre code ici" rows={8}
+        className="resize-y font-mono text-sm bg-gray-900 text-green-400 rounded-xl border-gray-700" />
     </div>
   );
 
@@ -146,17 +101,47 @@ function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: Page
   return null;
 }
 
+// ── Picker de type de bloc ──────────────────────────────────────────────────────
+function BlockPicker({ onPick, onClose, insertLabel }: {
+  onPick: (type: PageBlockType) => void;
+  onClose: () => void;
+  insertLabel: string;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 4 }}
+      className="rounded-2xl border-2 border-dashed border-[#0f1f3d]/30 bg-[#0f1f3d]/5 p-4"
+    >
+      <p className="mb-3 text-sm font-semibold text-[#0f1f3d]">{insertLabel}</p>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {BLOCK_TYPES.map(({ type, label, icon: Icon, color }) => (
+          <button key={type} type="button" onClick={() => onPick(type)}
+            className="flex flex-col items-center gap-1.5 rounded-xl border border-gray-200 bg-white p-3 text-center hover:border-[#0f1f3d]/30 hover:shadow-sm transition-all">
+            <span className={cn("flex h-8 w-8 items-center justify-center rounded-lg", color)}>
+              <Icon className="h-4 w-4" />
+            </span>
+            <span className="text-[11px] font-medium text-gray-600">{label}</span>
+          </button>
+        ))}
+      </div>
+      <button type="button" onClick={onClose} className="mt-3 text-xs text-gray-400 hover:text-gray-600">
+        Annuler
+      </button>
+    </motion.div>
+  );
+}
+
 // ── Page principale ───────────────────────────────────────────────────────────
 export default function PageEditorPage() {
   const { slug }  = useParams<{ slug: string }>();
   const router    = useRouter();
-  const [page, setPage]     = React.useState<SitePage | null>(null);
-  const [saved, setSaved]   = React.useState(false);
-  const [adding, setAdding] = React.useState(false);
+  const [page, setPage]         = React.useState<SitePage | null>(null);
+  const [saved, setSaved]       = React.useState(false);
+  const [pickerAt, setPickerAt] = React.useState<number | null | false>(false); // false=hidden, null=append, number=insert after index
 
-  React.useEffect(() => {
-    setPage(loadPage(slug));
-  }, [slug]);
+  React.useEffect(() => { setPage(loadPage(slug)); }, [slug]);
 
   if (!page) return null;
 
@@ -180,8 +165,18 @@ export default function PageEditorPage() {
   }
 
   function addBlock(type: PageBlockType) {
-    setPage(prev => prev ? { ...prev, blocks: [...prev.blocks, newBlock(type)] } : prev);
-    setAdding(false);
+    const nb = newBlock(type);
+    setPage(prev => {
+      if (!prev) return prev;
+      const blocks = [...prev.blocks];
+      if (typeof pickerAt === "number") {
+        blocks.splice(pickerAt + 1, 0, nb); // insérer après l'index
+      } else {
+        blocks.push(nb); // ajouter à la fin
+      }
+      return { ...prev, blocks };
+    });
+    setPickerAt(false);
   }
 
   function handleSave() {
@@ -191,8 +186,11 @@ export default function PageEditorPage() {
     setTimeout(() => setSaved(false), 2000);
   }
 
-  const info = PREDEFINED_PAGES.find(p => p.slug === slug);
-  const pageTitle = info?.title ?? slug;
+  const info       = PREDEFINED_PAGES.find(p => p.slug === slug);
+  const pageTitle  = info?.title ?? slug;
+  const pickerLabel = typeof pickerAt === "number"
+    ? `Insérer un bloc après la position ${pickerAt + 1}`
+    : "Ajouter un bloc à la fin";
 
   return (
     <PageTransition>
@@ -227,66 +225,85 @@ export default function PageEditorPage() {
           </div>
         </div>
 
-        {/* Blocs */}
-        <div className="space-y-3">
+        {/* Liste des blocs */}
+        <div className="space-y-0">
           <AnimatePresence>
             {page.blocks.map((block, i) => {
               const typeInfo = BLOCK_TYPES.find(t => t.type === block.type);
               const Icon = typeInfo?.icon ?? FileText;
+              const showPickerHere = pickerAt === i;
+
               return (
-                <motion.div
-                  key={block.id}
-                  layout
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <Card className="group border border-gray-200">
-                    <CardContent className="p-4">
-                      {/* Barre de contrôle */}
-                      <div className="mb-3 flex items-center gap-2">
-                        <span className={cn("flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-semibold", typeInfo?.color ?? "bg-gray-100 text-gray-500")}>
-                          <Icon className="h-3 w-3" />
-                          {typeInfo?.label ?? block.type}
-                        </span>
-                        <div className="flex-1" />
-                        {/* Réorganiser */}
-                        <button
-                          type="button"
-                          onClick={() => moveBlock(i, -1)}
-                          disabled={i === 0}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 disabled:opacity-30"
-                        >
-                          <ChevronUp className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => moveBlock(i, 1)}
-                          disabled={i === page.blocks.length - 1}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 disabled:opacity-30"
-                        >
-                          <ChevronDown className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteBlock(block.id)}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                      {/* Contenu */}
-                      <BlockEditor block={block} onChange={updated => updateBlock(block.id, updated)} />
-                    </CardContent>
-                  </Card>
-                </motion.div>
+                <React.Fragment key={block.id}>
+                  {/* Bloc */}
+                  <motion.div
+                    layout
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="mb-2"
+                  >
+                    <Card className="group border border-gray-200">
+                      <CardContent className="p-4">
+                        <div className="mb-3 flex items-center gap-2">
+                          <span className={cn("flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-semibold", typeInfo?.color ?? "bg-gray-100 text-gray-500")}>
+                            <Icon className="h-3 w-3" />
+                            {typeInfo?.label ?? block.type}
+                          </span>
+                          <span className="text-[10px] text-gray-300">#{i + 1}</span>
+                          <div className="flex-1" />
+                          <button type="button" onClick={() => moveBlock(i, -1)} disabled={i === 0}
+                            title="Monter"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 disabled:opacity-30">
+                            <ChevronUp className="h-4 w-4" />
+                          </button>
+                          <button type="button" onClick={() => moveBlock(i, 1)} disabled={i === page.blocks.length - 1}
+                            title="Descendre"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 disabled:opacity-30">
+                            <ChevronDown className="h-4 w-4" />
+                          </button>
+                          <button type="button" onClick={() => deleteBlock(block.id)}
+                            title="Supprimer"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <BlockEditor block={block} onChange={updated => updateBlock(block.id, updated)} />
+                      </CardContent>
+                    </Card>
+                  </motion.div>
+
+                  {/* Picker inséré après ce bloc */}
+                  <AnimatePresence>
+                    {showPickerHere && pickerAt !== false && (
+                      <motion.div key={`picker-${i}`} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mb-2 overflow-hidden">
+                        <BlockPicker onPick={addBlock} onClose={() => setPickerAt(false)} insertLabel={pickerLabel} />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  {/* Ligne + entre blocs */}
+                  {i < page.blocks.length - 1 && pickerAt !== i && (
+                    <div className="group/ins relative mb-2 flex h-7 items-center justify-center">
+                      <div className="absolute h-px w-full bg-gray-100 transition-colors group-hover/ins:bg-blue-200" />
+                      <button
+                        type="button"
+                        title="Insérer un bloc ici"
+                        onClick={() => setPickerAt(i)}
+                        className="relative z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 border-gray-200 bg-white text-gray-300 shadow-sm transition-all hover:border-blue-400 hover:text-blue-500 hover:shadow-md opacity-0 group-hover/ins:opacity-100"
+                      >
+                        <Plus className="h-3 w-3" />
+                      </button>
+                    </div>
+                  )}
+                </React.Fragment>
               );
             })}
           </AnimatePresence>
 
           {/* Placeholder si vide */}
-          {page.blocks.length === 0 && !adding && (
+          {page.blocks.length === 0 && pickerAt === false && (
             <div className="rounded-2xl border-2 border-dashed border-gray-200 py-12 text-center">
               <FileText className="mx-auto mb-3 h-10 w-10 text-gray-300" />
               <p className="text-sm font-medium text-gray-400">Page vide</p>
@@ -295,40 +312,16 @@ export default function PageEditorPage() {
           )}
         </div>
 
-        {/* Picker "Ajouter un bloc" */}
-        {adding ? (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-2xl border-2 border-dashed border-[#0f1f3d]/30 bg-[#0f1f3d]/5 p-4"
-          >
-            <p className="mb-3 text-sm font-semibold text-[#0f1f3d]">Choisir un type de bloc</p>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-              {BLOCK_TYPES.map(({ type, label, icon: Icon, color }) => (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => addBlock(type)}
-                  className="flex flex-col items-center gap-1.5 rounded-xl border border-gray-200 bg-white p-3 text-center hover:border-[#0f1f3d]/30 hover:shadow-sm transition-all"
-                >
-                  <span className={cn("flex h-8 w-8 items-center justify-center rounded-lg", color)}>
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <span className="text-[11px] font-medium text-gray-600">{label}</span>
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => setAdding(false)}
-              className="mt-3 text-xs text-gray-400 hover:text-gray-600"
-            >
-              Annuler
-            </button>
-          </motion.div>
-        ) : (
+        {/* Picker "Ajouter à la fin" */}
+        <AnimatePresence>
+          {pickerAt === null && (
+            <BlockPicker onPick={addBlock} onClose={() => setPickerAt(false)} insertLabel="Ajouter un bloc à la fin" />
+          )}
+        </AnimatePresence>
+
+        {pickerAt === false && (
           <Button
-            onClick={() => setAdding(true)}
+            onClick={() => setPickerAt(null)}
             variant="outline"
             className="w-full gap-2 border-dashed border-[#0f1f3d]/30 hover:border-[#0f1f3d]/60 hover:bg-[#0f1f3d]/5"
           >
