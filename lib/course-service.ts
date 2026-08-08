@@ -35,6 +35,8 @@ export class CourseError extends Error {}
 export async function fetchCourses(): Promise<Course[]> {
   if (!(await useDatabase())) return loadLocalCourses();
   const res = await fetch("/api/courses", { cache: "no-store" });
+  // Erreur serveur (5xx) → repli sur localStorage/données démo
+  if (res.status >= 500) return loadLocalCourses();
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new CourseError(data.error ?? "Impossible de charger les cours.");
@@ -47,6 +49,8 @@ export async function fetchCourse(courseId: string): Promise<Course | null> {
   if (!(await useDatabase())) return getLocalCourse(courseId) ?? null;
   const res = await fetch(`/api/courses/${courseId}`, { cache: "no-store" });
   if (res.status === 404) return null;
+  // Erreur serveur (5xx) → repli sur localStorage/données démo
+  if (res.status >= 500) return getLocalCourse(courseId) ?? null;
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new CourseError(data.error ?? "Impossible de charger ce cours.");

@@ -172,24 +172,29 @@ export default function SharePage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/90 shadow-sm backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-4 px-4">
-          <Link href="/">
+        <div className="mx-auto flex min-h-14 max-w-4xl items-center justify-between gap-3 px-4 py-2">
+          <Link href="/" className="shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.png" alt="AI Darasa" className="h-8 w-auto object-contain" />
           </Link>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <Button variant="outline" size="sm" onClick={copyLink} className="gap-1.5">
               {copied ? (
-                <><CheckCircle2 className="h-3.5 w-3.5 text-green-500" /> Copié !</>
+                <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
               ) : (
-                <><Copy className="h-3.5 w-3.5" /> Copier le lien</>
+                <Copy className="h-3.5 w-3.5" />
               )}
+              <span className="hidden sm:inline">
+                {copied ? "Copié !" : "Copier le lien"}
+              </span>
             </Button>
             <Button size="sm" onClick={downloadPdf} className="gap-1.5 bg-[#0f1f3d] hover:bg-[#162d56] text-white">
-              <Download className="h-3.5 w-3.5" /> PDF
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">PDF</span>
             </Button>
             <Button size="sm" variant="outline" onClick={() => course && downloadCourseScorm(course)} className="gap-1.5">
-              <Package className="h-3.5 w-3.5" /> SCORM
+              <Package className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">SCORM</span>
             </Button>
           </div>
         </div>

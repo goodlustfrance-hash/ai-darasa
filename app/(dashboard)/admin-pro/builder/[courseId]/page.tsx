@@ -268,49 +268,51 @@ export default function CourseEditorPage() {
             </span>
           </Button>
         </div>
-        {/* Ligne 2 : annuler/rétablir + publié + actions secondaires */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 rounded-lg border p-0.5">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              disabled={!canUndo}
-              onClick={undo}
-              title="Annuler (Ctrl+Z)"
-              aria-label="Annuler"
-            >
-              <Undo2 className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              disabled={!canRedo}
-              onClick={redo}
-              title="Rétablir (Ctrl+Y)"
-              aria-label="Rétablir"
-            >
-              <Redo2 className="h-4 w-4" />
-            </Button>
+        {/* Ligne 2 : deux groupes qui tiennent sur une ligne même sur mobile */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 rounded-lg border p-0.5">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                disabled={!canUndo}
+                onClick={undo}
+                title="Annuler (Ctrl+Z)"
+                aria-label="Annuler"
+              >
+                <Undo2 className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                disabled={!canRedo}
+                onClick={redo}
+                title="Rétablir (Ctrl+Y)"
+                aria-label="Rétablir"
+              >
+                <Redo2 className="h-4 w-4" />
+              </Button>
+            </div>
+            <label className="flex items-center gap-1.5 text-sm">
+              <Switch
+                checked={course.is_published}
+                onCheckedChange={(v) => updateCourse((c) => ({ ...c, is_published: v }))}
+              />
+              {course.is_published ? (
+                <Badge variant="success">Publié</Badge>
+              ) : (
+                <Badge variant="warning">Brouillon</Badge>
+              )}
+            </label>
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            <Switch
-              checked={course.is_published}
-              onCheckedChange={(v) => updateCourse((c) => ({ ...c, is_published: v }))}
-            />
-            {course.is_published ? (
-              <Badge variant="success">Publié</Badge>
-            ) : (
-              <Badge variant="warning">Brouillon</Badge>
-            )}
-          </label>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <Button
               variant="outline"
               size="sm"
               onClick={() => downloadCourseHtml(course)}
-              title="Télécharger le cours en page HTML autonome"
+              title="Télécharger en HTML autonome"
             >
               <Download className="h-4 w-4" />
               <span className="hidden sm:inline ml-1">HTML</span>
@@ -319,7 +321,7 @@ export default function CourseEditorPage() {
               variant="outline"
               size="sm"
               onClick={() => downloadCourseScorm(course)}
-              title="Exporter en paquet SCORM 1.2 (Moodle, Canvas…)"
+              title="Exporter SCORM 1.2"
             >
               <Package className="h-4 w-4" />
               <span className="hidden sm:inline ml-1">SCORM</span>
