@@ -116,7 +116,7 @@ export function AppSidebar() {
         {nav.title}
       </p>
 
-      <nav className="flex flex-1 flex-col gap-1">
+      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto min-h-0 pb-2">
         {nav.items.map((item) => {
           const active =
             item.href === `/${section}`
