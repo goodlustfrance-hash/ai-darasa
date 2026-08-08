@@ -74,10 +74,10 @@
   }
 
   .glass-strong {
-    @apply border border-white/15 bg-white/75 backdrop-blur-2xl dark:bg-zinc-900/70;
+    @apply border border-white/20 bg-white/80 backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.07];
     box-shadow:
-      inset 0 1px 0 0 hsl(0 0% 100% / 0.1),
-      0 16px 48px -12px hsl(240 20% 2% / 0.4);
+      inset 0 1px 0 0 hsl(0 0% 100% / 0.12),
+      0 16px 48px -12px hsl(240 20% 2% / 0.3);
   }
 
   /* Effet shimmer pendant la génération IA */

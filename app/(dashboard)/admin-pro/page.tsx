@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { BookOpen, GraduationCap, Plus, Sparkles, Users } from "lucide-react";
+import { BookOpen, Copy, GraduationCap, Plus, Sparkles, Users } from "lucide-react";
 import { PageTransition, StaggerContainer, StaggerItem } from "@/components/animations";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,6 +17,15 @@ export default function AdminProPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [newCourseOpen, setNewCourseOpen] = React.useState(false);
+  const [copiedId, setCopiedId] = React.useState<string | null>(null);
+
+  function shareUrl(courseId: string) {
+    const url = `${window.location.origin}/share/${courseId}`;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopiedId(courseId);
+      setTimeout(() => setCopiedId(null), 2000);
+    });
+  }
 
   const reload = React.useCallback(() => {
     fetchCourses()
@@ -132,6 +141,24 @@ export default function AdminProPage() {
               key={course.id}
               course={course}
               href={`/admin-pro/builder/${course.id}`}
+              footer={
+                <div className="flex gap-2 pt-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 gap-1.5 text-xs"
+                    onClick={(e) => { e.preventDefault(); shareUrl(course.id); }}
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    {copiedId === course.id ? "Copié !" : "Partager"}
+                  </Button>
+                  <Button variant="outline" size="sm" className="flex-1 gap-1.5 text-xs" asChild>
+                    <Link href={`/share/${course.id}`} target="_blank" onClick={(e) => e.stopPropagation()}>
+                      Aperçu public
+                    </Link>
+                  </Button>
+                </div>
+              }
             />
           ))}
         </div>

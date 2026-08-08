@@ -77,17 +77,15 @@ export function NewCourseDialog({ open, onClose }: Props) {
   return (
     <AnimatePresence>
       {open && (
-        <>
-          {/* Overlay */}
-          <motion.div
-            key="overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
-          />
-
+        /* Overlay agissant aussi comme conteneur de centrage */
+        <motion.div
+          key="overlay"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={onClose}
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm"
+        >
           {/* Dialog */}
           <motion.div
             key="dialog"
@@ -95,8 +93,8 @@ export function NewCourseDialog({ open, onClose }: Props) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 24 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed left-1/2 top-1/2 z-50 w-full max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto"
-            style={{ maxHeight: "90vh" }}
+            onClick={(e) => e.stopPropagation()}
+            className="relative my-auto w-full max-w-2xl"
           >
             <div className="rounded-2xl border bg-card p-6 shadow-2xl shadow-black/40">
               {/* En-tête */}
@@ -247,7 +245,7 @@ export function NewCourseDialog({ open, onClose }: Props) {
               </div>
             </div>
           </motion.div>
-        </>
+        </motion.div>
       )}
     </AnimatePresence>
   );
