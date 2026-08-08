@@ -278,4 +278,4 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function useLang() { return React.useContext(LangContext); }
-export function useT(): T  { const { lang } = useLang(); return TRANSLATIONS[lang]; }
+export function useT(): T  { const { lang } = useLang(); return TRANSLATIONS[lang] as unknown as T; }
