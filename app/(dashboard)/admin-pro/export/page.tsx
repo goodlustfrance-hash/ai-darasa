@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, Code2, Copy, Download, Globe, ShieldCheck } from "lucide-react";
+import { Check, Code2, Copy, Download, Globe, Package, ShieldCheck } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { useBranding } from "@/components/branding-provider";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { downloadCourseHtml } from "@/lib/course-export";
+import { downloadCourseScorm } from "@/lib/scorm-export";
 import { fetchCourse, fetchCourses } from "@/lib/course-service";
 import type { Course } from "@/lib/types";
 
@@ -108,27 +109,40 @@ export default function ExportPage() {
             </span>
           </div>
 
-          {/* Téléchargement du cours en fichier autonome */}
-          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
-            <Download className="h-5 w-5 shrink-0 text-primary" />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">Télécharger le cours entier</p>
-              <p className="text-xs text-muted-foreground">
-                Un seul fichier HTML autonome : uniquement le cours (aucun dashboard),
-                quiz interactifs, voix off et progression inclus. Ouvrable hors ligne ou
-                déposable sur n&apos;importe quel hébergement.
-              </p>
+          {/* Téléchargement du cours en fichiers autonomes */}
+          <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
+            <div className="flex items-start gap-3">
+              <Download className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium">Télécharger le cours entier</p>
+                <p className="text-xs text-muted-foreground">
+                  Page HTML autonome (quiz, voix off, progression inclus) ou paquet SCORM 1.2
+                  prêt à importer dans Moodle, Canvas, ou tout LMS compatible.
+                </p>
+              </div>
             </div>
-            <Button
-              variant="gradient"
-              onClick={async () => {
-                const course = await fetchCourse(courseId);
-                if (course) downloadCourseHtml(course, branding.name);
-                else alert("Ce cours n'a pas pu être chargé.");
-              }}
-            >
-              <Download className="h-4 w-4" /> Fichier .html
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="gradient"
+                onClick={async () => {
+                  const course = await fetchCourse(courseId);
+                  if (course) downloadCourseHtml(course, branding.name);
+                  else alert("Ce cours n'a pas pu être chargé.");
+                }}
+              >
+                <Download className="h-4 w-4" /> Fichier .html
+              </Button>
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  const course = await fetchCourse(courseId);
+                  if (course) downloadCourseScorm(course, branding.name);
+                  else alert("Ce cours n'a pas pu être chargé.");
+                }}
+              >
+                <Package className="h-4 w-4" /> Paquet SCORM 1.2
+              </Button>
+            </div>
           </div>
 
           <Tabs defaultValue="iframe">

@@ -13,10 +13,12 @@ import {
   GraduationCap,
   Layers,
   Lock,
+  Package,
 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { downloadCourseScorm } from "@/lib/scorm-export";
 import type { Course, CourseModule, Lesson } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -175,7 +177,7 @@ export default function SharePage() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.png" alt="AI Darasa" className="h-8 w-auto object-contain" />
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={copyLink} className="gap-1.5">
               {copied ? (
                 <><CheckCircle2 className="h-3.5 w-3.5 text-green-500" /> Copié !</>
@@ -185,6 +187,9 @@ export default function SharePage() {
             </Button>
             <Button size="sm" onClick={downloadPdf} className="gap-1.5 bg-[#0f1f3d] hover:bg-[#162d56] text-white">
               <Download className="h-3.5 w-3.5" /> PDF
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => course && downloadCourseScorm(course)} className="gap-1.5">
+              <Package className="h-3.5 w-3.5" /> SCORM
             </Button>
           </div>
         </div>

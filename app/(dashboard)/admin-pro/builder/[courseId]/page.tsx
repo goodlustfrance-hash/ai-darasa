@@ -12,7 +12,9 @@ import {
   Eye,
   FileText,
   FileUp,
+  Layers,
   Mic,
+  Package,
   Pencil,
   Plus,
   Redo2,
@@ -24,6 +26,7 @@ import { PageTransition } from "@/components/animations";
 import { BlockEditor, UploadButton } from "@/components/builder/block-editor";
 import { CourseAppearance } from "@/components/builder/course-appearance";
 import { downloadCourseHtml } from "@/lib/course-export";
+import { downloadCourseScorm } from "@/lib/scorm-export";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,6 +56,7 @@ export default function CourseEditorPage() {
   const pastRef = React.useRef<Course[]>([]);
   const futureRef = React.useRef<Course[]>([]);
 
+  const [mobileView, setMobileView] = React.useState<"structure" | "editor">("editor");
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [loadingCourse, setLoadingCourse] = React.useState(true);
 
@@ -246,40 +250,50 @@ export default function CourseEditorPage() {
   return (
     <PageTransition className="mx-auto max-w-7xl space-y-6">
       {/* Barre d'actions */}
-      <div className="glass sticky top-4 z-30 flex flex-wrap items-center gap-2 rounded-xl border p-3">
-        <Button variant="ghost" size="icon" asChild aria-label="Retour">
-          <Link href={adminBase}><ArrowLeft className="h-4 w-4" /></Link>
-        </Button>
-        <Input
-          value={course.title}
-          onChange={(e) => updateCourse((c) => ({ ...c, title: e.target.value }))}
-          className="max-w-md border-0 bg-transparent text-lg font-bold focus-visible:ring-1"
-        />
-        <div className="flex items-center gap-1 rounded-lg border p-0.5">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            disabled={!canUndo}
-            onClick={undo}
-            title="Annuler (Ctrl+Z)"
-            aria-label="Annuler"
-          >
-            <Undo2 className="h-4 w-4" />
+      <div className="glass sticky top-4 z-30 space-y-2 rounded-xl border p-3">
+        {/* Ligne 1 : navigation + titre + enregistrer */}
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="icon" asChild aria-label="Retour">
+            <Link href={adminBase}><ArrowLeft className="h-4 w-4" /></Link>
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            disabled={!canRedo}
-            onClick={redo}
-            title="Rétablir (Ctrl+Y)"
-            aria-label="Rétablir"
-          >
-            <Redo2 className="h-4 w-4" />
+          <Input
+            value={course.title}
+            onChange={(e) => updateCourse((c) => ({ ...c, title: e.target.value }))}
+            className="min-w-0 flex-1 border-0 bg-transparent text-base font-bold focus-visible:ring-1 sm:text-lg"
+          />
+          <Button variant="gradient" size="sm" onClick={persist} disabled={saving}>
+            {saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+            <span className="hidden sm:inline">
+              {saving ? "Enregistrement…" : saved ? "Enregistré" : "Enregistrer"}
+            </span>
           </Button>
         </div>
-        <div className="ml-auto flex items-center gap-3">
+        {/* Ligne 2 : annuler/rétablir + publié + actions secondaires */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded-lg border p-0.5">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              disabled={!canUndo}
+              onClick={undo}
+              title="Annuler (Ctrl+Z)"
+              aria-label="Annuler"
+            >
+              <Undo2 className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              disabled={!canRedo}
+              onClick={redo}
+              title="Rétablir (Ctrl+Y)"
+              aria-label="Rétablir"
+            >
+              <Redo2 className="h-4 w-4" />
+            </Button>
+          </div>
           <label className="flex items-center gap-2 text-sm">
             <Switch
               checked={course.is_published}
@@ -291,23 +305,32 @@ export default function CourseEditorPage() {
               <Badge variant="warning">Brouillon</Badge>
             )}
           </label>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => downloadCourseHtml(course)}
-            title="Télécharger le cours seul en page HTML autonome (sans dashboard)"
-          >
-            <Download className="h-4 w-4" /> Télécharger le cours
-          </Button>
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/preview/${course.id}?from=${adminBase}`}>
-              <Eye className="h-4 w-4" /> Prévisualiser
-            </Link>
-          </Button>
-          <Button variant="gradient" size="sm" onClick={persist} disabled={saving}>
-            {saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
-            {saving ? "Enregistrement…" : saved ? "Enregistré" : "Enregistrer"}
-          </Button>
+          <div className="ml-auto flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => downloadCourseHtml(course)}
+              title="Télécharger le cours en page HTML autonome"
+            >
+              <Download className="h-4 w-4" />
+              <span className="hidden sm:inline ml-1">HTML</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => downloadCourseScorm(course)}
+              title="Exporter en paquet SCORM 1.2 (Moodle, Canvas…)"
+            >
+              <Package className="h-4 w-4" />
+              <span className="hidden sm:inline ml-1">SCORM</span>
+            </Button>
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/preview/${course.id}?from=${adminBase}`}>
+                <Eye className="h-4 w-4" />
+                <span className="hidden sm:inline ml-1">Aperçu</span>
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -317,9 +340,38 @@ export default function CourseEditorPage() {
         </div>
       )}
 
+      {/* Mobile : onglets Structure ↔ Éditeur */}
+      <div className="flex overflow-hidden rounded-xl border lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileView("structure")}
+          className={cn(
+            "flex flex-1 items-center justify-center gap-2 py-2.5 text-sm font-medium transition-colors",
+            mobileView === "structure"
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:bg-secondary"
+          )}
+        >
+          <Layers className="h-4 w-4" /> Structure
+        </button>
+        <div className="w-px bg-border" />
+        <button
+          type="button"
+          onClick={() => setMobileView("editor")}
+          className={cn(
+            "flex flex-1 items-center justify-center gap-2 py-2.5 text-sm font-medium transition-colors",
+            mobileView === "editor"
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:bg-secondary"
+          )}
+        >
+          <Pencil className="h-4 w-4" /> Éditeur
+        </button>
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
         {/* Arborescence modules / leçons */}
-        <aside className="glass h-fit space-y-2 rounded-xl border p-4">
+        <aside className={cn("glass h-fit space-y-2 rounded-xl border p-4", mobileView !== "structure" && "hidden lg:block")}>
           <p className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Apparence du cours
           </p>
@@ -441,7 +493,7 @@ export default function CourseEditorPage() {
                     <div key={lesson.id} className="group/les flex items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => setSelectedLessonId(lesson.id)}
+                        onClick={() => { setSelectedLessonId(lesson.id); setMobileView("editor"); }}
                         className={cn(
                           "flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition-colors",
                           selectedLessonId === lesson.id
@@ -528,7 +580,7 @@ export default function CourseEditorPage() {
         </aside>
 
         {/* Éditeur de leçon */}
-        <section className="space-y-4">
+        <section className={cn("space-y-4", mobileView !== "editor" && "hidden lg:block")}>
           {selectedLesson ? (
             <>
               <div className="glass flex flex-wrap items-center gap-3 rounded-xl border p-4">
