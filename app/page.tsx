@@ -31,29 +31,29 @@ import { cn } from "@/lib/utils";
 
 // ── Données statiques ─────────────────────────────────────────────────────────
 
-const INSTRUCTORS = ["Marie Dupont", "Jean Lefèvre", "Aïcha Diallo", "Thomas Berger", "Fatou Sow"];
-const CATEGORIES  = ["Développement", "Design", "Management", "IA & Data", "Marketing", "Langues"];
-
 const TESTIMONIALS = [
   {
     initials: "SM",
     name: "Sophie Marchand",
     role: "Développeuse Full-Stack",
-    stars: 5,
+    gradient: "linear-gradient(135deg, #7c3aed, #2563eb)",
+    achievement: "Cours créé en 12 minutes",
     text: "La plateforme est incroyable ! Les cours générés par l'IA sont clairs et structurés. La voix off rend l'apprentissage tellement plus agréable qu'un simple texte.",
   },
   {
     initials: "KB",
     name: "Karim Benali",
     role: "Chef de projet digital",
-    stars: 5,
+    gradient: "linear-gradient(135deg, #0891b2, #059669)",
+    achievement: "Certificat obtenu en 3 semaines",
     text: "J'ai obtenu mon certificat en trois semaines. Les quiz interactifs m'ont vraiment aidé à valider mes connaissances à chaque étape du parcours.",
   },
   {
     initials: "AT",
     name: "Aïda Traoré",
     role: "Data Analyst & Formatrice",
-    stars: 5,
+    gradient: "linear-gradient(135deg, #f97316, #dc2626)",
+    achievement: "30 étudiants formés en 1 mois",
     text: "En tant que formatrice, AI Darasa m'a permis de créer mes cours en quelques heures seulement. Mes étudiants adorent l'interface intuitive !",
   },
 ];
@@ -66,28 +66,13 @@ const HOW_STEPS = [
 ];
 
 const DEMO_COURSES = [
-  { id: "d1", title: "Intelligence Artificielle & Machine Learning", description: "Maîtrisez les fondamentaux de l'IA et du ML appliqués aux métiers.", modules: 5, lessons: 24, cover_gradient: "from-violet-600 to-blue-500" },
-  { id: "d2", title: "Développement Web Full-Stack Moderne",         description: "React, Node.js, bases de données et déploiement cloud.", modules: 4, lessons: 18, cover_gradient: "from-blue-500 to-cyan-400" },
-  { id: "d3", title: "Design UX/UI Professionnel",                   description: "Créez des interfaces utilisateur modernes et accessibles.", modules: 6, lessons: 30, cover_gradient: "from-pink-500 to-purple-500" },
+  { id: "d1", title: "Intelligence Artificielle & Machine Learning", description: "Maîtrisez les fondamentaux de l'IA et du ML appliqués aux métiers.", modules: 5, lessons: 24, cover_gradient: "from-violet-600 to-blue-500", category: "IA & Data" },
+  { id: "d2", title: "Développement Web Full-Stack Moderne",         description: "React, Node.js, bases de données et déploiement cloud.", modules: 4, lessons: 18, cover_gradient: "from-blue-500 to-cyan-400", category: "Développement" },
+  { id: "d3", title: "Design UX/UI Professionnel",                   description: "Créez des interfaces utilisateur modernes et accessibles.", modules: 6, lessons: 30, cover_gradient: "from-pink-500 to-purple-500", category: "Design" },
 ];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function pseudoRand(seed: string, max: number) {
-  let h = 5381;
-  for (let i = 0; i < seed.length; i++) h = ((h << 5) + h) ^ seed.charCodeAt(i);
-  return Math.abs(h) % max;
-}
-
-function StarRating({ score }: { score: number }) {
-  return (
-    <span className="flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map((i) => (
-        <Star key={i} className={cn("h-3.5 w-3.5", i <= score ? "fill-amber-400 text-amber-400" : "text-gray-300")} />
-      ))}
-    </span>
-  );
-}
 
 // Illustration héros (cards flottantes)
 function HeroIllustration() {
@@ -263,6 +248,7 @@ export default function LandingPage() {
             <a href="#courses"       className="transition-colors hover:text-[#0f1f3d]">Formations</a>
             <a href="#how"           className="transition-colors hover:text-[#0f1f3d]">Comment ça marche</a>
             <a href="#testimonials"  className="transition-colors hover:text-[#0f1f3d]">Témoignages</a>
+            <Link href="/contact"    className="transition-colors hover:text-[#0f1f3d]">Contact</Link>
           </nav>
 
           {/* Actions desktop */}
@@ -460,11 +446,8 @@ export default function LandingPage() {
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((course, i) => {
-                const stars        = 4 + (pseudoRand(course.id, 2) === 0 ? 0 : 1);
-                const reviewCount  = 40 + pseudoRand(course.id + "r", 200);
-                const instructor   = INSTRUCTORS[pseudoRand(course.id + "i", INSTRUCTORS.length)];
-                const category     = CATEGORIES[pseudoRand(course.id + "c", CATEGORIES.length)];
-                const orgSlug      = (course as { orgSlug?: string }).orgSlug ?? "";
+                const orgSlug  = (course as { orgSlug?: string }).orgSlug ?? "";
+                const category = (course as { category?: string }).category;
 
                 return (
                   <FadeIn key={course.id} delay={i * 0.05}>
@@ -480,9 +463,11 @@ export default function LandingPage() {
                           />
                         )}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-                        <span className="absolute left-3 top-3 rounded-full bg-[#f97316] px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                          {category}
-                        </span>
+                        {category && (
+                          <span className="absolute left-3 top-3 rounded-full bg-[#f97316] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                            {category}
+                          </span>
+                        )}
                       </div>
 
                       {/* Informations */}
@@ -491,20 +476,11 @@ export default function LandingPage() {
                           {course.title}
                         </h3>
 
-                        {/* Instructeur */}
-                        <div className="flex items-center gap-2 text-xs text-gray-500">
-                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0f1f3d] text-[10px] font-bold text-white">
-                            {instructor[0]}
-                          </span>
-                          <span>{instructor}</span>
-                        </div>
-
-                        {/* Étoiles */}
-                        <div className="flex items-center gap-2">
-                          <StarRating score={stars} />
-                          <span className="text-xs font-semibold text-amber-600">{stars}.0</span>
-                          <span className="text-xs text-gray-400">({reviewCount} avis)</span>
-                        </div>
+                        {course.description && (
+                          <p className="line-clamp-2 text-xs leading-relaxed text-gray-500">
+                            {course.description}
+                          </p>
+                        )}
 
                         {/* Modules / leçons */}
                         <div className="flex items-center gap-4 text-xs text-gray-400">
@@ -516,7 +492,7 @@ export default function LandingPage() {
                           </span>
                         </div>
 
-                        {/* Prix + bouton */}
+                        {/* Gratuit + bouton */}
                         <div className="mt-auto flex items-center justify-between">
                           <span className="text-base font-extrabold text-[#f97316]">Gratuit</span>
                           <Button
@@ -728,42 +704,89 @@ export default function LandingPage() {
       </section>
 
       {/* ══════════════════════════════════════════════════════════════
-          TÉMOIGNAGES
+          TÉMOIGNAGES ÉTUDIANTS
       ══════════════════════════════════════════════════════════════ */}
-      <section id="testimonials" className="bg-[#0f1f3d] py-20 text-white">
+      <section id="testimonials" className="overflow-hidden bg-[#0f1f3d] py-20 text-white">
         <div className="mx-auto max-w-7xl px-4">
-          <FadeIn className="mb-12 text-center">
+          <FadeIn className="mb-14 text-center">
+            <Badge className="mb-4 rounded-full border-[#f97316]/40 bg-[#f97316]/15 px-4 py-1.5 text-sm font-semibold text-[#f97316]">
+              ✦ Ils nous font confiance
+            </Badge>
             <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">
-              Ce que disent nos <span className="text-[#f97316]">apprenants</span>
+              Des apprenants qui <span className="text-[#f97316]">progressent vraiment</span>
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-blue-200/70">
-              Des milliers d&apos;étudiants font confiance à AI Darasa pour progresser dans leur carrière.
+              Rejoignez des milliers d&apos;étudiants et de formateurs qui transforment leurs compétences avec AI Darasa.
             </p>
           </FadeIn>
 
           <div className="grid gap-6 md:grid-cols-3">
             {TESTIMONIALS.map((t, i) => (
-              <FadeIn key={t.name} delay={i * 0.1}>
-                <div className="flex h-full flex-col rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur transition hover:bg-white/10">
-                  {/* Étoiles */}
-                  <div className="mb-4 flex gap-1">
-                    {[1,2,3,4,5].map((s) => <Star key={s} className="h-4 w-4 fill-[#f97316] text-[#f97316]" />)}
+              <motion.div
+                key={t.name}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.12, duration: 0.5 }}
+                className="flex h-full flex-col rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:bg-white/10 hover:shadow-xl hover:shadow-black/30"
+              >
+                {/* Avatar + infos */}
+                <div className="mb-5 flex items-center gap-3">
+                  <div
+                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold text-white shadow-lg"
+                    style={{ background: t.gradient }}
+                  >
+                    {t.initials}
                   </div>
-                  {/* Texte */}
-                  <p className="flex-1 text-sm leading-relaxed text-blue-100/90">&ldquo;{t.text}&rdquo;</p>
-                  {/* Auteur */}
-                  <div className="mt-5 flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f97316] text-sm font-bold text-white">
-                      {t.initials}
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold">{t.name}</p>
-                      <p className="text-xs text-blue-300/70">{t.role}</p>
+                  <div>
+                    <p className="font-bold">{t.name}</p>
+                    <p className="text-xs text-blue-300/70">{t.role}</p>
+                    <div className="mt-1 flex gap-0.5">
+                      {[1,2,3,4,5].map((s) => (
+                        <div key={s} className="h-2.5 w-2.5 rounded-sm bg-[#f97316]" />
+                      ))}
                     </div>
                   </div>
                 </div>
-              </FadeIn>
+                {/* Texte */}
+                <p className="flex-1 text-sm leading-relaxed text-blue-100/85 before:content-['“'] after:content-['”']">
+                  {t.text}
+                </p>
+                {/* Badge résultat */}
+                <div className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-[#f97316]/30 bg-[#f97316]/10 px-3 py-1 text-xs font-semibold text-[#f97316]">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> {t.achievement}
+                </div>
+              </motion.div>
             ))}
+          </div>
+
+          {/* Bande de logos / avatars étudiants */}
+          <div className="mt-14 flex flex-wrap items-center justify-center gap-4">
+            <p className="w-full text-center text-xs text-blue-300/50 mb-2">Rejoignez notre communauté</p>
+            {[
+              { initials: "AK", color: "from-violet-500 to-purple-600" },
+              { initials: "MB", color: "from-blue-500 to-cyan-500" },
+              { initials: "FT", color: "from-emerald-500 to-teal-500" },
+              { initials: "LD", color: "from-orange-500 to-amber-500" },
+              { initials: "PS", color: "from-pink-500 to-rose-500" },
+              { initials: "YO", color: "from-indigo-500 to-blue-600" },
+              { initials: "CK", color: "from-red-500 to-pink-500" },
+              { initials: "NB", color: "from-teal-500 to-green-500" },
+            ].map(({ initials, color }, i) => (
+              <motion.div
+                key={initials}
+                initial={{ opacity: 0, scale: 0.7 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.06, type: "spring", stiffness: 200 }}
+                className={`flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br ${color} text-sm font-bold text-white shadow-lg ring-2 ring-white/10`}
+              >
+                {initials}
+              </motion.div>
+            ))}
+            <div className="flex h-12 items-center rounded-full border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white">
+              +2 000 apprenants
+            </div>
           </div>
         </div>
       </section>
@@ -901,6 +924,7 @@ export default function LandingPage() {
           </div>
           <div className="flex flex-wrap items-center justify-center gap-5 text-xs">
             <a href="#courses" className="hover:text-white transition-colors">Formations</a>
+            <Link href="/contact"  className="hover:text-white transition-colors">Contact</Link>
             <Link href="/login"    className="hover:text-white transition-colors">Connexion</Link>
             <Link href="/register" className="hover:text-white transition-colors">Inscription</Link>
           </div>

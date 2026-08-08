@@ -33,7 +33,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RichTextEditor } from "@/components/builder/rich-text-editor";
 import { FONTS, FONT_CATEGORIES } from "@/lib/fonts";
-import { blockMarginStyle } from "@/lib/block-style";
+import { blockMarginStyle, blockStyleToCss } from "@/lib/block-style";
 import type { BlockStyle, BlockType, LessonBlock, QuizBlock } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -303,7 +303,10 @@ function EditableBlock({
         />
       )}
 
-      <BlockFields block={block} onUpdate={onUpdate} />
+      {/* Wrapper qui applique le fond + couleur définis dans StyleToolbar */}
+      <div style={blockStyleToCss(block.style)}>
+        <BlockFields block={block} onUpdate={onUpdate} />
+      </div>
     </Reorder.Item>
   );
 }

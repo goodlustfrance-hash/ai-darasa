@@ -196,14 +196,23 @@ export interface CourseVoiceSettings {
   voice_id?: string;
 }
 
+export const COURSE_CATEGORIES = [
+  "IA & Data", "Développement", "Design", "Management",
+  "Marketing", "Langues", "Sécurité", "Logistique",
+  "Ressources humaines", "Finance", "Santé", "Autre",
+] as const;
+
+export type CourseCategory = typeof COURSE_CATEGORIES[number];
+
 export interface Course {
   id: string;
   org_id: string;
   title: string;
   description: string;
   objectives: string[];
+  category?: CourseCategory | string;
   cover_gradient?: string;
-  cover_image?: string; // URL d'image de couverture (Unsplash, Supabase Storage…)
+  cover_image?: string;
   theme?: CourseTheme;
   voice?: CourseVoiceSettings;
   is_published: boolean;

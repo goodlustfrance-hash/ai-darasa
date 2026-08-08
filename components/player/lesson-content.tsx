@@ -232,7 +232,15 @@ function BlockView({
     case "quiz":
       return (
         <div className={TEXT_COL}>
-          <QuizView block={block} onComplete={onQuizComplete} />
+          <QuizView
+            block={block}
+            onComplete={onQuizComplete}
+            containerStyle={
+              block.style?.bgColor && block.style.bgColor !== "transparent"
+                ? { backgroundColor: block.style.bgColor, padding: "1.5rem", borderRadius: "0.75rem" }
+                : undefined
+            }
+          />
         </div>
       );
   }
@@ -243,9 +251,11 @@ function BlockView({
 function QuizView({
   block,
   onComplete,
+  containerStyle,
 }: {
   block: QuizBlock;
   onComplete?: (score: number, total: number) => void;
+  containerStyle?: React.CSSProperties;
 }) {
   const [answers, setAnswers] = React.useState<Record<string, number>>({});
   const [submitted, setSubmitted] = React.useState(false);
@@ -260,7 +270,10 @@ function QuizView({
   }
 
   return (
-    <div className="glass space-y-5 rounded-xl border-2 border-primary/20 p-6">
+    <div
+      className="space-y-5 rounded-xl border-2 border-primary/20 p-6"
+      style={containerStyle ?? { backdropFilter: "blur(24px)", backgroundColor: "hsl(var(--background) / 0.6)" }}
+    >
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-bold">{block.title}</h3>
         {submitted && (

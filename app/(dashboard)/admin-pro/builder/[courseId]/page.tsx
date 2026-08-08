@@ -416,6 +416,7 @@ export default function CourseEditorPage() {
             course={course}
             onThemeChange={(theme) => updateCourse((c) => ({ ...c, theme }))}
             onVoiceChange={(voice) => updateCourse((c) => ({ ...c, voice }))}
+            onCategoryChange={(category) => updateCourse((c) => ({ ...c, category: category || undefined }))}
           />
 
           <p className="px-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">

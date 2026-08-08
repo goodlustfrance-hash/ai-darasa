@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown, ChevronRight, Loader2, Palette, PanelLeft, Volume2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Loader2, Palette, PanelLeft, Tag, Volume2 } from "lucide-react";
 import { UploadButton } from "@/components/builder/block-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,7 @@ import {
 import { FONTS, FONT_CATEGORIES } from "@/lib/fonts";
 import { DEFAULT_VOICE_SETTINGS } from "@/lib/speech";
 import { DEFAULT_VOICE_ID, voicesForLang } from "@/lib/voices";
+import { COURSE_CATEGORIES } from "@/lib/types";
 import type { Course, CourseTheme, CourseVoiceSettings } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -26,10 +27,12 @@ export function CourseAppearance({
   course,
   onThemeChange,
   onVoiceChange,
+  onCategoryChange,
 }: {
   course: Course;
   onThemeChange: (theme: CourseTheme) => void;
   onVoiceChange: (voice: CourseVoiceSettings) => void;
+  onCategoryChange?: (category: string) => void;
 }) {
   const theme = course.theme ?? { background_type: "none" };
   const voice = course.voice ?? DEFAULT_VOICE_SETTINGS;
@@ -38,7 +41,33 @@ export function CourseAppearance({
 
   return (
     <div className="space-y-3">
-      <Section icon={Palette} title="Fond de la page" defaultOpen>
+      {/* Catégorie */}
+      <Section icon={Tag} title="Catégorie du cours" defaultOpen>
+        <div className="flex flex-wrap gap-2">
+          {COURSE_CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => onCategoryChange?.(course.category === cat ? "" : cat)}
+              className={cn(
+                "rounded-full border px-3 py-1 text-xs font-medium transition-all",
+                course.category === cat
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background hover:border-primary/50 hover:bg-primary/5 text-muted-foreground"
+              )}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+        {course.category && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Catégorie sélectionnée : <strong>{course.category}</strong>
+          </p>
+        )}
+      </Section>
+
+      <Section icon={Palette} title="Fond de la page">
         <BackgroundPicker theme={theme} setTheme={setTheme} />
       </Section>
 
