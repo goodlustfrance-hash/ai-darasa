@@ -34,7 +34,12 @@ export interface SitePage {
 }
 
 export const PREDEFINED_PAGES: SitePage[] = [
-  { slug: "homepage", title: "Page d'accueil",     description: "Blocs personnalisés insérés avant le pied de page", blocks: [] },
+  // ── Zones de la page d'accueil ──────────────────────────────────────────
+  { slug: "homepage-top",           title: "Accueil — Après héro",          description: "Blocs affichés juste après la section héro",                blocks: [] },
+  { slug: "homepage-after-courses", title: "Accueil — Après formations",    description: "Blocs affichés après la section Formations populaires",     blocks: [] },
+  { slug: "homepage-after-builder", title: "Accueil — Après fonctionnalités", description: "Blocs affichés après la section Fonctionnalités IA builder", blocks: [] },
+  { slug: "homepage",               title: "Accueil — Bas de page",         description: "Blocs affichés en bas, juste avant le pied de page",       blocks: [] },
+  // ── Pages statiques ─────────────────────────────────────────────────────
   { slug: "about",    title: "À propos",           description: "Présentation de la plateforme AI Darasa",    blocks: [] },
   { slug: "faq",      title: "FAQ",                description: "Questions fréquemment posées",               blocks: [] },
   { slug: "terms",    title: "Conditions d'utilisation", description: "CGU de la plateforme",                blocks: [] },

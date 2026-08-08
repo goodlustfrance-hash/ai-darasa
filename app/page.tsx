@@ -171,6 +171,19 @@ const DEMO_COURSES = [
 
 const FEAT_ICONS = [Wand2, Mic2, BarChart3, Award] as const;
 
+// ── Zone de blocs inline ──────────────────────────────────────────────────────
+
+function BlockZone({ blocks }: { blocks: PageBlock[] }) {
+  if (!blocks.length) return null;
+  return (
+    <section className="bg-white py-12">
+      <div className="mx-auto max-w-4xl px-4">
+        <BlockRenderer blocks={blocks} />
+      </div>
+    </section>
+  );
+}
+
 // ── Page principale ───────────────────────────────────────────────────────────
 
 export default function LandingPage() {
@@ -182,7 +195,10 @@ export default function LandingPage() {
   const [menuOpen, setMenuOpen]   = React.useState(false);
   const [search, setSearch]       = React.useState("");
   const [hp, setHp]               = React.useState<HomepageSettings>(loadHomepageSettings);
-  const [homeBlocks, setHomeBlocks] = React.useState<PageBlock[]>([]);
+  const [homeBlocks,         setHomeBlocks]         = React.useState<PageBlock[]>([]);
+  const [blocksTop,          setBlocksTop]          = React.useState<PageBlock[]>([]);
+  const [blocksAfterCourses, setBlocksAfterCourses] = React.useState<PageBlock[]>([]);
+  const [blocksAfterBuilder, setBlocksAfterBuilder] = React.useState<PageBlock[]>([]);
 
   React.useEffect(() => {
     fetch("/api/public/courses")
@@ -199,8 +215,11 @@ export default function LandingPage() {
         }
       }).catch(() => {});
 
-    // Blocs personnalisés de la homepage
+    // Blocs personnalisés de la homepage (4 zones)
     setHomeBlocks(loadPage("homepage").blocks);
+    setBlocksTop(loadPage("homepage-top").blocks);
+    setBlocksAfterCourses(loadPage("homepage-after-courses").blocks);
+    setBlocksAfterBuilder(loadPage("homepage-after-builder").blocks);
 
     // Mise à jour en temps réel quand l'admin modifie les settings
     const onSettingsChange = () => setHp(loadHomepageSettings());
@@ -389,6 +408,9 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ── Zone : après le héro ─────────────────────────────────────────── */}
+      <BlockZone blocks={blocksTop} />
+
       {/* ══ FONCTIONNALITÉS CLÉS ═════════════════════════════════════════════ */}
       {sec.features && (
         <section className="border-b bg-white">
@@ -489,6 +511,9 @@ export default function LandingPage() {
           </div>
         </section>
       )}
+
+      {/* ── Zone : après les formations ──────────────────────────────────── */}
+      <BlockZone blocks={blocksAfterCourses} />
 
       {/* ══ VITRINE AI BUILDER ═══════════════════════════════════════════════ */}
       {sec.builder && (
@@ -599,6 +624,9 @@ export default function LandingPage() {
           </div>
         </section>
       )}
+
+      {/* ── Zone : après le builder / fonctionnalités ────────────────────── */}
+      <BlockZone blocks={blocksAfterBuilder} />
 
       {/* ══ COMMENT ÇA MARCHE ════════════════════════════════════════════════ */}
       {sec.how && (
