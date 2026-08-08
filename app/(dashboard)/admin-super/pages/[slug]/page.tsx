@@ -139,7 +139,7 @@ export default function PageEditorPage() {
   const router    = useRouter();
   const [page, setPage]         = React.useState<SitePage | null>(null);
   const [saved, setSaved]       = React.useState(false);
-  const [pickerAt, setPickerAt] = React.useState<number | null | false>(false); // false=hidden, null=append, number=insert after index
+  const [pickerAt, setPickerAt] = React.useState<number | null | undefined>(undefined); // undefined=hidden, null=append, number=insert after index
 
   React.useEffect(() => { setPage(loadPage(slug)); }, [slug]);
 
@@ -176,7 +176,7 @@ export default function PageEditorPage() {
       }
       return { ...prev, blocks };
     });
-    setPickerAt(false);
+    setPickerAt(undefined);
   }
 
   function handleSave() {
@@ -276,9 +276,9 @@ export default function PageEditorPage() {
 
                   {/* Picker inséré après ce bloc */}
                   <AnimatePresence>
-                    {showPickerHere && pickerAt !== false && (
+                    {showPickerHere && pickerAt !== undefined && (
                       <motion.div key={`picker-${i}`} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mb-2 overflow-hidden">
-                        <BlockPicker onPick={addBlock} onClose={() => setPickerAt(false)} insertLabel={pickerLabel} />
+                        <BlockPicker onPick={addBlock} onClose={() => setPickerAt(undefined)} insertLabel={pickerLabel} />
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -303,7 +303,7 @@ export default function PageEditorPage() {
           </AnimatePresence>
 
           {/* Placeholder si vide */}
-          {page.blocks.length === 0 && pickerAt === false && (
+          {page.blocks.length === 0 && pickerAt === undefined && (
             <div className="rounded-2xl border-2 border-dashed border-gray-200 py-12 text-center">
               <FileText className="mx-auto mb-3 h-10 w-10 text-gray-300" />
               <p className="text-sm font-medium text-gray-400">Page vide</p>
@@ -315,11 +315,11 @@ export default function PageEditorPage() {
         {/* Picker "Ajouter à la fin" */}
         <AnimatePresence>
           {pickerAt === null && (
-            <BlockPicker onPick={addBlock} onClose={() => setPickerAt(false)} insertLabel="Ajouter un bloc à la fin" />
+            <BlockPicker onPick={addBlock} onClose={() => setPickerAt(undefined)} insertLabel="Ajouter un bloc à la fin" />
           )}
         </AnimatePresence>
 
-        {pickerAt === false && (
+        {pickerAt === undefined && (
           <Button
             onClick={() => setPickerAt(null)}
             variant="outline"
