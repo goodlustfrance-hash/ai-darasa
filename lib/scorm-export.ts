@@ -52,8 +52,8 @@ function buildManifest(course: Course): string {
 // ─── Minimal ZIP (STORE, aucune compression) ──────────────────────────────
 function crc32(data: Uint8Array): number {
   let crc = 0xffffffff;
-  for (const b of data) {
-    crc ^= b;
+  for (let j = 0; j < data.length; j++) {
+    crc ^= data[j];
     for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
   }
   return (crc ^ 0xffffffff) >>> 0;
@@ -176,7 +176,7 @@ export function downloadCourseScorm(course: Course, brandName = "AI Darasa"): vo
   ];
 
   const zip = buildZip(files);
-  const blob = new Blob([zip], { type: "application/zip" });
+  const blob = new Blob([zip as Uint8Array<ArrayBuffer>], { type: "application/zip" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
