@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, requireUser } from "@/lib/auth";
 import { PRO_PERMISSIONS, isValidPermission } from "@/lib/permissions";
@@ -213,7 +213,7 @@ export async function POST(req: NextRequest) {
         }));
 
       if (values.length > 0) {
-        await db.insert(schema.enrollments).values(values).ignore();
+        await db.insert(schema.enrollments).values(values).onDuplicateKeyUpdate({ set: { id: sql`id` } });
       }
     }
 
