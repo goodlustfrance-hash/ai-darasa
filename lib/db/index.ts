@@ -1,11 +1,14 @@
-import { neon } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-http";
+import mysql from "mysql2/promise";
+import { drizzle } from "drizzle-orm/mysql2";
 import * as schema from "./schema";
 
 // ============================================================
-// Connexion Neon (PostgreSQL serverless).
+// Connexion MySQL (Hostinger Cloud) via mysql2 + Drizzle ORM.
 // Retourne null si DATABASE_URL n'est pas défini : l'application
 // bascule alors en mode démonstration (localStorage).
+//
+// Format DATABASE_URL :
+//   mysql://user:password@hostname:3306/database
 // ============================================================
 
 let cached: ReturnType<typeof drizzle<typeof schema>> | null | undefined;
@@ -17,11 +20,11 @@ export function getDb() {
     cached = null;
     return null;
   }
-  cached = drizzle(neon(url), { schema });
+  const pool = mysql.createPool({ uri: url, waitForConnections: true, connectionLimit: 10 });
+  cached = drizzle(pool, { schema, mode: "default" });
   return cached;
 }
 
-/** Vrai si une base de données réelle est configurée. */
 export function isDbConfigured(): boolean {
   return Boolean(process.env.DATABASE_URL);
 }

@@ -1,18 +1,19 @@
 import {
   boolean,
+  char,
   index,
-  integer,
-  jsonb,
-  pgEnum,
-  pgTable,
+  int,
+  json,
+  mysqlEnum,
+  mysqlTable,
   text,
   timestamp,
   uniqueIndex,
-  uuid,
-} from "drizzle-orm/pg-core";
+  varchar,
+} from "drizzle-orm/mysql-core";
 
 // ============================================================
-// AI Darasa — Schéma PostgreSQL (Neon) via Drizzle ORM
+// AI Darasa — Schéma MySQL (Hostinger Cloud) via Drizzle ORM
 //
 // Points clés de sécurité :
 //  - Aucun mot de passe en clair : uniquement des empreintes bcrypt
@@ -22,37 +23,27 @@ import {
 //  - Journal d'audit de toutes les décisions de validation
 // ============================================================
 
-export const userRole = pgEnum("user_role", ["SUPER_ADMIN", "PRO_ADMIN", "STUDENT"]);
+const id = () =>
+  char("id", { length: 36 })
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID());
 
-/** PENDING : inscrit, en attente de validation. ACTIVE : validé. */
-export const accountStatus = pgEnum("account_status", [
-  "PENDING",
-  "ACTIVE",
-  "REJECTED",
-  "SUSPENDED",
-]);
-
-export const enrollmentStatus = pgEnum("enrollment_status", [
-  "PENDING",
-  "APPROVED",
-  "REVOKED",
-]);
+const fk = (col: string) => char(col, { length: 36 });
 
 // ---------- Organisations (clients PRO, marque blanche) ----------
 
-export const organizations = pgTable(
+export const organizations = mysqlTable(
   "organizations",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    name: text("name").notNull(),
-    slug: text("slug").notNull(),
-    logoUrl: text("logo_url"),
-    primaryColor: text("primary_color").notNull().default("#8b5cf6"),
+    id:             id(),
+    name:           text("name").notNull(),
+    slug:           varchar("slug", { length: 100 }).notNull(),
+    logoUrl:        text("logo_url"),
+    primaryColor:   text("primary_color").notNull().default("#8b5cf6"),
     secondaryColor: text("secondary_color").notNull().default("#06b6d4"),
-    /** Domaine autorisé pour l'intégration iframe */
-    domain: text("domain"),
-    status: accountStatus("status").notNull().default("PENDING"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    domain:         text("domain"),
+    status:         mysqlEnum("status", ["PENDING", "ACTIVE", "REJECTED", "SUSPENDED"]).notNull().default("PENDING"),
+    createdAt:      timestamp("created_at").notNull().defaultNow(),
   },
   (t) => ({
     slugIdx: uniqueIndex("organizations_slug_idx").on(t.slug),
@@ -61,185 +52,159 @@ export const organizations = pgTable(
 
 // ---------- Utilisateurs ----------
 
-export const users = pgTable(
+export const users = mysqlTable(
   "users",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    orgId: uuid("org_id").references(() => organizations.id, { onDelete: "set null" }),
-    email: text("email").notNull(),
-    /** Empreinte bcrypt — le mot de passe n'est jamais stocké en clair */
-    passwordHash: text("password_hash").notNull(),
-    name: text("name").notNull(),
-    role: userRole("role").notNull().default("STUDENT"),
-    status: accountStatus("status").notNull().default("PENDING"),
-
-    /** Droits accordés par le validateur (ex. ["courses:write","students:approve"]) */
-    permissions: jsonb("permissions").$type<string[]>().notNull().default([]),
-
-    approvedBy: uuid("approved_by"),
-    approvedAt: timestamp("approved_at", { withTimezone: true }),
-    rejectionReason: text("rejection_reason"),
-
-    /** Nom de l'organisation demandée à l'inscription (avant création) */
+    id:               id(),
+    orgId:            fk("org_id"),
+    email:            varchar("email", { length: 255 }).notNull(),
+    passwordHash:     text("password_hash").notNull(),
+    name:             text("name").notNull(),
+    role:             mysqlEnum("role", ["SUPER_ADMIN", "PRO_ADMIN", "STUDENT"]).notNull().default("STUDENT"),
+    status:           mysqlEnum("status", ["PENDING", "ACTIVE", "REJECTED", "SUSPENDED"]).notNull().default("PENDING"),
+    permissions:      json("permissions").$type<string[]>().notNull().default([]),
+    approvedBy:       fk("approved_by"),
+    approvedAt:       timestamp("approved_at"),
+    rejectionReason:  text("rejection_reason"),
     requestedOrgName: text("requested_org_name"),
-
-    lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
-    failedLoginCount: integer("failed_login_count").notNull().default(0),
-    lockedUntil: timestamp("locked_until", { withTimezone: true }),
-
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastLoginAt:      timestamp("last_login_at"),
+    failedLoginCount: int("failed_login_count").notNull().default(0),
+    lockedUntil:      timestamp("locked_until"),
+    createdAt:        timestamp("created_at").notNull().defaultNow(),
   },
   (t) => ({
-    emailIdx: uniqueIndex("users_email_idx").on(t.email),
-    orgIdx: index("users_org_idx").on(t.orgId),
+    emailIdx:  uniqueIndex("users_email_idx").on(t.email),
+    orgIdx:    index("users_org_idx").on(t.orgId),
     statusIdx: index("users_status_idx").on(t.status),
   })
 );
 
-// ---------- Sessions (jetons opaques hachés) ----------
+// ---------- Sessions ----------
 
-export const sessions = pgTable(
+export const sessions = mysqlTable(
   "sessions",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    /** SHA-256 du jeton : une fuite de base ne permet pas de rejouer la session */
-    tokenHash: text("token_hash").notNull(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    id:        id(),
+    userId:    fk("user_id").notNull(),
+    tokenHash: varchar("token_hash", { length: 255 }).notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
     userAgent: text("user_agent"),
     ipAddress: text("ip_address"),
-    revokedAt: timestamp("revoked_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    revokedAt: timestamp("revoked_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => ({
     tokenIdx: uniqueIndex("sessions_token_idx").on(t.tokenHash),
-    userIdx: index("sessions_user_idx").on(t.userId),
+    userIdx:  index("sessions_user_idx").on(t.userId),
   })
 );
 
 // ---------- Cours ----------
 
-export const courses = pgTable(
+export const courses = mysqlTable(
   "courses",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    orgId: uuid("org_id")
-      .notNull()
-      .references(() => organizations.id, { onDelete: "cascade" }),
-    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
-    title: text("title").notNull(),
-    description: text("description").notNull().default(""),
-    objectives: jsonb("objectives").$type<string[]>().notNull().default([]),
-    coverImage: text("cover_image"),
-    coverGradient: text("cover_gradient"),
-    /** Thème + voix off + modules/leçons/blocs sérialisés */
-    contentJson: jsonb("content_json").$type<Record<string, unknown>>().notNull().default({}),
-    isPublished: boolean("is_published").notNull().default(false),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    id:           id(),
+    orgId:        fk("org_id").notNull(),
+    createdBy:    fk("created_by"),
+    title:        text("title").notNull(),
+    description:  text("description").notNull().default(""),
+    objectives:   json("objectives").$type<string[]>().notNull().default([]),
+    coverImage:   text("cover_image"),
+    coverGradient:text("cover_gradient"),
+    contentJson:  json("content_json").$type<Record<string, unknown>>().notNull().default({}),
+    isPublished:  boolean("is_published").notNull().default(false),
+    createdAt:    timestamp("created_at").notNull().defaultNow(),
+    updatedAt:    timestamp("updated_at").notNull().defaultNow(),
   },
   (t) => ({
     orgIdx: index("courses_org_idx").on(t.orgId),
   })
 );
 
-// ---------- Inscriptions (accès aux formations, validées par l'Admin PRO) ----------
+// ---------- Inscriptions ----------
 
-export const enrollments = pgTable(
+export const enrollments = mysqlTable(
   "enrollments",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    courseId: uuid("course_id")
-      .notNull()
-      .references(() => courses.id, { onDelete: "cascade" }),
-    status: enrollmentStatus("status").notNull().default("PENDING"),
-    progressPercentage: integer("progress_percentage").notNull().default(0),
-    completedLessonIds: jsonb("completed_lesson_ids").$type<string[]>().notNull().default([]),
-    quizScore: integer("quiz_score"),
-    completed: boolean("completed").notNull().default(false),
-    grantedBy: uuid("granted_by").references(() => users.id, { onDelete: "set null" }),
-    grantedAt: timestamp("granted_at", { withTimezone: true }),
-    lastActiveAt: timestamp("last_active_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    id:                  id(),
+    userId:              fk("user_id").notNull(),
+    courseId:            fk("course_id").notNull(),
+    status:              mysqlEnum("status", ["PENDING", "APPROVED", "REVOKED"]).notNull().default("PENDING"),
+    progressPercentage:  int("progress_percentage").notNull().default(0),
+    completedLessonIds:  json("completed_lesson_ids").$type<string[]>().notNull().default([]),
+    quizScore:           int("quiz_score"),
+    completed:           boolean("completed").notNull().default(false),
+    grantedBy:           fk("granted_by"),
+    grantedAt:           timestamp("granted_at"),
+    lastActiveAt:        timestamp("last_active_at"),
+    createdAt:           timestamp("created_at").notNull().defaultNow(),
   },
   (t) => ({
-    uniq: uniqueIndex("enrollments_user_course_idx").on(t.userId, t.courseId),
+    uniq:      uniqueIndex("enrollments_user_course_idx").on(t.userId, t.courseId),
     courseIdx: index("enrollments_course_idx").on(t.courseId),
   })
 );
 
 // ---------- Certificats ----------
 
-export const certificates = pgTable(
+export const certificates = mysqlTable(
   "certificates",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    courseId: uuid("course_id")
-      .notNull()
-      .references(() => courses.id, { onDelete: "cascade" }),
-    serial: text("serial").notNull(),
-    issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
-    pdfUrl: text("pdf_url"),
+    id:       id(),
+    userId:   fk("user_id").notNull(),
+    courseId: fk("course_id").notNull(),
+    serial:   varchar("serial", { length: 100 }).notNull(),
+    issuedAt: timestamp("issued_at").notNull().defaultNow(),
+    pdfUrl:   text("pdf_url"),
   },
   (t) => ({
-    uniq: uniqueIndex("certificates_user_course_idx").on(t.userId, t.courseId),
+    uniq:      uniqueIndex("certificates_user_course_idx").on(t.userId, t.courseId),
     serialIdx: uniqueIndex("certificates_serial_idx").on(t.serial),
   })
 );
 
-// ---------- Clés API (chiffrées au repos) ----------
+// ---------- Clés API ----------
 
-export const apiKeys = pgTable(
+export const apiKeys = mysqlTable(
   "api_keys",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    /** NULL = clés de la plateforme (Super Admin) */
-    orgId: uuid("org_id").references(() => organizations.id, { onDelete: "cascade" }),
-    provider: text("provider").notNull(), // anthropic | openai | gemini | elevenlabs | kie | replicate
-    /** Chiffrement AES-256-GCM — voir lib/crypto.ts */
+    id:           id(),
+    orgId:        fk("org_id"),
+    provider:     varchar("provider", { length: 50 }).notNull(),
     encryptedKey: text("encrypted_key").notNull(),
-    /** 4 premiers + 4 derniers caractères, pour l'affichage */
-    keyPreview: text("key_preview").notNull(),
-    /** Modèle préféré pour ce fournisseur */
-    model: text("model"),
-    isActive: boolean("is_active").notNull().default(true),
-    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    keyPreview:   text("key_preview").notNull(),
+    model:        text("model"),
+    isActive:     boolean("is_active").notNull().default(true),
+    createdBy:    fk("created_by"),
+    createdAt:    timestamp("created_at").notNull().defaultNow(),
   },
   (t) => ({
-    scopeIdx: uniqueIndex("api_keys_scope_idx").on(t.orgId, t.provider),
+    scopeIdx: index("api_keys_scope_idx").on(t.orgId, t.provider),
   })
 );
 
 // ---------- Journal d'audit ----------
 
-export const auditLog = pgTable(
+export const auditLog = mysqlTable(
   "audit_log",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
-    action: text("action").notNull(), // user.approved, org.created, apikey.updated…
+    id:         id(),
+    actorId:    fk("actor_id"),
+    action:     text("action").notNull(),
     targetType: text("target_type").notNull(),
-    targetId: text("target_id"),
-    metadata: jsonb("metadata").$type<Record<string, unknown>>(),
-    ipAddress: text("ip_address"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    targetId:   text("target_id"),
+    metadata:   json("metadata").$type<Record<string, unknown>>(),
+    ipAddress:  text("ip_address"),
+    createdAt:  timestamp("created_at").notNull().defaultNow(),
   },
   (t) => ({
-    actorIdx: index("audit_actor_idx").on(t.actorId),
+    actorIdx:   index("audit_actor_idx").on(t.actorId),
     createdIdx: index("audit_created_idx").on(t.createdAt),
   })
 );
 
-export type DbUser = typeof users.$inferSelect;
+export type DbUser         = typeof users.$inferSelect;
 export type DbOrganization = typeof organizations.$inferSelect;
-export type DbCourse = typeof courses.$inferSelect;
-export type DbEnrollment = typeof enrollments.$inferSelect;
+export type DbCourse       = typeof courses.$inferSelect;
+export type DbEnrollment   = typeof enrollments.$inferSelect;

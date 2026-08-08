@@ -8,6 +8,7 @@ import {
   BarChart3,
   BookOpen,
   Building2,
+  FileText,
   Globe,
   Home,
   Key,
@@ -15,6 +16,7 @@ import {
   LogOut,
   Menu,
   Palette,
+  Phone,
   Settings,
   UserCheck,
   Users,
@@ -34,6 +36,8 @@ const NAV: Record<string, { title: string; items: NavItem[] }> = {
     title: "Super Admin",
     items: [
       { href: "/admin-super", label: "Vue globale", icon: LayoutDashboard },
+      { href: "/admin-super/pages", label: "Pages du site", icon: FileText },
+      { href: "/admin-super/contact-info", label: "Coordonnées", icon: Phone },
       { href: "/admin-super/approvals", label: "Validations", icon: UserCheck },
       { href: "/admin-super/clients", label: "Clients PRO", icon: Building2 },
       { href: "/admin-super/users", label: "Comptes", icon: Users },
@@ -183,10 +187,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       {/* ── Contenu principal ── */}
       <main
         className={cn(
-          "min-h-screen overflow-x-clip",
+          "min-h-screen w-full",
           isPlayer
             ? "p-0"
-            : "pt-14 px-4 pb-8 md:pt-0 md:ml-64 md:px-10 md:py-10"
+            : "pt-14 px-3 pb-8 md:pt-0 md:ml-64 md:px-8 md:py-10"
         )}
       >
         {children}

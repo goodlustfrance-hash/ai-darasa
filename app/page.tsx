@@ -18,7 +18,10 @@ import {
   loadHomepageSettings, btnRadius, HERO_GRADIENTS,
   type HomepageSettings,
 } from "@/lib/homepage-settings";
+import { loadPage } from "@/lib/site-pages";
+import { BlockRenderer } from "@/components/block-renderer";
 import { cn } from "@/lib/utils";
+import type { PageBlock } from "@/lib/site-pages";
 
 // ── Illustration héros ────────────────────────────────────────────────────────
 
@@ -172,11 +175,12 @@ const FEAT_ICONS = [Wand2, Mic2, BarChart3, Award] as const;
 export default function LandingPage() {
   const t = useT();
 
-  const [orgs, setOrgs]         = React.useState<PublicOrg[]>([]);
-  const [session, setSession]   = React.useState<SessionState>(null);
-  const [menuOpen, setMenuOpen] = React.useState(false);
-  const [search, setSearch]     = React.useState("");
-  const [hp, setHp]             = React.useState<HomepageSettings>(loadHomepageSettings);
+  const [orgs, setOrgs]           = React.useState<PublicOrg[]>([]);
+  const [session, setSession]     = React.useState<SessionState>(null);
+  const [menuOpen, setMenuOpen]   = React.useState(false);
+  const [search, setSearch]       = React.useState("");
+  const [hp, setHp]               = React.useState<HomepageSettings>(loadHomepageSettings);
+  const [homeBlocks, setHomeBlocks] = React.useState<PageBlock[]>([]);
 
   React.useEffect(() => {
     fetch("/api/public/courses")
@@ -192,6 +196,9 @@ export default function LandingPage() {
           if (stored) setSession({ role: stored, dashboardHref: getDashboardHref(stored) });
         }
       }).catch(() => {});
+
+    // Blocs personnalisés de la homepage
+    setHomeBlocks(loadPage("homepage").blocks);
 
     // Mise à jour en temps réel quand l'admin modifie les settings
     const onSettingsChange = () => setHp(loadHomepageSettings());
@@ -327,15 +334,15 @@ export default function LandingPage() {
               <p className="mt-5 max-w-lg text-lg leading-relaxed text-blue-200/80">{t.hero.desc}</p>
 
               <div className="mt-8 flex overflow-hidden rounded-full border border-white/20 bg-white/10 backdrop-blur-sm transition focus-within:border-white/60">
-                <span className="flex items-center pl-4 text-blue-300"><Search className="h-4 w-4" /></span>
+                <span className="flex shrink-0 items-center pl-4 text-blue-300"><Search className="h-4 w-4" /></span>
                 <input
                   type="search"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder={t.hero.searchPlaceholder}
-                  className="flex-1 bg-transparent px-3 py-3.5 text-sm text-white placeholder:text-blue-300/60 focus:outline-none"
+                  className="min-w-0 flex-1 bg-transparent px-3 py-3.5 text-sm text-white placeholder:text-blue-300/60 focus:outline-none"
                 />
-                <a href="#courses" className="m-1.5 px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90" style={{ backgroundColor: accent, borderRadius: hp.buttonShape === "pill" ? "9999px" : hp.buttonShape === "square" ? "4px" : "8px" }}>
+                <a href="#courses" className="m-1.5 shrink-0 whitespace-nowrap px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:px-5" style={{ backgroundColor: accent, borderRadius: hp.buttonShape === "pill" ? "9999px" : hp.buttonShape === "square" ? "4px" : "8px" }}>
                   {t.hero.searchBtn}
                 </a>
               </div>
@@ -764,6 +771,15 @@ export default function LandingPage() {
                 </div>
               </div>
             </FadeIn>
+          </div>
+        </section>
+      )}
+
+      {/* ══ BLOCS PERSONNALISÉS (éditables depuis admin > Pages) ════════════ */}
+      {homeBlocks.length > 0 && (
+        <section className="bg-white py-16">
+          <div className="mx-auto max-w-4xl px-4">
+            <BlockRenderer blocks={homeBlocks} />
           </div>
         </section>
       )}

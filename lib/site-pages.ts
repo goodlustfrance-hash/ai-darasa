@@ -30,6 +30,7 @@ export interface SitePage {
 }
 
 export const PREDEFINED_PAGES: SitePage[] = [
+  { slug: "homepage", title: "Page d'accueil",     description: "Blocs personnalisés insérés avant le pied de page", blocks: [] },
   { slug: "about",    title: "À propos",           description: "Présentation de la plateforme AI Darasa",    blocks: [] },
   { slug: "faq",      title: "FAQ",                description: "Questions fréquemment posées",               blocks: [] },
   { slug: "terms",    title: "Conditions d'utilisation", description: "CGU de la plateforme",                blocks: [] },
