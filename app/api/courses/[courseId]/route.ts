@@ -144,7 +144,7 @@ export async function PUT(
       );
     }
 
-    const [updated] = await db
+    await db
       .update(schema.courses)
       .set({
         title: course.title,
@@ -160,8 +160,9 @@ export async function PUT(
         },
         updatedAt: new Date(),
       })
-      .where(eq(schema.courses.id, params.courseId))
-      .returning();
+      .where(eq(schema.courses.id, params.courseId));
+
+    const [updated] = await db.select().from(schema.courses).where(eq(schema.courses.id, params.courseId)).limit(1);
 
     await audit(me.id, "course.updated", "course", updated.id, {
       published: updated.isPublished,

@@ -114,24 +114,25 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const [created] = await db
-      .insert(schema.courses)
-      .values({
-        orgId,
-        createdBy: me.id,
-        title: course.title,
-        description: course.description ?? "",
-        objectives: course.objectives ?? [],
-        coverImage: course.cover_image ?? null,
-        coverGradient: course.cover_gradient ?? null,
-        isPublished: course.is_published ?? false,
-        contentJson: {
-          modules: course.modules ?? [],
-          theme: course.theme ?? null,
-          voice: course.voice ?? null,
-        },
-      })
-      .returning();
+    const courseId = crypto.randomUUID();
+    await db.insert(schema.courses).values({
+      id: courseId,
+      orgId,
+      createdBy: me.id,
+      title: course.title,
+      description: course.description ?? "",
+      objectives: course.objectives ?? [],
+      coverImage: course.cover_image ?? null,
+      coverGradient: course.cover_gradient ?? null,
+      isPublished: course.is_published ?? false,
+      contentJson: {
+        modules: course.modules ?? [],
+        theme: course.theme ?? null,
+        voice: course.voice ?? null,
+      },
+    });
+
+    const [created] = await db.select().from(schema.courses).where(eq(schema.courses.id, courseId)).limit(1);
 
     await audit(me.id, "course.created", "course", created.id, { title: created.title });
     return NextResponse.json({ course: toCourse(created) });

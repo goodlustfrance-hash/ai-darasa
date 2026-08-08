@@ -213,7 +213,7 @@ export async function POST(req: NextRequest) {
         }));
 
       if (values.length > 0) {
-        await db.insert(schema.enrollments).values(values).onConflictDoNothing();
+        await db.insert(schema.enrollments).values(values).ignore();
       }
     }
 

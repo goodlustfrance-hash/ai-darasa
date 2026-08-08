@@ -31,17 +31,19 @@ export async function PUT(
     const body = await req.json();
     const newStatus = body.status === "REVOKED" ? "REVOKED" : "APPROVED";
 
-    const [updated] = await db
-      .update(schema.enrollments)
-      .set({ status: newStatus })
+    const [existing] = await db
+      .select({ id: schema.enrollments.id })
+      .from(schema.enrollments)
       .where(eq(schema.enrollments.id, params.id))
-      .returning({ id: schema.enrollments.id, status: schema.enrollments.status });
+      .limit(1);
 
-    if (!updated) {
+    if (!existing) {
       return NextResponse.json({ error: "Inscription introuvable." }, { status: 404 });
     }
 
-    return NextResponse.json({ ok: true, enrollmentId: updated.id, status: updated.status });
+    await db.update(schema.enrollments).set({ status: newStatus }).where(eq(schema.enrollments.id, params.id));
+
+    return NextResponse.json({ ok: true, enrollmentId: params.id, status: newStatus });
   } catch (e) {
     if (e instanceof AuthError) {
       return NextResponse.json({ error: e.message }, { status: 401 });
@@ -71,17 +73,19 @@ export async function PATCH(
     }
 
     // params.id est ici l'userId, pas un enrollmentId
-    const [updated] = await db
-      .update(schema.users)
-      .set({ status: "ACTIVE" })
+    const [existingUser] = await db
+      .select({ id: schema.users.id })
+      .from(schema.users)
       .where(eq(schema.users.id, params.id))
-      .returning({ id: schema.users.id, status: schema.users.status });
+      .limit(1);
 
-    if (!updated) {
+    if (!existingUser) {
       return NextResponse.json({ error: "Utilisateur introuvable." }, { status: 404 });
     }
 
-    return NextResponse.json({ ok: true, userId: updated.id, status: updated.status });
+    await db.update(schema.users).set({ status: "ACTIVE" }).where(eq(schema.users.id, params.id));
+
+    return NextResponse.json({ ok: true, userId: params.id, status: "ACTIVE" });
   } catch (e) {
     if (e instanceof AuthError) {
       return NextResponse.json({ error: e.message }, { status: 401 });

@@ -96,19 +96,23 @@ export async function POST(req: NextRequest) {
       .then((r) => [{ count: r.length }]);
     const isFirstAccount = count === 0;
 
-    const [created] = await db
-      .insert(schema.users)
-      .values({
-        email,
-        name,
-        passwordHash: await hashPassword(password),
-        role: isFirstAccount ? "SUPER_ADMIN" : accountType,
-        status: isFirstAccount ? "ACTIVE" : "PENDING",
-        orgId,
-        requestedOrgName: accountType === "PRO_ADMIN" ? requestedOrgName : null,
-        permissions: [],
-      })
-      .returning({ id: schema.users.id, role: schema.users.role, status: schema.users.status });
+    const userId = crypto.randomUUID();
+    const userRole = isFirstAccount ? "SUPER_ADMIN" : accountType;
+    const userStatus: "ACTIVE" | "PENDING" = isFirstAccount ? "ACTIVE" : "PENDING";
+
+    await db.insert(schema.users).values({
+      id: userId,
+      email,
+      name,
+      passwordHash: await hashPassword(password),
+      role: userRole,
+      status: userStatus,
+      orgId,
+      requestedOrgName: accountType === "PRO_ADMIN" ? requestedOrgName : null,
+      permissions: [],
+    });
+
+    const created = { id: userId, role: userRole, status: userStatus };
 
     // L'organisation demandée est créée en attente, liée au demandeur
     if (accountType === "PRO_ADMIN" && !isFirstAccount && requestedOrgName) {
@@ -120,14 +124,12 @@ export async function POST(req: NextRequest) {
         .limit(1);
       if (clash[0]) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
 
-      const [org] = await db
-        .insert(schema.organizations)
-        .values({ name: requestedOrgName, slug, status: "PENDING" })
-        .returning({ id: schema.organizations.id });
+      const orgId2 = crypto.randomUUID();
+      await db.insert(schema.organizations).values({ id: orgId2, name: requestedOrgName, slug, status: "PENDING" });
 
       await db
         .update(schema.users)
-        .set({ orgId: org.id })
+        .set({ orgId: orgId2 })
         .where(eq(schema.users.id, created.id));
     }
 

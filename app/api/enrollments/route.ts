@@ -58,20 +58,19 @@ export async function POST(req: NextRequest) {
     }
 
     // Créer l'inscription en PENDING
-    const [created] = await db
-      .insert(schema.enrollments)
-      .values({
-        userId: me.id,
-        courseId,
-        status: "PENDING",
-        progressPercentage: 0,
-        completed: false,
-      })
-      .returning({ id: schema.enrollments.id });
+    const enrollmentId = crypto.randomUUID();
+    await db.insert(schema.enrollments).values({
+      id: enrollmentId,
+      userId: me.id,
+      courseId,
+      status: "PENDING",
+      progressPercentage: 0,
+      completed: false,
+    });
 
     return NextResponse.json({
       ok: true,
-      enrollmentId: created.id,
+      enrollmentId,
       status: "PENDING",
       message: "Demande d'inscription envoyée. Votre formateur doit valider l'accès.",
     });

@@ -45,13 +45,9 @@ export async function PATCH(
       return NextResponse.json({ error: "Cet utilisateur n'appartient pas à votre organisation." }, { status: 403 });
     }
 
-    const [updated] = await db
-      .update(schema.users)
-      .set({ status: newStatus })
-      .where(eq(schema.users.id, params.id))
-      .returning({ id: schema.users.id, status: schema.users.status });
+    await db.update(schema.users).set({ status: newStatus }).where(eq(schema.users.id, params.id));
 
-    return NextResponse.json({ ok: true, userId: updated.id, status: updated.status });
+    return NextResponse.json({ ok: true, userId: params.id, status: newStatus });
   } catch (e) {
     if (e instanceof AuthError) {
       return NextResponse.json({ error: e.message }, { status: 401 });
