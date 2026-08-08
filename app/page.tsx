@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   Award,
+  BarChart3,
   BookOpen,
   CheckCircle2,
   ChevronRight,
@@ -12,10 +13,13 @@ import {
   LayoutDashboard,
   Layers,
   Menu,
+  Mic2,
   Play,
   Search,
+  Sparkles,
   Star,
   Users,
+  Wand2,
   X,
 } from "lucide-react";
 import { motion } from "framer-motion";
@@ -240,7 +244,7 @@ export default function LandingPage() {
     : displayCourses;
 
   return (
-    <div className="min-h-screen bg-white text-gray-900">
+    <div className="min-h-screen overflow-x-hidden bg-white text-gray-900">
 
       {/* ══════════════════════════════════════════════════════════════
           EN-TÊTE / NAVIGATION
@@ -251,7 +255,7 @@ export default function LandingPage() {
           {/* Logo */}
           <Link href="/" className="flex shrink-0 items-center" onClick={() => setMenuOpen(false)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="AI Darasa" className="h-[7.5rem] w-auto object-contain" />
+            <img src="/logo.png" alt="AI Darasa" className="h-9 sm:h-11 w-auto object-contain" />
           </Link>
 
           {/* Navigation desktop */}
@@ -327,8 +331,8 @@ export default function LandingPage() {
       {/* ══════════════════════════════════════════════════════════════
           SECTION HÉROS
       ══════════════════════════════════════════════════════════════ */}
-      <section className="bg-[#0f1f3d] text-white">
-        <div className="mx-auto max-w-7xl px-4 py-20 md:py-28">
+      <section className="overflow-hidden bg-[#0f1f3d] text-white">
+        <div className="mx-auto max-w-7xl px-4 py-16 md:py-28">
           <div className="grid items-center gap-12 md:grid-cols-2">
 
             {/* Texte gauche */}
@@ -407,21 +411,27 @@ export default function LandingPage() {
       </section>
 
       {/* ══════════════════════════════════════════════════════════════
-          BARRE DE STATISTIQUES
+          FONCTIONNALITÉS CLÉS
       ══════════════════════════════════════════════════════════════ */}
-      <section className="border-b bg-white shadow-sm">
-        <div className="mx-auto max-w-7xl px-4 py-7">
-          <div className="grid grid-cols-2 gap-6 text-center md:grid-cols-4">
-            {[
-              { icon: BookOpen,          value: allCourses.length > 0 ? `${allCourses.length}+` : "∞", label: "Formations disponibles" },
-              { icon: Users,             value: "2 000+",  label: "Apprenants actifs"    },
-              { icon: Star,              value: "4,9 / 5", label: "Satisfaction moyenne" },
-              { icon: Award,             value: "500+",    label: "Certificats délivrés" },
-            ].map((s) => (
-              <FadeIn key={s.label} className="flex flex-col items-center gap-1">
-                <s.icon className="mb-1 h-5 w-5 text-[#f97316]" />
-                <span className="text-2xl font-extrabold text-[#0f1f3d]">{s.value}</span>
-                <span className="text-xs text-gray-500">{s.label}</span>
+      <section className="border-b bg-white">
+        <div className="mx-auto max-w-7xl px-4 py-10">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {([
+              { icon: Wand2,     title: "Cours IA en 30 s",   desc: "Saisissez un sujet, l'IA génère modules, leçons et quiz.", gradFrom: "from-blue-500",    gradTo: "to-violet-500", bg: "bg-blue-50"    },
+              { icon: Mic2,      title: "Voix neurale",        desc: "14 voix réalistes FR/EN synchronisées automatiquement.",  gradFrom: "from-violet-500", gradTo: "to-pink-500",   bg: "bg-violet-50"  },
+              { icon: BarChart3, title: "Analytics temps réel",desc: "Progression de chaque apprenant, leçon par leçon.",       gradFrom: "from-orange-500", gradTo: "to-amber-400",  bg: "bg-orange-50"  },
+              { icon: Award,     title: "Certificat PDF",       desc: "Généré automatiquement à 100 % de complétion du cours.",  gradFrom: "from-emerald-500",gradTo: "to-teal-400",   bg: "bg-emerald-50" },
+            ] as const).map(({ icon: Icon, title, desc, gradFrom, gradTo, bg }) => (
+              <FadeIn key={title}>
+                <div className={cn("flex flex-col gap-3 rounded-2xl p-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-md", bg)}>
+                  <div className={cn("flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md", gradFrom, gradTo)}>
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-[#0f1f3d]">{title}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-gray-500">{desc}</p>
+                  </div>
+                </div>
               </FadeIn>
             ))}
           </div>
@@ -526,6 +536,163 @@ export default function LandingPage() {
               })}
             </div>
           )}
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════════════
+          VITRINE AI BUILDER
+      ══════════════════════════════════════════════════════════════ */}
+      <section className="overflow-hidden bg-[#f0f4ff] py-20">
+        <div className="mx-auto max-w-7xl px-4">
+          <div className="grid items-center gap-12 lg:grid-cols-2">
+
+            {/* Mockup plateforme */}
+            <motion.div
+              initial={{ opacity: 0, x: -30 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              className="relative"
+            >
+              {/* Fenêtre navigateur simulée */}
+              <div className="relative overflow-hidden rounded-2xl shadow-2xl shadow-blue-900/20">
+                {/* Chrome bar */}
+                <div className="flex items-center gap-2 bg-[#1a2f50] px-4 py-3">
+                  <div className="flex gap-1.5">
+                    <div className="h-2.5 w-2.5 rounded-full bg-red-400/80" />
+                    <div className="h-2.5 w-2.5 rounded-full bg-yellow-400/80" />
+                    <div className="h-2.5 w-2.5 rounded-full bg-green-400/80" />
+                  </div>
+                  <div className="mx-auto flex h-6 items-center rounded-full bg-white/10 px-6 text-[9px] text-white/40">
+                    ai-darasa.com/builder
+                  </div>
+                </div>
+                {/* Builder UI */}
+                <div className="flex bg-[#f9fafb]" style={{ height: 280 }}>
+                  {/* Sidebar structure */}
+                  <div className="w-40 shrink-0 space-y-1 border-r border-gray-200 bg-white p-3">
+                    <p className="mb-2 text-[8px] font-bold uppercase tracking-wider text-gray-400">Structure</p>
+                    {["Module 1 · Intro", "Leçon 1.1", "Leçon 1.2", "Quiz · Module 1", "Module 2 · Pratique"].map((item, i) => (
+                      <div
+                        key={item}
+                        className={cn(
+                          "rounded-lg px-2.5 py-1.5 text-[9px] font-medium",
+                          i === 0 ? "bg-[#0f1f3d] text-white" :
+                          i === 1 ? "ml-3 bg-blue-50 text-blue-700 ring-1 ring-blue-200" :
+                          "ml-3 text-gray-400"
+                        )}
+                      >
+                        {item}
+                      </div>
+                    ))}
+                  </div>
+                  {/* Editor area */}
+                  <div className="flex-1 p-4">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <div className="h-3 w-1/2 rounded-full bg-gray-200" />
+                      <div className="flex h-6 items-center rounded-full bg-[#f97316] px-3 text-[8px] font-bold text-white">
+                        Publier
+                      </div>
+                    </div>
+                    {/* Video thumbnail */}
+                    <div className="mb-3 flex h-24 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 shadow-md">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/25 backdrop-blur">
+                        <Play className="h-4 w-4 fill-white text-white" />
+                      </div>
+                    </div>
+                    {/* Content lines */}
+                    <div className="mb-4 space-y-1.5">
+                      <div className="h-2 w-full rounded-full bg-gray-100" />
+                      <div className="h-2 w-4/5 rounded-full bg-gray-100" />
+                      <div className="h-2 w-3/5 rounded-full bg-gray-100" />
+                    </div>
+                    {/* AI bar */}
+                    <div className="flex items-center gap-2 rounded-xl border border-[#f97316]/30 bg-[#f97316]/8 px-3 py-2">
+                      <Sparkles className="h-3.5 w-3.5 text-[#f97316]" />
+                      <span className="flex-1 text-[9px] text-gray-400">Générer le contenu avec l&apos;IA…</span>
+                      <div className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f97316]">
+                        <ArrowRight className="h-3 w-3 text-white" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Badge flottant haut-droit */}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.4, duration: 0.4 }}
+                className="absolute -right-3 -top-4 flex items-center gap-2 rounded-full bg-[#f97316] px-4 py-2 shadow-lg shadow-orange-500/30"
+              >
+                <Wand2 className="h-3.5 w-3.5 text-white" />
+                <span className="text-xs font-bold text-white">Cours généré en 30 s</span>
+              </motion.div>
+
+              {/* Badge flottant bas-gauche */}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.6, duration: 0.4 }}
+                className="absolute -bottom-4 -left-3 flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 shadow-lg shadow-black/10"
+              >
+                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-gray-900">Voix off générée</p>
+                  <p className="text-[9px] text-gray-400">14 voix FR/EN incluses</p>
+                </div>
+              </motion.div>
+            </motion.div>
+
+            {/* Texte droite */}
+            <motion.div
+              initial={{ opacity: 0, x: 30 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              className="space-y-6"
+            >
+              <Badge className="rounded-full border-[#f97316]/40 bg-[#f97316]/10 px-4 py-1.5 text-sm font-semibold text-[#f97316]">
+                ✦ Powered by AI
+              </Badge>
+              <h2 className="text-3xl font-extrabold tracking-tight text-[#0f1f3d] md:text-4xl">
+                Votre cours, de zéro à publié,{" "}
+                <span className="text-[#f97316]">en quelques minutes.</span>
+              </h2>
+              <p className="text-gray-500 leading-relaxed">
+                Décrivez votre sujet. AI Darasa construit la structure, rédige le contenu de chaque leçon, enregistre la voix off et génère les quiz. Vous n'avez qu'à relire et publier.
+              </p>
+              <ul className="space-y-3">
+                {[
+                  { icon: Wand2,     color: "bg-blue-100 text-blue-700",    text: "Génération IA : titre, modules, leçons, quiz" },
+                  { icon: Mic2,      color: "bg-violet-100 text-violet-700", text: "Voix off neurale (14 voix FR/EN) en 1 clic"   },
+                  { icon: BarChart3, color: "bg-orange-100 text-orange-700", text: "Analytics et progression par apprenant"        },
+                  { icon: Award,     color: "bg-emerald-100 text-emerald-700",text: "Certificat PDF automatique à 100 %"           },
+                ].map(({ icon: Icon, color, text }) => (
+                  <li key={text} className="flex items-center gap-3 text-sm text-gray-700">
+                    <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-xl", color)}>
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    {text}
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-wrap gap-3 pt-2">
+                <Button asChild size="lg" className="rounded-full bg-[#0f1f3d] px-7 text-white hover:bg-[#1a3060]">
+                  <Link href="/register">
+                    Créer mon premier cours <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+                <Button asChild size="lg" variant="outline" className="rounded-full border-[#0f1f3d]/30 text-[#0f1f3d] hover:bg-[#0f1f3d]/5">
+                  <Link href="/admin-pro/builder">Voir le builder</Link>
+                </Button>
+              </div>
+            </motion.div>
+          </div>
         </div>
       </section>
 
@@ -727,7 +894,7 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-4 md:flex-row md:justify-between">
           <div className="flex items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="AI Darasa" className="h-24 w-auto object-contain" />
+            <img src="/logo.png" alt="AI Darasa" className="h-9 w-auto object-contain" />
             <span className="font-bold text-white">AI Darasa</span>
             <span className="text-blue-300/40">·</span>
             <span>Plateforme LMS propulsée par l&apos;IA</span>

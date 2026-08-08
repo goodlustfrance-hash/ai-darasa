@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, Code2, Copy, Download, Globe, Package, ShieldCheck } from "lucide-react";
+import { Check, Code2, Copy, Download, ExternalLink, FileText, Globe, Link2, Package, ShieldCheck } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { useBranding } from "@/components/branding-provider";
 import { Badge } from "@/components/ui/badge";
@@ -109,6 +109,38 @@ export default function ExportPage() {
             </span>
           </div>
 
+          {/* Lien de partage public */}
+          <div className="space-y-3 rounded-lg border border-blue-500/30 bg-blue-500/5 p-4">
+            <div className="flex items-start gap-3">
+              <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium">Lien de partage public</p>
+                <p className="text-xs text-muted-foreground">
+                  Partagez ce lien avec vos apprenants — aucun compte requis pour consulter le programme.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="flex-1 truncate rounded-lg border bg-background px-3 py-1.5 text-xs text-muted-foreground">
+                {courseId ? `${appUrl}/share/${courseId}` : "—"}
+              </code>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => { if (courseId) { copy(`${appUrl}/share/${courseId}`, "sharelink"); } }}
+              >
+                {copied === "sharelink" ? <><Check className="h-3.5 w-3.5 text-emerald-500" /> Copié</> : <><Copy className="h-3.5 w-3.5" /> Copier</>}
+              </Button>
+              {courseId && (
+                <Button variant="ghost" size="sm" asChild>
+                  <a href={`/share/${courseId}`} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </Button>
+              )}
+            </div>
+          </div>
+
           {/* Téléchargement du cours en fichiers autonomes */}
           <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
             <div className="flex items-start gap-3">
@@ -116,8 +148,8 @@ export default function ExportPage() {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">Télécharger le cours entier</p>
                 <p className="text-xs text-muted-foreground">
-                  Page HTML autonome (quiz, voix off, progression inclus) ou paquet SCORM 1.2
-                  prêt à importer dans Moodle, Canvas, ou tout LMS compatible.
+                  Page HTML autonome (quiz, voix off, progression inclus), paquet SCORM 1.2
+                  ou fiche PDF du programme.
                 </p>
               </div>
             </div>
@@ -141,6 +173,12 @@ export default function ExportPage() {
                 }}
               >
                 <Package className="h-4 w-4" /> Paquet SCORM 1.2
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => { if (courseId) window.open(`/share/${courseId}`, "_blank"); }}
+              >
+                <FileText className="h-4 w-4" /> Fiche PDF
               </Button>
             </div>
           </div>
