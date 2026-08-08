@@ -71,7 +71,7 @@ export function savePage(page: SitePage): void {
 export function newBlock(type: PageBlockType): PageBlock {
   const id = crypto.randomUUID().slice(0, 8);
   switch (type) {
-    case "heading":  return { id, type, level: 2, text: "Nouveau titre" };
+    case "heading":  return { id, type, level: 2, html: "Nouveau titre" };
     case "text":     return { id, type, html: "<p>Écrivez votre contenu ici…</p>" };
     case "image":    return { id, type, src: "", alt: "", caption: "" };
     case "video":    return { id, type, url: "", videoTitle: "" };

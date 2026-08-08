@@ -43,8 +43,11 @@ function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: Page
             )}>H{lvl}</button>
         ))}
       </div>
-      <Input value={block.text ?? ""} onChange={e => update({ text: e.target.value })}
-        placeholder="Texte du titre" className="font-semibold text-base" />
+      <RichTextEditor
+        key={block.id}
+        initialValue={block.html ?? block.text ?? ""}
+        onChange={html => update({ html, text: undefined })}
+      />
     </div>
   );
 

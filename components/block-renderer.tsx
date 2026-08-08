@@ -31,9 +31,12 @@ function BlockItem({ block }: { block: PageBlock }) {
       const lvl   = block.level ?? 2;
       const sizes = { 1: "text-4xl font-extrabold tracking-tight", 2: "text-3xl font-bold", 3: "text-2xl font-semibold" };
       const cls   = `${sizes[lvl as 1|2|3] ?? sizes[2]} text-[#0f1f3d]`;
-      if (lvl === 1) return <h1 className={cls}>{block.text}</h1>;
-      if (lvl === 2) return <h2 className={cls}>{block.text}</h2>;
-      return <h3 className={cls}>{block.text}</h3>;
+      const inner = block.html
+        ? <span dangerouslySetInnerHTML={{ __html: block.html }} />
+        : block.text;
+      if (lvl === 1) return <h1 className={cls}>{inner}</h1>;
+      if (lvl === 2) return <h2 className={cls}>{inner}</h2>;
+      return <h3 className={cls}>{inner}</h3>;
     }
 
     case "text":
