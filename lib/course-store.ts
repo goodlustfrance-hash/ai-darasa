@@ -6,7 +6,7 @@ import type { AIGeneratedCourse, Course, LessonBlock } from "./types";
 // ============================================================
 // Store local de cours (mode démo) : fusionne les cours de
 // démonstration avec les cours créés/édités, persistés en
-// localStorage. En production, remplacer par Supabase.
+// localStorage. En production, les données viennent de Neon via lib/course-service.ts.
 // ============================================================
 
 const STORAGE_KEY = "ai-darasa-courses";

@@ -6,7 +6,7 @@ import type { UserRole } from "./types";
 // ============================================================
 // Rôle actif de la session (mode démo). Défini depuis /login,
 // il détermine l'espace d'administration et les droits affichés.
-// En production → lu depuis la table `users` via Supabase Auth.
+// En production → lu depuis la table `users` de Neon via lib/auth/index.ts.
 // ============================================================
 
 const KEY = "ai-darasa-role";

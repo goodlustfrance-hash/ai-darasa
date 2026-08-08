@@ -1,7 +1,7 @@
 import type { Course, Enrollment, Organization, User } from "./types";
 
 // ============================================================
-// Données de démonstration — utilisées quand Supabase n'est pas
+// Données de démonstration — utilisées quand DATABASE_URL n'est pas
 // configuré (.env absent) pour explorer l'app immédiatement.
 // Images : Unsplash (libres d'utilisation).
 // ============================================================

@@ -7,7 +7,7 @@
 // (elles priment alors sur celles de la plateforme).
 //
 // Mode démo : stockage dans le navigateur de l'utilisateur.
-// En production : table chiffrée côté Supabase, jamais exposée
+// En production : table `api_keys` chiffrée dans Neon, jamais exposée
 // au navigateur — l'appel IA se fait alors uniquement côté serveur.
 // ============================================================
 

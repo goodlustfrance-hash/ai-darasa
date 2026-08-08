@@ -6,7 +6,7 @@ import type { UserRole } from "./types";
 
 // ============================================================
 // Comptes et progressions (mode démo, persistés en localStorage).
-// En production → tables `users` + `enrollments` de Supabase.
+// En production → tables `users` + `enrollments` de Neon (lib/db/schema.ts).
 // ============================================================
 
 export interface LearnerEnrollment {

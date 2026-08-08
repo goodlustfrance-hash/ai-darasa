@@ -1,5 +1,5 @@
 // ============================================================
-// AI Darasa — Modèle de données (aligné sur supabase/schema.sql)
+// AI Darasa — Modèle de données (aligné sur lib/db/schema.ts)
 // ============================================================
 
 export type UserRole = "SUPER_ADMIN" | "PRO_ADMIN" | "STUDENT";

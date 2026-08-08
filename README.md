@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Ouvrez http://localhost:3000 — **l'app fonctionne immédiatement en mode démo** (sans Supabase ni clé Gemini) avec des données d'exemple et une génération IA simulée.
+Ouvrez http://localhost:3000 — **l'app fonctionne immédiatement en mode démo** (sans base de données configurée) avec des données d'exemple et une génération IA simulée.
 
 ## Mise en ligne
 
@@ -37,7 +37,7 @@ Le Super Admin définit les clés de la plateforme ; chaque Admin PRO peut fourn
 ## Configuration production
 
 1. Copiez `.env.example` vers `.env` :
-   - **Supabase** : créez un projet sur [supabase.com](https://supabase.com), puis exécutez `supabase/schema.sql` dans le SQL Editor (tables, RLS multi-tenant, trigger de profil, buckets Storage).
+   - **Neon** : créez un projet sur [neon.tech](https://neon.tech), copiez la *connection string pooled* dans `DATABASE_URL`, puis exécutez les migrations Drizzle (`npx drizzle-kit push`) pour créer les tables.
    - **Gemini** : clé gratuite sur [aistudio.google.com](https://aistudio.google.com/apikey).
 2. Relancez `npm run dev`.
 
@@ -108,7 +108,7 @@ Bouton **Télécharger le cours** (éditeur) ou **Fichier .html** (page Export) 
 
 ## Stack
 
-Next.js 14 (App Router) · Supabase (PostgreSQL + Auth + Storage + RLS) · Tailwind CSS · Framer Motion · Shadcn/UI · Lucide · Gemini 1.5 Pro · Edge-TTS · jsPDF
+Next.js 14 (App Router) · Neon (PostgreSQL serverless) · Drizzle ORM · Tailwind CSS · Framer Motion · Shadcn/UI · Lucide · Gemini 1.5 Pro · Edge-TTS · jsPDF
 
 ## Structure
 
@@ -119,8 +119,7 @@ app/
   api/ai/generate-course, api/ai/tts, api/embed/[courseId]
   embed/[courseId]
 components/ui, builder, player, animations
-lib/supabase, ai-parsers, course-store, certificate
-supabase/schema.sql
+lib/db (schema Drizzle + connexion Neon), ai-parsers, course-store, certificate
 ```
 
 ## Dépannage
@@ -135,4 +134,4 @@ Pour supprimer la cause : clic droit sur le dossier « AI Darasa » → *Toujour
 
 ## Mode démo vs production
 
-Le mode démo persiste cours et progression en `localStorage` via [lib/course-store.ts](lib/course-store.ts). Pour brancher Supabase, remplacez les appels de ce module par des requêtes sur les tables du schéma (les types de [lib/types.ts](lib/types.ts) correspondent colonne par colonne).
+Le mode démo persiste cours et progression en `localStorage` via [lib/course-store.ts](lib/course-store.ts). En production, les données passent par [lib/course-service.ts](lib/course-service.ts) qui interroge Neon via Drizzle ORM — les types de [lib/types.ts](lib/types.ts) correspondent colonne par colonne au schéma [lib/db/schema.ts](lib/db/schema.ts).
