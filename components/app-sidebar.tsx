@@ -31,6 +31,7 @@ const NAV: Record<string, { title: string; items: NavItem[] }> = {
     title: "Super Admin",
     items: [
       { href: "/admin-super", label: "Vue globale", icon: LayoutDashboard },
+      { href: "/admin-super/homepage", label: "Page d'accueil", icon: Home },
       { href: "/admin-super/approvals", label: "Validations", icon: UserCheck },
       { href: "/admin-super/clients", label: "Clients PRO", icon: Building2 },
       { href: "/admin-super/users", label: "Comptes & progressions", icon: Users },

@@ -1,0 +1,328 @@
+"use client";
+
+import * as React from "react";
+import { motion } from "framer-motion";
+import {
+  Check, Layout, Palette, RefreshCw, Save, Eye, EyeOff,
+  Layers, BookOpen, Wand2, HelpCircle, MessageSquare, Users, Megaphone,
+  Sparkles,
+} from "lucide-react";
+import { PageTransition } from "@/components/animations";
+import { Badge }     from "@/components/ui/badge";
+import { Button }    from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Switch }    from "@/components/ui/switch";
+import {
+  DEFAULT_SETTINGS, ACCENT_PRESETS, HERO_GRADIENTS,
+  loadHomepageSettings, saveHomepageSettings, resetHomepageSettings,
+  type HomepageSettings, type ButtonShape, type HeroGradient,
+} from "@/lib/homepage-settings";
+import { cn } from "@/lib/utils";
+
+// ── Icônes des sections ───────────────────────────────────────────────────────
+const SECTION_ICONS: Record<keyof HomepageSettings["sections"], React.ElementType> = {
+  features:     Sparkles,
+  courses:      BookOpen,
+  builder:      Wand2,
+  how:          HelpCircle,
+  testimonials: MessageSquare,
+  profiles:     Users,
+  cta:          Megaphone,
+};
+const SECTION_LABELS: Record<keyof HomepageSettings["sections"], string> = {
+  features:     "Fonctionnalités clés",
+  courses:      "Formations populaires",
+  builder:      "AI Builder showcase",
+  how:          "Comment ça marche",
+  testimonials: "Témoignages",
+  profiles:     "Profils (Formateur / Étudiant)",
+  cta:          "Appel à l'action final",
+};
+
+// ── Mini aperçu bouton ────────────────────────────────────────────────────────
+function BtnPreview({ shape, accent, label }: { shape: ButtonShape; accent: string; label: string }) {
+  const r = shape === "pill" ? "9999px" : shape === "square" ? "4px" : "8px";
+  return (
+    <div
+      className="flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-white shadow transition-transform hover:scale-105"
+      style={{ backgroundColor: accent, borderRadius: r }}
+    >
+      {label}
+    </div>
+  );
+}
+
+// ── Page principale ───────────────────────────────────────────────────────────
+export default function HomepageCustomizePage() {
+  const [settings, setSettings]   = React.useState<HomepageSettings>(DEFAULT_SETTINGS);
+  const [saved, setSaved]         = React.useState(false);
+  const [customColor, setCustomColor] = React.useState("");
+
+  React.useEffect(() => {
+    const s = loadHomepageSettings();
+    setSettings(s);
+    setCustomColor(s.accentColor);
+  }, []);
+
+  function update<K extends keyof HomepageSettings>(key: K, val: HomepageSettings[K]) {
+    setSettings(prev => ({ ...prev, [key]: val }));
+  }
+  function updateSection(key: keyof HomepageSettings["sections"], val: boolean) {
+    setSettings(prev => ({ ...prev, sections: { ...prev.sections, [key]: val } }));
+  }
+
+  function handleSave() {
+    saveHomepageSettings(settings);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  }
+  function handleReset() {
+    resetHomepageSettings();
+    setSettings(DEFAULT_SETTINGS);
+    setCustomColor(DEFAULT_SETTINGS.accentColor);
+  }
+
+  const accent = settings.accentColor;
+
+  return (
+    <PageTransition>
+      <div className="mx-auto max-w-4xl space-y-8 px-4 py-8">
+
+        {/* ── En-tête ── */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0f1f3d] text-white shadow">
+                <Layout className="h-5 w-5" />
+              </span>
+              <div>
+                <h1 className="text-2xl font-extrabold text-[#0f1f3d]">Page d&apos;accueil</h1>
+                <p className="text-sm text-gray-500">Personnalisation visuelle en temps réel</p>
+              </div>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={handleReset} className="gap-1.5">
+              <RefreshCw className="h-3.5 w-3.5" /> Réinitialiser
+            </Button>
+            <Button size="sm" onClick={handleSave} className="gap-1.5 bg-[#0f1f3d] text-white hover:bg-[#1a3060]">
+              {saved ? <Check className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
+              {saved ? "Enregistré !" : "Enregistrer"}
+            </Button>
+          </div>
+        </div>
+
+        {/* ── Section 1 : Couleur accent ── */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2">
+              <Palette className="h-5 w-5 text-[#0f1f3d]" />
+              <CardTitle>Couleur accent</CardTitle>
+            </div>
+            <CardDescription>Utilisée sur les boutons, liens et éléments interactifs.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {/* Aperçu */}
+            <div className="flex flex-wrap gap-3">
+              <div
+                className="flex h-10 items-center rounded-full px-5 text-sm font-semibold text-white shadow-sm"
+                style={{ backgroundColor: accent }}
+              >
+                S&apos;inscrire gratuitement
+              </div>
+              <div
+                className="flex h-10 items-center rounded-md px-5 text-sm font-semibold text-white shadow-sm"
+                style={{ backgroundColor: accent }}
+              >
+                Créer un cours
+              </div>
+              <div
+                className="flex h-10 items-center gap-1.5 text-sm font-semibold"
+                style={{ color: accent }}
+              >
+                ✦ Powered by AI
+              </div>
+            </div>
+
+            {/* Pastilles preset */}
+            <div className="flex flex-wrap gap-2.5">
+              {ACCENT_PRESETS.map(color => (
+                <button
+                  key={color}
+                  type="button"
+                  title={color}
+                  onClick={() => { update("accentColor", color); setCustomColor(color); }}
+                  className={cn(
+                    "h-8 w-8 rounded-full border-2 shadow-sm transition-transform hover:scale-110",
+                    settings.accentColor === color ? "border-[#0f1f3d] scale-110" : "border-transparent"
+                  )}
+                  style={{ backgroundColor: color }}
+                />
+              ))}
+              {/* Couleur personnalisée */}
+              <label className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-dashed border-gray-300 hover:border-gray-400">
+                <span className="text-[10px] font-bold text-gray-400">+</span>
+                <input
+                  type="color"
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  value={customColor}
+                  onChange={e => { setCustomColor(e.target.value); update("accentColor", e.target.value); }}
+                />
+              </label>
+            </div>
+
+            {/* Valeur hex */}
+            <div className="flex items-center gap-2">
+              <div className="h-5 w-5 rounded-full border shadow-sm" style={{ backgroundColor: accent }} />
+              <code className="text-sm font-mono text-gray-600">{accent}</code>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* ── Section 2 : Dégradé héros ── */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2">
+              <Layers className="h-5 w-5 text-[#0f1f3d]" />
+              <CardTitle>Dégradé de la section héros</CardTitle>
+            </div>
+            <CardDescription>Fond de la bannière principale en haut de la page.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+              {(Object.entries(HERO_GRADIENTS) as [HeroGradient, { bg: string; label: string }][]).map(
+                ([key, { bg, label }]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => update("heroGradient", key)}
+                    className={cn(
+                      "group relative overflow-hidden rounded-xl border-2 transition-all",
+                      settings.heroGradient === key
+                        ? "border-[#0f1f3d] shadow-md"
+                        : "border-transparent hover:border-gray-300"
+                    )}
+                  >
+                    <div className="h-16 w-full" style={{ background: bg }} />
+                    <div className="bg-white px-2 py-1.5 text-center">
+                      <p className="text-[11px] font-semibold text-gray-700">{label}</p>
+                    </div>
+                    {settings.heroGradient === key && (
+                      <div className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-white shadow">
+                        <Check className="h-3 w-3 text-[#0f1f3d]" />
+                      </div>
+                    )}
+                  </button>
+                )
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* ── Section 3 : Forme des boutons ── */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-[#0f1f3d]" />
+              <CardTitle>Forme des boutons</CardTitle>
+            </div>
+            <CardDescription>S&apos;applique à tous les boutons principaux de la page.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-3 gap-3">
+              {(["pill", "rounded", "square"] as ButtonShape[]).map(shape => {
+                const labels: Record<ButtonShape, string> = {
+                  pill:    "Pilule",
+                  rounded: "Arrondi",
+                  square:  "Carré",
+                };
+                return (
+                  <button
+                    key={shape}
+                    type="button"
+                    onClick={() => update("buttonShape", shape)}
+                    className={cn(
+                      "flex flex-col items-center gap-3 rounded-xl border-2 p-4 transition-all",
+                      settings.buttonShape === shape
+                        ? "border-[#0f1f3d] bg-[#0f1f3d]/5 shadow-sm"
+                        : "border-gray-200 hover:border-gray-300"
+                    )}
+                  >
+                    <BtnPreview shape={shape} accent={accent} label="Exemple" />
+                    <span className="text-xs font-semibold text-gray-600">{labels[shape]}</span>
+                    {settings.buttonShape === shape && (
+                      <Badge className="text-[10px] bg-[#0f1f3d] text-white">Actif</Badge>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* ── Section 4 : Visibilité des sections ── */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2">
+              <Eye className="h-5 w-5 text-[#0f1f3d]" />
+              <CardTitle>Visibilité des sections</CardTitle>
+            </div>
+            <CardDescription>Masquez ou affichez chaque bloc de la page d&apos;accueil.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="divide-y divide-gray-100">
+              {(Object.keys(SECTION_LABELS) as (keyof HomepageSettings["sections"])[]).map(key => {
+                const Icon    = SECTION_ICONS[key];
+                const label   = SECTION_LABELS[key];
+                const visible = settings.sections[key];
+                return (
+                  <motion.div
+                    key={key}
+                    layout
+                    className="flex items-center justify-between py-3.5"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className={cn(
+                        "flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
+                        visible ? "bg-[#0f1f3d] text-white" : "bg-gray-100 text-gray-400"
+                      )}>
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <p className={cn("text-sm font-semibold", !visible && "text-gray-400")}>
+                          {label}
+                        </p>
+                        <p className="text-[11px] text-gray-400">
+                          {visible ? "Visible sur la page" : "Masquée"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {!visible && <EyeOff className="h-4 w-4 text-gray-300" />}
+                      <Switch
+                        checked={visible}
+                        onCheckedChange={val => updateSection(key, val)}
+                      />
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* ── Boutons bas de page ── */}
+        <div className="flex justify-end gap-3 pb-4">
+          <Button variant="outline" onClick={handleReset} className="gap-1.5">
+            <RefreshCw className="h-4 w-4" /> Réinitialiser les valeurs par défaut
+          </Button>
+          <Button onClick={handleSave} className="gap-1.5 bg-[#0f1f3d] px-6 text-white hover:bg-[#1a3060]">
+            {saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+            {saved ? "Enregistré !" : "Enregistrer les modifications"}
+          </Button>
+        </div>
+
+      </div>
+    </PageTransition>
+  );
+}

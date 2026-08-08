@@ -14,6 +14,10 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageToggle } from "@/components/language-toggle";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/animations";
 import { useT } from "@/lib/i18n";
+import {
+  loadHomepageSettings, btnRadius, HERO_GRADIENTS,
+  type HomepageSettings,
+} from "@/lib/homepage-settings";
 import { cn } from "@/lib/utils";
 
 // ── Illustration héros ────────────────────────────────────────────────────────
@@ -21,12 +25,8 @@ import { cn } from "@/lib/utils";
 function HeroIllustration() {
   return (
     <div className="relative h-[400px] w-full select-none">
-
-      {/* ── Fond décoratif ── */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
-        {/* Gradient de base */}
         <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-blue-800/40 via-violet-800/30 to-cyan-900/20" />
-        {/* Grille de points */}
         <div
           className="absolute inset-0 opacity-25"
           style={{
@@ -34,7 +34,6 @@ function HeroIllustration() {
             backgroundSize: "22px 22px",
           }}
         />
-        {/* Orbes lumineux animés */}
         <motion.div
           animate={{ scale: [1, 1.15, 1], opacity: [0.25, 0.4, 0.25] }}
           transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
@@ -50,16 +49,14 @@ function HeroIllustration() {
           transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 2 }}
           className="absolute right-1/3 top-1/4 h-28 w-28 rounded-full bg-cyan-400/20 blur-2xl"
         />
-        {/* Arcs décoratifs */}
         <svg className="absolute inset-0 h-full w-full opacity-10" viewBox="0 0 400 400" fill="none">
           <circle cx="200" cy="200" r="160" stroke="white" strokeWidth="0.5" strokeDasharray="4 6" />
           <circle cx="200" cy="200" r="110" stroke="white" strokeWidth="0.5" strokeDasharray="3 8" />
         </svg>
-        {/* Bordure interne */}
         <div className="absolute inset-0 rounded-3xl ring-1 ring-inset ring-white/10" />
       </div>
 
-      {/* ── Carte principale : aperçu de cours ── */}
+      {/* Carte cours */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -85,18 +82,19 @@ function HeroIllustration() {
         </div>
       </motion.div>
 
-      {/* ── Badge certifié ── */}
+      {/* Badge certifié */}
       <motion.div
         initial={{ opacity: 0, x: 20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: 0.6, duration: 0.5 }}
-        className="absolute right-4 top-8 flex items-center gap-2 rounded-full bg-[#f97316] px-3.5 py-2 shadow-lg shadow-orange-500/40"
+        className="absolute right-4 top-8 flex items-center gap-2 rounded-full px-3.5 py-2 shadow-lg"
+        style={{ backgroundColor: "#f97316", boxShadow: "0 4px 14px rgba(249,115,22,0.4)" }}
       >
         <Award className="h-4 w-4 text-white" />
         <span className="text-xs font-bold text-white">Certifié ✓</span>
       </motion.div>
 
-      {/* ── Carte progression ── */}
+      {/* Carte progression */}
       <motion.div
         initial={{ opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
@@ -123,7 +121,7 @@ function HeroIllustration() {
         </div>
       </motion.div>
 
-      {/* ── Notification quiz ── */}
+      {/* Notification quiz */}
       <motion.div
         initial={{ opacity: 0, x: -16 }}
         animate={{ opacity: 1, x: 0 }}
@@ -145,27 +143,19 @@ function HeroIllustration() {
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface PublicCourse {
-  id: string;
-  title: string;
-  description: string;
-  cover_image?: string;
-  cover_gradient?: string;
-  modules: number;
-  lessons: number;
+  id: string; title: string; description: string;
+  cover_image?: string; cover_gradient?: string;
+  modules: number; lessons: number;
 }
 interface PublicOrg {
-  id: string;
-  name: string;
-  logo_url?: string | null;
-  primary_color: string;
-  slug?: string;
-  courses: PublicCourse[];
+  id: string; name: string; logo_url?: string | null;
+  primary_color: string; slug?: string; courses: PublicCourse[];
 }
 type SessionState = { role: string; name?: string; dashboardHref: string } | null;
 
-function dashboardHref(role: string) {
+function getDashboardHref(role: string) {
   if (role === "SUPER_ADMIN") return "/admin-super";
-  if (role === "STUDENT") return "/student";
+  if (role === "STUDENT")     return "/student";
   return "/admin-pro";
 }
 
@@ -186,36 +176,49 @@ export default function LandingPage() {
   const [session, setSession]   = React.useState<SessionState>(null);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [search, setSearch]     = React.useState("");
+  const [hp, setHp]             = React.useState<HomepageSettings>(loadHomepageSettings);
 
   React.useEffect(() => {
     fetch("/api/public/courses")
-      .then((r) => r.json())
-      .then((d) => setOrgs(d.orgs ?? []))
-      .catch(() => {});
+      .then(r => r.json()).then(d => setOrgs(d.orgs ?? [])).catch(() => {});
 
     fetch("/api/auth/me")
-      .then((r) => r.json())
-      .then((d) => {
+      .then(r => r.json())
+      .then(d => {
         if (d.user?.role) {
-          setSession({ role: d.user.role, name: d.user.name, dashboardHref: dashboardHref(d.user.role) });
+          setSession({ role: d.user.role, name: d.user.name, dashboardHref: getDashboardHref(d.user.role) });
         } else if (d.demo) {
           const stored = typeof localStorage !== "undefined" ? localStorage.getItem("ai-darasa-role") : null;
-          if (stored) setSession({ role: stored, dashboardHref: dashboardHref(stored) });
+          if (stored) setSession({ role: stored, dashboardHref: getDashboardHref(stored) });
         }
-      })
-      .catch(() => {});
+      }).catch(() => {});
+
+    // Mise à jour en temps réel quand l'admin modifie les settings
+    const onSettingsChange = () => setHp(loadHomepageSettings());
+    window.addEventListener("hp-settings-changed", onSettingsChange);
+    return () => window.removeEventListener("hp-settings-changed", onSettingsChange);
   }, []);
 
-  const allCourses = orgs.flatMap((o) =>
-    o.courses.map((c) => ({ ...c, orgName: o.name, orgColor: o.primary_color, orgSlug: o.slug ?? o.id }))
+  const allCourses = orgs.flatMap(o =>
+    o.courses.map(c => ({ ...c, orgName: o.name, orgColor: o.primary_color, orgSlug: o.slug ?? o.id }))
   );
   const displayCourses = allCourses.length > 0
     ? allCourses
-    : DEMO_COURSES.map((c) => ({ ...c, orgName: "AI Darasa", orgColor: "#1a56db", orgSlug: "" }));
-  const isDemo = allCourses.length === 0;
-  const filtered = search.trim()
-    ? displayCourses.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()))
+    : DEMO_COURSES.map(c => ({ ...c, orgName: "AI Darasa", orgColor: "#1a56db", orgSlug: "" }));
+  const isDemo    = allCourses.length === 0;
+  const filtered  = search.trim()
+    ? displayCourses.filter(c => c.title.toLowerCase().includes(search.toLowerCase()))
     : displayCourses;
+
+  // Raccourcis personnalisation
+  const accent    = hp.accentColor;
+  const br        = btnRadius(hp.buttonShape);
+  const heroBg    = HERO_GRADIENTS[hp.heroGradient].bg;
+  const sec       = hp.sections;
+
+  // Style bouton principal (accent + forme)
+  const primaryBtn = (extra = "") =>
+    cn(br, "px-5 text-white transition-opacity hover:opacity-90", extra);
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-white text-gray-900">
@@ -224,7 +227,6 @@ export default function LandingPage() {
       <header className="sticky top-0 z-50 border-b border-gray-200 bg-white/95 shadow-sm backdrop-blur-md">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4">
 
-          {/* Logo agrandi + tagline */}
           <Link href="/" className="flex shrink-0 flex-col items-center" onClick={() => setMenuOpen(false)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.png" alt="AI Darasa" className="h-14 sm:h-16 w-auto object-contain" />
@@ -233,20 +235,18 @@ export default function LandingPage() {
             </span>
           </Link>
 
-          {/* Navigation desktop */}
           <nav className="hidden items-center gap-7 text-sm font-medium text-gray-500 md:flex">
-            <a href="#courses"       className="transition-colors hover:text-[#0f1f3d]">{t.nav.courses}</a>
-            <a href="#how"           className="transition-colors hover:text-[#0f1f3d]">{t.nav.how}</a>
-            <a href="#testimonials"  className="transition-colors hover:text-[#0f1f3d]">{t.nav.testimonials}</a>
-            <Link href="/contact"    className="transition-colors hover:text-[#0f1f3d]">{t.nav.contact}</Link>
+            <a href="#courses"      className="transition-colors hover:text-[#0f1f3d]">{t.nav.courses}</a>
+            <a href="#how"          className="transition-colors hover:text-[#0f1f3d]">{t.nav.how}</a>
+            <a href="#testimonials" className="transition-colors hover:text-[#0f1f3d]">{t.nav.testimonials}</a>
+            <Link href="/contact"   className="transition-colors hover:text-[#0f1f3d]">{t.nav.contact}</Link>
           </nav>
 
-          {/* Actions desktop */}
           <div className="hidden items-center gap-2 md:flex">
             <LanguageToggle />
             <ThemeToggle />
             {session ? (
-              <Button asChild className="rounded-full bg-[#f97316] px-5 text-white hover:bg-[#e8650a]">
+              <Button asChild className={primaryBtn("px-5")} style={{ backgroundColor: accent }}>
                 <Link href={session.dashboardHref}>
                   <LayoutDashboard className="h-4 w-4" /> {t.nav.dashboard}
                 </Link>
@@ -256,20 +256,19 @@ export default function LandingPage() {
                 <Button variant="ghost" asChild className="font-medium text-gray-700">
                   <Link href="/login">{t.nav.login}</Link>
                 </Button>
-                <Button asChild className="rounded-full bg-[#f97316] px-5 text-white hover:bg-[#e8650a]">
+                <Button asChild className={primaryBtn("px-5")} style={{ backgroundColor: accent }}>
                   <Link href="/register">{t.nav.register}</Link>
                 </Button>
               </>
             )}
           </div>
 
-          {/* Menu hamburger mobile */}
           <div className="flex items-center gap-1 md:hidden">
             <LanguageToggle />
             <ThemeToggle />
             <button
               type="button"
-              onClick={() => setMenuOpen((v) => !v)}
+              onClick={() => setMenuOpen(v => !v)}
               aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"}
               className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-gray-100"
             >
@@ -278,7 +277,6 @@ export default function LandingPage() {
           </div>
         </div>
 
-        {/* Menu mobile déroulant */}
         {menuOpen && (
           <div className="border-t bg-white px-4 py-4 md:hidden">
             <nav className="flex flex-col gap-1 text-sm font-medium">
@@ -289,7 +287,7 @@ export default function LandingPage() {
             </nav>
             <div className="mt-3 flex flex-col gap-2">
               {session ? (
-                <Button asChild className="w-full rounded-full bg-[#f97316] text-white hover:bg-[#e8650a]" onClick={() => setMenuOpen(false)}>
+                <Button asChild className={cn(primaryBtn("w-full"))} style={{ backgroundColor: accent }} onClick={() => setMenuOpen(false)}>
                   <Link href={session.dashboardHref}><LayoutDashboard className="h-4 w-4" /> {t.nav.dashboard}</Link>
                 </Button>
               ) : (
@@ -297,7 +295,7 @@ export default function LandingPage() {
                   <Button variant="outline" asChild className="w-full" onClick={() => setMenuOpen(false)}>
                     <Link href="/login">{t.nav.login}</Link>
                   </Button>
-                  <Button asChild className="w-full rounded-full bg-[#f97316] text-white hover:bg-[#e8650a]" onClick={() => setMenuOpen(false)}>
+                  <Button asChild className={cn(primaryBtn("w-full"))} style={{ backgroundColor: accent }} onClick={() => setMenuOpen(false)}>
                     <Link href="/register">{t.nav.register}</Link>
                   </Button>
                 </>
@@ -308,56 +306,53 @@ export default function LandingPage() {
       </header>
 
       {/* ══ SECTION HÉROS ════════════════════════════════════════════════════ */}
-      <section className="overflow-hidden bg-[#0f1f3d] text-white">
+      <section className="overflow-hidden text-white" style={{ background: heroBg }}>
         <div className="mx-auto max-w-7xl px-4 py-16 md:py-28">
           <div className="grid items-center gap-12 md:grid-cols-2">
 
-            {/* Texte gauche */}
             <motion.div
               initial={{ opacity: 0, y: 28 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             >
-              <Badge className="mb-5 rounded-full border-[#f97316]/40 bg-[#f97316]/15 px-4 py-1.5 text-sm font-semibold text-[#f97316]">
+              <Badge className="mb-5 rounded-full border-white/20 bg-white/15 px-4 py-1.5 text-sm font-semibold" style={{ color: accent }}>
                 {t.hero.badge}
               </Badge>
 
               <h1 className="text-4xl font-extrabold leading-tight tracking-tight md:text-5xl lg:text-6xl">
                 {t.hero.line1}<br />{t.hero.line2}<br />
-                <span className="text-[#f97316]">{t.hero.line3}</span>
+                <span style={{ color: accent }}>{t.hero.line3}</span>
               </h1>
 
               <p className="mt-5 max-w-lg text-lg leading-relaxed text-blue-200/80">{t.hero.desc}</p>
 
-              {/* Barre de recherche */}
-              <div className="mt-8 flex overflow-hidden rounded-full border border-white/20 bg-white/10 backdrop-blur-sm transition focus-within:border-[#f97316] focus-within:ring-1 focus-within:ring-[#f97316]">
+              <div className="mt-8 flex overflow-hidden rounded-full border border-white/20 bg-white/10 backdrop-blur-sm transition focus-within:border-white/60">
                 <span className="flex items-center pl-4 text-blue-300"><Search className="h-4 w-4" /></span>
                 <input
                   type="search"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={e => setSearch(e.target.value)}
                   placeholder={t.hero.searchPlaceholder}
                   className="flex-1 bg-transparent px-3 py-3.5 text-sm text-white placeholder:text-blue-300/60 focus:outline-none"
                 />
-                <a href="#courses" className="m-1.5 rounded-full bg-[#f97316] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#e8650a]">
+                <a href="#courses" className="m-1.5 px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90" style={{ backgroundColor: accent, borderRadius: hp.buttonShape === "pill" ? "9999px" : hp.buttonShape === "square" ? "4px" : "8px" }}>
                   {t.hero.searchBtn}
                 </a>
               </div>
 
-              {/* Boutons CTA */}
               <div className="mt-6 flex flex-wrap gap-3">
                 {session ? (
-                  <Button asChild size="lg" className="rounded-full bg-[#f97316] px-7 text-white hover:bg-[#e8650a]">
+                  <Button asChild size="lg" className={primaryBtn("px-7")} style={{ backgroundColor: accent }}>
                     <Link href={session.dashboardHref}>
                       <LayoutDashboard className="h-4 w-4" /> {t.hero.ctaDashboard}
                     </Link>
                   </Button>
                 ) : (
                   <>
-                    <Button asChild size="lg" className="rounded-full bg-[#f97316] px-7 text-white hover:bg-[#e8650a]">
+                    <Button asChild size="lg" className={primaryBtn("px-7")} style={{ backgroundColor: accent }}>
                       <Link href="/register">{t.hero.ctaMain} <ArrowRight className="h-4 w-4" /></Link>
                     </Button>
-                    <Button asChild size="lg" variant="outline" className="rounded-full border-white/30 bg-white/10 px-7 text-white backdrop-blur hover:bg-white/20">
+                    <Button asChild size="lg" variant="outline" className={cn(br, "border-white/30 bg-white/10 px-7 text-white backdrop-blur hover:bg-white/20")}>
                       <Link href="/login">{t.hero.ctaLogin}</Link>
                     </Button>
                   </>
@@ -365,7 +360,6 @@ export default function LandingPage() {
               </div>
             </motion.div>
 
-            {/* Illustration droite avec fond décoratif */}
             <div className="hidden md:block">
               <HeroIllustration />
             </div>
@@ -374,401 +368,405 @@ export default function LandingPage() {
       </section>
 
       {/* ══ FONCTIONNALITÉS CLÉS ═════════════════════════════════════════════ */}
-      <section className="border-b bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-10">
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {([
-              { gradFrom: "from-blue-500",    gradTo: "to-violet-500", bg: "bg-blue-50"    },
-              { gradFrom: "from-violet-500",  gradTo: "to-pink-500",   bg: "bg-violet-50"  },
-              { gradFrom: "from-orange-500",  gradTo: "to-amber-400",  bg: "bg-orange-50"  },
-              { gradFrom: "from-emerald-500", gradTo: "to-teal-400",   bg: "bg-emerald-50" },
-            ] as const).map(({ gradFrom, gradTo, bg }, idx) => {
-              const Icon = FEAT_ICONS[idx];
-              const feat = t.features[idx];
-              return (
-                <FadeIn key={feat.title}>
-                  <div className={cn("flex flex-col gap-3 rounded-2xl p-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-md", bg)}>
-                    <div className={cn("flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md", gradFrom, gradTo)}>
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="font-bold text-[#0f1f3d]">{feat.title}</p>
-                      <p className="mt-1 text-xs leading-relaxed text-gray-500">{feat.desc}</p>
-                    </div>
-                  </div>
-                </FadeIn>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* ══ FORMATIONS POPULAIRES ════════════════════════════════════════════ */}
-      <section id="courses" className="bg-gray-50 py-20">
-        <div className="mx-auto max-w-7xl px-4">
-          <FadeIn className="mb-10 text-center">
-            <h2 className="text-3xl font-extrabold tracking-tight text-[#0f1f3d] md:text-4xl">
-              {t.courses.title} <span className="text-[#f97316]">{t.courses.titleAccent}</span>
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl text-gray-500">{t.courses.subtitle}</p>
-            {isDemo && (
-              <Badge variant="secondary" className="mt-3">{t.courses.demo}</Badge>
-            )}
-          </FadeIn>
-
-          {filtered.length === 0 ? (
-            <p className="text-center text-gray-400">{t.courses.empty}</p>
-          ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((course, i) => {
-                const orgSlug  = (course as { orgSlug?: string }).orgSlug ?? "";
-                const category = (course as { category?: string }).category;
-                const mods     = course.modules;
-                const less     = course.lessons;
+      {sec.features && (
+        <section className="border-b bg-white">
+          <div className="mx-auto max-w-7xl px-4 py-10">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {([
+                { gradFrom: "from-blue-500",    gradTo: "to-violet-500", bg: "bg-blue-50"    },
+                { gradFrom: "from-violet-500",  gradTo: "to-pink-500",   bg: "bg-violet-50"  },
+                { gradFrom: "from-orange-500",  gradTo: "to-amber-400",  bg: "bg-orange-50"  },
+                { gradFrom: "from-emerald-500", gradTo: "to-teal-400",   bg: "bg-emerald-50" },
+              ] as const).map(({ gradFrom, gradTo, bg }, idx) => {
+                const Icon = FEAT_ICONS[idx];
+                const feat = t.features[idx];
                 return (
-                  <FadeIn key={course.id} delay={i * 0.05}>
-                    <div className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-gray-300/60">
-                      {/* Couverture */}
-                      <div className={cn("relative h-44 overflow-hidden bg-gradient-to-br", course.cover_gradient ?? "from-blue-600 to-cyan-400")}>
-                        {(course as { cover_image?: string }).cover_image && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={(course as { cover_image?: string }).cover_image} alt={course.title}
-                            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-                        {category && (
-                          <span className="absolute left-3 top-3 rounded-full bg-[#f97316] px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                            {category}
-                          </span>
-                        )}
+                  <FadeIn key={feat.title}>
+                    <div className={cn("flex flex-col gap-3 rounded-2xl p-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-md", bg)}>
+                      <div className={cn("flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md", gradFrom, gradTo)}>
+                        <Icon className="h-5 w-5" />
                       </div>
-                      {/* Informations */}
-                      <div className="flex flex-1 flex-col gap-3 p-5">
-                        <h3 className="line-clamp-2 font-bold leading-snug text-[#0f1f3d] transition-colors group-hover:text-[#f97316]">
-                          {course.title}
-                        </h3>
-                        {course.description && (
-                          <p className="line-clamp-2 text-xs leading-relaxed text-gray-500">{course.description}</p>
-                        )}
-                        <div className="flex items-center gap-4 text-xs text-gray-400">
-                          <span className="inline-flex items-center gap-1">
-                            <Layers className="h-3.5 w-3.5" /> {mods} {t.courses.module}{mods !== 1 ? "s" : ""}
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <BookOpen className="h-3.5 w-3.5" /> {less} {t.courses.lesson}{less !== 1 ? "s" : ""}
-                          </span>
-                        </div>
-                        <div className="mt-auto flex items-center justify-between">
-                          <span className="text-base font-extrabold text-[#f97316]">{t.courses.free}</span>
-                          <Button asChild size="sm" className="rounded-full bg-[#0f1f3d] text-white hover:bg-[#1a3060]">
-                            <Link href={orgSlug ? `/register?org=${orgSlug}` : "/register"}>
-                              {t.courses.enroll} <ChevronRight className="h-3.5 w-3.5" />
-                            </Link>
-                          </Button>
-                        </div>
+                      <div>
+                        <p className="font-bold text-[#0f1f3d]">{feat.title}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-gray-500">{feat.desc}</p>
                       </div>
                     </div>
                   </FadeIn>
                 );
               })}
             </div>
-          )}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
+
+      {/* ══ FORMATIONS POPULAIRES ════════════════════════════════════════════ */}
+      {sec.courses && (
+        <section id="courses" className="bg-gray-50 py-20">
+          <div className="mx-auto max-w-7xl px-4">
+            <FadeIn className="mb-10 text-center">
+              <h2 className="text-3xl font-extrabold tracking-tight text-[#0f1f3d] md:text-4xl">
+                {t.courses.title} <span style={{ color: accent }}>{t.courses.titleAccent}</span>
+              </h2>
+              <p className="mx-auto mt-3 max-w-xl text-gray-500">{t.courses.subtitle}</p>
+              {isDemo && <Badge variant="secondary" className="mt-3">{t.courses.demo}</Badge>}
+            </FadeIn>
+
+            {filtered.length === 0 ? (
+              <p className="text-center text-gray-400">{t.courses.empty}</p>
+            ) : (
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {filtered.map((course, i) => {
+                  const orgSlug  = (course as { orgSlug?: string }).orgSlug ?? "";
+                  const category = (course as { category?: string }).category;
+                  return (
+                    <FadeIn key={course.id} delay={i * 0.05}>
+                      <div className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-gray-300/60">
+                        <div className={cn("relative h-44 overflow-hidden bg-gradient-to-br", course.cover_gradient ?? "from-blue-600 to-cyan-400")}>
+                          {(course as { cover_image?: string }).cover_image && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={(course as { cover_image?: string }).cover_image} alt={course.title}
+                              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                          )}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+                          {category && (
+                            <span className="absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white" style={{ backgroundColor: accent }}>
+                              {category}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-1 flex-col gap-3 p-5">
+                          <h3 className="line-clamp-2 font-bold leading-snug text-[#0f1f3d] transition-colors" style={{ ["--accent" as string]: accent }}>
+                            {course.title}
+                          </h3>
+                          {course.description && (
+                            <p className="line-clamp-2 text-xs leading-relaxed text-gray-500">{course.description}</p>
+                          )}
+                          <div className="flex items-center gap-4 text-xs text-gray-400">
+                            <span className="inline-flex items-center gap-1">
+                              <Layers className="h-3.5 w-3.5" /> {course.modules} {t.courses.module}{course.modules !== 1 ? "s" : ""}
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                              <BookOpen className="h-3.5 w-3.5" /> {course.lessons} {t.courses.lesson}{course.lessons !== 1 ? "s" : ""}
+                            </span>
+                          </div>
+                          <div className="mt-auto flex items-center justify-between">
+                            <span className="text-base font-extrabold" style={{ color: accent }}>{t.courses.free}</span>
+                            <Button asChild size="sm" className={cn(br, "bg-[#0f1f3d] text-white hover:bg-[#1a3060]")}>
+                              <Link href={orgSlug ? `/register?org=${orgSlug}` : "/register"}>
+                                {t.courses.enroll} <ChevronRight className="h-3.5 w-3.5" />
+                              </Link>
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </FadeIn>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* ══ VITRINE AI BUILDER ═══════════════════════════════════════════════ */}
-      <section className="overflow-hidden bg-[#f0f4ff] py-20">
-        <div className="mx-auto max-w-7xl px-4">
-          <div className="grid items-center gap-12 lg:grid-cols-2">
+      {sec.builder && (
+        <section className="overflow-hidden bg-[#f0f4ff] py-20">
+          <div className="mx-auto max-w-7xl px-4">
+            <div className="grid items-center gap-12 lg:grid-cols-2">
 
-            {/* Mockup plateforme */}
-            <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              className="relative"
-            >
-              <div className="relative overflow-hidden rounded-2xl shadow-2xl shadow-blue-900/20">
-                <div className="flex items-center gap-2 bg-[#1a2f50] px-4 py-3">
-                  <div className="flex gap-1.5">
-                    <div className="h-2.5 w-2.5 rounded-full bg-red-400/80" />
-                    <div className="h-2.5 w-2.5 rounded-full bg-yellow-400/80" />
-                    <div className="h-2.5 w-2.5 rounded-full bg-green-400/80" />
-                  </div>
-                  <div className="mx-auto flex h-6 items-center rounded-full bg-white/10 px-6 text-[9px] text-white/40">ai-darasa.com/builder</div>
-                </div>
-                <div className="flex bg-[#f9fafb]" style={{ height: 280 }}>
-                  <div className="w-40 shrink-0 space-y-1 border-r border-gray-200 bg-white p-3">
-                    <p className="mb-2 text-[8px] font-bold uppercase tracking-wider text-gray-400">Structure</p>
-                    {["Module 1 · Intro", "Leçon 1.1", "Leçon 1.2", "Quiz · Module 1", "Module 2 · Pratique"].map((item, i) => (
-                      <div key={item} className={cn("rounded-lg px-2.5 py-1.5 text-[9px] font-medium",
-                        i === 0 ? "bg-[#0f1f3d] text-white" :
-                        i === 1 ? "ml-3 bg-blue-50 text-blue-700 ring-1 ring-blue-200" :
-                        "ml-3 text-gray-400"
-                      )}>{item}</div>
-                    ))}
-                  </div>
-                  <div className="flex-1 p-4">
-                    <div className="mb-3 flex items-center justify-between gap-2">
-                      <div className="h-3 w-1/2 rounded-full bg-gray-200" />
-                      <div className="flex h-6 items-center rounded-full bg-[#f97316] px-3 text-[8px] font-bold text-white">Publier</div>
+              <motion.div
+                initial={{ opacity: 0, x: -30 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                className="relative"
+              >
+                <div className="relative overflow-hidden rounded-2xl shadow-2xl shadow-blue-900/20">
+                  <div className="flex items-center gap-2 bg-[#1a2f50] px-4 py-3">
+                    <div className="flex gap-1.5">
+                      <div className="h-2.5 w-2.5 rounded-full bg-red-400/80" />
+                      <div className="h-2.5 w-2.5 rounded-full bg-yellow-400/80" />
+                      <div className="h-2.5 w-2.5 rounded-full bg-green-400/80" />
                     </div>
-                    <div className="mb-3 flex h-24 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 shadow-md">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/25 backdrop-blur">
-                        <Play className="h-4 w-4 fill-white text-white" />
+                    <div className="mx-auto flex h-6 items-center rounded-full bg-white/10 px-6 text-[9px] text-white/40">ai-darasa.com/builder</div>
+                  </div>
+                  <div className="flex bg-[#f9fafb]" style={{ height: 280 }}>
+                    <div className="w-40 shrink-0 space-y-1 border-r border-gray-200 bg-white p-3">
+                      <p className="mb-2 text-[8px] font-bold uppercase tracking-wider text-gray-400">Structure</p>
+                      {["Module 1 · Intro", "Leçon 1.1", "Leçon 1.2", "Quiz · Module 1", "Module 2 · Pratique"].map((item, i) => (
+                        <div key={item} className={cn("rounded-lg px-2.5 py-1.5 text-[9px] font-medium",
+                          i === 0 ? "bg-[#0f1f3d] text-white" :
+                          i === 1 ? "ml-3 bg-blue-50 text-blue-700 ring-1 ring-blue-200" :
+                          "ml-3 text-gray-400"
+                        )}>{item}</div>
+                      ))}
+                    </div>
+                    <div className="flex-1 p-4">
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <div className="h-3 w-1/2 rounded-full bg-gray-200" />
+                        <div className="flex h-6 items-center rounded-full px-3 text-[8px] font-bold text-white" style={{ backgroundColor: accent }}>Publier</div>
+                      </div>
+                      <div className="mb-3 flex h-24 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 shadow-md">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/25 backdrop-blur">
+                          <Play className="h-4 w-4 fill-white text-white" />
+                        </div>
+                      </div>
+                      <div className="mb-4 space-y-1.5">
+                        <div className="h-2 w-full rounded-full bg-gray-100" />
+                        <div className="h-2 w-4/5 rounded-full bg-gray-100" />
+                        <div className="h-2 w-3/5 rounded-full bg-gray-100" />
+                      </div>
+                      <div className="flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2">
+                        <Sparkles className="h-3.5 w-3.5" style={{ color: accent }} />
+                        <span className="flex-1 text-[9px] text-gray-400">Générer le contenu avec l&apos;IA…</span>
+                        <div className="flex h-5 w-5 items-center justify-center rounded-full" style={{ backgroundColor: accent }}>
+                          <ArrowRight className="h-3 w-3 text-white" />
+                        </div>
                       </div>
                     </div>
-                    <div className="mb-4 space-y-1.5">
-                      <div className="h-2 w-full rounded-full bg-gray-100" />
-                      <div className="h-2 w-4/5 rounded-full bg-gray-100" />
-                      <div className="h-2 w-3/5 rounded-full bg-gray-100" />
-                    </div>
-                    <div className="flex items-center gap-2 rounded-xl border border-[#f97316]/30 bg-[#f97316]/8 px-3 py-2">
-                      <Sparkles className="h-3.5 w-3.5 text-[#f97316]" />
-                      <span className="flex-1 text-[9px] text-gray-400">Générer le contenu avec l&apos;IA…</span>
-                      <div className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f97316]">
-                        <ArrowRight className="h-3 w-3 text-white" />
-                      </div>
-                    </div>
                   </div>
                 </div>
-              </div>
-              <motion.div initial={{ opacity: 0, scale: 0.8 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: 0.4 }}
-                className="absolute -right-3 -top-4 flex items-center gap-2 rounded-full bg-[#f97316] px-4 py-2 shadow-lg shadow-orange-500/30">
-                <Wand2 className="h-3.5 w-3.5 text-white" />
-                <span className="text-xs font-bold text-white">Cours généré en 30 s</span>
+                <motion.div initial={{ opacity: 0, scale: 0.8 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: 0.4 }}
+                  className="absolute -right-3 -top-4 flex items-center gap-2 rounded-full px-4 py-2 shadow-lg" style={{ backgroundColor: accent }}>
+                  <Wand2 className="h-3.5 w-3.5 text-white" />
+                  <span className="text-xs font-bold text-white">Cours généré en 30 s</span>
+                </motion.div>
+                <motion.div initial={{ opacity: 0, scale: 0.8 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: 0.6 }}
+                  className="absolute -bottom-4 -left-3 flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 shadow-lg shadow-black/10">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold text-gray-900">Voix off générée</p>
+                    <p className="text-[9px] text-gray-400">14 voix FR/EN incluses</p>
+                  </div>
+                </motion.div>
               </motion.div>
-              <motion.div initial={{ opacity: 0, scale: 0.8 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: 0.6 }}
-                className="absolute -bottom-4 -left-3 flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 shadow-lg shadow-black/10">
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold text-gray-900">Voix off générée</p>
-                  <p className="text-[9px] text-gray-400">14 voix FR/EN incluses</p>
-                </div>
-              </motion.div>
-            </motion.div>
 
-            {/* Texte droite */}
-            <motion.div initial={{ opacity: 0, x: 30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="space-y-6">
-              <Badge className="rounded-full border-[#f97316]/40 bg-[#f97316]/10 px-4 py-1.5 text-sm font-semibold text-[#f97316]">{t.builder.badge}</Badge>
-              <h2 className="text-3xl font-extrabold tracking-tight text-[#0f1f3d] md:text-4xl">
-                {t.builder.title}{" "}<span className="text-[#f97316]">{t.builder.titleAccent}</span>
-              </h2>
-              <p className="leading-relaxed text-gray-500">{t.builder.desc}</p>
-              <ul className="space-y-3">
-                {([
-                  { Icon: Wand2,     color: "bg-blue-100 text-blue-700"    },
-                  { Icon: Mic2,      color: "bg-violet-100 text-violet-700" },
-                  { Icon: BarChart3, color: "bg-orange-100 text-orange-700" },
-                  { Icon: Award,     color: "bg-emerald-100 text-emerald-700" },
-                ] as const).map(({ Icon, color }, idx) => (
-                  <li key={idx} className="flex items-center gap-3 text-sm text-gray-700">
-                    <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-xl", color)}>
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    {t.builder.features[idx]}
-                  </li>
-                ))}
-              </ul>
-              <div className="flex flex-wrap gap-3 pt-2">
-                <Button asChild size="lg" className="rounded-full bg-[#0f1f3d] px-7 text-white hover:bg-[#1a3060]">
-                  <Link href="/register">{t.builder.ctaMain} <ArrowRight className="h-4 w-4" /></Link>
-                </Button>
-                <Button asChild size="lg" variant="outline" className="rounded-full border-[#0f1f3d]/30 text-[#0f1f3d] hover:bg-[#0f1f3d]/5">
-                  <Link href="/admin-pro/builder">{t.builder.ctaBuilder}</Link>
-                </Button>
-              </div>
-            </motion.div>
+              <motion.div initial={{ opacity: 0, x: 30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="space-y-6">
+                <Badge className="rounded-full border-white/20 px-4 py-1.5 text-sm font-semibold" style={{ color: accent, backgroundColor: `${accent}18` }}>{t.builder.badge}</Badge>
+                <h2 className="text-3xl font-extrabold tracking-tight text-[#0f1f3d] md:text-4xl">
+                  {t.builder.title} <span style={{ color: accent }}>{t.builder.titleAccent}</span>
+                </h2>
+                <p className="leading-relaxed text-gray-500">{t.builder.desc}</p>
+                <ul className="space-y-3">
+                  {([
+                    { Icon: Wand2,     color: "bg-blue-100 text-blue-700"       },
+                    { Icon: Mic2,      color: "bg-violet-100 text-violet-700"   },
+                    { Icon: BarChart3, color: "bg-orange-100 text-orange-700"   },
+                    { Icon: Award,     color: "bg-emerald-100 text-emerald-700" },
+                  ] as const).map(({ Icon, color }, idx) => (
+                    <li key={idx} className="flex items-center gap-3 text-sm text-gray-700">
+                      <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-xl", color)}>
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      {t.builder.features[idx]}
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex flex-wrap gap-3 pt-2">
+                  <Button asChild size="lg" className={cn(br, "px-7 bg-[#0f1f3d] text-white hover:bg-[#1a3060]")}>
+                    <Link href="/register">{t.builder.ctaMain} <ArrowRight className="h-4 w-4" /></Link>
+                  </Button>
+                  <Button asChild size="lg" variant="outline" className={cn(br, "border-[#0f1f3d]/30 text-[#0f1f3d] hover:bg-[#0f1f3d]/5")}>
+                    <Link href="/admin-pro/builder">{t.builder.ctaBuilder}</Link>
+                  </Button>
+                </div>
+              </motion.div>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ══ COMMENT ÇA MARCHE ════════════════════════════════════════════════ */}
-      <section id="how" className="bg-white py-20">
-        <div className="mx-auto max-w-7xl px-4">
-          <FadeIn className="mb-12 text-center">
-            <h2 className="text-3xl font-extrabold tracking-tight text-[#0f1f3d] md:text-4xl">
-              {t.how.title} <span className="text-[#f97316]">{t.how.titleAccent}</span>
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl text-gray-500">{t.how.subtitle}</p>
-          </FadeIn>
-          <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {t.how.steps.map((step, i) => {
-              const Icon = [Users, Search, Play, Award][i] as React.ElementType;
-              const num = ["01","02","03","04"][i];
-              return (
-                <StaggerItem key={step.title}>
-                  <div className="relative flex flex-col items-center rounded-2xl border border-gray-100 bg-gray-50 p-6 text-center shadow-sm transition-all hover:-translate-y-1 hover:shadow-md">
-                    <span className="mb-3 text-4xl font-black text-[#0f1f3d]/10">{num}</span>
-                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#0f1f3d] text-white shadow-md">
-                      <Icon className="h-5 w-5" />
+      {sec.how && (
+        <section id="how" className="bg-white py-20">
+          <div className="mx-auto max-w-7xl px-4">
+            <FadeIn className="mb-12 text-center">
+              <h2 className="text-3xl font-extrabold tracking-tight text-[#0f1f3d] md:text-4xl">
+                {t.how.title} <span style={{ color: accent }}>{t.how.titleAccent}</span>
+              </h2>
+              <p className="mx-auto mt-3 max-w-xl text-gray-500">{t.how.subtitle}</p>
+            </FadeIn>
+            <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {t.how.steps.map((step, i) => {
+                const Icon = [Users, Search, Play, Award][i] as React.ElementType;
+                const num  = ["01","02","03","04"][i];
+                return (
+                  <StaggerItem key={step.title}>
+                    <div className="relative flex flex-col items-center rounded-2xl border border-gray-100 bg-gray-50 p-6 text-center shadow-sm transition-all hover:-translate-y-1 hover:shadow-md">
+                      <span className="mb-3 text-4xl font-black text-[#0f1f3d]/10">{num}</span>
+                      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#0f1f3d] text-white shadow-md">
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <h3 className="mb-2 font-bold text-[#0f1f3d]">{step.title}</h3>
+                      <p className="text-sm leading-relaxed text-gray-500">{step.desc}</p>
                     </div>
-                    <h3 className="mb-2 font-bold text-[#0f1f3d]">{step.title}</h3>
-                    <p className="text-sm leading-relaxed text-gray-500">{step.desc}</p>
-                  </div>
-                </StaggerItem>
-              );
-            })}
-          </StaggerContainer>
-        </div>
-      </section>
+                  </StaggerItem>
+                );
+              })}
+            </StaggerContainer>
+          </div>
+        </section>
+      )}
 
       {/* ══ TÉMOIGNAGES ══════════════════════════════════════════════════════ */}
-      <section id="testimonials" className="overflow-hidden bg-[#0f1f3d] py-20 text-white">
-        <div className="mx-auto max-w-7xl px-4">
-          <FadeIn className="mb-14 text-center">
-            <Badge className="mb-4 rounded-full border-[#f97316]/40 bg-[#f97316]/15 px-4 py-1.5 text-sm font-semibold text-[#f97316]">
-              {t.testimonials.badge}
-            </Badge>
-            <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">
-              {t.testimonials.title} <span className="text-[#f97316]">{t.testimonials.titleAccent}</span>
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl text-blue-200/70">{t.testimonials.subtitle}</p>
-          </FadeIn>
+      {sec.testimonials && (
+        <section id="testimonials" className="overflow-hidden py-20 text-white" style={{ background: heroBg }}>
+          <div className="mx-auto max-w-7xl px-4">
+            <FadeIn className="mb-14 text-center">
+              <Badge className="mb-4 rounded-full border-white/20 bg-white/15 px-4 py-1.5 text-sm font-semibold" style={{ color: accent }}>
+                {t.testimonials.badge}
+              </Badge>
+              <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">
+                {t.testimonials.title} <span style={{ color: accent }}>{t.testimonials.titleAccent}</span>
+              </h2>
+              <p className="mx-auto mt-3 max-w-xl text-blue-200/70">{t.testimonials.subtitle}</p>
+            </FadeIn>
 
-          <div className="grid gap-6 md:grid-cols-3">
-            {t.testimonials.items.map((item, i) => (
-              <motion.div key={item.name} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-                transition={{ delay: i * 0.12, duration: 0.5 }}
-                className="flex h-full flex-col rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:bg-white/10 hover:shadow-xl hover:shadow-black/30"
-              >
-                <div className="mb-5 flex items-center gap-3">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold text-white shadow-lg"
-                    style={{ background: item.gradient }}>
-                    {item.initials}
-                  </div>
-                  <div>
-                    <p className="font-bold">{item.name}</p>
-                    <p className="text-xs text-blue-300/70">{item.role}</p>
-                    <div className="mt-1 flex gap-0.5">
-                      {[1,2,3,4,5].map((s) => <div key={s} className="h-2.5 w-2.5 rounded-sm bg-[#f97316]" />)}
+            <div className="grid gap-6 md:grid-cols-3">
+              {t.testimonials.items.map((item, i) => (
+                <motion.div key={item.name}
+                  initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }} transition={{ delay: i * 0.12, duration: 0.5 }}
+                  className="flex h-full flex-col rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:bg-white/10 hover:shadow-xl hover:shadow-black/30"
+                >
+                  <div className="mb-5 flex items-center gap-3">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold text-white shadow-lg"
+                      style={{ background: item.gradient }}>
+                      {item.initials}
+                    </div>
+                    <div>
+                      <p className="font-bold">{item.name}</p>
+                      <p className="text-xs text-blue-300/70">{item.role}</p>
+                      <div className="mt-1 flex gap-0.5">
+                        {[1,2,3,4,5].map(s => <div key={s} className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: accent }} />)}
+                      </div>
                     </div>
                   </div>
-                </div>
-                <p className="flex-1 text-sm leading-relaxed text-blue-100/85 before:content-['“'] after:content-['”']">
-                  {item.text}
-                </p>
-                <div className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-[#f97316]/30 bg-[#f97316]/10 px-3 py-1 text-xs font-semibold text-[#f97316]">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> {item.achievement}
-                </div>
-              </motion.div>
-            ))}
-          </div>
+                  <p className="flex-1 text-sm leading-relaxed text-blue-100/85 before:content-['“'] after:content-['”']">
+                    {item.text}
+                  </p>
+                  <div className="mt-5 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold" style={{ borderColor: `${accent}50`, backgroundColor: `${accent}18`, color: accent }}>
+                    <CheckCircle2 className="h-3.5 w-3.5" /> {item.achievement}
+                  </div>
+                </motion.div>
+              ))}
+            </div>
 
-          {/* Bande avatars communauté */}
-          <div className="mt-14 flex flex-wrap items-center justify-center gap-4">
-            <p className="mb-2 w-full text-center text-xs text-blue-300/50">{t.testimonials.community}</p>
-            {[
-              { initials: "AK", color: "from-violet-500 to-purple-600" },
-              { initials: "MB", color: "from-blue-500 to-cyan-500" },
-              { initials: "FT", color: "from-emerald-500 to-teal-500" },
-              { initials: "LD", color: "from-orange-500 to-amber-500" },
-              { initials: "PS", color: "from-pink-500 to-rose-500" },
-              { initials: "YO", color: "from-indigo-500 to-blue-600" },
-              { initials: "CK", color: "from-red-500 to-pink-500" },
-              { initials: "NB", color: "from-teal-500 to-green-500" },
-            ].map(({ initials, color }, i) => (
-              <motion.div key={initials}
-                initial={{ opacity: 0, scale: 0.7 }} whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }} transition={{ delay: i * 0.06, type: "spring", stiffness: 200 }}
-                className={`flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br ${color} text-sm font-bold text-white shadow-lg ring-2 ring-white/10`}
-              >{initials}</motion.div>
-            ))}
-            <div className="flex h-12 items-center rounded-full border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white">
-              {t.testimonials.communityCount}
+            <div className="mt-14 flex flex-wrap items-center justify-center gap-4">
+              <p className="mb-2 w-full text-center text-xs text-blue-300/50">{t.testimonials.community}</p>
+              {[
+                { initials: "AK", color: "from-violet-500 to-purple-600" },
+                { initials: "MB", color: "from-blue-500 to-cyan-500" },
+                { initials: "FT", color: "from-emerald-500 to-teal-500" },
+                { initials: "LD", color: "from-orange-500 to-amber-500" },
+                { initials: "PS", color: "from-pink-500 to-rose-500" },
+                { initials: "YO", color: "from-indigo-500 to-blue-600" },
+                { initials: "CK", color: "from-red-500 to-pink-500" },
+                { initials: "NB", color: "from-teal-500 to-green-500" },
+              ].map(({ initials, color }, i) => (
+                <motion.div key={initials}
+                  initial={{ opacity: 0, scale: 0.7 }} whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={{ once: true }} transition={{ delay: i * 0.06, type: "spring", stiffness: 200 }}
+                  className={`flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br ${color} text-sm font-bold text-white shadow-lg ring-2 ring-white/10`}
+                >{initials}</motion.div>
+              ))}
+              <div className="flex h-12 items-center rounded-full border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white">
+                {t.testimonials.communityCount}
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ══ PROFILS ══════════════════════════════════════════════════════════ */}
-      <section className="bg-gray-50 py-20">
-        <div className="mx-auto max-w-7xl px-4">
-          <FadeIn className="mb-10 text-center">
-            <h2 className="text-3xl font-extrabold tracking-tight text-[#0f1f3d] md:text-4xl">
-              {t.profiles.title} <span className="text-[#f97316]">{t.profiles.titleAccent}</span>
-            </h2>
-          </FadeIn>
-          <div className="grid gap-6 md:grid-cols-2">
-            {/* Formateur */}
-            <FadeIn>
-              <div className="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
-                <div className="mb-5 flex items-center gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-violet-500 text-white shadow">
-                    <GraduationCap className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <p className="font-bold text-[#0f1f3d]">{t.profiles.trainer.title}</p>
-                    <p className="text-xs text-gray-400">{t.profiles.trainer.subtitle}</p>
-                  </div>
-                </div>
-                <ul className="flex-1 space-y-3 text-sm text-gray-600">
-                  {t.profiles.trainer.features.map((item) => (
-                    <li key={item} className="flex items-start gap-2.5">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />{item}
-                    </li>
-                  ))}
-                </ul>
-                <Button asChild className="mt-7 w-full rounded-full bg-[#0f1f3d] text-white hover:bg-[#1a3060]">
-                  <Link href="/register">{t.profiles.trainer.cta} <ArrowRight className="h-4 w-4" /></Link>
-                </Button>
-              </div>
+      {sec.profiles && (
+        <section className="bg-gray-50 py-20">
+          <div className="mx-auto max-w-7xl px-4">
+            <FadeIn className="mb-10 text-center">
+              <h2 className="text-3xl font-extrabold tracking-tight text-[#0f1f3d] md:text-4xl">
+                {t.profiles.title} <span style={{ color: accent }}>{t.profiles.titleAccent}</span>
+              </h2>
             </FadeIn>
-            {/* Apprenant */}
-            <FadeIn delay={0.1}>
-              <div className="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
-                <div className="mb-5 flex items-center gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#f97316] to-amber-400 text-white shadow">
-                    <BookOpen className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <p className="font-bold text-[#0f1f3d]">{t.profiles.student.title}</p>
-                    <p className="text-xs text-gray-400">{t.profiles.student.subtitle}</p>
+            <div className="grid gap-6 md:grid-cols-2">
+              <FadeIn>
+                <div className="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
+                  <div className="mb-5 flex items-center gap-3">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-violet-500 text-white shadow">
+                      <GraduationCap className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p className="font-bold text-[#0f1f3d]">{t.profiles.trainer.title}</p>
+                      <p className="text-xs text-gray-400">{t.profiles.trainer.subtitle}</p>
+                    </div>
                   </div>
+                  <ul className="flex-1 space-y-3 text-sm text-gray-600">
+                    {t.profiles.trainer.features.map(item => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />{item}
+                      </li>
+                    ))}
+                  </ul>
+                  <Button asChild className={cn(primaryBtn("mt-7 w-full"), "bg-[#0f1f3d]")} style={{}}>
+                    <Link href="/register">{t.profiles.trainer.cta} <ArrowRight className="h-4 w-4" /></Link>
+                  </Button>
                 </div>
-                <ul className="flex-1 space-y-3 text-sm text-gray-600">
-                  {t.profiles.student.features.map((item) => (
-                    <li key={item} className="flex items-start gap-2.5">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#f97316]" />{item}
-                    </li>
-                  ))}
-                </ul>
-                <Button asChild variant="outline" className="mt-7 w-full rounded-full border-[#0f1f3d] text-[#0f1f3d] hover:bg-[#0f1f3d] hover:text-white">
-                  <Link href="/register"><Users className="h-4 w-4" /> {t.profiles.student.cta}</Link>
-                </Button>
+              </FadeIn>
+              <FadeIn delay={0.1}>
+                <div className="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
+                  <div className="mb-5 flex items-center gap-3">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl text-white shadow" style={{ background: `linear-gradient(135deg, ${accent}, #f59e0b)` }}>
+                      <BookOpen className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p className="font-bold text-[#0f1f3d]">{t.profiles.student.title}</p>
+                      <p className="text-xs text-gray-400">{t.profiles.student.subtitle}</p>
+                    </div>
+                  </div>
+                  <ul className="flex-1 space-y-3 text-sm text-gray-600">
+                    {t.profiles.student.features.map(item => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: accent }} />{item}
+                      </li>
+                    ))}
+                  </ul>
+                  <Button asChild variant="outline" className={cn(br, "mt-7 w-full border-[#0f1f3d] text-[#0f1f3d] hover:bg-[#0f1f3d] hover:text-white")}>
+                    <Link href="/register"><Users className="h-4 w-4" /> {t.profiles.student.cta}</Link>
+                  </Button>
+                </div>
+              </FadeIn>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ══ APPEL À L'ACTION ═════════════════════════════════════════════════ */}
+      {sec.cta && (
+        <section className="bg-white py-20">
+          <div className="mx-auto max-w-4xl px-4 text-center">
+            <FadeIn>
+              <div className="rounded-3xl px-8 py-14 shadow-2xl text-white" style={{ background: heroBg }}>
+                <Badge className="mb-5 rounded-full border-white/20 bg-white/15 px-4 py-1.5 text-sm font-semibold" style={{ color: accent }}>
+                  {t.cta.badge}
+                </Badge>
+                <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">
+                  {t.cta.title}<br />{t.cta.titleLine2}
+                </h2>
+                <p className="mx-auto mt-4 max-w-md text-blue-200/80">{t.cta.desc}</p>
+                <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+                  <Button asChild size="lg" className={primaryBtn("px-8")} style={{ backgroundColor: accent }}>
+                    <Link href="/register">{t.cta.main} <ArrowRight className="h-4 w-4" /></Link>
+                  </Button>
+                  <Button asChild size="lg" variant="outline" className={cn(br, "border-white/30 bg-white/10 px-8 text-white backdrop-blur hover:bg-white/20")}>
+                    <Link href="/login">{t.cta.login}</Link>
+                  </Button>
+                </div>
               </div>
             </FadeIn>
           </div>
-        </div>
-      </section>
-
-      {/* ══ APPEL À L'ACTION FINAL ═══════════════════════════════════════════ */}
-      <section className="bg-white py-20">
-        <div className="mx-auto max-w-4xl px-4 text-center">
-          <FadeIn>
-            <div className="rounded-3xl bg-gradient-to-br from-[#0f1f3d] to-[#1a3875] px-8 py-14 shadow-2xl">
-              <Badge className="mb-5 rounded-full border-[#f97316]/40 bg-[#f97316]/15 px-4 py-1.5 text-sm font-semibold text-[#f97316]">
-                {t.cta.badge}
-              </Badge>
-              <h2 className="text-3xl font-extrabold tracking-tight text-white md:text-4xl">
-                {t.cta.title}<br />{t.cta.titleLine2}
-              </h2>
-              <p className="mx-auto mt-4 max-w-md text-blue-200/80">{t.cta.desc}</p>
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-                <Button asChild size="lg" className="rounded-full bg-[#f97316] px-8 text-white hover:bg-[#e8650a]">
-                  <Link href="/register">{t.cta.main} <ArrowRight className="h-4 w-4" /></Link>
-                </Button>
-                <Button asChild size="lg" variant="outline" className="rounded-full border-white/30 bg-white/10 px-8 text-white backdrop-blur hover:bg-white/20">
-                  <Link href="/login">{t.cta.login}</Link>
-                </Button>
-              </div>
-            </div>
-          </FadeIn>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ══ PIED DE PAGE ═════════════════════════════════════════════════════ */}
       <footer className="border-t bg-[#0a1628] py-10 text-center text-sm text-blue-300/60">
@@ -781,9 +779,9 @@ export default function LandingPage() {
             <span>{t.footer.tagline}</span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-5 text-xs">
-            <a href="#courses"    className="hover:text-white transition-colors">{t.footer.courses}</a>
-            <Link href="/contact" className="hover:text-white transition-colors">{t.footer.contact}</Link>
-            <Link href="/login"   className="hover:text-white transition-colors">{t.footer.login}</Link>
+            <a href="#courses"     className="hover:text-white transition-colors">{t.footer.courses}</a>
+            <Link href="/contact"  className="hover:text-white transition-colors">{t.footer.contact}</Link>
+            <Link href="/login"    className="hover:text-white transition-colors">{t.footer.login}</Link>
             <Link href="/register" className="hover:text-white transition-colors">{t.footer.register}</Link>
           </div>
           <span className="text-xs">© {new Date().getFullYear()} AI Darasa. {t.footer.rights}</span>
