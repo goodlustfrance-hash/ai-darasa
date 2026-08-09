@@ -1,7 +1,12 @@
 // Gestion du contenu des pages statiques du site (stocké en localStorage)
 
+export type PageBlockType = "heading" | "text" | "image" | "video" | "code" | "divider" | "banner" | "faq";
 
-export type PageBlockType = "heading" | "text" | "image" | "video" | "code" | "divider";
+export interface FaqItem {
+  id:       string;
+  question: string;
+  answer:   string;
+}
 
 export interface PageBlock {
   id:           string;
@@ -23,6 +28,18 @@ export interface PageBlock {
   // code
   code?:        string;
   language?:    string;
+  // banner — bloc encadré coloré
+  bannerHtml?:   string;
+  bannerBg?:     string;
+  bannerAccent?: string;
+  bannerAlign?:  "left" | "center" | "right";
+  // faq — accordéon de questions/réponses
+  faqItems?:         FaqItem[];
+  faqAccentColor?:   string;
+  faqBgColor?:       string;
+  faqQuestionColor?: string;
+  faqAnswerColor?:   string;
+  faqQuestionFont?:  string;
 }
 
 export interface SitePage {
@@ -77,6 +94,8 @@ export function newBlock(type: PageBlockType): PageBlock {
     case "video":    return { id, type, url: "", videoTitle: "" };
     case "code":     return { id, type, code: "// votre code ici", language: "javascript" };
     case "divider":  return { id, type };
+    case "banner":   return { id, type, bannerHtml: "<p>Votre texte ici…</p>", bannerBg: "#fff7ed", bannerAccent: "#f97316", bannerAlign: "left" };
+    case "faq":      return { id, type, faqItems: [{ id: crypto.randomUUID().slice(0, 8), question: "Votre question ?", answer: "Votre réponse…" }], faqAccentColor: "#f97316", faqBgColor: "#f8fafc", faqQuestionColor: "#0f1f3d", faqAnswerColor: "#374151", faqQuestionFont: "inherit" };
     default:         return { id, type };
   }
 }

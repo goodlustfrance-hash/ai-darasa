@@ -1,16 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
+import { getIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  // Rate-limiting : 3 messages par IP sur 10 minutes
+  const ip = getIp(req);
+  if (!rateLimit(`contact:${ip}`, 3, 10 * 60_000)) {
+    return NextResponse.json(
+      { error: "Trop de messages envoyés. Réessayez dans quelques minutes." },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = await req.json();
-    const { name, email, subject, message } = body;
+    const name    = String(body.name    ?? "").trim().slice(0, 100);
+    const email   = String(body.email   ?? "").trim().slice(0, 200);
+    const subject = String(body.subject ?? "").trim().slice(0, 200);
+    const message = String(body.message ?? "").trim().slice(0, 5000);
 
     if (!name || !email || !message) {
       return NextResponse.json({ error: "Champs obligatoires manquants." }, { status: 400 });
+    }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      return NextResponse.json({ error: "Adresse email invalide." }, { status: 400 });
     }
 
     const smtpConfigured =

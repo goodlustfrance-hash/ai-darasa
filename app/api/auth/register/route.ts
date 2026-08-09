@@ -4,6 +4,7 @@ import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { audit, hashPassword, validatePassword } from "@/lib/auth";
 import { slugify } from "@/lib/utils";
 import { emailCompteEnAttente, emailNouvelleInscription } from "@/lib/email";
+import { getIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -17,6 +18,15 @@ export const runtime = "nodejs";
 // ============================================================
 
 export async function POST(req: NextRequest) {
+  // Rate-limiting : 5 inscriptions par IP sur 15 minutes
+  const ip = getIp(req);
+  if (!rateLimit(`register:${ip}`, 5, 15 * 60_000)) {
+    return NextResponse.json(
+      { error: "Trop de tentatives. Réessayez dans quelques minutes." },
+      { status: 429 }
+    );
+  }
+
   if (!isDbConfigured()) {
     return NextResponse.json(
       { error: "Base de données non configurée. Renseignez DATABASE_URL dans .env." },
@@ -28,7 +38,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const email = String(body.email ?? "").trim().toLowerCase();
-    const name = String(body.name ?? "").trim();
+    const name = String(body.name ?? "").trim().slice(0, 120);
     const password = String(body.password ?? "");
     const accountType = body.account_type === "PRO_ADMIN" ? "PRO_ADMIN" : "STUDENT";
     const orgSlug = String(body.org_slug ?? "").trim().toLowerCase();
@@ -144,10 +154,14 @@ export async function POST(req: NextRequest) {
       const orgName = accountType === "PRO_ADMIN" ? requestedOrgName : undefined;
 
       // 1. Email à l'utilisateur : compte en attente
-      emailCompteEnAttente({ to: email, name, role: userRole, orgName }).catch(() => {});
+      emailCompteEnAttente({ to: email, name, role: userRole, orgName }).catch((err) => {
+        console.error("[EMAIL] Échec email compte en attente pour", email, err);
+      });
 
       // 2. Email aux admins : nouvelle demande à valider
-      emailNouvelleInscription({ name, email, role: userRole, orgName }).catch(() => {});
+      emailNouvelleInscription({ name, email, role: userRole, orgName }).catch((err) => {
+        console.error("[EMAIL] Échec email admin inscription", err);
+      });
     }
 
     return NextResponse.json({

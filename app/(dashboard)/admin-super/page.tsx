@@ -5,15 +5,20 @@ import Link from "next/link";
 import {
   BookOpen,
   Building2,
+  CheckCircle2,
   Database,
   Eye,
   GraduationCap,
+  Loader2,
+  Mail,
   Pencil,
+  XCircle,
 } from "lucide-react";
 import { PageTransition, StaggerContainer, StaggerItem } from "@/components/animations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { countLessons } from "@/lib/demo-data";
 import { fetchCourses } from "@/lib/course-service";
@@ -30,6 +35,30 @@ export default function SuperAdminPage() {
   const [courses, setCourses] = React.useState<Course[]>([]);
   const [people, setPeople] = React.useState<Person[]>([]);
   const [storageKb, setStorageKb] = React.useState(0);
+  const [emailTo, setEmailTo] = React.useState("");
+  const [emailStatus, setEmailStatus] = React.useState<null | { ok: boolean; message: string }>(null);
+  const [emailLoading, setEmailLoading] = React.useState(false);
+
+  async function testEmail() {
+    setEmailLoading(true);
+    setEmailStatus(null);
+    try {
+      const res = await fetch("/api/admin/test-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ to: emailTo }),
+      });
+      const data = await res.json();
+      setEmailStatus({
+        ok: data.ok,
+        message: data.ok ? `Email envoyé à ${emailTo || "contact@aidarasa.com"} avec succès.` : (data.error ?? "Erreur inconnue"),
+      });
+    } catch {
+      setEmailStatus({ ok: false, message: "Erreur réseau lors du test." });
+    } finally {
+      setEmailLoading(false);
+    }
+  }
 
   React.useEffect(() => {
     setOrgs(loadOrgs());
@@ -239,6 +268,49 @@ export default function SuperAdminPage() {
         </CardHeader>
         <CardContent>
           <Progress value={Math.min(100, Math.round((storageKb / 5120) * 100))} className="h-3" />
+        </CardContent>
+      </Card>
+
+      {/* ── Diagnostics système ─────────────────────────────────────────── */}
+      <Card className="glass border-0">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Mail className="h-5 w-5 text-primary" />
+            Diagnostics SMTP
+          </CardTitle>
+          <CardDescription>
+            Vérifiez que les emails transactionnels (inscriptions, validations) fonctionnent.
+            Si les emails n&apos;arrivent pas, assurez-vous que les variables SMTP sont bien configurées
+            dans <code className="rounded bg-muted px-1 text-xs">Vercel → Settings → Environment Variables</code>.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex gap-2">
+            <Input
+              type="email"
+              value={emailTo}
+              onChange={(e) => setEmailTo(e.target.value)}
+              placeholder="Adresse de test (laissez vide pour contact@aidarasa.com)"
+              className="flex-1"
+            />
+            <Button
+              onClick={testEmail}
+              disabled={emailLoading}
+              size="sm"
+              className="shrink-0"
+            >
+              {emailLoading ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Mail className="mr-1 h-4 w-4" />}
+              Envoyer un test
+            </Button>
+          </div>
+          {emailStatus && (
+            <div className={`flex items-start gap-2 rounded-lg px-3 py-2 text-sm ${emailStatus.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>
+              {emailStatus.ok
+                ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
+                : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />}
+              <span>{emailStatus.message}</span>
+            </div>
+          )}
         </CardContent>
       </Card>
     </PageTransition>

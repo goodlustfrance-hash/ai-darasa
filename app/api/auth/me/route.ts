@@ -14,7 +14,7 @@ export async function GET() {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ user: null });
     return NextResponse.json({
-      user: { role: user.role, name: user.name, orgId: user.orgId },
+      user: { role: user.role, name: user.name, email: user.email, orgId: user.orgId },
     });
   } catch {
     return NextResponse.json({ user: null });

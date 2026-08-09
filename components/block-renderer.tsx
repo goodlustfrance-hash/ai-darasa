@@ -142,7 +142,88 @@ function BlockItem({ block }: { block: PageBlock }) {
     case "divider":
       return <hr className="border-gray-200" />;
 
+    case "banner": {
+      const bg      = block.bannerBg     ?? "#fff7ed";
+      const accent  = block.bannerAccent ?? "#f97316";
+      const align   = block.bannerAlign  ?? "left";
+      const textAlign = align === "center" ? "text-center" : align === "right" ? "text-right" : "text-left";
+      return (
+        <div
+          style={{ background: bg, borderLeftColor: accent }}
+          className="rounded-2xl border-l-4 px-6 py-5 shadow-sm"
+        >
+          {block.bannerHtml ? (
+            <div
+              className={`leading-relaxed prose prose-sm max-w-none ${textAlign}`}
+              dangerouslySetInnerHTML={{ __html: block.bannerHtml }}
+            />
+          ) : null}
+        </div>
+      );
+    }
+
+    case "faq":
+      return <FaqBlock block={block} />;
+
     default:
       return null;
   }
+}
+
+// ── Bloc FAQ accordéon (interactif) ───────────────────────────────────────────
+function FaqBlock({ block }: { block: PageBlock }) {
+  const [openId, setOpenId] = React.useState<string | null>(null);
+  const items = block.faqItems ?? [];
+  if (!items.length) return null;
+
+  const accentColor   = block.faqAccentColor   ?? "#f97316";
+  const bgColor       = block.faqBgColor       ?? "#f8fafc";
+  const questionColor = block.faqQuestionColor ?? "#0f1f3d";
+  const answerColor   = block.faqAnswerColor   ?? "#374151";
+  const questionFont  = block.faqQuestionFont  ?? "inherit";
+
+  return (
+    <div className="space-y-3">
+      {items.map((item) => {
+        const isOpen = openId === item.id;
+        return (
+          <div
+            key={item.id}
+            style={{ background: bgColor, borderColor: isOpen ? accentColor : "transparent" }}
+            className="overflow-hidden rounded-xl border-2 shadow-sm transition-all"
+          >
+            <button
+              type="button"
+              onClick={() => setOpenId(isOpen ? null : item.id)}
+              className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left"
+            >
+              <span
+                style={{ color: questionColor, fontFamily: questionFont }}
+                className="font-semibold text-base leading-snug"
+              >
+                {item.question}
+              </span>
+              <span
+                style={{ color: accentColor }}
+                className={`shrink-0 text-xl font-light transition-transform duration-200 ${isOpen ? "rotate-45" : ""}`}
+              >
+                +
+              </span>
+            </button>
+
+            <div
+              style={{ maxHeight: isOpen ? "600px" : "0", opacity: isOpen ? 1 : 0 }}
+              className="overflow-hidden transition-all duration-300 ease-in-out"
+            >
+              <div
+                style={{ color: answerColor, borderTopColor: accentColor + "33" }}
+                className="border-t px-5 py-4 text-sm leading-relaxed"
+                dangerouslySetInnerHTML={{ __html: item.answer }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 }

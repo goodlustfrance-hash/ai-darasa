@@ -4,6 +4,8 @@
 import nodemailer from "nodemailer";
 
 const APP_URL   = (process.env.NEXT_PUBLIC_APP_URL ?? "https://aidarasa.com").replace(/\/$/, "");
+// Pour les emails, toujours utiliser l'URL de production (localhost ne fonctionne pas dans les clients mail)
+const EMAIL_BASE_URL = APP_URL.includes("localhost") ? "https://aidarasa.com" : APP_URL;
 const SMTP_FROM = `"AI Darasa" <${process.env.SMTP_USER ?? "contact@aidarasa.com"}>`;
 
 // Destinataires administrateurs (toujours notifiés des nouvelles inscriptions)
@@ -29,9 +31,11 @@ async function send(to: string | string[], subject: string, html: string) {
     return;
   }
   try {
-    await t.sendMail({ from: SMTP_FROM, to, subject, html });
+    const info = await t.sendMail({ from: SMTP_FROM, to, subject, html });
+    console.log("[EMAIL] Envoyé :", subject, "→", to, "| id:", info.messageId);
   } catch (err) {
-    console.error("[EMAIL] Échec envoi :", subject, to, err);
+    console.error("[EMAIL] Échec envoi :", subject, "→", to, err);
+    throw err; // on propage pour que les appelants puissent logger l'erreur
   }
 }
 
@@ -58,10 +62,10 @@ function tpl(title: string, body: string, cta?: { label: string; href: string })
 
         <!-- En-tête -->
         <tr>
-          <td style="background:#0f1f3d;border-radius:16px 16px 0 0;padding:32px;text-align:center;">
-            <img src="${APP_URL}/logo.png" alt="AI Darasa" height="80"
-                 style="height:80px;width:auto;display:block;margin:0 auto 12px;">
-            <p style="margin:0;color:#93c5fd;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;font-weight:600;">
+          <td style="background:#ffffff;border-radius:16px 16px 0 0;padding:32px 32px 20px;text-align:center;border-bottom:3px solid #f97316;">
+            <img src="${EMAIL_BASE_URL}/logo.png" alt="AI Darasa" height="100"
+                 style="height:100px;width:auto;max-width:260px;display:block;margin:0 auto 10px;">
+            <p style="margin:0;color:#6b7280;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;">
               Plateforme E-Learning IA
             </p>
           </td>

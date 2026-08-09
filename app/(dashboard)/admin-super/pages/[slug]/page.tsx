@@ -5,8 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft, Check, ChevronDown, ChevronUp, Code2, Eye,
-  FileText, Heading1, Image as ImageIcon, Minus, Plus,
-  Save, Trash2, Type, Upload, Video,
+  FileText, Heading1, Image as ImageIcon, Megaphone, MessageCircleQuestion,
+  Minus, Plus, Save, Trash2, Type, Upload, Video,
 } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { Button }   from "@/components/ui/button";
@@ -16,18 +16,20 @@ import { Badge }    from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   loadPage, savePage, newBlock, PREDEFINED_PAGES, CODE_LANGUAGES,
-  type PageBlock, type PageBlockType, type SitePage,
+  type FaqItem, type PageBlock, type PageBlockType, type SitePage,
 } from "@/lib/site-pages";
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { cn } from "@/lib/utils";
 
 const BLOCK_TYPES: { type: PageBlockType; label: string; icon: React.ElementType; color: string }[] = [
-  { type: "heading",  label: "Titre",      icon: Heading1,   color: "bg-purple-100 text-purple-700" },
-  { type: "text",     label: "Texte",      icon: Type,       color: "bg-blue-100 text-blue-700" },
-  { type: "image",    label: "Image",      icon: ImageIcon,  color: "bg-green-100 text-green-700" },
-  { type: "video",    label: "Vidéo",      icon: Video,      color: "bg-orange-100 text-orange-700" },
-  { type: "code",     label: "Code",       icon: Code2,      color: "bg-gray-100 text-gray-700" },
-  { type: "divider",  label: "Séparateur", icon: Minus,      color: "bg-gray-100 text-gray-500" },
+  { type: "heading",  label: "Titre",      icon: Heading1,              color: "bg-purple-100 text-purple-700" },
+  { type: "banner",   label: "Bannière",   icon: Megaphone,             color: "bg-orange-100 text-orange-700" },
+  { type: "text",     label: "Texte",      icon: Type,                  color: "bg-blue-100 text-blue-700" },
+  { type: "image",    label: "Image",      icon: ImageIcon,             color: "bg-green-100 text-green-700" },
+  { type: "video",    label: "Vidéo",      icon: Video,                 color: "bg-red-100 text-red-600" },
+  { type: "faq",      label: "FAQ",        icon: MessageCircleQuestion, color: "bg-teal-100 text-teal-700" },
+  { type: "code",     label: "Code",       icon: Code2,                 color: "bg-gray-100 text-gray-700" },
+  { type: "divider",  label: "Séparateur", icon: Minus,                 color: "bg-gray-100 text-gray-500" },
 ];
 
 function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: PageBlock) => void }) {
@@ -149,6 +151,53 @@ function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: Page
     </div>
   );
 
+  if (block.type === "banner") return (
+    <div className="space-y-3">
+      <RichTextEditor
+        key={block.id}
+        initialValue={block.bannerHtml ?? "<p>Votre texte ici…</p>"}
+        onChange={html => update({ bannerHtml: html })}
+      />
+      <div className="flex flex-wrap items-center gap-4">
+        <label className="flex items-center gap-2 text-xs text-gray-600">
+          <span className="w-28 shrink-0">Fond :</span>
+          <input type="color" value={block.bannerBg ?? "#fff7ed"}
+            onChange={e => update({ bannerBg: e.target.value })}
+            className="h-7 w-10 cursor-pointer rounded border border-gray-200" />
+          <span className="font-mono text-[10px] text-gray-400">{block.bannerBg ?? "#fff7ed"}</span>
+        </label>
+        <label className="flex items-center gap-2 text-xs text-gray-600">
+          <span className="w-28 shrink-0">Bordure gauche :</span>
+          <input type="color" value={block.bannerAccent ?? "#f97316"}
+            onChange={e => update({ bannerAccent: e.target.value })}
+            className="h-7 w-10 cursor-pointer rounded border border-gray-200" />
+          <span className="font-mono text-[10px] text-gray-400">{block.bannerAccent ?? "#f97316"}</span>
+        </label>
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-gray-500 w-28 shrink-0">Alignement :</span>
+        {(["left", "center", "right"] as const).map(a => (
+          <button key={a} type="button" onClick={() => update({ bannerAlign: a })}
+            className={cn("h-7 px-2 rounded text-xs transition-colors",
+              (block.bannerAlign ?? "left") === a
+                ? "bg-[#0f1f3d] text-white"
+                : "border border-gray-200 text-gray-600 hover:bg-gray-50"
+            )}>
+            {a === "left" ? "← Gauche" : a === "center" ? "↔ Centre" : "→ Droite"}
+          </button>
+        ))}
+      </div>
+      <div className="rounded-lg border p-3" style={{ background: block.bannerBg ?? "#fff7ed", borderLeftColor: block.bannerAccent ?? "#f97316", borderLeftWidth: 4 }}>
+        <p className="text-xs text-gray-400 italic">Aperçu de la bannière</p>
+        <div className="mt-1 text-sm prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: block.bannerHtml ?? "" }} />
+      </div>
+    </div>
+  );
+
+  if (block.type === "faq") return (
+    <FaqEditor block={block} update={update} />
+  );
+
   if (block.type === "divider") return (
     <div className="flex items-center gap-3 py-2">
       <div className="h-px flex-1 bg-gray-200" />
@@ -158,6 +207,147 @@ function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: Page
   );
 
   return null;
+}
+
+// ── Éditeur FAQ ───────────────────────────────────────────────────────────────
+
+const FAQ_FONTS = [
+  { value: "inherit",             label: "Par défaut" },
+  { value: "Arial, sans-serif",   label: "Arial" },
+  { value: "'Georgia', serif",    label: "Georgia" },
+  { value: "'Trebuchet MS', sans-serif", label: "Trebuchet" },
+  { value: "Verdana, sans-serif", label: "Verdana" },
+  { value: "'Courier New', monospace", label: "Courier" },
+  { value: "Impact, sans-serif",  label: "Impact" },
+];
+
+function FaqEditor({
+  block,
+  update,
+}: {
+  block: PageBlock;
+  update: (f: Partial<PageBlock>) => void;
+}) {
+  const items = block.faqItems ?? [];
+
+  function updateItem(id: string, patch: Partial<FaqItem>) {
+    update({ faqItems: items.map(it => it.id === id ? { ...it, ...patch } : it) });
+  }
+
+  function addItem() {
+    update({ faqItems: [...items, { id: crypto.randomUUID().slice(0, 8), question: "Nouvelle question ?", answer: "Réponse…" }] });
+  }
+
+  function removeItem(id: string) {
+    update({ faqItems: items.filter(it => it.id !== id) });
+  }
+
+  function moveItem(idx: number, dir: -1 | 1) {
+    const arr = [...items];
+    const tgt = idx + dir;
+    if (tgt < 0 || tgt >= arr.length) return;
+    [arr[idx], arr[tgt]] = [arr[tgt], arr[idx]];
+    update({ faqItems: arr });
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Options de style */}
+      <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 space-y-3">
+        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Style</p>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="flex flex-col gap-1 text-xs text-gray-600">
+            <span>Couleur accent / bordure</span>
+            <div className="flex items-center gap-2">
+              <input type="color" value={block.faqAccentColor ?? "#f97316"}
+                onChange={e => update({ faqAccentColor: e.target.value })}
+                className="h-7 w-10 cursor-pointer rounded border border-gray-200" />
+              <span className="font-mono text-[10px] text-gray-400">{block.faqAccentColor ?? "#f97316"}</span>
+            </div>
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-gray-600">
+            <span>Fond des blocs</span>
+            <div className="flex items-center gap-2">
+              <input type="color" value={block.faqBgColor ?? "#f8fafc"}
+                onChange={e => update({ faqBgColor: e.target.value })}
+                className="h-7 w-10 cursor-pointer rounded border border-gray-200" />
+              <span className="font-mono text-[10px] text-gray-400">{block.faqBgColor ?? "#f8fafc"}</span>
+            </div>
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-gray-600">
+            <span>Couleur question</span>
+            <div className="flex items-center gap-2">
+              <input type="color" value={block.faqQuestionColor ?? "#0f1f3d"}
+                onChange={e => update({ faqQuestionColor: e.target.value })}
+                className="h-7 w-10 cursor-pointer rounded border border-gray-200" />
+              <span className="font-mono text-[10px] text-gray-400">{block.faqQuestionColor ?? "#0f1f3d"}</span>
+            </div>
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-gray-600">
+            <span>Couleur réponse</span>
+            <div className="flex items-center gap-2">
+              <input type="color" value={block.faqAnswerColor ?? "#374151"}
+                onChange={e => update({ faqAnswerColor: e.target.value })}
+                className="h-7 w-10 cursor-pointer rounded border border-gray-200" />
+              <span className="font-mono text-[10px] text-gray-400">{block.faqAnswerColor ?? "#374151"}</span>
+            </div>
+          </label>
+        </div>
+        <label className="flex flex-col gap-1 text-xs text-gray-600">
+          <span>Police des questions</span>
+          <select value={block.faqQuestionFont ?? "inherit"}
+            onChange={e => update({ faqQuestionFont: e.target.value })}
+            className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm focus:outline-none">
+            {FAQ_FONTS.map(f => (
+              <option key={f.value} value={f.value} style={{ fontFamily: f.value }}>{f.label}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {/* Liste des Q&A */}
+      <div className="space-y-3">
+        {items.map((item, idx) => (
+          <div key={item.id} className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-gray-400">#{idx + 1}</span>
+              <div className="flex-1" />
+              <button type="button" onClick={() => moveItem(idx, -1)} disabled={idx === 0}
+                className="flex h-6 w-6 items-center justify-center rounded text-gray-400 hover:bg-gray-100 disabled:opacity-30">
+                <ChevronUp className="h-3.5 w-3.5" />
+              </button>
+              <button type="button" onClick={() => moveItem(idx, 1)} disabled={idx === items.length - 1}
+                className="flex h-6 w-6 items-center justify-center rounded text-gray-400 hover:bg-gray-100 disabled:opacity-30">
+                <ChevronDown className="h-3.5 w-3.5" />
+              </button>
+              <button type="button" onClick={() => removeItem(item.id)}
+                className="flex h-6 w-6 items-center justify-center rounded text-gray-400 hover:bg-red-50 hover:text-red-500">
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <Input
+              value={item.question}
+              onChange={e => updateItem(item.id, { question: e.target.value })}
+              placeholder="Question…"
+              className="font-semibold"
+            />
+            <Textarea
+              value={item.answer}
+              onChange={e => updateItem(item.id, { answer: e.target.value })}
+              placeholder="Réponse…"
+              rows={3}
+              className="resize-y text-sm"
+            />
+          </div>
+        ))}
+      </div>
+
+      <button type="button" onClick={addItem}
+        className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-teal-300 py-3 text-sm font-medium text-teal-600 hover:border-teal-400 hover:bg-teal-50 transition-colors">
+        <Plus className="h-4 w-4" /> Ajouter une question
+      </button>
+    </div>
+  );
 }
 
 // ── Picker de type de bloc ──────────────────────────────────────────────────────
@@ -174,7 +364,7 @@ function BlockPicker({ onPick, onClose, insertLabel }: {
       className="rounded-2xl border-2 border-dashed border-[#0f1f3d]/30 bg-[#0f1f3d]/5 p-4"
     >
       <p className="mb-3 text-sm font-semibold text-[#0f1f3d]">{insertLabel}</p>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+      <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
         {BLOCK_TYPES.map(({ type, label, icon: Icon, color }) => (
           <button key={type} type="button" onClick={() => onPick(type)}
             className="flex flex-col items-center gap-1.5 rounded-xl border border-gray-200 bg-white p-3 text-center hover:border-[#0f1f3d]/30 hover:shadow-sm transition-all">

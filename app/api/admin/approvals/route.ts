@@ -174,7 +174,9 @@ export async function POST(req: NextRequest) {
         name:   target.name ?? target.email,
         role:   target.role,
         reason: reason || undefined,
-      }).catch(() => {});
+      }).catch((err) => {
+        console.error("[EMAIL] Échec email compte refusé pour", target.email, err);
+      });
 
       return NextResponse.json({ ok: true, status: "REJECTED" });
     }
@@ -238,7 +240,9 @@ export async function POST(req: NextRequest) {
       name:    target.name ?? target.email,
       role:    target.role,
       orgName: target.requestedOrgName ?? undefined,
-    }).catch(() => {});
+    }).catch((err) => {
+      console.error("[EMAIL] Échec email compte validé pour", target.email, err);
+    });
 
     return NextResponse.json({ ok: true, status: "ACTIVE" });
   } catch (e) {
