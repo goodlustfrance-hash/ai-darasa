@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { audit, hashPassword, validatePassword } from "@/lib/auth";
 import { slugify } from "@/lib/utils";
+import { emailCompteEnAttente, emailNouvelleInscription } from "@/lib/email";
 
 export const runtime = "nodejs";
 
@@ -137,6 +138,17 @@ export async function POST(req: NextRequest) {
       role: created.role,
       status: created.status,
     });
+
+    // ── Emails de notification (compte en attente) ──────────────────────────
+    if (!isFirstAccount) {
+      const orgName = accountType === "PRO_ADMIN" ? requestedOrgName : undefined;
+
+      // 1. Email à l'utilisateur : compte en attente
+      emailCompteEnAttente({ to: email, name, role: userRole, orgName }).catch(() => {});
+
+      // 2. Email aux admins : nouvelle demande à valider
+      emailNouvelleInscription({ name, email, role: userRole, orgName }).catch(() => {});
+    }
 
     return NextResponse.json({
       ok: true,

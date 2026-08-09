@@ -3,6 +3,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, requireUser } from "@/lib/auth";
 import { PRO_PERMISSIONS, isValidPermission } from "@/lib/permissions";
+import { emailCompteValide, emailCompteRefuse } from "@/lib/email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -166,6 +167,15 @@ export async function POST(req: NextRequest) {
         .where(eq(schema.users.id, userId));
 
       await audit(me.id, "user.rejected", "user", userId, { reason });
+
+      // Email au candidat : compte refusé
+      emailCompteRefuse({
+        to:     target.email,
+        name:   target.name ?? target.email,
+        role:   target.role,
+        reason: reason || undefined,
+      }).catch(() => {});
+
       return NextResponse.json({ ok: true, status: "REJECTED" });
     }
 
@@ -221,6 +231,14 @@ export async function POST(req: NextRequest) {
       permissions: grantedPermissions,
       courses: courseIds.length,
     });
+
+    // Email au candidat : compte validé
+    emailCompteValide({
+      to:      target.email,
+      name:    target.name ?? target.email,
+      role:    target.role,
+      orgName: target.requestedOrgName ?? undefined,
+    }).catch(() => {});
 
     return NextResponse.json({ ok: true, status: "ACTIVE" });
   } catch (e) {

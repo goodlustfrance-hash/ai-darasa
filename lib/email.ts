@@ -1,0 +1,297 @@
+// Service d'envoi d'emails transactionnels AI Darasa
+// Utilise nodemailer + SMTP Hostinger
+
+import nodemailer from "nodemailer";
+
+const APP_URL   = (process.env.NEXT_PUBLIC_APP_URL ?? "https://aidarasa.com").replace(/\/$/, "");
+const SMTP_FROM = `"AI Darasa" <${process.env.SMTP_USER ?? "contact@aidarasa.com"}>`;
+
+// Destinataires administrateurs (toujours notifiés des nouvelles inscriptions)
+const ADMIN_NOTIFY = ["contact@aidarasa.com", "goodlustfrance@gmail.com"];
+
+// ─── Transport ────────────────────────────────────────────────────────────────
+
+function getTransport() {
+  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
+  const port = Number(process.env.SMTP_PORT ?? 465);
+  return nodemailer.createTransport({
+    host:   process.env.SMTP_HOST,
+    port,
+    secure: port === 465,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+  });
+}
+
+async function send(to: string | string[], subject: string, html: string) {
+  const t = getTransport();
+  if (!t) {
+    console.warn("[EMAIL] SMTP non configuré — email non envoyé :", subject, to);
+    return;
+  }
+  try {
+    await t.sendMail({ from: SMTP_FROM, to, subject, html });
+  } catch (err) {
+    console.error("[EMAIL] Échec envoi :", subject, to, err);
+  }
+}
+
+// ─── Template de base ─────────────────────────────────────────────────────────
+
+function tpl(title: string, body: string, cta?: { label: string; href: string }) {
+  const ctaBtn = cta ? `
+    <div style="text-align:center;margin:32px 0;">
+      <a href="${cta.href}"
+         style="background:#f97316;color:#ffffff;text-decoration:none;
+                padding:14px 32px;border-radius:999px;font-weight:700;
+                font-size:15px;display:inline-block;">
+        ${cta.label}
+      </a>
+    </div>` : "";
+
+  return `<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:32px 16px;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
+
+        <!-- En-tête -->
+        <tr>
+          <td style="background:#0f1f3d;border-radius:16px 16px 0 0;padding:32px;text-align:center;">
+            <img src="${APP_URL}/logo.png" alt="AI Darasa" height="80"
+                 style="height:80px;width:auto;display:block;margin:0 auto 12px;">
+            <p style="margin:0;color:#93c5fd;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;font-weight:600;">
+              Plateforme E-Learning IA
+            </p>
+          </td>
+        </tr>
+
+        <!-- Corps -->
+        <tr>
+          <td style="background:#ffffff;padding:40px 40px 32px;border-left:1px solid #e2e8f0;border-right:1px solid #e2e8f0;">
+            <h1 style="margin:0 0 16px;color:#0f1f3d;font-size:22px;font-weight:800;line-height:1.3;">${title}</h1>
+            ${body}
+            ${ctaBtn}
+          </td>
+        </tr>
+
+        <!-- Pied -->
+        <tr>
+          <td style="background:#0a1628;border-radius:0 0 16px 16px;padding:20px 40px;text-align:center;">
+            <p style="margin:0;color:#475569;font-size:12px;">
+              © ${new Date().getFullYear()} AI Darasa · Tous droits réservés
+            </p>
+            <p style="margin:6px 0 0;font-size:11px;color:#334155;">
+              <a href="${APP_URL}" style="color:#f97316;text-decoration:none;">aidarasa.com</a>
+              &nbsp;·&nbsp;
+              <a href="mailto:contact@aidarasa.com" style="color:#64748b;text-decoration:none;">contact@aidarasa.com</a>
+            </p>
+          </td>
+        </tr>
+
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function row(label: string, value: string) {
+  return `<tr>
+    <td style="padding:6px 0;color:#64748b;font-size:13px;white-space:nowrap;width:130px;">${label}</td>
+    <td style="padding:6px 0;color:#0f1f3d;font-size:13px;font-weight:600;">${esc(value)}</td>
+  </tr>`;
+}
+
+function esc(s: string) {
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function roleLabel(role: string) {
+  if (role === "PRO_ADMIN")  return "Admin PRO";
+  if (role === "STUDENT")    return "Étudiant";
+  if (role === "SUPER_ADMIN") return "Super Admin";
+  return role;
+}
+
+// ─── Emails publics ───────────────────────────────────────────────────────────
+
+/** Envoyé à l'utilisateur juste après son inscription (compte en attente) */
+export async function emailCompteEnAttente(opts: {
+  to: string;
+  name: string;
+  role: string;
+  orgName?: string;
+}) {
+  const isPro = opts.role === "PRO_ADMIN";
+  const subject = "Votre demande d'inscription AI Darasa — en attente de validation";
+
+  const body = `
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
+      Bonjour <strong>${esc(opts.name)}</strong>,
+    </p>
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 24px;">
+      Votre demande de création de compte <strong>${roleLabel(opts.role)}</strong>
+      ${opts.orgName ? `pour l'organisation <strong>${esc(opts.orgName)}</strong>` : ""}
+      a bien été enregistrée sur la plateforme AI Darasa.
+    </p>
+
+    <div style="background:#fff7ed;border-left:4px solid #f97316;border-radius:0 8px 8px 0;padding:16px 20px;margin:0 0 24px;">
+      <p style="margin:0;color:#92400e;font-size:14px;font-weight:600;">⏳ Validation en cours</p>
+      <p style="margin:6px 0 0;color:#b45309;font-size:13px;line-height:1.6;">
+        ${isPro
+          ? "Un Super Admin doit valider votre compte. Vous recevrez un email dès que votre accès sera activé."
+          : "Votre formateur doit valider votre compte. Vous recevrez un email dès que votre accès sera activé."}
+      </p>
+    </div>
+
+    <table cellpadding="0" cellspacing="0" style="width:100%;background:#f8fafc;border-radius:10px;padding:16px;margin:0 0 24px;">
+      <tbody>
+        ${row("Nom", opts.name)}
+        ${row("Email", opts.to)}
+        ${row("Rôle", roleLabel(opts.role))}
+        ${opts.orgName ? row("Organisation", opts.orgName) : ""}
+      </tbody>
+    </table>
+
+    <p style="color:#6b7280;font-size:13px;line-height:1.6;margin:0;">
+      Si vous n'avez pas effectué cette inscription, ignorez cet email ou contactez-nous à
+      <a href="mailto:contact@aidarasa.com" style="color:#f97316;">contact@aidarasa.com</a>.
+    </p>`;
+
+  const html = tpl("Demande d'inscription reçue !", body);
+  await send(opts.to, subject, html);
+}
+
+/** Envoyé aux admins à chaque nouvelle inscription */
+export async function emailNouvelleInscription(opts: {
+  name: string;
+  email: string;
+  role: string;
+  orgName?: string;
+}) {
+  const subject = `🔔 Nouvelle inscription — ${opts.name} (${roleLabel(opts.role)})`;
+
+  const body = `
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
+      Une nouvelle demande d'inscription vient d'être soumise sur la plateforme.
+    </p>
+
+    <table cellpadding="0" cellspacing="0" style="width:100%;background:#f8fafc;border-radius:10px;padding:16px;margin:0 0 28px;">
+      <tbody>
+        ${row("Nom",          opts.name)}
+        ${row("Email",        opts.email)}
+        ${row("Rôle",         roleLabel(opts.role))}
+        ${opts.orgName ? row("Organisation", opts.orgName) : ""}
+        ${row("Date",         new Date().toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" }))}
+      </tbody>
+    </table>
+
+    <p style="color:#374151;font-size:14px;margin:0 0 4px;">
+      Rendez-vous sur le panneau d'administration pour valider ou refuser ce compte :
+    </p>`;
+
+  const html = tpl("Nouvelle demande d'inscription", body, {
+    label: "Valider le compte →",
+    href:  `${APP_URL}/admin-super/approvals`,
+  });
+
+  await send(ADMIN_NOTIFY, subject, html);
+}
+
+/** Envoyé à l'utilisateur quand son compte est validé */
+export async function emailCompteValide(opts: {
+  to: string;
+  name: string;
+  role: string;
+  orgName?: string;
+  courses?: string[];
+}) {
+  const subject = "✅ Votre compte AI Darasa est activé — Bienvenue !";
+  const isPro = opts.role === "PRO_ADMIN";
+  const dashHref = isPro ? `${APP_URL}/admin-pro` : `${APP_URL}/student`;
+
+  const coursesSection = opts.courses?.length ? `
+    <div style="background:#f0fdf4;border-left:4px solid #22c55e;border-radius:0 8px 8px 0;padding:16px 20px;margin:0 0 24px;">
+      <p style="margin:0 0 8px;color:#15803d;font-size:13px;font-weight:700;">Formations accordées :</p>
+      <ul style="margin:0;padding-left:18px;color:#166534;font-size:13px;line-height:1.8;">
+        ${opts.courses.map(c => `<li>${esc(c)}</li>`).join("")}
+      </ul>
+    </div>` : "";
+
+  const body = `
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
+      Bonjour <strong>${esc(opts.name)}</strong>,
+    </p>
+
+    <div style="background:#f0fdf4;border-left:4px solid #22c55e;border-radius:0 8px 8px 0;padding:16px 20px;margin:0 0 24px;">
+      <p style="margin:0;color:#15803d;font-size:14px;font-weight:700;">🎉 Compte activé avec succès</p>
+      <p style="margin:6px 0 0;color:#166534;font-size:13px;line-height:1.6;">
+        Votre compte <strong>${roleLabel(opts.role)}</strong>
+        ${opts.orgName ? `pour l'organisation <strong>${esc(opts.orgName)}</strong>` : ""}
+        a été validé. Vous pouvez maintenant vous connecter à la plateforme.
+      </p>
+    </div>
+
+    ${coursesSection}
+
+    <table cellpadding="0" cellspacing="0" style="width:100%;background:#f8fafc;border-radius:10px;padding:16px;margin:0 0 24px;">
+      <tbody>
+        ${row("Nom",   opts.name)}
+        ${row("Email", opts.to)}
+        ${row("Rôle",  roleLabel(opts.role))}
+        ${opts.orgName ? row("Organisation", opts.orgName) : ""}
+      </tbody>
+    </table>
+
+    <p style="color:#6b7280;font-size:13px;margin:0;">
+      Besoin d'aide ? Contactez-nous :
+      <a href="mailto:contact@aidarasa.com" style="color:#f97316;">contact@aidarasa.com</a>
+    </p>`;
+
+  const html = tpl("Votre compte est activé !", body, {
+    label: isPro ? "Accéder à mon espace Admin →" : "Accéder à mes cours →",
+    href:  dashHref,
+  });
+
+  await send(opts.to, subject, html);
+}
+
+/** Envoyé à l'utilisateur quand son compte est refusé */
+export async function emailCompteRefuse(opts: {
+  to: string;
+  name: string;
+  role: string;
+  reason?: string;
+}) {
+  const subject = "Demande d'inscription AI Darasa — non retenue";
+
+  const reasonBlock = opts.reason ? `
+    <div style="background:#fef2f2;border-left:4px solid #ef4444;border-radius:0 8px 8px 0;padding:16px 20px;margin:0 0 24px;">
+      <p style="margin:0;color:#991b1b;font-size:13px;font-weight:700;">Motif :</p>
+      <p style="margin:6px 0 0;color:#b91c1c;font-size:13px;line-height:1.6;">${esc(opts.reason)}</p>
+    </div>` : "";
+
+  const body = `
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
+      Bonjour <strong>${esc(opts.name)}</strong>,
+    </p>
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 24px;">
+      Après examen, votre demande de compte <strong>${roleLabel(opts.role)}</strong>
+      n'a pas pu être acceptée.
+    </p>
+    ${reasonBlock}
+    <p style="color:#374151;font-size:14px;line-height:1.7;margin:0 0 24px;">
+      Si vous pensez qu'il s'agit d'une erreur ou si vous souhaitez plus d'informations,
+      n'hésitez pas à nous contacter.
+    </p>
+    <p style="color:#6b7280;font-size:13px;margin:0;">
+      <a href="mailto:contact@aidarasa.com" style="color:#f97316;">contact@aidarasa.com</a>
+    </p>`;
+
+  const html = tpl("Demande d'inscription non retenue", body);
+  await send(opts.to, subject, html);
+}
