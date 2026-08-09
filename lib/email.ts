@@ -17,10 +17,15 @@ function getTransport() {
   if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
   const port = Number(process.env.SMTP_PORT ?? 465);
   return nodemailer.createTransport({
-    host:   process.env.SMTP_HOST,
+    host:             process.env.SMTP_HOST,
     port,
-    secure: port === 465,
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    secure:           port === 465,   // SSL direct sur 465, STARTTLS sur 587
+    auth:             { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    connectionTimeout: 15_000,        // 15 s max pour établir la connexion
+    socketTimeout:    15_000,
+    tls: {
+      rejectUnauthorized: false,      // compatible avec tous les certificats Hostinger
+    },
   });
 }
 
@@ -32,10 +37,10 @@ async function send(to: string | string[], subject: string, html: string) {
   }
   try {
     const info = await t.sendMail({ from: SMTP_FROM, to, subject, html });
-    console.log("[EMAIL] Envoyé :", subject, "→", to, "| id:", info.messageId);
+    console.log("[EMAIL] ✓ Envoyé :", subject, "→", to, "| id:", info.messageId);
   } catch (err) {
-    console.error("[EMAIL] Échec envoi :", subject, "→", to, err);
-    throw err; // on propage pour que les appelants puissent logger l'erreur
+    console.error("[EMAIL] ✗ Échec envoi :", subject, "→", to, err);
+    throw err;
   }
 }
 

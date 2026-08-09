@@ -165,6 +165,39 @@ function BlockItem({ block }: { block: PageBlock }) {
     case "faq":
       return <FaqBlock block={block} />;
 
+    case "section-header": {
+      const bg       = block.sectionBg        ?? "#0f1f3d";
+      const txtColor = block.sectionTextColor ?? "#ffffff";
+      const subColor = block.sectionSubColor  ?? "#93c5fd";
+      const font     = block.sectionFont      ?? "inherit";
+      const align    = block.sectionAlign     ?? "center";
+      const padding  = block.sectionPadding   ?? "md";
+      const py = padding === "sm" ? "py-8" : padding === "lg" ? "py-20" : "py-14";
+      const textAlign = align === "left" ? "text-left" : align === "right" ? "text-right" : "text-center";
+      return (
+        <div style={{ background: bg }} className={`w-full rounded-2xl ${py} px-8`}>
+          <div className={`mx-auto max-w-3xl ${textAlign}`}>
+            {block.sectionTitle && (
+              <h2
+                style={{ color: txtColor, fontFamily: font }}
+                className="text-3xl font-extrabold tracking-tight leading-tight"
+              >
+                {block.sectionTitle}
+              </h2>
+            )}
+            {block.sectionSubtitle && (
+              <p
+                style={{ color: subColor }}
+                className="mt-3 text-base leading-relaxed"
+              >
+                {block.sectionSubtitle}
+              </p>
+            )}
+          </div>
+        </div>
+      );
+    }
+
     default:
       return null;
   }

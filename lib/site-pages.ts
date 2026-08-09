@@ -1,6 +1,6 @@
 // Gestion du contenu des pages statiques du site (stocké en localStorage)
 
-export type PageBlockType = "heading" | "text" | "image" | "video" | "code" | "divider" | "banner" | "faq";
+export type PageBlockType = "heading" | "text" | "image" | "video" | "code" | "divider" | "banner" | "faq" | "section-header";
 
 export interface FaqItem {
   id:       string;
@@ -33,6 +33,15 @@ export interface PageBlock {
   bannerBg?:     string;
   bannerAccent?: string;
   bannerAlign?:  "left" | "center" | "right";
+  // section-header — bandeau pleine largeur
+  sectionTitle?:     string;
+  sectionSubtitle?:  string;
+  sectionBg?:        string;
+  sectionTextColor?: string;
+  sectionSubColor?:  string;
+  sectionAlign?:     "left" | "center" | "right";
+  sectionFont?:      string;
+  sectionPadding?:   "sm" | "md" | "lg";
   // faq — accordéon de questions/réponses
   faqItems?:         FaqItem[];
   faqAccentColor?:   string;
@@ -94,7 +103,8 @@ export function newBlock(type: PageBlockType): PageBlock {
     case "video":    return { id, type, url: "", videoTitle: "" };
     case "code":     return { id, type, code: "// votre code ici", language: "javascript" };
     case "divider":  return { id, type };
-    case "banner":   return { id, type, bannerHtml: "<p>Votre texte ici…</p>", bannerBg: "#fff7ed", bannerAccent: "#f97316", bannerAlign: "left" };
+    case "banner":         return { id, type, bannerHtml: "<p>Votre texte ici…</p>", bannerBg: "#fff7ed", bannerAccent: "#f97316", bannerAlign: "left" };
+    case "section-header": return { id, type, sectionTitle: "Titre de section", sectionSubtitle: "Sous-titre ou description", sectionBg: "#0f1f3d", sectionTextColor: "#ffffff", sectionSubColor: "#93c5fd", sectionAlign: "center", sectionFont: "inherit", sectionPadding: "md" };
     case "faq":      return { id, type, faqItems: [{ id: crypto.randomUUID().slice(0, 8), question: "Votre question ?", answer: "Votre réponse…" }], faqAccentColor: "#f97316", faqBgColor: "#f8fafc", faqQuestionColor: "#0f1f3d", faqAnswerColor: "#374151", faqQuestionFont: "inherit" };
     default:         return { id, type };
   }

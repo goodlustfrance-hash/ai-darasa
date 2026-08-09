@@ -150,17 +150,19 @@ export async function POST(req: NextRequest) {
     });
 
     // ── Emails de notification (compte en attente) ──────────────────────────
+    // IMPORTANT : on attend la fin de l'envoi avant de retourner la réponse.
+    // Sur Vercel serverless, toute opération async abandonnée après le return
+    // est annulée — les emails ne partiraient jamais en fire-and-forget.
     if (!isFirstAccount) {
       const orgName = accountType === "PRO_ADMIN" ? requestedOrgName : undefined;
-
-      // 1. Email à l'utilisateur : compte en attente
-      emailCompteEnAttente({ to: email, name, role: userRole, orgName }).catch((err) => {
-        console.error("[EMAIL] Échec email compte en attente pour", email, err);
-      });
-
-      // 2. Email aux admins : nouvelle demande à valider
-      emailNouvelleInscription({ name, email, role: userRole, orgName }).catch((err) => {
-        console.error("[EMAIL] Échec email admin inscription", err);
+      const emailResults = await Promise.allSettled([
+        emailCompteEnAttente({ to: email, name, role: userRole, orgName }),
+        emailNouvelleInscription({ name, email, role: userRole, orgName }),
+      ]);
+      emailResults.forEach((r, i) => {
+        if (r.status === "rejected") {
+          console.error(`[EMAIL] Échec email #${i} inscription`, r.reason);
+        }
       });
     }
 

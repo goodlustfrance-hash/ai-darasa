@@ -168,8 +168,8 @@ export async function POST(req: NextRequest) {
 
       await audit(me.id, "user.rejected", "user", userId, { reason });
 
-      // Email au candidat : compte refusé
-      emailCompteRefuse({
+      // Email au candidat : compte refusé (await avant return pour Vercel)
+      await emailCompteRefuse({
         to:     target.email,
         name:   target.name ?? target.email,
         role:   target.role,
@@ -234,8 +234,8 @@ export async function POST(req: NextRequest) {
       courses: courseIds.length,
     });
 
-    // Email au candidat : compte validé
-    emailCompteValide({
+    // Email au candidat : compte validé (await avant return pour Vercel)
+    await emailCompteValide({
       to:      target.email,
       name:    target.name ?? target.email,
       role:    target.role,

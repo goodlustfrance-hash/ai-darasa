@@ -5,8 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft, Check, ChevronDown, ChevronUp, Code2, Eye,
-  FileText, Heading1, Image as ImageIcon, Megaphone, MessageCircleQuestion,
-  Minus, Plus, Save, Trash2, Type, Upload, Video,
+  FileText, Heading1, Image as ImageIcon, LayoutTemplate, Megaphone,
+  MessageCircleQuestion, Minus, Plus, Save, Trash2, Type, Upload, Video,
 } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { Button }   from "@/components/ui/button";
@@ -22,14 +22,15 @@ import { RichTextEditor } from "@/components/rich-text-editor";
 import { cn } from "@/lib/utils";
 
 const BLOCK_TYPES: { type: PageBlockType; label: string; icon: React.ElementType; color: string }[] = [
-  { type: "heading",  label: "Titre",      icon: Heading1,              color: "bg-purple-100 text-purple-700" },
-  { type: "banner",   label: "Bannière",   icon: Megaphone,             color: "bg-orange-100 text-orange-700" },
-  { type: "text",     label: "Texte",      icon: Type,                  color: "bg-blue-100 text-blue-700" },
-  { type: "image",    label: "Image",      icon: ImageIcon,             color: "bg-green-100 text-green-700" },
-  { type: "video",    label: "Vidéo",      icon: Video,                 color: "bg-red-100 text-red-600" },
-  { type: "faq",      label: "FAQ",        icon: MessageCircleQuestion, color: "bg-teal-100 text-teal-700" },
-  { type: "code",     label: "Code",       icon: Code2,                 color: "bg-gray-100 text-gray-700" },
-  { type: "divider",  label: "Séparateur", icon: Minus,                 color: "bg-gray-100 text-gray-500" },
+  { type: "section-header", label: "Entête",     icon: LayoutTemplate,        color: "bg-indigo-100 text-indigo-700" },
+  { type: "heading",        label: "Titre",      icon: Heading1,              color: "bg-purple-100 text-purple-700" },
+  { type: "text",           label: "Texte",      icon: Type,                  color: "bg-blue-100 text-blue-700" },
+  { type: "banner",         label: "Bannière",   icon: Megaphone,             color: "bg-orange-100 text-orange-700" },
+  { type: "faq",            label: "FAQ",        icon: MessageCircleQuestion, color: "bg-teal-100 text-teal-700" },
+  { type: "image",          label: "Image",      icon: ImageIcon,             color: "bg-green-100 text-green-700" },
+  { type: "video",          label: "Vidéo",      icon: Video,                 color: "bg-red-100 text-red-600" },
+  { type: "code",           label: "Code",       icon: Code2,                 color: "bg-gray-100 text-gray-700" },
+  { type: "divider",        label: "Séparateur", icon: Minus,                 color: "bg-gray-100 text-gray-500" },
 ];
 
 function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: PageBlock) => void }) {
@@ -148,6 +149,115 @@ function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: Page
       <Textarea value={block.code ?? ""} onChange={e => update({ code: e.target.value })}
         placeholder="// votre code ici" rows={8}
         className="resize-y font-mono text-sm bg-gray-900 text-green-400 rounded-xl border-gray-700" />
+    </div>
+  );
+
+  if (block.type === "section-header") return (
+    <div className="space-y-4">
+      {/* Titre et sous-titre */}
+      <div className="space-y-2">
+        <Input
+          value={block.sectionTitle ?? ""}
+          onChange={e => update({ sectionTitle: e.target.value })}
+          placeholder="Titre de la section"
+          className="text-base font-semibold"
+        />
+        <Input
+          value={block.sectionSubtitle ?? ""}
+          onChange={e => update({ sectionSubtitle: e.target.value })}
+          placeholder="Sous-titre ou description (optionnel)"
+        />
+      </div>
+
+      {/* Couleurs */}
+      <div className="grid grid-cols-2 gap-3 rounded-xl border border-gray-100 bg-gray-50 p-4">
+        <label className="flex flex-col gap-1 text-xs text-gray-600">
+          <span>Fond</span>
+          <div className="flex items-center gap-2">
+            <input type="color" value={block.sectionBg ?? "#0f1f3d"}
+              onChange={e => update({ sectionBg: e.target.value })}
+              className="h-7 w-10 cursor-pointer rounded border border-gray-200" />
+            <span className="font-mono text-[10px] text-gray-400">{block.sectionBg ?? "#0f1f3d"}</span>
+          </div>
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-gray-600">
+          <span>Couleur titre</span>
+          <div className="flex items-center gap-2">
+            <input type="color" value={block.sectionTextColor ?? "#ffffff"}
+              onChange={e => update({ sectionTextColor: e.target.value })}
+              className="h-7 w-10 cursor-pointer rounded border border-gray-200" />
+            <span className="font-mono text-[10px] text-gray-400">{block.sectionTextColor ?? "#ffffff"}</span>
+          </div>
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-gray-600">
+          <span>Couleur sous-titre</span>
+          <div className="flex items-center gap-2">
+            <input type="color" value={block.sectionSubColor ?? "#93c5fd"}
+              onChange={e => update({ sectionSubColor: e.target.value })}
+              className="h-7 w-10 cursor-pointer rounded border border-gray-200" />
+            <span className="font-mono text-[10px] text-gray-400">{block.sectionSubColor ?? "#93c5fd"}</span>
+          </div>
+        </label>
+      </div>
+
+      {/* Police + Alignement + Taille */}
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-gray-500 w-20 shrink-0">Alignement :</span>
+          {(["left", "center", "right"] as const).map(a => (
+            <button key={a} type="button" onClick={() => update({ sectionAlign: a })}
+              className={cn("h-7 px-2 rounded text-xs transition-colors",
+                (block.sectionAlign ?? "center") === a
+                  ? "bg-[#0f1f3d] text-white"
+                  : "border border-gray-200 text-gray-600 hover:bg-gray-50"
+              )}>
+              {a === "left" ? "← Gauche" : a === "center" ? "↔ Centre" : "→ Droite"}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-gray-500 w-20 shrink-0">Espacement :</span>
+          {(["sm", "md", "lg"] as const).map(p => (
+            <button key={p} type="button" onClick={() => update({ sectionPadding: p })}
+              className={cn("h-7 px-2 rounded text-xs transition-colors",
+                (block.sectionPadding ?? "md") === p
+                  ? "bg-[#0f1f3d] text-white"
+                  : "border border-gray-200 text-gray-600 hover:bg-gray-50"
+              )}>
+              {p === "sm" ? "Compact" : p === "md" ? "Normal" : "Spacieux"}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-gray-500 w-20 shrink-0">Police :</span>
+          <select value={block.sectionFont ?? "inherit"}
+            onChange={e => update({ sectionFont: e.target.value })}
+            className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm focus:outline-none">
+            <option value="inherit">Par défaut</option>
+            <option value="Arial, sans-serif">Arial</option>
+            <option value="'Georgia', serif">Georgia</option>
+            <option value="'Trebuchet MS', sans-serif">Trebuchet</option>
+            <option value="Verdana, sans-serif">Verdana</option>
+            <option value="Impact, sans-serif">Impact</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Aperçu */}
+      <div
+        style={{ background: block.sectionBg ?? "#0f1f3d" }}
+        className="rounded-xl px-6 py-8 text-center"
+      >
+        <p style={{ color: block.sectionTextColor ?? "#ffffff", fontFamily: block.sectionFont ?? "inherit" }}
+          className="text-xl font-extrabold">
+          {block.sectionTitle || "Titre de section"}
+        </p>
+        {block.sectionSubtitle && (
+          <p style={{ color: block.sectionSubColor ?? "#93c5fd" }} className="mt-1 text-sm">
+            {block.sectionSubtitle}
+          </p>
+        )}
+      </div>
     </div>
   );
 
