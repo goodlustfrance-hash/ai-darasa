@@ -73,15 +73,17 @@ async function ingest(kind: string, text?: string, url?: string): Promise<string
         } catch { /* fall through */ }
       }
     }
-    try { const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } }); return stripHtml(await r.text()); }
-    catch { return `Vidéo : ${url}`; }
+    try {
+      const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
+      return stripHtml(await r.text());
+    } catch { return `Vidéo : ${url}`; }
   }
   const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; AIDarasaBot/1.0)" } });
   if (!r.ok) throw new Error(`Impossible de charger l'URL (${r.status})`);
   return stripHtml(await r.text());
 }
 
-// ── Gemini via fetch natif (100 % Edge-compatible) ───────────────────────────
+// ── Prompt builder ────────────────────────────────────────────────────────────
 function buildPrompt(source: string, instructions?: string, media?: Array<{id: string; kind: string; label: string}>): string {
   const parts: string[] = [PROMPT];
   if (instructions?.trim()) {
@@ -95,6 +97,7 @@ function buildPrompt(source: string, instructions?: string, media?: Array<{id: s
   return parts.join("");
 }
 
+// ── Gemini via fetch natif (100 % Edge-compatible) ───────────────────────────
 async function geminiGenerate(apiKey: string, prompt: string): Promise<AIGeneratedCourse> {
   const models = ["gemini-flash-latest", "gemini-2.0-flash", "gemini-2.5-flash"];
   let lastErr = "";
@@ -121,7 +124,7 @@ async function geminiGenerate(apiKey: string, prompt: string): Promise<AIGenerat
         throw new Error(msg);
       }
 
-      const candidates = (data.candidates as Array<{content?: {parts?: Array<{text?: string}>}}>);
+      const candidates = data.candidates as Array<{content?: {parts?: Array<{text?: string}>}}>;
       const text = candidates?.[0]?.content?.parts?.[0]?.text ?? "";
       if (!text) throw new Error("Réponse vide de Gemini");
 
@@ -139,62 +142,104 @@ async function geminiGenerate(apiKey: string, prompt: string): Promise<AIGenerat
   throw new Error(`Aucun modèle Gemini disponible (${lastErr.slice(0, 150)})`);
 }
 
-// ── Handler ───────────────────────────────────────────────────────────────────
+// ── Handler SSE ───────────────────────────────────────────────────────────────
 export async function POST(req: Request) {
+  // Parsing AVANT la création du stream (obligatoire en Edge)
+  let body: Record<string, unknown>;
   try {
-    const body = await req.json() as Record<string, unknown>;
-    const kind = String(body.kind ?? "");
-
-    if (!["text", "url", "video"].includes(kind)) {
-      return Response.json({ error: "Type de source invalide" }, { status: 400 });
-    }
-
-    const sourceContent = await ingest(
-      kind,
-      typeof body.text === "string" ? body.text : undefined,
-      typeof body.url  === "string" ? body.url  : undefined,
-    );
-
-    if (sourceContent.trim().length < 20) {
-      return Response.json({ error: "Contenu source trop court ou illisible" }, { status: 400 });
-    }
-
-    const apiKey = (typeof body.api_key === "string" && body.api_key ? body.api_key : null)
-                ?? process.env.GEMINI_API_KEY
-                ?? null;
-
-    if (!apiKey) {
-      const course: AIGeneratedCourse = {
-        title: "Cours de démonstration — configurez GEMINI_API_KEY",
-        description: "Ajoutez une clé API Gemini pour générer un vrai cours.",
-        objectives: ["Comprendre les concepts clés", "Appliquer via des exercices", "Valider avec des quiz"],
-        modules: [{
-          title: "Module 1 — Introduction",
-          lessons: [{
-            title: "Découverte du sujet",
-            text_content: "Ceci est une leçon de démonstration. Configurez GEMINI_API_KEY pour générer un vrai cours structuré.",
-            image_prompt: "modern flat design infographic about online learning, vibrant colors",
-            image_caption: "Illustration de démonstration.",
-            video_search: "créer un cours en ligne tutoriel",
-            exercise: "Ajoutez une clé API Gemini et relancez la génération.",
-            quiz: [{ question: "Où obtenir une clé API Gemini ?", options: ["aistudio.google.com", "openai.com", "supabase.com", "vercel.com"], correct_index: 0, explanation: "Google AI Studio fournit des clés gratuites." }],
-          }],
-        }],
-      };
-      return Response.json({ course, demo: true });
-    }
-
-    const instructions = typeof body.instructions === "string" ? body.instructions : undefined;
-    const media = Array.isArray(body.media)
-      ? (body.media as Array<{id: string; kind: string; label: string}>)
-      : undefined;
-
-    const prompt = buildPrompt(sourceContent, instructions, media);
-    const course = await geminiGenerate(apiKey, prompt);
-
-    return Response.json({ course, demo: false });
-  } catch (e) {
-    const message = e instanceof Error ? e.message : "Erreur de génération";
-    return Response.json({ error: message }, { status: 500 });
+    body = await req.json() as Record<string, unknown>;
+  } catch {
+    return Response.json({ error: "Corps de requête invalide" }, { status: 400 });
   }
+
+  const kind = String(body.kind ?? "");
+  if (!["text", "url", "video"].includes(kind)) {
+    return Response.json({ error: "Type de source invalide" }, { status: 400 });
+  }
+
+  const encoder = new TextEncoder();
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+  const writer = writable.getWriter();
+
+  const send = (data: object): Promise<void> => {
+    try {
+      return writer.write(encoder.encode(`data: ${JSON.stringify(data)}\n\n`));
+    } catch {
+      return Promise.resolve();
+    }
+  };
+
+  // Travail asynchrone — démarre APRÈS le return de la réponse SSE
+  (async () => {
+    let ticker: ReturnType<typeof setInterval> | null = null;
+    try {
+      // Premier octet envoyé immédiatement (<100 ms) → pas de timeout CDN
+      await send({ status: "starting" });
+
+      // Heartbeat toutes les 3 s pour garder la connexion CDN en vie
+      ticker = setInterval(() => { send({ status: "generating" }).catch(() => {}); }, 3000);
+
+      // Ingest
+      const sourceContent = await ingest(
+        kind,
+        typeof body.text === "string" ? body.text : undefined,
+        typeof body.url  === "string" ? body.url  : undefined,
+      );
+
+      if (sourceContent.trim().length < 20) {
+        await send({ done: true, error: "Contenu source trop court ou illisible" });
+        return;
+      }
+
+      const apiKey = (typeof body.api_key === "string" && body.api_key ? body.api_key : null)
+                  ?? process.env.GEMINI_API_KEY
+                  ?? null;
+
+      if (!apiKey) {
+        // Mode démo inline (aucun import Node.js)
+        const demoCourse: AIGeneratedCourse = {
+          title: "Cours de démonstration — configurez GEMINI_API_KEY",
+          description: "Ajoutez une clé API Gemini pour générer un vrai cours. Clé gratuite sur aistudio.google.com.",
+          objectives: ["Comprendre les concepts clés", "Appliquer via des exercices", "Valider avec des quiz"],
+          modules: [{
+            title: "Module 1 — Introduction",
+            lessons: [{
+              title: "Découverte du sujet",
+              text_content: "Ceci est une leçon de démonstration. Configurez GEMINI_API_KEY pour générer un vrai cours structuré.",
+              image_prompt: "modern flat design infographic about online learning, vibrant colors",
+              image_caption: "Illustration de démonstration.",
+              video_search: "créer un cours en ligne tutoriel",
+              exercise: "Ajoutez une clé API Gemini et relancez la génération.",
+              quiz: [{ question: "Où obtenir une clé API Gemini ?", options: ["aistudio.google.com", "openai.com", "supabase.com", "vercel.com"], correct_index: 0, explanation: "Google AI Studio fournit des clés gratuites." }],
+            }],
+          }],
+        };
+        await send({ done: true, course: demoCourse, demo: true });
+        return;
+      }
+
+      const instructions = typeof body.instructions === "string" ? body.instructions : undefined;
+      const media = Array.isArray(body.media)
+        ? body.media as Array<{id: string; kind: string; label: string}>
+        : undefined;
+
+      const prompt = buildPrompt(sourceContent, instructions, media);
+      const course = await geminiGenerate(apiKey, prompt);
+      await send({ done: true, course, demo: false });
+    } catch (e) {
+      const error = e instanceof Error ? e.message : "Erreur de génération";
+      await send({ done: true, error }).catch(() => {});
+    } finally {
+      if (ticker) clearInterval(ticker);
+      await writer.close().catch(() => {});
+    }
+  })();
+
+  return new Response(readable, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+      "X-Accel-Buffering": "no",
+    },
+  });
 }

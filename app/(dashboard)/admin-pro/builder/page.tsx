@@ -69,16 +69,25 @@ export default function BuilderPage() {
       // Clés apportées par l'organisation ou la plateforme
       const keys = effectiveKeys(orgId);
 
-      let res: Response;
       if (tab === "file" && file) {
+        // Upload fichier → Node.js → réponse JSON simple
         const form = new FormData();
         form.append("file", file);
         form.append("instructions", instructions);
         form.append("media", JSON.stringify(mediaManifest));
         if (keys.gemini) form.append("api_key", keys.gemini);
         if (keys.gemini_model) form.append("model", keys.gemini_model);
-        res = await fetch("/api/ai/generate-course", { method: "POST", body: form });
+        const res = await fetch("/api/ai/generate-course", { method: "POST", body: form });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ error: `Erreur ${res.status}` }));
+          throw new Error(err.error ?? `Erreur ${res.status}`);
+        }
+        const data = await res.json() as { course: AIGeneratedCourse; demo: boolean; error?: string };
+        if (data.error) throw new Error(data.error);
+        setResult(data.course);
+        setIsDemoResult(Boolean(data.demo));
       } else {
+        // Texte / URL / Vidéo → Edge → réponse SSE (heartbeats toutes les 3 s, pas de timeout CDN)
         const payload = {
           ...(tab === "text"
             ? { kind: "text", text }
@@ -90,20 +99,45 @@ export default function BuilderPage() {
           api_key: keys.gemini,
           model: keys.gemini_model,
         };
-        res = await fetch("/api/ai/generate-course-fast", {
+        const res = await fetch("/api/ai/generate-course-fast", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ error: `Erreur ${res.status}` }));
+          throw new Error(err.error ?? `Erreur ${res.status}`);
+        }
+        // Lecture du stream SSE
+        const reader = res.body!.getReader();
+        const dec = new TextDecoder();
+        let buf = "";
+        let settled = false;
+        while (!settled) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          const lines = buf.split("\n");
+          buf = lines.pop() ?? "";
+          for (const line of lines) {
+            if (!line.startsWith("data: ")) continue;
+            const evt = JSON.parse(line.slice(6)) as {
+              status?: string;
+              done?: boolean;
+              course?: AIGeneratedCourse;
+              demo?: boolean;
+              error?: string;
+            };
+            if (evt.done) {
+              if (evt.error) throw new Error(evt.error);
+              setResult(evt.course!);
+              setIsDemoResult(Boolean(evt.demo));
+              settled = true;
+              break;
+            }
+          }
+        }
       }
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: `Erreur ${res.status}` }));
-        throw new Error(err.error ?? `Erreur ${res.status}`);
-      }
-      const data = await res.json() as { course: AIGeneratedCourse; demo: boolean; error?: string };
-      if (data.error) throw new Error(data.error);
-      setResult(data.course);
-      setIsDemoResult(Boolean(data.demo));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur inattendue");
     } finally {
