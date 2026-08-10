@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { BrandingProvider } from "@/components/branding-provider";
@@ -11,6 +11,16 @@ export const metadata: Metadata = {
   title: "AI Darasa — Plateforme E-Learning propulsée par l'IA",
   description:
     "Créez des cours complets en quelques minutes grâce à l'IA : ingestion de documents, génération de leçons, quiz, voix off et certificats.",
+};
+
+// La balise générée par défaut ne portait que `width=device-width`, sans
+// `initial-scale`. Certains navigateurs mobiles appliquent alors leur propre
+// échelle initiale : la page démarre zoomée et sa partie droite reste hors
+// écran. `maximumScale` est volontairement omis pour ne pas désactiver le
+// zoom des personnes qui en ont besoin.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({

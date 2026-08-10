@@ -5,7 +5,15 @@ const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("rounded-lg border bg-card text-card-foreground shadow-sm", className)}
+      // `min-w-0` est indispensable : une carte est presque toujours un
+      // enfant de grille ou de flex, or ces enfants ont `min-width: auto`
+      // et refusent de descendre sous la largeur intrinsèque de leur
+      // contenu. Sur petit écran la carte débordait alors de l'écran, et
+      // `overflow-x: clip` rendait la partie droite inatteignable.
+      className={cn(
+        "min-w-0 rounded-lg border bg-card text-card-foreground shadow-sm",
+        className
+      )}
       {...props}
     />
   )

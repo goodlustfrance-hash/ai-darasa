@@ -28,10 +28,57 @@ export function adminBaseFor(role: UserRole): string {
   return role === "SUPER_ADMIN" ? "/admin-super" : "/admin-pro";
 }
 
-/** Hook : rôle actif, résolu après montage (évite les écarts SSR). */
+/**
+ * Rôle de la session serveur, mutualisé entre tous les appelants :
+ * `useRole()` est monté par plusieurs composants à la fois (coque,
+ * barre latérale, pages) et sans cela chacun déclencherait sa propre
+ * requête vers /api/auth/me au chargement.
+ */
+let sessionRolePromise: Promise<{ role?: string; orgId?: string | null } | null> | null = null;
+
+function fetchSessionUser() {
+  if (!sessionRolePromise) {
+    sessionRolePromise = fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d: { user?: { role?: string; orgId?: string | null } }) => d?.user ?? null)
+      .catch(() => null);
+  }
+  return sessionRolePromise;
+}
+
+/**
+ * Hook : rôle actif, résolu après montage (évite les écarts SSR).
+ *
+ * Le localStorage donne un affichage instantané, mais il n'est rempli
+ * qu'au passage par /login : sur un second appareil (mobile) il est vide
+ * et `getRole()` retombe sur PRO_ADMIN. Un Super Admin y perdait alors
+ * l'accès à ses rubriques (Clients PRO, Comptes, Pages du site,
+ * Coordonnées…). On réconcilie donc avec la session serveur, qui fait foi.
+ */
 export function useRole(): UserRole {
   const [role, setRoleState] = React.useState<UserRole>("PRO_ADMIN");
-  React.useEffect(() => setRoleState(getRole()), []);
+
+  React.useEffect(() => {
+    setRoleState(getRole()); // affichage immédiat, sans attendre le réseau
+
+    let cancelled = false;
+    fetchSessionUser().then((user) => {
+      if (cancelled || !user) return; // mode démo ou session absente
+      const serverRole = user.role;
+      if (serverRole !== "SUPER_ADMIN" && serverRole !== "PRO_ADMIN" && serverRole !== "STUDENT") {
+        return; // on garde ce que dit le localStorage
+      }
+      setRole(serverRole);
+      setRoleState(serverRole);
+      // Le Super Admin choisit son organisation à la main : ne pas l'écraser
+      if (serverRole !== "SUPER_ADMIN" && user.orgId) setActiveOrg(user.orgId);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return role;
 }
 
