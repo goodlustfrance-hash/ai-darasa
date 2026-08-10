@@ -96,8 +96,18 @@ export default function BuilderPage() {
           body: JSON.stringify(payload),
         });
       }
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Erreur de génération");
+      let data: Record<string, unknown>;
+      const rawText = await res.text();
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        const preview = rawText.slice(0, 120);
+        if (/request entity too large|413|payload too large/i.test(preview)) {
+          throw new Error("Le fichier est trop volumineux. Réduisez la taille du document (moins de 10 Mo recommandé).");
+        }
+        throw new Error(`Réponse serveur invalide — réessayez. (${preview})`);
+      }
+      if (!res.ok) throw new Error((data.error as string) ?? "Erreur de génération");
       setResult(data.course as AIGeneratedCourse);
       setIsDemoResult(Boolean(data.demo));
     } catch (e) {

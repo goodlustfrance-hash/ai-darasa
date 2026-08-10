@@ -129,8 +129,8 @@ async function callGemini(
     },
   });
 
-  // Tronque à ~100k caractères pour rester dans la fenêtre de contexte
-  const truncated = sourceContent.slice(0, 100_000);
+  // Tronque à ~60k caractères pour rester sous les limites de contexte de Gemini Flash
+  const truncated = sourceContent.slice(0, 60_000);
 
   const parts: string[] = [COURSE_SCHEMA_PROMPT];
 
@@ -155,9 +155,34 @@ async function callGemini(
 
   const result = await model.generateContent(parts);
 
+  // Certains modèles / filtres renvoient un finishReason d'erreur sans contenu
+  const candidates = result.response.candidates;
+  if (!candidates?.length) {
+    const fb = result.response.promptFeedback;
+    const reason = fb?.blockReason ?? "Réponse vide de Gemini";
+    throw new Error(`Génération bloquée : ${reason}. Vérifiez le contenu source.`);
+  }
+
   const text = result.response.text();
   const cleaned = text.replace(/^```json?\s*/i, "").replace(/```\s*$/, "").trim();
-  return JSON.parse(cleaned) as AIGeneratedCourse;
+
+  try {
+    return JSON.parse(cleaned) as AIGeneratedCourse;
+  } catch {
+    // Détecte les erreurs HTTP remontées comme texte brut (413, timeout…)
+    const low = cleaned.toLowerCase();
+    if (low.includes("request entity too large") || low.includes("413") || low.includes("payload too large")) {
+      throw new Error(
+        "Le contenu source est trop volumineux pour Gemini. Réduisez la taille du document (essayez avec moins de 30 pages) ou raccourcissez votre texte."
+      );
+    }
+    if (low.includes("quota") || low.includes("rate limit") || low.includes("429")) {
+      throw new Error("Quota Gemini dépassé — patientez une minute puis réessayez.");
+    }
+    throw new Error(
+      `Gemini n'a pas retourné un JSON valide. Réessayez ou vérifiez votre clé API. (Aperçu : ${cleaned.slice(0, 120)})`
+    );
+  }
 }
 
 function demoGeneratedCourse(source: string): AIGeneratedCourse {

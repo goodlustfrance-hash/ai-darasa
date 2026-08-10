@@ -88,6 +88,10 @@ export async function ingestSource(source: {
       return parseUrl(source.url);
     case "video":
       if (!source.url) throw new Error("URL vidéo manquante");
+      // Pour les URLs non-YouTube (Vimeo, Adilo…), on ingère la page de la vidéo
+      if (!source.url.includes("youtube.com") && !source.url.includes("youtu.be")) {
+        try { return await parseUrl(source.url); } catch { return `Vidéo fournie : ${source.url}`; }
+      }
       return parseYoutube(source.url);
     case "text":
       return source.text ?? "";
