@@ -20,6 +20,6 @@ export async function GET() {
     if (!row) return NextResponse.json({ contact: null });
     return NextResponse.json({ contact: row.value });
   } catch {
-    return NextResponse.json({ contact: DEFAULT_CONTACT });
+    return NextResponse.json({ contact: null });
   }
 }
