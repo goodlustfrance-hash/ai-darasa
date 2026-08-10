@@ -55,6 +55,16 @@ export interface PageBlock {
   iframeTitle?:     string;
   iframeFullWidth?: boolean;
   iframeWidth?:     number;   // % (10–100)
+  // ── Styles communs à TOUS les blocs ─────────────────────────────────────────
+  blockFont?:       string;
+  blockFontSize?:   number;          // px
+  blockBgType?:     "none" | "color" | "gradient";
+  blockBg?:         string;          // couleur unie
+  blockBgFrom?:     string;          // couleur début dégradé
+  blockBgTo?:       string;          // couleur fin dégradé
+  blockBgAngle?:    number;          // angle (0-360 degrés)
+  blockPaddingY?:   "none" | "sm" | "md" | "lg";
+  blockPaddingX?:   "none" | "sm" | "md" | "lg";
   // divider — séparateur personnalisable
   dividerColor?:     string;
   dividerThickness?: number;  // px (1–10)

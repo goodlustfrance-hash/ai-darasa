@@ -39,6 +39,16 @@ const BLOCK_TYPES: { type: PageBlockType; label: string; icon: React.ElementType
 
 function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: PageBlock) => void }) {
   const update = (field: Partial<PageBlock>) => onChange({ ...block, ...field });
+  return (
+    <div className="space-y-4">
+      <BlockSpecificEditor block={block} onChange={onChange} />
+      <CommonBlockStyle block={block} update={update} />
+    </div>
+  );
+}
+
+function BlockSpecificEditor({ block, onChange }: { block: PageBlock; onChange: (b: PageBlock) => void }) {
+  const update = (field: Partial<PageBlock>) => onChange({ ...block, ...field });
 
   if (block.type === "heading") return (
     <div className="space-y-3">
@@ -482,6 +492,140 @@ function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: Page
   );
 
   return null;
+}
+
+// ── Panneau de style commun à tous les blocs ──────────────────────────────────
+function CommonBlockStyle({ block, update }: { block: PageBlock; update: (f: Partial<PageBlock>) => void }) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <div className="rounded-xl border border-gray-100 bg-gray-50 overflow-hidden">
+      <button type="button" onClick={() => setOpen(v => !v)}
+        className="flex w-full items-center justify-between px-4 py-2.5 text-xs font-semibold text-gray-500 uppercase tracking-wide hover:bg-gray-100">
+        <span>🎨 Style du bloc</span>
+        {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+      </button>
+      {open && (
+        <div className="space-y-4 border-t border-gray-100 p-4">
+          {/* Police + taille */}
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-gray-600">Police</label>
+            <select value={block.blockFont ?? ""}
+              onChange={e => update({ blockFont: e.target.value || undefined })}
+              className="w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm focus:outline-none">
+              {FONT_OPTIONS.map(f => (
+                <option key={f.value} value={f.value}>{f.label}</option>
+              ))}
+            </select>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-gray-500 w-16 shrink-0">Taille :</span>
+              <input type="range" min={10} max={72} step={1}
+                value={block.blockFontSize ?? 16}
+                onChange={e => update({ blockFontSize: Number(e.target.value) })}
+                className="flex-1" />
+              <span className="text-xs text-gray-400 w-8 shrink-0">{block.blockFontSize ?? 16}px</span>
+              {block.blockFontSize && (
+                <button type="button" onClick={() => update({ blockFontSize: undefined })}
+                  className="text-xs text-gray-400 hover:text-gray-700" title="Réinitialiser">↺</button>
+              )}
+            </div>
+          </div>
+
+          {/* Fond */}
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-gray-600">Fond du bloc</label>
+            <div className="flex gap-1.5">
+              {(["none", "color", "gradient"] as const).map(t => (
+                <button key={t} type="button"
+                  onClick={() => update({ blockBgType: t })}
+                  className={cn("h-7 px-2.5 rounded text-xs transition-colors",
+                    (block.blockBgType ?? "none") === t
+                      ? "bg-[#0f1f3d] text-white"
+                      : "border border-gray-200 text-gray-600 hover:bg-gray-50"
+                  )}>
+                  {t === "none" ? "Aucun" : t === "color" ? "Couleur" : "Dégradé"}
+                </button>
+              ))}
+            </div>
+
+            {block.blockBgType === "color" && (
+              <div className="flex items-center gap-2">
+                <input type="color" value={block.blockBg ?? "#f0f4ff"}
+                  onChange={e => update({ blockBg: e.target.value })}
+                  className="h-7 w-10 cursor-pointer rounded border border-gray-200" />
+                <span className="font-mono text-[10px] text-gray-400">{block.blockBg ?? "#f0f4ff"}</span>
+                <div className="ml-2 h-6 w-16 rounded border" style={{ background: block.blockBg ?? "#f0f4ff" }} />
+              </div>
+            )}
+
+            {block.blockBgType === "gradient" && (
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-4 items-center">
+                  <label className="flex items-center gap-2 text-xs text-gray-600">
+                    <span className="w-12">Début</span>
+                    <input type="color" value={block.blockBgFrom ?? "#667eea"}
+                      onChange={e => update({ blockBgFrom: e.target.value })}
+                      className="h-7 w-10 cursor-pointer rounded border border-gray-200" />
+                    <span className="font-mono text-[10px] text-gray-400">{block.blockBgFrom ?? "#667eea"}</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-gray-600">
+                    <span className="w-12">Fin</span>
+                    <input type="color" value={block.blockBgTo ?? "#764ba2"}
+                      onChange={e => update({ blockBgTo: e.target.value })}
+                      className="h-7 w-10 cursor-pointer rounded border border-gray-200" />
+                    <span className="font-mono text-[10px] text-gray-400">{block.blockBgTo ?? "#764ba2"}</span>
+                  </label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-gray-500 w-12 shrink-0">Angle :</span>
+                  <input type="range" min={0} max={360} step={15}
+                    value={block.blockBgAngle ?? 135}
+                    onChange={e => update({ blockBgAngle: Number(e.target.value) })}
+                    className="flex-1" />
+                  <span className="text-xs text-gray-400 w-8">{block.blockBgAngle ?? 135}°</span>
+                </div>
+                <div className="h-10 rounded-lg border"
+                  style={{ background: `linear-gradient(${block.blockBgAngle ?? 135}deg, ${block.blockBgFrom ?? "#667eea"}, ${block.blockBgTo ?? "#764ba2"})` }} />
+              </div>
+            )}
+          </div>
+
+          {/* Espacements */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-gray-600">Espace vertical</label>
+              <div className="flex gap-1">
+                {(["none", "sm", "md", "lg"] as const).map(p => (
+                  <button key={p} type="button" onClick={() => update({ blockPaddingY: p })}
+                    className={cn("h-6 px-2 rounded text-[10px] transition-colors",
+                      (block.blockPaddingY ?? "none") === p
+                        ? "bg-[#0f1f3d] text-white"
+                        : "border border-gray-200 text-gray-600 hover:bg-gray-50"
+                    )}>
+                    {p === "none" ? "—" : p.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-gray-600">Espace horizontal</label>
+              <div className="flex gap-1">
+                {(["none", "sm", "md", "lg"] as const).map(p => (
+                  <button key={p} type="button" onClick={() => update({ blockPaddingX: p })}
+                    className={cn("h-6 px-2 rounded text-[10px] transition-colors",
+                      (block.blockPaddingX ?? "none") === p
+                        ? "bg-[#0f1f3d] text-white"
+                        : "border border-gray-200 text-gray-600 hover:bg-gray-50"
+                    )}>
+                    {p === "none" ? "—" : p.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 // ── Éditeur FAQ ───────────────────────────────────────────────────────────────

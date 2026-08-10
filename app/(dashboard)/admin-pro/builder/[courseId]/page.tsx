@@ -38,7 +38,7 @@ import type { Course, Lesson, LessonAttachment } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const MAX_HISTORY = 50;
-const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 Mo en mode démo (localStorage)
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 Mo max
 
 export default function CourseEditorPage() {
   const params = useParams<{ courseId: string }>();
@@ -670,9 +670,7 @@ function AttachmentsEditor({
     e.target.value = "";
     if (!file) return;
     if (file.size > MAX_UPLOAD_BYTES) {
-      alert(
-        `Fichier trop volumineux pour le mode démo (max 2 Mo).\nEn production, les fichiers sont stockés sur Supabase Storage sans cette limite.`
-      );
+      alert(`Fichier trop volumineux (max 10 Mo). Compressez l'image ou utilisez une URL externe.`);
       return;
     }
     // Mode démo : encodage en data URL (persisté en localStorage).

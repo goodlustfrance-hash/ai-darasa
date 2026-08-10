@@ -752,7 +752,7 @@ function BlockFields({
 export function UploadButton({
   accept,
   label,
-  maxBytes = 2 * 1024 * 1024,
+  maxBytes = 10 * 1024 * 1024,
   className,
   onFile,
 }: {
@@ -784,9 +784,7 @@ export function UploadButton({
           e.target.value = "";
           if (!file) return;
           if (file.size > maxBytes) {
-            alert(
-              `Fichier trop volumineux (max ${Math.round(maxBytes / 1024 / 1024)} Mo en mode démo).\nUtilisez plutôt son URL, ou configurez Supabase Storage pour lever cette limite.`
-            );
+            alert(`Fichier trop volumineux (max ${Math.round(maxBytes / 1024 / 1024)} Mo). Compressez l'image ou utilisez une URL externe.`);
             return;
           }
           const reader = new FileReader();

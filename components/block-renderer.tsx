@@ -25,6 +25,32 @@ export function BlockRenderer({ blocks }: { blocks: PageBlock[] }) {
 }
 
 function BlockItem({ block }: { block: PageBlock }) {
+  // ── Styles communs ──────────────────────────────────────────────────────────
+  const wrapStyle: React.CSSProperties = {};
+  if (block.blockFont)     wrapStyle.fontFamily = block.blockFont;
+  if (block.blockFontSize) wrapStyle.fontSize   = `${block.blockFontSize}px`;
+  if (block.blockBgType === "color" && block.blockBg) {
+    wrapStyle.backgroundColor = block.blockBg;
+  } else if (block.blockBgType === "gradient" && (block.blockBgFrom || block.blockBgTo)) {
+    wrapStyle.background = `linear-gradient(${block.blockBgAngle ?? 135}deg, ${block.blockBgFrom ?? "#667eea"}, ${block.blockBgTo ?? "#764ba2"})`;
+  }
+  const pyMap: Record<string, string> = { none: "", sm: "py-4", md: "py-10", lg: "py-20" };
+  const pxMap: Record<string, string> = { none: "", sm: "px-4", md: "px-8",  lg: "px-16" };
+  const py = pyMap[block.blockPaddingY ?? "none"] ?? "";
+  const px = pxMap[block.blockPaddingX ?? "none"] ?? "";
+  const hasWrap = Object.keys(wrapStyle).length > 0 || py || px;
+
+  const content = renderBlockContent(block);
+  if (!hasWrap) return content;
+  const hasBg = block.blockBgType && block.blockBgType !== "none";
+  return (
+    <div style={wrapStyle} className={[hasBg && "rounded-2xl overflow-hidden", py, px].filter(Boolean).join(" ")}>
+      {content}
+    </div>
+  );
+}
+
+function renderBlockContent(block: PageBlock): React.ReactNode {
   switch (block.type) {
 
     case "heading": {
