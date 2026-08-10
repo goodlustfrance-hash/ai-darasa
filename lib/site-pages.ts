@@ -50,9 +50,22 @@ export interface PageBlock {
   faqAnswerColor?:   string;
   faqQuestionFont?:  string;
   // iframe — page externe intégrée
-  iframeUrl?:    string;
-  iframeHeight?: number;
-  iframeTitle?:  string;
+  iframeUrl?:       string;
+  iframeHeight?:    number;
+  iframeTitle?:     string;
+  iframeFullWidth?: boolean;
+  iframeWidth?:     number;   // % (10–100)
+  // divider — séparateur personnalisable
+  dividerColor?:     string;
+  dividerThickness?: number;  // px (1–10)
+  dividerWidth?:     number;  // % (10–100)
+  // section-header — tailles de texte
+  sectionTitleSize?: number;  // px
+  sectionSubSize?:   number;  // px
+  // image — disposition côte à côte
+  imageSrc2?:    string;
+  imageAlt2?:    string;
+  imageLayout?:  "single" | "side-by-side";
 }
 
 export interface SitePage {

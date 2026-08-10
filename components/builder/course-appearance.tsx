@@ -86,7 +86,7 @@ export function CourseAppearance({
       </Section>
 
       {/* Prix */}
-      <Section icon={CircleDollarSign} title="Prix de la formation">
+      <Section icon={CircleDollarSign} title="Prix de la formation" defaultOpen>
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
             <p className="text-[11px] text-muted-foreground">Prix (0 = Gratuit)</p>

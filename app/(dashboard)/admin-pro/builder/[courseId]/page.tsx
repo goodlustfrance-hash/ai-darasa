@@ -378,7 +378,7 @@ export default function CourseEditorPage() {
             Apparence du cours
           </p>
           <div className="space-y-2 rounded-lg border p-3">
-            <div className="relative h-24 overflow-hidden rounded-md bg-gradient-to-br from-violet-500 to-cyan-400">
+            <div className={cn("relative h-24 overflow-hidden rounded-md bg-gradient-to-br", course.cover_gradient ?? "from-violet-500 to-cyan-400")}>
               {course.cover_image && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img

@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import {
   Check, GripVertical, Layout, Palette, Plus, RefreshCw, Save, Eye, EyeOff,
   Layers, BookOpen, Wand2, HelpCircle, MessageSquare, Trash2, Users, Megaphone,
-  Sparkles,
+  Sparkles, Upload,
 } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { Badge }     from "@/components/ui/badge";
@@ -404,9 +404,24 @@ export default function HomepageCustomizePage() {
                     </div>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-[11px] text-gray-500">Image de couverture (URL optionnelle)</p>
-                    <Input value={f.cover_image ?? ""} onChange={e => updateFeat(f.id, { cover_image: e.target.value })}
-                      placeholder="https://… (laissez vide pour utiliser le dégradé)" className="text-xs" />
+                    <p className="text-[11px] text-gray-500">Image de couverture (URL ou fichier)</p>
+                    <div className="flex gap-2">
+                      <Input value={f.cover_image?.startsWith("data:") ? "" : (f.cover_image ?? "")}
+                        onChange={e => updateFeat(f.id, { cover_image: e.target.value })}
+                        placeholder="https://… (laissez vide pour le dégradé)" className="text-xs flex-1" />
+                      <label className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs text-gray-600 hover:bg-gray-50 transition-colors shrink-0">
+                        <Upload className="h-3 w-3" />
+                        Fichier
+                        <input type="file" accept="image/*" className="sr-only"
+                          onChange={e => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const reader = new FileReader();
+                            reader.onload = ev => updateFeat(f.id, { cover_image: ev.target?.result as string });
+                            reader.readAsDataURL(file);
+                          }} />
+                      </label>
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">

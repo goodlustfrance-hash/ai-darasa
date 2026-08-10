@@ -55,12 +55,32 @@ function BlockItem({ block }: { block: PageBlock }) {
       );
 
     case "image": {
-      const align = block.align ?? "center";
-      const width = block.imageWidth ?? "100%";
+      const align  = block.align      ?? "center";
+      const width  = block.imageWidth ?? "100%";
+      const layout = block.imageLayout ?? "single";
       const wrapCls =
-        align === "left"   ? "flex justify-start" :
-        align === "right"  ? "flex justify-end"   :
-                             "flex justify-center";
+        align === "left"  ? "flex justify-start" :
+        align === "right" ? "flex justify-end"   :
+                            "flex justify-center";
+      if (layout === "side-by-side" && block.imageSrc2) {
+        return (
+          <figure className="flex gap-3">
+            <div className="flex-1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={block.src ?? ""} alt={block.alt ?? ""} className="w-full rounded-2xl border object-cover" />
+            </div>
+            <div className="flex-1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={block.imageSrc2} alt={block.imageAlt2 ?? ""} className="w-full rounded-2xl border object-cover" />
+            </div>
+            {block.caption && (
+              <figcaption className="mt-2 text-center text-sm text-gray-500 col-span-2 w-full">
+                {block.caption}
+              </figcaption>
+            )}
+          </figure>
+        );
+      }
       return (
         <figure className={wrapCls}>
           <div style={{ width }}>
@@ -139,8 +159,16 @@ function BlockItem({ block }: { block: PageBlock }) {
         </div>
       );
 
-    case "divider":
-      return <hr className="border-gray-200" />;
+    case "divider": {
+      const dColor = block.dividerColor ?? "#e5e7eb";
+      const dThick = block.dividerThickness ?? 1;
+      const dWidth = block.dividerWidth ?? 100;
+      return (
+        <div className="flex justify-center">
+          <hr style={{ borderColor: dColor, borderTopWidth: dThick, width: `${dWidth}%` }} />
+        </div>
+      );
+    }
 
     case "banner": {
       const bg      = block.bannerBg     ?? "#fff7ed";
@@ -168,26 +196,31 @@ function BlockItem({ block }: { block: PageBlock }) {
     case "iframe": {
       const url = block.iframeUrl ?? "";
       if (!url) return null;
+      const iWidth = block.iframeFullWidth ? "100%" : `${block.iframeWidth ?? 100}%`;
       return (
-        <div className="overflow-hidden rounded-2xl border shadow-sm" style={{ height: block.iframeHeight ?? 480 }}>
-          <iframe
-            src={url}
-            title={block.iframeTitle ?? "Contenu intégré"}
-            className="h-full w-full border-0"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-            loading="lazy"
-          />
+        <div className="flex justify-center">
+          <div className="overflow-hidden rounded-2xl border shadow-sm" style={{ height: block.iframeHeight ?? 480, width: iWidth }}>
+            <iframe
+              src={url}
+              title={block.iframeTitle ?? "Contenu intégré"}
+              className="h-full w-full border-0"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+              loading="lazy"
+            />
+          </div>
         </div>
       );
     }
 
     case "section-header": {
-      const bg       = block.sectionBg        ?? "#0f1f3d";
-      const txtColor = block.sectionTextColor ?? "#ffffff";
-      const subColor = block.sectionSubColor  ?? "#93c5fd";
-      const font     = block.sectionFont      ?? "inherit";
-      const align    = block.sectionAlign     ?? "center";
-      const padding  = block.sectionPadding   ?? "md";
+      const bg         = block.sectionBg        ?? "#0f1f3d";
+      const txtColor   = block.sectionTextColor ?? "#ffffff";
+      const subColor   = block.sectionSubColor  ?? "#93c5fd";
+      const font       = block.sectionFont      ?? "inherit";
+      const align      = block.sectionAlign     ?? "center";
+      const padding    = block.sectionPadding   ?? "md";
+      const titleSize  = block.sectionTitleSize ? `${block.sectionTitleSize}px` : undefined;
+      const subSize    = block.sectionSubSize   ? `${block.sectionSubSize}px`   : undefined;
       const py = padding === "sm" ? "py-8" : padding === "lg" ? "py-20" : "py-14";
       const textAlign = align === "left" ? "text-left" : align === "right" ? "text-right" : "text-center";
       return (
@@ -195,16 +228,16 @@ function BlockItem({ block }: { block: PageBlock }) {
           <div className={`mx-auto max-w-3xl ${textAlign}`}>
             {block.sectionTitle && (
               <h2
-                style={{ color: txtColor, fontFamily: font }}
-                className="text-3xl font-extrabold tracking-tight leading-tight"
+                style={{ color: txtColor, fontFamily: font, fontSize: titleSize }}
+                className="font-extrabold tracking-tight leading-tight text-3xl"
               >
                 {block.sectionTitle}
               </h2>
             )}
             {block.sectionSubtitle && (
               <p
-                style={{ color: subColor }}
-                className="mt-3 text-base leading-relaxed"
+                style={{ color: subColor, fontSize: subSize }}
+                className="mt-3 leading-relaxed text-base"
               >
                 {block.sectionSubtitle}
               </p>

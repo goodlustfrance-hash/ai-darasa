@@ -18,8 +18,11 @@ import {
   loadPage, savePage, newBlock, PREDEFINED_PAGES, CODE_LANGUAGES,
   type FaqItem, type PageBlock, type PageBlockType, type SitePage,
 } from "@/lib/site-pages";
+import { FONTS } from "@/lib/fonts";
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { cn } from "@/lib/utils";
+
+const FONT_OPTIONS = FONTS.map(f => ({ label: f.label, value: f.value }));
 
 const BLOCK_TYPES: { type: PageBlockType; label: string; icon: React.ElementType; color: string }[] = [
   { type: "section-header", label: "Entête",     icon: LayoutTemplate,        color: "bg-indigo-100 text-indigo-700" },
@@ -128,6 +131,51 @@ function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: Page
           </button>
         ))}
       </div>
+
+      {/* Disposition */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-gray-500 w-20 shrink-0">Disposition :</span>
+          {(["single", "side-by-side"] as const).map(l => (
+            <button key={l} type="button" onClick={() => update({ imageLayout: l })}
+              className={cn("h-7 px-2 rounded text-xs transition-colors",
+                (block.imageLayout ?? "single") === l
+                  ? "bg-[#0f1f3d] text-white"
+                  : "border border-gray-200 text-gray-600 hover:bg-gray-50"
+              )}>
+              {l === "single" ? "⬜ Seule" : "⬜⬜ Côte à côte"}
+            </button>
+          ))}
+        </div>
+        {(block.imageLayout === "side-by-side") && (
+          <div className="space-y-2 rounded-lg border border-gray-100 bg-gray-50 p-3">
+            <p className="text-xs font-medium text-gray-500">Deuxième image</p>
+            <div className="flex gap-2">
+              <Input value={block.imageSrc2?.startsWith("data:") ? "" : (block.imageSrc2 ?? "")}
+                onChange={e => update({ imageSrc2: e.target.value })}
+                placeholder="URL de la 2ᵉ image" type="url" className="flex-1" />
+              <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-600 hover:bg-gray-50">
+                <Upload className="h-3.5 w-3.5" />
+                Fichier
+                <input type="file" accept="image/*" className="sr-only"
+                  onChange={e => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = ev => update({ imageSrc2: ev.target?.result as string });
+                    reader.readAsDataURL(file);
+                  }} />
+              </label>
+            </div>
+            {block.imageSrc2 && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={block.imageSrc2} alt="" className="max-h-32 rounded-lg border object-cover" />
+            )}
+            <Input value={block.imageAlt2 ?? ""} onChange={e => update({ imageAlt2: e.target.value })}
+              placeholder="Texte alternatif 2ᵉ image" />
+          </div>
+        )}
+      </div>
     </div>
   );
 
@@ -187,6 +235,23 @@ function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: Page
           <span>200 px</span>
           <span>1 200 px</span>
         </div>
+      </div>
+      <div className="space-y-1.5">
+        <label className="flex items-center gap-2 text-xs font-medium text-gray-600 cursor-pointer">
+          <input type="checkbox" checked={block.iframeFullWidth ?? false}
+            onChange={e => update({ iframeFullWidth: e.target.checked })}
+            className="rounded" />
+          Pleine largeur
+        </label>
+        {!block.iframeFullWidth && (
+          <div className="space-y-1">
+            <span className="text-xs text-gray-500">Largeur : <strong>{block.iframeWidth ?? 100}%</strong></span>
+            <input type="range" min={20} max={100} step={5}
+              value={block.iframeWidth ?? 100}
+              onChange={e => update({ iframeWidth: Number(e.target.value) })}
+              className="w-full" />
+          </div>
+        )}
       </div>
       {block.iframeUrl && (
         <div className="overflow-hidden rounded-xl border" style={{ height: Math.min(block.iframeHeight ?? 480, 320) }}>
@@ -279,16 +344,31 @@ function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: Page
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs text-gray-500 w-20 shrink-0">Police :</span>
-          <select value={block.sectionFont ?? "inherit"}
+          <select value={block.sectionFont ?? ""}
             onChange={e => update({ sectionFont: e.target.value })}
             className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm focus:outline-none">
-            <option value="inherit">Par défaut</option>
-            <option value="Arial, sans-serif">Arial</option>
-            <option value="'Georgia', serif">Georgia</option>
-            <option value="'Trebuchet MS', sans-serif">Trebuchet</option>
-            <option value="Verdana, sans-serif">Verdana</option>
-            <option value="Impact, sans-serif">Impact</option>
+            {FONT_OPTIONS.map(f => (
+              <option key={f.value} value={f.value} style={{ fontFamily: f.value || undefined }}>
+                {f.label}
+              </option>
+            ))}
           </select>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-gray-500 w-20 shrink-0">Taille titre :</span>
+          <input type="range" min={16} max={72} step={2}
+            value={block.sectionTitleSize ?? 30}
+            onChange={e => update({ sectionTitleSize: Number(e.target.value) })}
+            className="w-28" />
+          <span className="text-xs text-gray-400 w-8">{block.sectionTitleSize ?? 30}px</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-gray-500 w-20 shrink-0">Taille s.-titre :</span>
+          <input type="range" min={12} max={32} step={1}
+            value={block.sectionSubSize ?? 16}
+            onChange={e => update({ sectionSubSize: Number(e.target.value) })}
+            className="w-28" />
+          <span className="text-xs text-gray-400 w-8">{block.sectionSubSize ?? 16}px</span>
         </div>
       </div>
 
@@ -297,12 +377,19 @@ function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: Page
         style={{ background: block.sectionBg ?? "#0f1f3d" }}
         className="rounded-xl px-6 py-8 text-center"
       >
-        <p style={{ color: block.sectionTextColor ?? "#ffffff", fontFamily: block.sectionFont ?? "inherit" }}
-          className="text-xl font-extrabold">
+        <p style={{
+            color: block.sectionTextColor ?? "#ffffff",
+            fontFamily: block.sectionFont || "inherit",
+            fontSize: block.sectionTitleSize ? `${block.sectionTitleSize}px` : "1.25rem"
+          }}
+          className="font-extrabold">
           {block.sectionTitle || "Titre de section"}
         </p>
         {block.sectionSubtitle && (
-          <p style={{ color: block.sectionSubColor ?? "#93c5fd" }} className="mt-1 text-sm">
+          <p style={{
+              color: block.sectionSubColor ?? "#93c5fd",
+              fontSize: block.sectionSubSize ? `${block.sectionSubSize}px` : undefined
+            }} className="mt-1 text-sm">
             {block.sectionSubtitle}
           </p>
         )}
@@ -358,10 +445,39 @@ function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: Page
   );
 
   if (block.type === "divider") return (
-    <div className="flex items-center gap-3 py-2">
-      <div className="h-px flex-1 bg-gray-200" />
-      <span className="text-xs text-gray-400">Ligne de séparation</span>
-      <div className="h-px flex-1 bg-gray-200" />
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3">
+        <label className="flex flex-col gap-1 text-xs text-gray-600">
+          <span>Couleur</span>
+          <div className="flex items-center gap-2">
+            <input type="color" value={block.dividerColor ?? "#e5e7eb"}
+              onChange={e => update({ dividerColor: e.target.value })}
+              className="h-7 w-10 cursor-pointer rounded border border-gray-200" />
+            <span className="font-mono text-[10px] text-gray-400">{block.dividerColor ?? "#e5e7eb"}</span>
+          </div>
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-gray-600">
+          <span>Épaisseur : <strong>{block.dividerThickness ?? 1}px</strong></span>
+          <input type="range" min={1} max={10} step={1}
+            value={block.dividerThickness ?? 1}
+            onChange={e => update({ dividerThickness: Number(e.target.value) })}
+            className="w-full" />
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-gray-600 col-span-2">
+          <span>Longueur : <strong>{block.dividerWidth ?? 100}%</strong></span>
+          <input type="range" min={10} max={100} step={5}
+            value={block.dividerWidth ?? 100}
+            onChange={e => update({ dividerWidth: Number(e.target.value) })}
+            className="w-full" />
+        </label>
+      </div>
+      <div className="flex justify-center py-2">
+        <hr style={{
+          borderColor: block.dividerColor ?? "#e5e7eb",
+          borderTopWidth: block.dividerThickness ?? 1,
+          width: `${block.dividerWidth ?? 100}%`
+        }} />
+      </div>
     </div>
   );
 
