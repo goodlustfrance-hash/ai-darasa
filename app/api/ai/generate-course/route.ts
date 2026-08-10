@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { and, eq, isNull } from "drizzle-orm";
 import { ingestSource } from "@/lib/ai-parsers/ingest";
 import {
@@ -7,6 +7,21 @@ import {
 } from "@/lib/ai-parsers/gemini";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { decryptSecret } from "@/lib/crypto";
+
+export const runtime = "nodejs";
+// 60 s max : compatible avec le plan Hobby étendu par le streaming SSE (30 s)
+// et le plan Pro (60 s avec maxDuration).
+export const maxDuration = 60;
+
+// ============================================================
+// POST /api/ai/generate-course  — réponse SSE pour éviter le
+// FUNCTION_INVOCATION_TIMEOUT sur Vercel.
+//
+// Format de la réponse (text/event-stream) :
+//   data: {"status":"generating"}\n\n   (heartbeat toutes les 5 s)
+//   data: {"done":true,"course":{...},"demo":false}\n\n  (résultat)
+//   data: {"done":true,"error":"..."}\n\n               (erreur)
+// ============================================================
 
 async function getPlatformGeminiKey(): Promise<string | null> {
   if (!isDbConfigured()) return null;
@@ -30,89 +45,85 @@ async function getPlatformGeminiKey(): Promise<string | null> {
   }
 }
 
-export const runtime = "nodejs";
-// 60 s max : compatible avec le plan gratuit (Hobby) de Vercel
-export const maxDuration = 60;
-
-// ============================================================
-// POST /api/ai/generate-course
-// - JSON  : { kind: "text" | "url" | "video", text?, url? }
-// - Form  : file=<PDF|DOCX>
-// Ingestion multi-sources → Gemini 1.5 Pro → cours structuré
-// ============================================================
-
 export async function POST(req: NextRequest) {
-  try {
-    let sourceContent = "";
-    const options: GenerationOptions = {};
-    const contentType = req.headers.get("content-type") ?? "";
+  const encoder = new TextEncoder();
 
-    if (contentType.includes("multipart/form-data")) {
-      const form = await req.formData();
-      const file = form.get("file");
-      if (!(file instanceof File)) {
-        return NextResponse.json({ error: "Fichier manquant" }, { status: 400 });
+  const stream = new ReadableStream({
+    async start(controller) {
+      const send = (obj: Record<string, unknown>) =>
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
+
+      // ── Heartbeat : garde la connexion Vercel vivante ──────────────────────
+      const heartbeat = setInterval(() => {
+        try { send({ status: "generating" }); } catch {}
+      }, 5_000);
+
+      try {
+        let sourceContent = "";
+        const options: GenerationOptions = {};
+        const contentType = req.headers.get("content-type") ?? "";
+
+        if (contentType.includes("multipart/form-data")) {
+          const form = await req.formData();
+          const file = form.get("file");
+          if (!(file instanceof File)) {
+            send({ done: true, error: "Fichier manquant" });
+            return;
+          }
+          const buffer = Buffer.from(await file.arrayBuffer());
+          const isPdf =
+            file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+          sourceContent = await ingestSource({ kind: isPdf ? "pdf" : "docx", buffer });
+          const instructions = form.get("instructions");
+          if (typeof instructions === "string") options.instructions = instructions;
+          const media = form.get("media");
+          if (typeof media === "string") { try { options.media = JSON.parse(media); } catch {} }
+          const apiKey = form.get("api_key");
+          if (typeof apiKey === "string" && apiKey) options.apiKey = apiKey;
+          const model = form.get("model");
+          if (typeof model === "string" && model) options.model = model;
+        } else {
+          const body = await req.json();
+          const kind = body.kind as "text" | "url" | "video";
+          if (!["text", "url", "video"].includes(kind)) {
+            send({ done: true, error: "Type de source invalide" });
+            return;
+          }
+          sourceContent = await ingestSource({ kind, text: body.text, url: body.url });
+          if (typeof body.instructions === "string") options.instructions = body.instructions;
+          if (Array.isArray(body.media)) options.media = body.media;
+          if (typeof body.api_key === "string" && body.api_key) options.apiKey = body.api_key;
+          if (typeof body.model === "string" && body.model) options.model = body.model;
+        }
+
+        if (sourceContent.trim().length < 20) {
+          send({ done: true, error: "Contenu source trop court ou illisible" });
+          return;
+        }
+
+        // Fallback : clé Gemini plateforme stockée chiffrée en base
+        if (!options.apiKey && !process.env.GEMINI_API_KEY) {
+          const platformKey = await getPlatformGeminiKey();
+          if (platformKey) options.apiKey = platformKey;
+        }
+
+        const course = await generateCourseFromContent(sourceContent, options);
+        const demo = !options.apiKey && !process.env.GEMINI_API_KEY;
+        send({ done: true, course, demo });
+      } catch (e) {
+        send({ done: true, error: e instanceof Error ? e.message : "Erreur de génération" });
+      } finally {
+        clearInterval(heartbeat);
+        controller.close();
       }
-      const buffer = Buffer.from(await file.arrayBuffer());
-      const isPdf =
-        file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-      sourceContent = await ingestSource({
-        kind: isPdf ? "pdf" : "docx",
-        buffer,
-      });
-      const instructions = form.get("instructions");
-      if (typeof instructions === "string") options.instructions = instructions;
-      const media = form.get("media");
-      if (typeof media === "string") {
-        try {
-          options.media = JSON.parse(media);
-        } catch {}
-      }
-      const apiKey = form.get("api_key");
-      if (typeof apiKey === "string" && apiKey) options.apiKey = apiKey;
-      const model = form.get("model");
-      if (typeof model === "string" && model) options.model = model;
-    } else {
-      const body = await req.json();
-      const kind = body.kind as "text" | "url" | "video";
-      if (!["text", "url", "video"].includes(kind)) {
-        return NextResponse.json({ error: "Type de source invalide" }, { status: 400 });
-      }
-      sourceContent = await ingestSource({
-        kind,
-        text: body.text,
-        url: body.url,
-      });
-      if (typeof body.instructions === "string") options.instructions = body.instructions;
-      if (Array.isArray(body.media)) options.media = body.media;
-      if (typeof body.api_key === "string" && body.api_key) options.apiKey = body.api_key;
-      if (typeof body.model === "string" && body.model) options.model = body.model;
-    }
+    },
+  });
 
-    if (sourceContent.trim().length < 20) {
-      return NextResponse.json(
-        { error: "Contenu source trop court ou illisible" },
-        { status: 400 }
-      );
-    }
-
-    // Fallback : clé Gemini plateforme stockée chiffrée en base
-    if (!options.apiKey && !process.env.GEMINI_API_KEY) {
-      const platformKey = await getPlatformGeminiKey();
-      if (platformKey) options.apiKey = platformKey;
-    }
-
-    const course = await generateCourseFromContent(sourceContent, options);
-    // `demo: true` signale à l'UI qu'aucune clé Gemini n'est disponible
-    return NextResponse.json({
-      course,
-      demo: !options.apiKey && !process.env.GEMINI_API_KEY,
-    });
-  } catch (e) {
-    console.error("generate-course error:", e);
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Erreur de génération" },
-      { status: 500 }
-    );
-  }
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+    },
+  });
 }

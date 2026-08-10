@@ -96,20 +96,33 @@ export default function BuilderPage() {
           body: JSON.stringify(payload),
         });
       }
-      let data: Record<string, unknown>;
-      const rawText = await res.text();
-      try {
-        data = JSON.parse(rawText);
-      } catch {
-        const preview = rawText.slice(0, 120);
-        if (/request entity too large|413|payload too large/i.test(preview)) {
-          throw new Error("Le fichier est trop volumineux. Réduisez la taille du document (moins de 10 Mo recommandé).");
+      // Lecture SSE : chaque ligne "data: {...}" est un événement
+      const reader = res.body?.getReader();
+      if (!reader) throw new Error("Réponse serveur inattendue");
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let finalData: Record<string, unknown> | null = null;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          try {
+            const evt = JSON.parse(line.slice(6)) as Record<string, unknown>;
+            if (evt.done) { finalData = evt; }
+          } catch {}
         }
-        throw new Error(`Réponse serveur invalide — réessayez. (${preview})`);
+        if (finalData) break;
       }
-      if (!res.ok) throw new Error((data.error as string) ?? "Erreur de génération");
-      setResult(data.course as AIGeneratedCourse);
-      setIsDemoResult(Boolean(data.demo));
+
+      if (!finalData) throw new Error("Réponse serveur incomplète — réessayez.");
+      if (finalData.error) throw new Error(finalData.error as string);
+      setResult(finalData.course as AIGeneratedCourse);
+      setIsDemoResult(Boolean(finalData.demo));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur inattendue");
     } finally {
