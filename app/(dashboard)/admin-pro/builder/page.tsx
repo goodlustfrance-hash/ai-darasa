@@ -8,10 +8,12 @@ import {
   FileText,
   FileUp,
   Globe,
+  Plus,
   Sparkles,
   Type,
   Video,
   Wand2,
+  X,
 } from "lucide-react";
 import { PageTransition, ShimmerBlock } from "@/components/animations";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +32,24 @@ import type { AIGeneratedCourse, Organization, UserMedia } from "@/lib/types";
 
 type SourceTab = "text" | "url" | "file" | "video";
 
+/** Une ressource ajoutée à la liste : l'IA les combinera toutes. */
+interface Source {
+  id: string;
+  kind: SourceTab;
+  /** Libellé affiché dans la liste */
+  label: string;
+  text?: string;
+  url?: string;
+  file?: File;
+}
+
+const SOURCE_ICON: Record<SourceTab, typeof Type> = {
+  text: Type,
+  url: Globe,
+  file: FileText,
+  video: Video,
+};
+
 export default function BuilderPage() {
   const router = useRouter();
   const [tab, setTab] = React.useState<SourceTab>("text");
@@ -37,6 +57,7 @@ export default function BuilderPage() {
   const [url, setUrl] = React.useState("");
   const [videoUrl, setVideoUrl] = React.useState("");
   const [file, setFile] = React.useState<File | null>(null);
+  const [sources, setSources] = React.useState<Source[]>([]);
   const [instructions, setInstructions] = React.useState("");
   const [media, setMedia] = React.useState<UserMedia[]>([]);
   const [generating, setGenerating] = React.useState(false);
@@ -53,6 +74,39 @@ export default function BuilderPage() {
     setOrgs(loadOrgs());
     setOrgId(getActiveOrg());
   }, []);
+
+  // ── Gestion de la liste des sources ────────────────────────────────────
+  const newSourceId = () => `src-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+  /** La saisie courante de l'onglet actif est-elle valide ? */
+  const pendingIsValid =
+    (tab === "text" && text.trim().length > 20) ||
+    (tab === "url" && url.trim().startsWith("http")) ||
+    (tab === "video" && videoUrl.trim().length > 5) ||
+    (tab === "file" && !!file);
+
+  function addSource() {
+    if (!pendingIsValid) return;
+    const id = newSourceId();
+    if (tab === "text") {
+      const words = text.trim().split(/\s+/).length;
+      setSources((s) => [...s, { id, kind: "text", label: `Texte collé — ${words} mots`, text }]);
+      setText("");
+    } else if (tab === "url") {
+      setSources((s) => [...s, { id, kind: "url", label: url.trim(), url: url.trim() }]);
+      setUrl("");
+    } else if (tab === "video") {
+      setSources((s) => [...s, { id, kind: "video", label: videoUrl.trim(), url: videoUrl.trim() }]);
+      setVideoUrl("");
+    } else if (file) {
+      setSources((s) => [...s, { id, kind: "file", label: file.name, file }]);
+      setFile(null);
+    }
+  }
+
+  function removeSource(id: string) {
+    setSources((s) => s.filter((x) => x.id !== id));
+  }
 
   async function generate() {
     setError(null);
@@ -75,23 +129,52 @@ export default function BuilderPage() {
       // toutes les limites Vercel. La génération est donc découpée en appels
       // courts — squelette (~9 s) puis une leçon à la fois (~15 s).
 
-      // Étape 0 — PDF/DOCX : extraction du texte côté serveur Node
-      let sourcePayload: Record<string, string>;
-      if (tab === "file" && file) {
-        setProgress({ done: 0, total: 1, label: "Lecture du document…" });
-        const form = new FormData();
-        form.append("file", file);
-        const res = await fetch("/api/ai/extract-file", { method: "POST", body: form });
-        const data = await res.json() as { text?: string; error?: string };
-        if (!res.ok || data.error) throw new Error(data.error ?? `Erreur ${res.status}`);
-        sourcePayload = { kind: "text", text: data.text! };
-      } else if (tab === "text") {
-        sourcePayload = { kind: "text", text };
-      } else if (tab === "url") {
-        sourcePayload = { kind: "url", url };
-      } else {
-        sourcePayload = { kind: "video", url: videoUrl };
+      // Étape 0 — chaque ressource est convertie en texte, puis toutes sont
+      // concaténées : c'est ce qui permet de combiner PDF, pages web, vidéos
+      // et texte collé dans un seul et même cours.
+      // La saisie en cours non encore ajoutée est prise en compte, pour ne
+      // jamais perdre le travail de quelqu'un qui oublie « Ajouter ».
+      const pending: Source[] = [];
+      if (pendingIsValid) {
+        const id = "pending";
+        if (tab === "text") pending.push({ id, kind: "text", label: "Texte collé", text });
+        else if (tab === "url") pending.push({ id, kind: "url", label: url, url });
+        else if (tab === "video") pending.push({ id, kind: "video", label: videoUrl, url: videoUrl });
+        else if (file) pending.push({ id, kind: "file", label: file.name, file });
       }
+      const allSources = [...sources, ...pending];
+      if (!allSources.length) throw new Error("Ajoutez au moins une ressource.");
+
+      const extracted: string[] = [];
+      for (let i = 0; i < allSources.length; i++) {
+        const src = allSources[i];
+        setProgress({
+          done: i,
+          total: allSources.length,
+          label: `Lecture des ressources — ${i + 1} / ${allSources.length} : ${src.label.slice(0, 60)}`,
+        });
+
+        let res: Response;
+        if (src.kind === "file" && src.file) {
+          const form = new FormData();
+          form.append("file", src.file);
+          res = await fetch("/api/ai/extract-file", { method: "POST", body: form });
+        } else {
+          res = await fetch("/api/ai/extract-file", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ kind: src.kind, url: src.url, text: src.text }),
+          });
+        }
+        const data = await res.json() as { text?: string; error?: string };
+        if (!res.ok || data.error || !data.text) {
+          throw new Error(data.error ?? `Impossible de lire « ${src.label} »`);
+        }
+        extracted.push(`--- RESSOURCE ${i + 1} : ${src.label} ---\n\n${data.text}`);
+      }
+
+      const combined = extracted.join("\n\n\n");
+      const sourcePayload: Record<string, string> = { kind: "text", text: combined };
 
       // Étape 1 — squelette du cours
       setProgress({ done: 0, total: 1, label: "Construction du plan de cours…" });
@@ -254,11 +337,9 @@ export default function BuilderPage() {
     }
   }
 
-  const canGenerate =
-    (tab === "text" && text.trim().length > 20) ||
-    (tab === "url" && url.trim().startsWith("http")) ||
-    (tab === "video" && videoUrl.trim().length > 5) ||
-    (tab === "file" && !!file);
+  // Générable dès qu'une ressource est dans la liste, ou qu'une saisie
+  // valide est en cours (l'oubli du bouton « Ajouter » ne doit rien bloquer).
+  const canGenerate = sources.length > 0 || pendingIsValid;
 
   return (
     <PageTransition className="mx-auto max-w-4xl space-y-8">
@@ -298,8 +379,11 @@ export default function BuilderPage() {
 
       <Card className="glass border-0">
         <CardHeader>
-          <CardTitle>1 · Source du contenu</CardTitle>
-          <CardDescription>PDF, DOCX, page web, vidéo ou texte brut</CardDescription>
+          <CardTitle>1 · Sources du contenu</CardTitle>
+          <CardDescription>
+            Combinez autant de ressources que vous voulez — PDF, DOCX, pages web,
+            vidéos et texte brut. L&apos;IA les croisera pour bâtir un seul cours.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Tabs value={tab} onValueChange={(v) => setTab(v as SourceTab)}>
@@ -360,6 +444,58 @@ export default function BuilderPage() {
             </TabsContent>
           </Tabs>
 
+          {/* Ajout à la liste : c'est ce qui permet de cumuler les ressources */}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={addSource}
+              disabled={!pendingIsValid}
+              className="gap-1.5"
+            >
+              <Plus className="h-4 w-4" />
+              Ajouter cette ressource
+            </Button>
+            {pendingIsValid && (
+              <span className="text-xs text-muted-foreground">
+                puis changez d&apos;onglet pour en ajouter une autre
+              </span>
+            )}
+          </div>
+
+          {/* Liste des ressources retenues */}
+          {sources.length > 0 && (
+            <div className="mt-4 space-y-2">
+              <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                {sources.length} ressource{sources.length > 1 ? "s" : ""} à combiner
+              </p>
+              {sources.map((src, i) => {
+                const Icon = SOURCE_ICON[src.kind];
+                return (
+                  <div
+                    key={src.id}
+                    className="flex items-center gap-3 rounded-lg border bg-secondary/30 px-3 py-2"
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10">
+                      <Icon className="h-3.5 w-3.5 text-primary" />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-sm" title={src.label}>
+                      <span className="mr-2 text-xs text-muted-foreground">{i + 1}.</span>
+                      {src.label}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeSource(src.id)}
+                      className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                      aria-label={`Retirer ${src.label}`}
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </CardContent>
       </Card>
 

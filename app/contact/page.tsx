@@ -76,10 +76,14 @@ export default function ContactPage() {
     <div className="min-h-screen overflow-x-hidden bg-white text-gray-900">
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-gray-200 bg-white/95 shadow-sm backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4">
+        <div className="mx-auto flex h-20 max-w-7xl items-center gap-4 px-4 sm:h-24">
           <Link href="/" className="shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt={ci?.companyName ?? "AI Darasa"} className="h-9 w-auto object-contain" />
+            <img
+              src="/logo.png"
+              alt={ci?.companyName ?? "AI Darasa"}
+              className="h-12 w-auto object-contain sm:h-16"
+            />
           </Link>
           <div className="flex-1" />
           <Button variant="ghost" asChild>

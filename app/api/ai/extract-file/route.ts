@@ -4,34 +4,66 @@ import { ingestSource } from "@/lib/ai-parsers/ingest";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-// Extraction du texte d'un PDF/DOCX uniquement (rapide, 1 à 3 s).
-// La génération du cours passe ensuite par le même pipeline découpé
-// que les autres sources : /api/ai/course-outline puis /api/ai/course-lesson.
+// Extraction du TEXTE d'une ressource, sans appel à l'IA (1 à 3 s).
+//   • multipart/form-data → PDF ou DOCX
+//   • application/json    → { kind: "url" | "video" | "text", url?, text? }
+//
+// Le Builder appelle cette route une fois par ressource, puis concatène
+// le tout avant de lancer /api/ai/course-outline. C'est ce qui permet de
+// combiner plusieurs sources dans un même cours.
 
 export async function POST(req: NextRequest) {
   try {
-    const form = await req.formData();
-    const file = form.get("file");
-    if (!(file instanceof File)) {
-      return NextResponse.json({ error: "Fichier manquant" }, { status: 400 });
+    const contentType = req.headers.get("content-type") ?? "";
+
+    if (contentType.includes("multipart/form-data")) {
+      const form = await req.formData();
+      const file = form.get("file");
+      if (!(file instanceof File)) {
+        return NextResponse.json({ error: "Fichier manquant" }, { status: 400 });
+      }
+
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const isPdf =
+        file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+
+      const text = await ingestSource({ kind: isPdf ? "pdf" : "docx", buffer });
+
+      if (text.trim().length < 20) {
+        return NextResponse.json(
+          { error: `« ${file.name} » ne contient pas de texte exploitable (document scanné ou vide ?)` },
+          { status: 400 }
+        );
+      }
+      return NextResponse.json({ text });
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const isPdf =
-      file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+    const body = await req.json();
+    const kind = body.kind as "url" | "video" | "text";
 
-    const text = await ingestSource({ kind: isPdf ? "pdf" : "docx", buffer });
+    if (kind === "text") {
+      const text = String(body.text ?? "");
+      if (text.trim().length < 20) {
+        return NextResponse.json({ error: "Texte trop court" }, { status: 400 });
+      }
+      return NextResponse.json({ text });
+    }
+
+    if (!["url", "video"].includes(kind)) {
+      return NextResponse.json({ error: "Type de source invalide" }, { status: 400 });
+    }
+
+    const text = await ingestSource({ kind, url: String(body.url ?? "") });
 
     if (text.trim().length < 20) {
       return NextResponse.json(
-        { error: "Impossible d'extraire du texte de ce fichier (document scanné ou vide ?)" },
+        { error: `Rien d'exploitable n'a pu être lu depuis ${body.url}` },
         { status: 400 }
       );
     }
-
     return NextResponse.json({ text });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Erreur de lecture du fichier";
+    const message = e instanceof Error ? e.message : "Erreur de lecture de la ressource";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

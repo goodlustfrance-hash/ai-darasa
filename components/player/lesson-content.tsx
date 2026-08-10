@@ -65,6 +65,14 @@ export function LessonContent({
 
 const TEXT_COL = "max-w-3xl mx-auto";
 
+// Colonne des blocs lisibles à voix haute. Le rembourrage est TOUJOURS
+// présent (et la largeur maximale augmentée d'autant) : seule la couleur
+// de fond change pendant la lecture. Auparavant la surbrillance ajoutait
+// `-mx-3`, ce qui écrasait le `mx-auto` de TEXT_COL — la colonne perdait
+// son centrage et le texte sautait vers la gauche à chaque lecture.
+const TEXT_COL_SPEAKABLE =
+  "max-w-[49.5rem] mx-auto px-3 py-1 rounded-lg transition-colors duration-300";
+
 /** Bouton lecture flottant en haut à droite du bloc */
 function PlayButton({ isPlaying, onClick }: { isPlaying: boolean; onClick: () => void }) {
   return (
@@ -72,14 +80,17 @@ function PlayButton({ isPlaying, onClick }: { isPlaying: boolean; onClick: () =>
       type="button"
       onClick={onClick}
       className={cn(
-        "float-right ml-3 mb-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-all",
+        "float-right ml-3 mb-1 inline-flex items-center justify-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
+        // Largeur figée : sans elle, le passage de « Écouter » à « Stop »
+        // rétrécit le flottant et fait refluer tout le paragraphe.
+        "w-[5.25rem]",
         isPlaying
           ? "bg-primary text-primary-foreground shadow"
           : "bg-secondary/80 text-muted-foreground hover:bg-primary/10 hover:text-primary"
       )}
       aria-label={isPlaying ? "Arrêter la lecture" : "Écouter"}
     >
-      {isPlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+      {isPlaying ? <Pause className="h-3 w-3 shrink-0" /> : <Play className="h-3 w-3 shrink-0" />}
       {isPlaying ? "Stop" : "Écouter"}
     </button>
   );
@@ -109,7 +120,7 @@ function BlockView({
         !block.style?.fontSize && block.level === 3 && "text-xl"
       );
       return (
-        <div className={cn(TEXT_COL, isPlaying && "bg-primary/5 rounded-lg px-3 py-1 -mx-3")}>
+        <div className={cn(TEXT_COL_SPEAKABLE, isPlaying && "bg-primary/5")}>
           {onPlayBlock && <PlayButton isPlaying={isPlaying} onClick={onPlayBlock} />}
           {block.html ? (
             <Tag style={style} className={cls} dangerouslySetInnerHTML={{ __html: sanitizeHtml(block.html) }} />
@@ -121,7 +132,7 @@ function BlockView({
     }
     case "text":
       return (
-        <div className={cn(TEXT_COL, isPlaying && "bg-primary/5 rounded-lg px-3 py-1 -mx-3")}>
+        <div className={cn(TEXT_COL_SPEAKABLE, isPlaying && "bg-primary/5")}>
           {onPlayBlock && <PlayButton isPlaying={isPlaying} onClick={onPlayBlock} />}
           {block.html ? (
             <div
