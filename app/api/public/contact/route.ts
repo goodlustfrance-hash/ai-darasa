@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
-import { DEFAULT_CONTACT } from "@/lib/contact-info";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,7 +8,7 @@ export const dynamic = "force-dynamic";
 // GET /api/public/contact → infos de contact publiques (DB ou défaut)
 export async function GET() {
   if (!isDbConfigured()) {
-    return NextResponse.json({ contact: DEFAULT_CONTACT });
+    return NextResponse.json({ contact: null });
   }
   try {
     const db = getDb()!;

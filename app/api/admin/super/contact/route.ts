@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, requireSuperAdmin } from "@/lib/auth";
-import { DEFAULT_CONTACT, type ContactInfo } from "@/lib/contact-info";
+import { type ContactInfo } from "@/lib/contact-info";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
