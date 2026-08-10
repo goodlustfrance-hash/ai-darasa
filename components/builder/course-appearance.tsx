@@ -60,9 +60,25 @@ export function CourseAppearance({
             </button>
           ))}
         </div>
+        <div className="flex items-center gap-2 pt-1">
+          <Input
+            value={COURSE_CATEGORIES.includes(course.category as typeof COURSE_CATEGORIES[number]) ? "" : (course.category ?? "")}
+            onChange={e => onCategoryChange?.(e.target.value)}
+            placeholder="Ou saisir une catégorie personnalisée…"
+            className="h-8 text-xs"
+          />
+          {course.category && !COURSE_CATEGORIES.includes(course.category as typeof COURSE_CATEGORIES[number]) && (
+            <button
+              type="button"
+              onClick={() => onCategoryChange?.("")}
+              className="shrink-0 text-xs text-muted-foreground hover:text-foreground"
+              title="Effacer"
+            >✕</button>
+          )}
+        </div>
         {course.category && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            Catégorie sélectionnée : <strong>{course.category}</strong>
+          <p className="text-xs text-muted-foreground">
+            Catégorie : <strong>{course.category}</strong>
           </p>
         )}
       </Section>

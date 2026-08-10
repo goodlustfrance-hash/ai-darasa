@@ -3,8 +3,8 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import {
-  Check, Layout, Palette, RefreshCw, Save, Eye, EyeOff,
-  Layers, BookOpen, Wand2, HelpCircle, MessageSquare, Users, Megaphone,
+  Check, GripVertical, Layout, Palette, Plus, RefreshCw, Save, Eye, EyeOff,
+  Layers, BookOpen, Wand2, HelpCircle, MessageSquare, Trash2, Users, Megaphone,
   Sparkles,
 } from "lucide-react";
 import { PageTransition } from "@/components/animations";
@@ -17,6 +17,12 @@ import {
   loadHomepageSettings, saveHomepageSettings, resetHomepageSettings,
   type HomepageSettings, type ButtonShape, type HeroGradient,
 } from "@/lib/homepage-settings";
+import {
+  DEFAULT_FEATURED, GRADIENT_OPTIONS,
+  loadFeaturedCourses, saveFeaturedCourses, resetFeaturedCourses,
+  type FeaturedCourse,
+} from "@/lib/featured-courses";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 // ── Icônes des sections ───────────────────────────────────────────────────────
@@ -54,14 +60,17 @@ function BtnPreview({ shape, accent, label }: { shape: ButtonShape; accent: stri
 
 // ── Page principale ───────────────────────────────────────────────────────────
 export default function HomepageCustomizePage() {
-  const [settings, setSettings]   = React.useState<HomepageSettings>(DEFAULT_SETTINGS);
-  const [saved, setSaved]         = React.useState(false);
+  const [settings, setSettings]       = React.useState<HomepageSettings>(DEFAULT_SETTINGS);
+  const [saved, setSaved]             = React.useState(false);
   const [customColor, setCustomColor] = React.useState("");
+  const [featured, setFeatured]       = React.useState<FeaturedCourse[]>(DEFAULT_FEATURED);
+  const [featSaved, setFeatSaved]     = React.useState(false);
 
   React.useEffect(() => {
     const s = loadHomepageSettings();
     setSettings(s);
     setCustomColor(s.accentColor);
+    setFeatured(loadFeaturedCourses());
   }, []);
 
   function update<K extends keyof HomepageSettings>(key: K, val: HomepageSettings[K]) {
@@ -80,6 +89,26 @@ export default function HomepageCustomizePage() {
     resetHomepageSettings();
     setSettings(DEFAULT_SETTINGS);
     setCustomColor(DEFAULT_SETTINGS.accentColor);
+  }
+
+  function updateFeat(id: string, patch: Partial<FeaturedCourse>) {
+    setFeatured(prev => prev.map(f => f.id === id ? { ...f, ...patch } : f));
+  }
+  function deleteFeat(id: string) {
+    setFeatured(prev => prev.filter(f => f.id !== id));
+  }
+  function addFeat() {
+    const id = `f-${Date.now()}`;
+    setFeatured(prev => [...prev, { id, title: "Nouvelle formation", description: "", category: "Autre", modules: 1, lessons: 1, cover_gradient: "from-blue-500 to-cyan-400" }]);
+  }
+  function handleSaveFeatured() {
+    saveFeaturedCourses(featured);
+    setFeatSaved(true);
+    setTimeout(() => setFeatSaved(false), 2000);
+  }
+  function handleResetFeatured() {
+    resetFeaturedCourses();
+    setFeatured(DEFAULT_FEATURED);
   }
 
   const accent = settings.accentColor;
@@ -308,6 +337,82 @@ export default function HomepageCustomizePage() {
                 );
               })}
             </div>
+          </CardContent>
+        </Card>
+
+        {/* ── Section 5 : Formations populaires en vedette ── */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <BookOpen className="h-5 w-5 text-[#0f1f3d]" />
+                <CardTitle>Formations populaires</CardTitle>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="ghost" size="sm" onClick={handleResetFeatured} className="h-7 text-xs text-gray-400">
+                  <RefreshCw className="mr-1 h-3 w-3" /> Défaut
+                </Button>
+                <Button size="sm" onClick={handleSaveFeatured} className="h-7 gap-1 bg-[#0f1f3d] text-white hover:bg-[#1a3060]">
+                  {featSaved ? <Check className="h-3 w-3" /> : <Save className="h-3 w-3" />}
+                  {featSaved ? "Enregistré !" : "Enregistrer"}
+                </Button>
+              </div>
+            </div>
+            <CardDescription>Ces formations apparaissent sur la page d&apos;accueil quand aucune vraie formation n&apos;est publiée.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {featured.map((f, i) => (
+              <div key={f.id} className="rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-3">
+                <div className="flex items-center gap-2">
+                  <GripVertical className="h-4 w-4 text-gray-300 shrink-0" />
+                  <span className="text-xs font-bold text-gray-400">#{i + 1}</span>
+                  <div className="flex-1" />
+                  <button type="button" onClick={() => deleteFeat(f.id)}
+                    className="flex h-6 w-6 items-center justify-center rounded text-gray-400 hover:bg-red-50 hover:text-red-500">
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  <Input value={f.title} onChange={e => updateFeat(f.id, { title: e.target.value })}
+                    placeholder="Titre de la formation" className="font-semibold" />
+                  <Input value={f.description} onChange={e => updateFeat(f.id, { description: e.target.value })}
+                    placeholder="Description courte" className="text-sm" />
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input value={f.category} onChange={e => updateFeat(f.id, { category: e.target.value })}
+                      placeholder="Catégorie" className="text-xs" />
+                    <div className="grid grid-cols-2 gap-2">
+                      <Input type="number" min={0} value={f.modules}
+                        onChange={e => updateFeat(f.id, { modules: Number(e.target.value) })}
+                        placeholder="Modules" className="text-xs" />
+                      <Input type="number" min={0} value={f.lessons}
+                        onChange={e => updateFeat(f.id, { lessons: Number(e.target.value) })}
+                        placeholder="Leçons" className="text-xs" />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[11px] text-gray-500">Dégradé de couverture</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {GRADIENT_OPTIONS.map(g => (
+                        <button key={g.value} type="button" title={g.label}
+                          onClick={() => updateFeat(f.id, { cover_gradient: g.value })}
+                          className={cn(
+                            "h-7 w-14 rounded border-2 transition-transform hover:scale-105 bg-gradient-to-br",
+                            g.value,
+                            f.cover_gradient === g.value ? "border-[#0f1f3d] scale-105" : "border-transparent"
+                          )} />
+                      ))}
+                    </div>
+                  </div>
+                  {/* mini aperçu */}
+                  <div className={cn("h-14 rounded-lg bg-gradient-to-br flex items-end p-2", f.cover_gradient)}>
+                    <span className="text-xs font-bold text-white drop-shadow line-clamp-1">{f.title || "Titre"}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+            <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={addFeat}>
+              <Plus className="h-3.5 w-3.5" /> Ajouter une formation
+            </Button>
           </CardContent>
         </Card>
 

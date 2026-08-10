@@ -165,6 +165,22 @@ function BlockItem({ block }: { block: PageBlock }) {
     case "faq":
       return <FaqBlock block={block} />;
 
+    case "iframe": {
+      const url = block.iframeUrl ?? "";
+      if (!url) return null;
+      return (
+        <div className="overflow-hidden rounded-2xl border shadow-sm" style={{ height: block.iframeHeight ?? 480 }}>
+          <iframe
+            src={url}
+            title={block.iframeTitle ?? "Contenu intégré"}
+            className="h-full w-full border-0"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+            loading="lazy"
+          />
+        </div>
+      );
+    }
+
     case "section-header": {
       const bg       = block.sectionBg        ?? "#0f1f3d";
       const txtColor = block.sectionTextColor ?? "#ffffff";

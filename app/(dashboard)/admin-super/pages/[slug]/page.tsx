@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft, Check, ChevronDown, ChevronUp, Code2, Eye,
   FileText, Heading1, Image as ImageIcon, LayoutTemplate, Megaphone,
-  MessageCircleQuestion, Minus, Plus, Save, Trash2, Type, Upload, Video,
+  MessageCircleQuestion, Minus, MonitorPlay, Plus, Save, Trash2, Type, Upload, Video,
 } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { Button }   from "@/components/ui/button";
@@ -29,6 +29,7 @@ const BLOCK_TYPES: { type: PageBlockType; label: string; icon: React.ElementType
   { type: "faq",            label: "FAQ",        icon: MessageCircleQuestion, color: "bg-teal-100 text-teal-700" },
   { type: "image",          label: "Image",      icon: ImageIcon,             color: "bg-green-100 text-green-700" },
   { type: "video",          label: "Vidéo",      icon: Video,                 color: "bg-red-100 text-red-600" },
+  { type: "iframe",         label: "Iframe",     icon: MonitorPlay,           color: "bg-cyan-100 text-cyan-700" },
   { type: "code",           label: "Code",       icon: Code2,                 color: "bg-gray-100 text-gray-700" },
   { type: "divider",        label: "Séparateur", icon: Minus,                 color: "bg-gray-100 text-gray-500" },
 ];
@@ -149,6 +150,54 @@ function BlockEditor({ block, onChange }: { block: PageBlock; onChange: (b: Page
       <Textarea value={block.code ?? ""} onChange={e => update({ code: e.target.value })}
         placeholder="// votre code ici" rows={8}
         className="resize-y font-mono text-sm bg-gray-900 text-green-400 rounded-xl border-gray-700" />
+    </div>
+  );
+
+  if (block.type === "iframe") return (
+    <div className="space-y-3">
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-gray-600">URL de la page à intégrer</label>
+        <Input
+          value={block.iframeUrl ?? ""}
+          onChange={e => update({ iframeUrl: e.target.value })}
+          placeholder="https://example.com ou URL YouTube, Google Maps, Calendly…"
+          type="url"
+        />
+        <p className="text-[11px] text-gray-400">Copiez n&apos;importe quelle URL : site web, carte, formulaire, vidéo, outil…</p>
+      </div>
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-gray-600">Titre (pour accessibilité)</label>
+        <Input
+          value={block.iframeTitle ?? ""}
+          onChange={e => update({ iframeTitle: e.target.value })}
+          placeholder="Contenu intégré"
+        />
+      </div>
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-gray-600">
+          Hauteur : <strong>{block.iframeHeight ?? 480} px</strong>
+        </label>
+        <input
+          type="range" min={200} max={1200} step={40}
+          value={block.iframeHeight ?? 480}
+          onChange={e => update({ iframeHeight: Number(e.target.value) })}
+          className="w-full"
+        />
+        <div className="flex justify-between text-[10px] text-gray-400">
+          <span>200 px</span>
+          <span>1 200 px</span>
+        </div>
+      </div>
+      {block.iframeUrl && (
+        <div className="overflow-hidden rounded-xl border" style={{ height: Math.min(block.iframeHeight ?? 480, 320) }}>
+          <iframe
+            src={block.iframeUrl}
+            title={block.iframeTitle ?? "Aperçu"}
+            className="h-full w-full border-0"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+          />
+        </div>
+      )}
     </div>
   );
 
@@ -547,6 +596,10 @@ export default function PageEditorPage() {
 
   const info       = PREDEFINED_PAGES.find(p => p.slug === slug);
   const pageTitle  = info?.title ?? slug;
+
+  // Slugs des zones de la homepage → l'URL publique est toujours "/"
+  const HOMEPAGE_SLUGS = ["homepage", "homepage-top", "homepage-after-courses", "homepage-after-builder"];
+  const publicHref = HOMEPAGE_SLUGS.includes(slug) ? "/" : `/${slug}`;
   const pickerLabel = typeof pickerAt === "number"
     ? `Insérer un bloc après la position ${pickerAt + 1}`
     : "Ajouter un bloc à la fin";
@@ -573,7 +626,7 @@ export default function PageEditorPage() {
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" asChild>
-              <a href={`/${slug}`} target="_blank" className="gap-1.5">
+              <a href={publicHref} target="_blank" className="gap-1.5">
                 <Eye className="h-3.5 w-3.5" /> Voir la page
               </a>
             </Button>

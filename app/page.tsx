@@ -19,6 +19,7 @@ import {
   loadHomepageSettings, btnRadius, HERO_GRADIENTS,
   type HomepageSettings,
 } from "@/lib/homepage-settings";
+import { loadFeaturedCourses, type FeaturedCourse } from "@/lib/featured-courses";
 import { loadPage } from "@/lib/site-pages";
 import { BlockRenderer } from "@/components/block-renderer";
 import { cn } from "@/lib/utils";
@@ -163,11 +164,6 @@ function getDashboardHref(role: string) {
   return "/admin-pro";
 }
 
-const DEMO_COURSES = [
-  { id: "d1", title: "Intelligence Artificielle & Machine Learning", description: "Maîtrisez les fondamentaux de l'IA et du ML appliqués aux métiers.", modules: 5, lessons: 24, cover_gradient: "from-violet-600 to-blue-500", category: "IA & Data" },
-  { id: "d2", title: "Développement Web Full-Stack Moderne",          description: "React, Node.js, bases de données et déploiement cloud.",        modules: 4, lessons: 18, cover_gradient: "from-blue-500 to-cyan-400",   category: "Développement" },
-  { id: "d3", title: "Design UX/UI Professionnel",                    description: "Créez des interfaces utilisateur modernes et accessibles.",       modules: 6, lessons: 30, cover_gradient: "from-pink-500 to-purple-500", category: "Design" },
-];
 
 const FEAT_ICONS = [Wand2, Mic2, BarChart3, Award] as const;
 
@@ -195,6 +191,7 @@ export default function LandingPage() {
   const [menuOpen, setMenuOpen]   = React.useState(false);
   const [search, setSearch]       = React.useState("");
   const [hp, setHp]               = React.useState<HomepageSettings>(loadHomepageSettings);
+  const [demoCourses, setDemoCourses] = React.useState<FeaturedCourse[]>([]);
   const [homeBlocks,         setHomeBlocks]         = React.useState<PageBlock[]>([]);
   const [blocksTop,          setBlocksTop]          = React.useState<PageBlock[]>([]);
   const [blocksAfterCourses, setBlocksAfterCourses] = React.useState<PageBlock[]>([]);
@@ -221,10 +218,18 @@ export default function LandingPage() {
     setBlocksAfterCourses(loadPage("homepage-after-courses").blocks);
     setBlocksAfterBuilder(loadPage("homepage-after-builder").blocks);
 
+    // Formations en vedette (éditables depuis admin)
+    setDemoCourses(loadFeaturedCourses());
+
     // Mise à jour en temps réel quand l'admin modifie les settings
     const onSettingsChange = () => setHp(loadHomepageSettings());
+    const onFeaturedChange = () => setDemoCourses(loadFeaturedCourses());
     window.addEventListener("hp-settings-changed", onSettingsChange);
-    return () => window.removeEventListener("hp-settings-changed", onSettingsChange);
+    window.addEventListener("featured-courses-changed", onFeaturedChange);
+    return () => {
+      window.removeEventListener("hp-settings-changed", onSettingsChange);
+      window.removeEventListener("featured-courses-changed", onFeaturedChange);
+    };
   }, []);
 
   const allCourses = orgs.flatMap(o =>
@@ -232,7 +237,7 @@ export default function LandingPage() {
   );
   const displayCourses = allCourses.length > 0
     ? allCourses
-    : DEMO_COURSES.map(c => ({ ...c, orgName: "AI Darasa", orgColor: "#1a56db", orgSlug: "" }));
+    : demoCourses.map(c => ({ ...c, orgName: "AI Darasa", orgColor: "#1a56db", orgSlug: "" }));
   const isDemo    = allCourses.length === 0;
   const filtered  = search.trim()
     ? displayCourses.filter(c => c.title.toLowerCase().includes(search.toLowerCase()))

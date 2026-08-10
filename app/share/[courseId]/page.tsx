@@ -175,7 +175,7 @@ export default function SharePage() {
         <div className="mx-auto flex min-h-14 max-w-4xl items-center justify-between gap-3 px-4 py-2">
           <Link href="/" className="shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="AI Darasa" className="h-8 w-auto object-contain" />
+            <img src="/logo.png" alt="AI Darasa" className="h-14 w-auto object-contain" />
           </Link>
           <div className="flex shrink-0 items-center gap-2">
             <Button variant="outline" size="sm" onClick={copyLink} className="gap-1.5">

@@ -1,6 +1,6 @@
 // Gestion du contenu des pages statiques du site (stocké en localStorage)
 
-export type PageBlockType = "heading" | "text" | "image" | "video" | "code" | "divider" | "banner" | "faq" | "section-header";
+export type PageBlockType = "heading" | "text" | "image" | "video" | "code" | "divider" | "banner" | "faq" | "section-header" | "iframe";
 
 export interface FaqItem {
   id:       string;
@@ -49,6 +49,10 @@ export interface PageBlock {
   faqQuestionColor?: string;
   faqAnswerColor?:   string;
   faqQuestionFont?:  string;
+  // iframe — page externe intégrée
+  iframeUrl?:    string;
+  iframeHeight?: number;
+  iframeTitle?:  string;
 }
 
 export interface SitePage {
@@ -106,6 +110,7 @@ export function newBlock(type: PageBlockType): PageBlock {
     case "banner":         return { id, type, bannerHtml: "<p>Votre texte ici…</p>", bannerBg: "#fff7ed", bannerAccent: "#f97316", bannerAlign: "left" };
     case "section-header": return { id, type, sectionTitle: "Titre de section", sectionSubtitle: "Sous-titre ou description", sectionBg: "#0f1f3d", sectionTextColor: "#ffffff", sectionSubColor: "#93c5fd", sectionAlign: "center", sectionFont: "inherit", sectionPadding: "md" };
     case "faq":      return { id, type, faqItems: [{ id: crypto.randomUUID().slice(0, 8), question: "Votre question ?", answer: "Votre réponse…" }], faqAccentColor: "#f97316", faqBgColor: "#f8fafc", faqQuestionColor: "#0f1f3d", faqAnswerColor: "#374151", faqQuestionFont: "inherit" };
+    case "iframe":   return { id, type, iframeUrl: "", iframeHeight: 480, iframeTitle: "Contenu intégré" };
     default:         return { id, type };
   }
 }
