@@ -103,9 +103,8 @@ export default function BuilderPage() {
       let buffer = "";
       let finalData: Record<string, unknown> | null = null;
 
-      function parseBuffer() {
+      const parseBuffer = () => {
         const lines = buffer.split("\n");
-        // Garder la dernière ligne incomplète dans le buffer
         buffer = lines.pop() ?? "";
         for (const line of lines) {
           if (!line.startsWith("data: ")) continue;
@@ -114,7 +113,7 @@ export default function BuilderPage() {
             if (evt.done) finalData = evt;
           } catch {}
         }
-      }
+      };
 
       while (!finalData) {
         const { done, value } = await reader.read();
