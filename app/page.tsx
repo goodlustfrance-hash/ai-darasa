@@ -224,11 +224,20 @@ export default function LandingPage() {
     // Mise à jour en temps réel quand l'admin modifie les settings
     const onSettingsChange = () => setHp(loadHomepageSettings());
     const onFeaturedChange = () => setDemoCourses(loadFeaturedCourses());
+    const onPageSaved = (e: Event) => {
+      const slug = (e as CustomEvent<string>).detail;
+      if (slug === "homepage")               setHomeBlocks(loadPage("homepage").blocks);
+      if (slug === "homepage-top")           setBlocksTop(loadPage("homepage-top").blocks);
+      if (slug === "homepage-after-courses") setBlocksAfterCourses(loadPage("homepage-after-courses").blocks);
+      if (slug === "homepage-after-builder") setBlocksAfterBuilder(loadPage("homepage-after-builder").blocks);
+    };
     window.addEventListener("hp-settings-changed", onSettingsChange);
     window.addEventListener("featured-courses-changed", onFeaturedChange);
+    window.addEventListener("site-page-saved", onPageSaved);
     return () => {
       window.removeEventListener("hp-settings-changed", onSettingsChange);
       window.removeEventListener("featured-courses-changed", onFeaturedChange);
+      window.removeEventListener("site-page-saved", onPageSaved);
     };
   }, []);
 
@@ -499,7 +508,15 @@ export default function LandingPage() {
                             </span>
                           </div>
                           <div className="mt-auto flex items-center justify-between">
-                            <span className="text-base font-extrabold" style={{ color: accent }}>{t.courses.free}</span>
+                            {(() => {
+                              const price    = (course as { price?: number }).price;
+                              const currency = (course as { currency?: string }).currency ?? "€";
+                              return (
+                                <span className="text-base font-extrabold" style={{ color: accent }}>
+                                  {price && price > 0 ? `${price} ${currency}` : t.courses.free}
+                                </span>
+                              );
+                            })()}
                             <Button asChild size="sm" className={cn(br, "bg-[#0f1f3d] text-white hover:bg-[#1a3060]")}>
                               <Link href={orgSlug ? `/register?org=${orgSlug}` : "/register"}>
                                 {t.courses.enroll} <ChevronRight className="h-3.5 w-3.5" />

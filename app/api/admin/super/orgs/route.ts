@@ -67,22 +67,39 @@ export async function GET() {
 
     const countByOrg = new Map(courseCounts.map((c) => [c.orgId, c.count]));
 
-    const result = orgs.map((org) => ({
-      id: org.id,
-      name: org.name,
-      slug: org.slug,
-      primary_color: org.primaryColor,
-      logo_url: org.logoUrl,
-      status: org.status,
-      created_at: org.createdAt,
-      course_count: countByOrg.get(org.id) ?? 0,
-      admins: (adminsByOrg.get(org.id) ?? []).map((a) => ({
-        id: a.id,
-        name: a.name,
-        email: a.email,
-        status: a.status,
+    const orgIds = new Set(orgs.map((o) => o.id));
+    const orphanAdmins = admins.filter((a) => !a.orgId || !orgIds.has(a.orgId));
+
+    const result = [
+      ...orgs.map((org) => ({
+        id: org.id,
+        name: org.name,
+        slug: org.slug,
+        primary_color: org.primaryColor,
+        logo_url: org.logoUrl,
+        status: org.status,
+        created_at: org.createdAt,
+        course_count: countByOrg.get(org.id) ?? 0,
+        admins: (adminsByOrg.get(org.id) ?? []).map((a) => ({
+          id: a.id,
+          name: a.name,
+          email: a.email,
+          status: a.status,
+        })),
       })),
-    }));
+      // PRO_ADMIN sans organisation liée
+      ...orphanAdmins.map((a) => ({
+        id: a.id,
+        name: a.name || a.email,
+        slug: null,
+        primary_color: "#6366f1",
+        logo_url: null,
+        status: "ORPHAN",
+        created_at: a.createdAt,
+        course_count: 0,
+        admins: [{ id: a.id, name: a.name ?? "", email: a.email, status: a.status }],
+      })),
+    ];
 
     return NextResponse.json({ orgs: result });
   } catch (e) {

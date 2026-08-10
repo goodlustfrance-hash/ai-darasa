@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown, ChevronRight, Loader2, Palette, PanelLeft, Tag, Volume2 } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleDollarSign, Loader2, Palette, PanelLeft, Tag, Volume2 } from "lucide-react";
 import { UploadButton } from "@/components/builder/block-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,11 +28,13 @@ export function CourseAppearance({
   onThemeChange,
   onVoiceChange,
   onCategoryChange,
+  onPriceChange,
 }: {
   course: Course;
   onThemeChange: (theme: CourseTheme) => void;
   onVoiceChange: (voice: CourseVoiceSettings) => void;
   onCategoryChange?: (category: string) => void;
+  onPriceChange?: (price: number, currency: string) => void;
 }) {
   const theme = course.theme ?? { background_type: "none" };
   const voice = course.voice ?? DEFAULT_VOICE_SETTINGS;
@@ -80,6 +82,42 @@ export function CourseAppearance({
           <p className="text-xs text-muted-foreground">
             Catégorie : <strong>{course.category}</strong>
           </p>
+        )}
+      </Section>
+
+      {/* Prix */}
+      <Section icon={CircleDollarSign} title="Prix de la formation">
+        <div className="grid grid-cols-2 gap-2">
+          <div className="space-y-1">
+            <p className="text-[11px] text-muted-foreground">Prix (0 = Gratuit)</p>
+            <Input
+              type="number"
+              min={0}
+              value={course.price ?? 0}
+              onChange={e => onPriceChange?.(Number(e.target.value), course.currency ?? "€")}
+              className="h-8 text-xs"
+            />
+          </div>
+          <div className="space-y-1">
+            <p className="text-[11px] text-muted-foreground">Devise</p>
+            <select
+              value={course.currency ?? "€"}
+              onChange={e => onPriceChange?.(course.price ?? 0, e.target.value)}
+              className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+            >
+              {["€", "$", "£", "FCFA", "MAD", "XOF", "XAF", "TND", "DZD"].map(c => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        {(course.price ?? 0) > 0 && (
+          <p className="rounded bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary">
+            Affiché : {course.price} {course.currency ?? "€"}
+          </p>
+        )}
+        {!(course.price) && (
+          <p className="text-[11px] text-muted-foreground">Affiché : Gratuit</p>
         )}
       </Section>
 

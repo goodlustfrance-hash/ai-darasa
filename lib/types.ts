@@ -215,6 +215,8 @@ export interface Course {
   cover_image?: string;
   theme?: CourseTheme;
   voice?: CourseVoiceSettings;
+  price?: number;
+  currency?: string;
   is_published: boolean;
   created_at: string;
   modules: CourseModule[];

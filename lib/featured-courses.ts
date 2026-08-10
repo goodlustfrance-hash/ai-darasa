@@ -1,13 +1,16 @@
 // Formations en vedette affichées sur la homepage quand il n'y a pas de vraies formations
 
 export interface FeaturedCourse {
-  id:          string;
-  title:       string;
-  description: string;
-  category:    string;
-  modules:     number;
-  lessons:     number;
+  id:             string;
+  title:          string;
+  description:    string;
+  category:       string;
+  modules:        number;
+  lessons:        number;
   cover_gradient: string;
+  cover_image?:   string;
+  price?:         number;
+  currency?:      string;
 }
 
 export const DEFAULT_FEATURED: FeaturedCourse[] = [

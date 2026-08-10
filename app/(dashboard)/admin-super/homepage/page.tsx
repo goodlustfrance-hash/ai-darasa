@@ -99,7 +99,7 @@ export default function HomepageCustomizePage() {
   }
   function addFeat() {
     const id = `f-${Date.now()}`;
-    setFeatured(prev => [...prev, { id, title: "Nouvelle formation", description: "", category: "Autre", modules: 1, lessons: 1, cover_gradient: "from-blue-500 to-cyan-400" }]);
+    setFeatured(prev => [...prev, { id, title: "Nouvelle formation", description: "", category: "Autre", modules: 1, lessons: 1, cover_gradient: "from-blue-500 to-cyan-400", cover_image: "", price: 0, currency: "€" }]);
   }
   function handleSaveFeatured() {
     saveFeaturedCourses(featured);
@@ -403,9 +403,42 @@ export default function HomepageCustomizePage() {
                       ))}
                     </div>
                   </div>
+                  <div className="space-y-1">
+                    <p className="text-[11px] text-gray-500">Image de couverture (URL optionnelle)</p>
+                    <Input value={f.cover_image ?? ""} onChange={e => updateFeat(f.id, { cover_image: e.target.value })}
+                      placeholder="https://… (laissez vide pour utiliser le dégradé)" className="text-xs" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <p className="text-[11px] text-gray-500">Prix (0 = Gratuit)</p>
+                      <Input type="number" min={0} value={f.price ?? 0}
+                        onChange={e => updateFeat(f.id, { price: Number(e.target.value) })}
+                        placeholder="0" className="text-xs" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-[11px] text-gray-500">Devise</p>
+                      <select
+                        value={f.currency ?? "€"}
+                        onChange={e => updateFeat(f.id, { currency: e.target.value })}
+                        className="h-9 w-full rounded-md border border-input bg-background px-3 text-xs"
+                      >
+                        {["€", "$", "£", "FCFA", "MAD", "XOF", "XAF", "TND", "DZD"].map(c => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
                   {/* mini aperçu */}
-                  <div className={cn("h-14 rounded-lg bg-gradient-to-br flex items-end p-2", f.cover_gradient)}>
-                    <span className="text-xs font-bold text-white drop-shadow line-clamp-1">{f.title || "Titre"}</span>
+                  <div className={cn("relative h-14 rounded-lg bg-gradient-to-br flex items-end p-2 overflow-hidden", f.cover_gradient)}>
+                    {f.cover_image && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={f.cover_image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+                    <span className="relative text-xs font-bold text-white drop-shadow line-clamp-1">{f.title || "Titre"}</span>
+                    {(f.price ?? 0) > 0 && (
+                      <span className="relative ml-auto text-xs font-extrabold text-white drop-shadow shrink-0">{f.price} {f.currency ?? "€"}</span>
+                    )}
                   </div>
                 </div>
               </div>

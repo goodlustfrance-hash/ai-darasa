@@ -95,6 +95,7 @@ export function savePage(page: SitePage): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(KEY(page.slug), JSON.stringify({ ...page, updatedAt: new Date().toISOString() }));
+    window.dispatchEvent(new CustomEvent("site-page-saved", { detail: page.slug }));
   } catch {}
 }
 

@@ -260,7 +260,11 @@ export default function SharePage() {
 
         <div className="rounded-2xl bg-[#0f1f3d] p-8 text-center text-white">
           <h3 className="mb-2 text-xl font-bold">Prêt à commencer ?</h3>
-          <p className="mb-5 text-sm text-blue-200">Inscrivez-vous gratuitement et accédez à toutes les leçons.</p>
+          <p className="mb-5 text-sm text-blue-200">
+            {course.price && course.price > 0
+              ? `Accès à toutes les leçons pour ${course.price} ${course.currency ?? "€"}.`
+              : "Inscrivez-vous gratuitement et accédez à toutes les leçons."}
+          </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Button asChild className="rounded-full bg-[#f97316] px-6 hover:bg-[#e8650a]">
               <Link href="/register">S&apos;inscrire gratuitement</Link>

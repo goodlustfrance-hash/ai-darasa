@@ -37,6 +37,8 @@ export async function GET(
               created_at: row.createdAt,
               modules: (content.modules as unknown[]) ?? [],
               objectives: (content.objectives as string[]) ?? [],
+              price: (content.price as number) ?? undefined,
+              currency: (content.currency as string) ?? undefined,
             },
           });
         }

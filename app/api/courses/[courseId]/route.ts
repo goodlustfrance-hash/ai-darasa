@@ -25,6 +25,8 @@ function toCourse(row: typeof schema.courses.$inferSelect): Course {
     cover_gradient: row.coverGradient ?? undefined,
     theme: (content.theme as Course["theme"]) ?? undefined,
     voice: (content.voice as Course["voice"]) ?? undefined,
+    price: (content.price as number) ?? undefined,
+    currency: (content.currency as string) ?? undefined,
     is_published: row.isPublished,
     created_at: row.createdAt.toISOString(),
     modules: (content.modules as Course["modules"]) ?? [],
@@ -157,6 +159,8 @@ export async function PUT(
           modules: course.modules ?? [],
           theme: course.theme ?? null,
           voice: course.voice ?? null,
+          price: course.price ?? null,
+          currency: course.currency ?? null,
         },
         updatedAt: new Date(),
       })
