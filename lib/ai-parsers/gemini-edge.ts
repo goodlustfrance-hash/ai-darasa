@@ -1,6 +1,8 @@
 // ============================================================
-// Helpers Gemini 100 % compatibles Edge Runtime (fetch natif).
-// Aucune dépendance Node.js — utilisable dans `runtime = "edge"`.
+// Helpers Gemini bâtis sur `fetch` uniquement : aucune dépendance
+// Node.js, donc utilisables depuis n'importe quel runtime.
+// La résolution de la clé API vit à part (`resolve-gemini-key.ts`)
+// car elle a besoin de la base et de node:crypto.
 //
 // Pourquoi ce fichier existe : un cours complet en UN SEUL appel
 // Gemini prend ~50 s (mesuré), ce qui dépasse toutes les limites
@@ -158,10 +160,4 @@ export async function ingestEdge(kind: string, text?: string, url?: string): Pro
   });
   if (!r.ok) throw new Error(`Impossible de charger l'URL (${r.status})`);
   return stripHtml(await r.text());
-}
-
-/** Extrait la clé du corps de requête ou de l'environnement. */
-export function resolveApiKey(bodyKey: unknown): string | null {
-  if (typeof bodyKey === "string" && bodyKey.trim()) return bodyKey.trim();
-  return process.env.GEMINI_API_KEY ?? null;
 }

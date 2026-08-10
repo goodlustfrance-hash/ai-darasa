@@ -1,7 +1,12 @@
-import { callGeminiJson, ingestEdge, resolveApiKey } from "@/lib/ai-parsers/gemini-edge";
+import { callGeminiJson, ingestEdge } from "@/lib/ai-parsers/gemini-edge";
+import { missingKeyMessage, resolveGeminiKey } from "@/lib/ai-parsers/resolve-gemini-key";
 
-export const runtime = "edge";
-export const maxDuration = 30;
+// Runtime Node (et non Edge) : la clé Gemini peut vivre chiffrée en base,
+// or mysql2 et node:crypto n'existent pas en Edge. Sans cet accès, un
+// formateur sur mobile — localStorage vide — n'aurait aucune clé.
+// L'appel reste court (~9 s), très loin de la limite.
+export const runtime = "nodejs";
+export const maxDuration = 60;
 
 // Étape 1/2 de la génération : le SQUELETTE du cours (titres uniquement).
 // Rapide (~9 s mesuré) car la sortie est petite. Le contenu des leçons est
@@ -81,9 +86,9 @@ export async function POST(req: Request) {
       return Response.json({ error: "Contenu source trop court ou illisible" }, { status: 400 });
     }
 
-    const apiKey = resolveApiKey(body.api_key);
+    const apiKey = await resolveGeminiKey(body.api_key, body.org_id);
     if (!apiKey) {
-      return Response.json({ error: "Aucune clé API Gemini configurée." }, { status: 400 });
+      return Response.json({ error: missingKeyMessage() }, { status: 400 });
     }
 
     const instructions = typeof body.instructions === "string" ? body.instructions : undefined;

@@ -102,7 +102,10 @@ export default function BuilderPage() {
           ...sourcePayload,
           instructions,
           media: mediaManifest,
+          // `api_key` peut être vide (mobile : localStorage vierge) — le
+          // serveur prend alors le relais via la clé chiffrée en base.
           api_key: keys.gemini,
+          org_id: orgId,
           model: keys.gemini_model,
         }),
       });
@@ -153,6 +156,7 @@ export default function BuilderPage() {
               has_image: mediaIds.some((id) => media.find((m) => m.id === id)?.kind === "image"),
               has_video: mediaIds.some((id) => media.find((m) => m.id === id)?.kind === "video"),
               api_key: keys.gemini,
+              org_id: orgId,
               model: keys.gemini_model,
             }),
           });

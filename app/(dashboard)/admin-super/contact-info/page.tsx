@@ -48,6 +48,8 @@ function Field({ label, value, onChange, placeholder, icon: Icon, type = "text" 
 export default function ContactInfoPage() {
   const [info, setInfo]   = React.useState<ContactInfo>(DEFAULT_CONTACT);
   const [saved, setSaved] = React.useState(false);
+  const [saving, setSaving]       = React.useState(false);
+  const [saveError, setSaveError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     // Charger depuis localStorage immédiatement
@@ -92,17 +94,40 @@ export default function ContactInfoPage() {
   }
 
   async function handleSave() {
-    // Sauvegarder dans la DB (+ localStorage comme fallback)
+    // localStorage d'abord (affichage instantané sur CET appareil)
     saveContactInfo(info);
+    setSaveError(null);
+    setSaving(true);
     try {
-      await fetch("/api/admin/super/contact", {
+      // Puis la base : c'est la SEULE source visible depuis un autre
+      // appareil (mobile). Un échec ici doit être signalé, jamais avalé —
+      // sinon on croit avoir enregistré alors que seul ce navigateur a la
+      // nouvelle version.
+      const res = await fetch("/api/admin/super/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(info),
       });
-    } catch {}
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(
+          d.error ??
+            (res.status === 401
+              ? "Session expirée — reconnectez-vous puis réenregistrez."
+              : `Erreur ${res.status}`)
+        );
+      }
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (e) {
+      setSaveError(
+        e instanceof Error
+          ? `Enregistré sur cet appareil uniquement — la base a refusé : ${e.message}`
+          : "Enregistré sur cet appareil uniquement — la base n'a pas répondu."
+      );
+    } finally {
+      setSaving(false);
+    }
   }
   function handleReset() {
     resetContactInfo();
@@ -128,9 +153,9 @@ export default function ContactInfoPage() {
             <Button variant="outline" size="sm" onClick={handleReset} className="gap-1.5">
               <RefreshCw className="h-3.5 w-3.5" /> Réinitialiser
             </Button>
-            <Button size="sm" onClick={handleSave} className="gap-1.5 bg-[#0f1f3d] text-white hover:bg-[#1a3060]">
+            <Button size="sm" onClick={handleSave} disabled={saving} className="gap-1.5 bg-[#0f1f3d] text-white hover:bg-[#1a3060]">
               {saved ? <Check className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
-              {saved ? "Enregistré !" : "Enregistrer"}
+              {saving ? "Enregistrement…" : saved ? "Enregistré !" : "Enregistrer"}
             </Button>
           </div>
         </div>
@@ -291,11 +316,28 @@ export default function ContactInfoPage() {
           <Button variant="outline" onClick={handleReset} className="gap-1.5">
             <RefreshCw className="h-4 w-4" /> Réinitialiser
           </Button>
-          <Button onClick={handleSave} className="gap-1.5 bg-[#0f1f3d] px-6 text-white hover:bg-[#1a3060]">
+          <Button onClick={handleSave} disabled={saving} className="gap-1.5 bg-[#0f1f3d] px-6 text-white hover:bg-[#1a3060]">
             {saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
-            {saved ? "Enregistré !" : "Enregistrer les modifications"}
+            {saving ? "Enregistrement…" : saved ? "Enregistré !" : "Enregistrer les modifications"}
           </Button>
         </div>
+
+        {saveError && (
+          <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            ⚠ {saveError}
+            <br />
+            <span className="text-xs">
+              Les autres appareils (mobile, autre navigateur) continueront d&apos;afficher
+              l&apos;ancienne version tant que l&apos;enregistrement en base n&apos;a pas abouti.
+            </span>
+          </p>
+        )}
+
+        {saved && !saveError && (
+          <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+            ✓ Enregistré en base — les modifications sont visibles sur tous vos appareils.
+          </p>
+        )}
 
       </div>
     </PageTransition>

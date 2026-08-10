@@ -1,7 +1,10 @@
-import { callGeminiJson, resolveApiKey } from "@/lib/ai-parsers/gemini-edge";
+import { callGeminiJson } from "@/lib/ai-parsers/gemini-edge";
+import { missingKeyMessage, resolveGeminiKey } from "@/lib/ai-parsers/resolve-gemini-key";
 
-export const runtime = "edge";
-export const maxDuration = 30;
+// Runtime Node : voir la note dans course-outline (clé chiffrée en base,
+// indispensable sur mobile). Un appel de leçon dure ~15 s.
+export const runtime = "nodejs";
+export const maxDuration = 60;
 
 // Étape 2/2 : rédaction d'UNE leçon (~15 s mesuré, largement sous la limite).
 // Le client appelle cette route une fois par leçon du squelette.
@@ -28,9 +31,9 @@ export async function POST(req: Request) {
       return Response.json({ error: "Paramètres de leçon manquants" }, { status: 400 });
     }
 
-    const apiKey = resolveApiKey(body.api_key);
+    const apiKey = await resolveGeminiKey(body.api_key, body.org_id);
     if (!apiKey) {
-      return Response.json({ error: "Aucune clé API Gemini configurée." }, { status: 400 });
+      return Response.json({ error: missingKeyMessage() }, { status: 400 });
     }
 
     // Le formateur a fourni ses propres médias pour cette leçon : l'IA ne doit
