@@ -165,6 +165,36 @@ async function fetchNeuralAudio(
   return url;
 }
 
+/**
+ * Découpe un texte long en morceaux d'environ `maxChars`, sur des frontières
+ * de phrase. Sans cela, une leçon de 600 mots part en une seule synthèse :
+ * l'auditeur attend que la totalité de l'audio soit générée avant d'entendre
+ * le premier mot. Un premier morceau court démarre en une poignée de
+ * secondes, les suivants sont préchargés pendant la lecture.
+ */
+function chunkText(text: string, maxChars = 400): string[] {
+  const sentences = text
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?…])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const chunks: string[] = [];
+  let current = "";
+
+  for (const sentence of sentences) {
+    if (current && current.length + sentence.length + 1 > maxChars) {
+      chunks.push(current);
+      current = sentence;
+    } else {
+      current = current ? `${current} ${sentence}` : sentence;
+    }
+  }
+  if (current) chunks.push(current);
+
+  return chunks.length ? chunks : [text];
+}
+
 /** Lecteur neural : enchaîne les extraits audio, avec repli navigateur. */
 export function createNeuralSpeech(settings: CourseVoiceSettings): SpeechController {
   let cancelled = false;
@@ -183,32 +213,63 @@ export function createNeuralSpeech(settings: CourseVoiceSettings): SpeechControl
   function speak(texts: string[], onIndexChange?: (index: number) => void) {
     stop();
     cancelled = false;
+
+    // Chaque bloc est éclaté en morceaux courts, tout en gardant le lien
+    // vers son index d'origine pour que la surbrillance reste juste.
+    const parts: { text: string; blockIndex: number }[] = [];
+    texts.forEach((t, blockIndex) => {
+      for (const piece of chunkText(t)) parts.push({ text: piece, blockIndex });
+    });
+
     let i = 0;
+    let lastBlock = -1;
+    // Préchargement du morceau suivant pendant que le courant est joué :
+    // supprime le silence entre deux extraits.
+    let prefetch: Promise<string> | null = null;
 
     const next = async () => {
-      if (cancelled || i >= texts.length) {
+      if (cancelled || i >= parts.length) {
         onIndexChange?.(-1);
         return;
       }
-      onIndexChange?.(i);
+
+      const part = parts[i];
+      if (part.blockIndex !== lastBlock) {
+        lastBlock = part.blockIndex;
+        onIndexChange?.(part.blockIndex);
+      }
+
       try {
-        const url = await fetchNeuralAudio(texts[i], settings);
+        // Un préchargement en échec renvoie "" : on retente franchement,
+        // pour ne pas sauter silencieusement un morceau de la leçon.
+        const preloaded = prefetch ? await prefetch : "";
+        prefetch = null;
+        const url = preloaded || (await fetchNeuralAudio(part.text, settings));
         if (cancelled) return;
+
         audio = new Audio(url);
-        audio.onended = () => {
+
+        // Dès que la lecture démarre, on demande déjà le morceau suivant
+        const upcoming = parts[i + 1];
+        if (upcoming) {
+          prefetch = fetchNeuralAudio(upcoming.text, settings).catch(() => "");
+        }
+
+        const advance = () => {
           i += 1;
           next();
         };
-        audio.onerror = () => {
-          i += 1;
-          next();
-        };
+        audio.onended = advance;
+        audio.onerror = advance;
         await audio.play();
       } catch {
         // Serveur TTS injoignable → bascule sur la synthèse du navigateur
-        if (!cancelled) browserFallback.speak(texts.slice(i), (j) =>
-          onIndexChange?.(j >= 0 ? i + j : -1)
-        );
+        if (!cancelled) {
+          const remaining = texts.slice(part.blockIndex);
+          browserFallback.speak(remaining, (j) =>
+            onIndexChange?.(j >= 0 ? part.blockIndex + j : -1)
+          );
+        }
       }
     };
     next();

@@ -51,22 +51,44 @@ export async function POST(req: NextRequest) {
         ? (resolved as { audioStream: NodeJS.ReadableStream }).audioStream
         : (resolved as NodeJS.ReadableStream);
 
-    const chunks: Buffer[] = [];
-    await new Promise<void>((resolve, reject) => {
-      audioStream.on("data", (chunk: Buffer) => chunks.push(chunk));
-      audioStream.on("end", () => resolve());
-      audioStream.on("error", reject);
-    });
-    const audio = Buffer.concat(chunks);
-
     const vtt = buildEstimatedVtt(cleanText);
 
-    return new NextResponse(audio, {
+    // Diffusion au fil de l'eau : le navigateur commence à jouer dès les
+    // premiers octets. Auparavant tout l'audio était accumulé en mémoire
+    // avant de répondre — pour une leçon de 600 mots cela représente
+    // plusieurs minutes de synthèse à attendre avant le premier son.
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        let closed = false;
+        audioStream.on("data", (chunk: Buffer) => {
+          if (!closed) controller.enqueue(new Uint8Array(chunk));
+        });
+        audioStream.on("end", () => {
+          if (!closed) {
+            closed = true;
+            controller.close();
+          }
+        });
+        audioStream.on("error", (err: Error) => {
+          if (!closed) {
+            closed = true;
+            controller.error(err);
+          }
+        });
+      },
+      cancel() {
+        // L'utilisateur a coupé la lecture : on arrête la synthèse
+        (audioStream as NodeJS.ReadableStream & { destroy?: () => void }).destroy?.();
+      },
+    });
+
+    return new NextResponse(body, {
       headers: {
         "Content-Type": "audio/mpeg",
-        "Content-Length": String(audio.length),
         "x-subtitles-vtt": encodeURIComponent(vtt).slice(0, 30_000),
+        // Pas de Content-Length : la réponse est chunkée
         "Cache-Control": "no-store",
+        "X-Accel-Buffering": "no",
       },
     });
   } catch (e) {
