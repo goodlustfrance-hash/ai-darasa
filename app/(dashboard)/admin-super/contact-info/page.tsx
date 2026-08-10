@@ -49,7 +49,13 @@ export default function ContactInfoPage() {
   const [info, setInfo]   = React.useState<ContactInfo>(DEFAULT_CONTACT);
   const [saved, setSaved] = React.useState(false);
 
-  React.useEffect(() => { setInfo(loadContactInfo()); }, []);
+  React.useEffect(() => {
+    // Charger depuis l'API (DB) en priorité
+    fetch("/api/admin/super/contact", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => { if (d.contact) setInfo(d.contact); })
+      .catch(() => setInfo(loadContactInfo()));
+  }, []);
 
   function update<K extends keyof ContactInfo>(key: K, val: ContactInfo[K]) {
     setInfo(prev => ({ ...prev, [key]: val }));
@@ -83,8 +89,16 @@ export default function ContactInfoPage() {
     setInfo(prev => ({ ...prev, phones: prev.phones.filter(p => p.id !== id) }));
   }
 
-  function handleSave() {
+  async function handleSave() {
+    // Sauvegarder dans la DB (+ localStorage comme fallback)
     saveContactInfo(info);
+    try {
+      await fetch("/api/admin/super/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(info),
+      });
+    } catch {}
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   }

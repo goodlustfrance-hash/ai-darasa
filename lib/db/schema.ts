@@ -204,7 +204,18 @@ export const auditLog = mysqlTable(
   })
 );
 
-export type DbUser         = typeof users.$inferSelect;
-export type DbOrganization = typeof organizations.$inferSelect;
-export type DbCourse       = typeof courses.$inferSelect;
-export type DbEnrollment   = typeof enrollments.$inferSelect;
+// ---------- Paramètres plateforme (clé-valeur JSON) ----------
+
+export const platformSettings = mysqlTable(
+  "platform_settings",
+  {
+    key:       varchar("key", { length: 100 }).primaryKey(),
+    value:     json("value").$type<unknown>().notNull(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  }
+);
+
+export type DbUser             = typeof users.$inferSelect;
+export type DbOrganization     = typeof organizations.$inferSelect;
+export type DbCourse           = typeof courses.$inferSelect;
+export type DbEnrollment       = typeof enrollments.$inferSelect;

@@ -37,11 +37,15 @@ export function CourseCard({
             <img
               src={course.cover_image}
               alt=""
-              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.15),transparent_60%)]" />
+          {!course.cover_image && (
+            <>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.15),transparent_60%)]" />
+            </>
+          )}
           <PlayCircle className="absolute bottom-3 right-3 h-8 w-8 text-white/70 opacity-0 transition-all duration-300 group-hover:scale-110 group-hover:opacity-100" />
           {!course.is_published && (
             <Badge variant="warning" className="absolute left-3 top-3 backdrop-blur">

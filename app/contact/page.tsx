@@ -27,7 +27,13 @@ export default function ContactPage() {
   const [error, setError]   = React.useState("");
   const [info, setInfo]     = React.useState<ContactInfo | null>(null);
 
-  React.useEffect(() => { setInfo(loadContactInfo()); }, []);
+  React.useEffect(() => {
+    // Priorité : API (DB) → localStorage → défaut
+    fetch("/api/public/contact", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => { if (d.contact) setInfo(d.contact); })
+      .catch(() => setInfo(loadContactInfo()));
+  }, []);
 
   function set(field: string, value: string) {
     setForm(f => ({ ...f, [field]: value }));

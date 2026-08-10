@@ -86,13 +86,16 @@ export async function ingestSource(source: {
     case "url":
       if (!source.url) throw new Error("URL manquante");
       return parseUrl(source.url);
-    case "video":
+    case "video": {
       if (!source.url) throw new Error("URL vidéo manquante");
-      // Pour les URLs non-YouTube (Vimeo, Adilo…), on ingère la page de la vidéo
-      if (!source.url.includes("youtube.com") && !source.url.includes("youtu.be")) {
-        try { return await parseUrl(source.url); } catch { return `Vidéo fournie : ${source.url}`; }
-      }
-      return parseYoutube(source.url);
+      const isYoutube = source.url.includes("youtube.com") || source.url.includes("youtu.be");
+      if (isYoutube) return parseYoutube(source.url);
+      // Fichier vidéo direct (.mp4, .webm, .mov…) → ne pas télécharger le binaire
+      const isVideoFile = /\.(mp4|webm|mov|avi|mkv|m4v|ogv)(\?.*)?$/i.test(source.url);
+      if (isVideoFile) return `Vidéo fournie : ${source.url}`;
+      // Autre URL (Vimeo, Adilo, page web…) → parser la page HTML
+      try { return await parseUrl(source.url); } catch { return `Vidéo fournie : ${source.url}`; }
+    }
     case "text":
       return source.text ?? "";
   }
