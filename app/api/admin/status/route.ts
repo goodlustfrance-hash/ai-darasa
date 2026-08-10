@@ -35,6 +35,17 @@ export async function GET() {
       },
     },
     tts: { configured: true, engine: "Edge-TTS (14 voix neurales)" },
+    // Sans ces trois variables, lib/email.ts se contente d'un avertissement
+    // dans les journaux et n'envoie rien : les demandes de validation
+    // restent alors invisibles, sans le moindre message d'erreur.
+    email: {
+      configured: Boolean(
+        process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
+      ),
+      host: process.env.SMTP_HOST ?? null,
+      user: process.env.SMTP_USER ?? null,
+      port: process.env.SMTP_PORT ?? "465 (défaut)",
+    },
     session: user
       ? {
           authenticated: true,

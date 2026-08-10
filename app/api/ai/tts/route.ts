@@ -21,6 +21,24 @@ function toPercent(value: number): string {
   return `${pct >= 0 ? "+" : ""}${pct}%`;
 }
 
+// Les cours exportés (HTML autonome, paquet SCORM) tournent depuis un autre
+// domaine — celui du LMS — ou depuis file://. Sans ces en-têtes, leur appel
+// à cette route est bloqué par le navigateur et la voix off reste muette.
+// `Expose-Headers` est indispensable pour que le lecteur exporté puisse lire
+// les sous-titres renvoyés dans `x-subtitles-vtt`.
+const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Expose-Headers": "x-subtitles-vtt",
+  "Access-Control-Max-Age": "86400",
+};
+
+/** Requête préalable envoyée par le navigateur avant le POST inter-origine. */
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+}
+
 export async function POST(req: NextRequest) {
   try {
     const {
@@ -31,7 +49,7 @@ export async function POST(req: NextRequest) {
       pitch = 1,
     } = await req.json();
     if (!text || typeof text !== "string") {
-      return NextResponse.json({ error: "Texte manquant" }, { status: 400 });
+      return NextResponse.json({ error: "Texte manquant" }, { status: 400, headers: CORS_HEADERS });
     }
 
     const voice = voice_id || FALLBACK_VOICES[lang] || FALLBACK_VOICES.fr;
@@ -84,6 +102,7 @@ export async function POST(req: NextRequest) {
 
     return new NextResponse(body, {
       headers: {
+        ...CORS_HEADERS,
         "Content-Type": "audio/mpeg",
         "x-subtitles-vtt": encodeURIComponent(vtt).slice(0, 30_000),
         // Pas de Content-Length : la réponse est chunkée
@@ -95,7 +114,7 @@ export async function POST(req: NextRequest) {
     console.error("tts error:", e);
     return NextResponse.json(
       { error: "Erreur TTS — vérifiez la connexion réseau du serveur" },
-      { status: 500 }
+      { status: 500, headers: CORS_HEADERS }
     );
   }
 }

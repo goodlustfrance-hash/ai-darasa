@@ -92,7 +92,7 @@ function tpl(title: string, body: string, cta?: { label: string; href: string })
               © ${new Date().getFullYear()} AI Darasa · Tous droits réservés
             </p>
             <p style="margin:6px 0 0;font-size:11px;color:#334155;">
-              <a href="${APP_URL}" style="color:#f97316;text-decoration:none;">aidarasa.com</a>
+              <a href="${EMAIL_BASE_URL}" style="color:#f97316;text-decoration:none;">aidarasa.com</a>
               &nbsp;·&nbsp;
               <a href="mailto:contact@aidarasa.com" style="color:#64748b;text-decoration:none;">contact@aidarasa.com</a>
             </p>
@@ -175,12 +175,20 @@ export async function emailCompteEnAttente(opts: {
   await send(opts.to, subject, html);
 }
 
-/** Envoyé aux admins à chaque nouvelle inscription */
+/**
+ * Envoyé aux admins à chaque nouvelle inscription.
+ *
+ * `approvers` : adresses des Admin PRO de l'organisation concernée. Un
+ * étudiant est validé par l'Admin PRO de son organisation, pas par le Super
+ * Admin — sans cette liste, la personne censée approuver n'était jamais
+ * prévenue et la demande restait en attente indéfiniment.
+ */
 export async function emailNouvelleInscription(opts: {
   name: string;
   email: string;
   role: string;
   orgName?: string;
+  approvers?: string[];
 }) {
   const subject = `🔔 Nouvelle inscription — ${opts.name} (${roleLabel(opts.role)})`;
 
@@ -203,12 +211,21 @@ export async function emailNouvelleInscription(opts: {
       Rendez-vous sur le panneau d'administration pour valider ou refuser ce compte :
     </p>`;
 
+  // Un étudiant est validé côté Admin PRO, les autres rôles côté Super Admin :
+  // le lien doit mener au bon panneau, sinon le destinataire tombe sur une
+  // page à laquelle il n'a pas accès.
+  const isStudent = opts.role === "STUDENT";
   const html = tpl("Nouvelle demande d'inscription", body, {
     label: "Valider le compte →",
-    href:  `${APP_URL}/admin-super/approvals`,
+    href: `${EMAIL_BASE_URL}${isStudent ? "/admin-pro/approvals" : "/admin-super/approvals"}`,
   });
 
-  await send(ADMIN_NOTIFY, subject, html);
+  // Un Admin PRO peut aussi figurer dans ADMIN_NOTIFY : on évite le doublon
+  // pour ne pas lui envoyer deux fois le même message.
+  const destinataires = ADMIN_NOTIFY.concat(opts.approvers ?? []).filter(
+    (adresse, i, tous) => tous.indexOf(adresse) === i
+  );
+  await send(destinataires, subject, html);
 }
 
 /** Envoyé à l'utilisateur quand son compte est validé */
@@ -221,7 +238,7 @@ export async function emailCompteValide(opts: {
 }) {
   const subject = "✅ Votre compte AI Darasa est activé — Bienvenue !";
   const isPro = opts.role === "PRO_ADMIN";
-  const dashHref = isPro ? `${APP_URL}/admin-pro` : `${APP_URL}/student`;
+  const dashHref = isPro ? `${EMAIL_BASE_URL}/admin-pro` : `${EMAIL_BASE_URL}/student`;
 
   const coursesSection = opts.courses?.length ? `
     <div style="background:#f0fdf4;border-left:4px solid #22c55e;border-radius:0 8px 8px 0;padding:16px 20px;margin:0 0 24px;">

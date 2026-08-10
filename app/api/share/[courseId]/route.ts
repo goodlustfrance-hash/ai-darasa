@@ -25,7 +25,30 @@ export async function GET(
         if (rows[0]) {
           const row = rows[0];
           const content = (row.contentJson ?? {}) as Record<string, unknown>;
+
+          // Marque de l'organisation : c'est elle qui doit apparaître sur la
+          // fiche PDF quand l'Admin PRO a déposé son logo.
+          let brand: { name: string; logoUrl: string | null } | null = null;
+          if (row.orgId) {
+            try {
+              const orgRows = await db
+                .select({
+                  name: schema.organizations.name,
+                  logoUrl: schema.organizations.logoUrl,
+                })
+                .from(schema.organizations)
+                .where(eq(schema.organizations.id, row.orgId))
+                .limit(1);
+              if (orgRows[0]) {
+                brand = { name: orgRows[0].name, logoUrl: orgRows[0].logoUrl ?? null };
+              }
+            } catch {
+              // La fiche reste générable avec le logo du site
+            }
+          }
+
           return NextResponse.json({
+            brand,
             course: {
               id: row.id,
               org_id: row.orgId,

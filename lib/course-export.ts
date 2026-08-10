@@ -165,8 +165,13 @@ export function buildStandaloneHtml(
 <title>${esc(course.title)}</title>
 <style>
   *,*::before,*::after{box-sizing:border-box}
-  :root{--primary:#8b5cf6;--secondary:#06b6d4;--bg:#0d0d12;--fg:#e8e8ec;--muted:#9a9aa6;--card:#16161c;--border:#2a2a35}
-  @media (prefers-color-scheme: light){:root{--bg:#fcfcfd;--fg:#16161c;--muted:#64646f;--card:#fff;--border:#e4e4e9}}
+  /* Toujours clair. L'export partait sur un fond sombre et ne passait au
+     clair que si le système du lecteur le demandait : dans un LMS, ou chez
+     quiconque utilise le thème sombre, le cours s'affichait tout noir. Un
+     support de formation doit être lisible et imprimable d'emblée, quel que
+     soit l'appareil. Le formateur qui veut un fond sombre le définit dans le
+     thème du cours, ce qui surcharge ces variables plus bas. */
+  :root{color-scheme:light;--primary:#8b5cf6;--secondary:#06b6d4;--bg:#fcfcfd;--fg:#16161c;--muted:#64646f;--card:#fff;--border:#e4e4e9}
   html,body{margin:0;padding:0}
   body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);line-height:1.65;${bgCss};${textCss}}
   .overlay{position:fixed;inset:0;background:var(--bg);opacity:${theme?.background_type === "image" ? (theme.overlay_opacity ?? 0.8) : 0};pointer-events:none;z-index:0}

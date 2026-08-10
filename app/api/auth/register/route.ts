@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { audit, hashPassword, validatePassword } from "@/lib/auth";
 import { slugify } from "@/lib/utils";
@@ -155,9 +155,32 @@ export async function POST(req: NextRequest) {
     // est annulée — les emails ne partiraient jamais en fire-and-forget.
     if (!isFirstAccount) {
       const orgName = accountType === "PRO_ADMIN" ? requestedOrgName : undefined;
+
+      // Un étudiant est validé par l'Admin PRO de SON organisation. Sans cette
+      // recherche, seules les adresses de la plateforme étaient prévenues et
+      // la personne réellement habilitée à approuver n'était jamais notifiée.
+      let approvers: string[] = [];
+      if (userRole === "STUDENT" && orgId) {
+        try {
+          const admins = await db
+            .select({ email: schema.users.email })
+            .from(schema.users)
+            .where(
+              and(
+                eq(schema.users.orgId, orgId),
+                eq(schema.users.role, "PRO_ADMIN"),
+                eq(schema.users.status, "ACTIVE")
+              )
+            );
+          approvers = admins.map((a) => a.email).filter(Boolean);
+        } catch (e) {
+          console.error("[EMAIL] Recherche des Admin PRO à notifier échouée", e);
+        }
+      }
+
       const emailResults = await Promise.allSettled([
         emailCompteEnAttente({ to: email, name, role: userRole, orgName }),
-        emailNouvelleInscription({ name, email, role: userRole, orgName }),
+        emailNouvelleInscription({ name, email, role: userRole, orgName, approvers }),
       ]);
       emailResults.forEach((r, i) => {
         if (r.status === "rejected") {

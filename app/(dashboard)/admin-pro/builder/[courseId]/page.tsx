@@ -263,8 +263,12 @@ export default function CourseEditorPage() {
           />
           <Button variant="gradient" size="sm" onClick={persist} disabled={saving}>
             {saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
-            <span className="hidden sm:inline">
-              {saving ? "Enregistrement…" : saved ? "Enregistré" : "Enregistrer"}
+            {/* Le libellé était masqué sous `sm`, si bien que sur mobile rien
+                ne confirmait l'enregistrement : seule l'icône changeait, une
+                demi-seconde. On force son affichage pendant les deux états
+                transitoires, quelle que soit la largeur d'écran. */}
+            <span className={cn("sm:inline", saving || saved ? "inline" : "hidden")}>
+              {saving ? "Enregistrement…" : saved ? "Enregistré !" : "Enregistrer"}
             </span>
           </Button>
         </div>

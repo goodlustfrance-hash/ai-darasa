@@ -68,15 +68,61 @@ function ModuleAccordion({ mod, index }: { mod: CourseModule; index: number }) {
   );
 }
 
+/**
+ * Charge un logo et le convertit en PNG encodé, seul format que jsPDF
+ * accepte. Les logos d'organisation sont souvent hébergés ailleurs : si le
+ * domaine distant refuse la lecture par canvas (CORS), on retombe sur le
+ * logo du site plutôt que de produire une fiche sans identité visuelle.
+ */
+async function loadLogo(
+  orgLogoUrl: string | null
+): Promise<{ dataUrl: string; width: number; height: number } | null> {
+  const candidates = [orgLogoUrl, "/logo.png"].filter(
+    (u): u is string => typeof u === "string" && u.length > 0
+  );
+
+  for (const url of candidates) {
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        // Indispensable pour que le canvas reste lisible sur une image distante
+        el.crossOrigin = "anonymous";
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("chargement impossible"));
+        el.src = url;
+      });
+
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) continue;
+      ctx.drawImage(img, 0, 0);
+      // Lève une SecurityError si le canvas est « teinté » par une image
+      // distante sans en-tête CORS : on passe alors au candidat suivant.
+      const dataUrl = canvas.toDataURL("image/png");
+      return { dataUrl, width: img.naturalWidth, height: img.naturalHeight };
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
 export default function SharePage() {
   const { courseId } = useParams<{ courseId: string }>();
   const [course, setCourse] = React.useState<Course | null | undefined>(undefined);
   const [copied, setCopied] = React.useState(false);
+  // Marque de l'organisation propriétaire du cours (logo de l'Admin PRO)
+  const [brand, setBrand] = React.useState<{ name: string; logoUrl: string | null } | null>(null);
 
   React.useEffect(() => {
     fetch(`/api/share/${courseId}`)
       .then((r) => r.json())
-      .then((d) => setCourse(d.course ?? null))
+      .then((d) => {
+        setCourse(d.course ?? null);
+        setBrand(d.brand ?? null);
+      })
       .catch(() => setCourse(null));
   }, [courseId]);
 
@@ -94,16 +140,43 @@ export default function SharePage() {
     const W = 210;
     let y = 20;
 
+    // Logo de l'organisation si l'Admin PRO en a déposé un, sinon celui du site
+    const logo = await loadLogo(brand?.logoUrl ?? null);
+    const brandName = brand?.name ?? "AI Darasa";
+
+    // Bandeau plus haut qu'avant pour laisser respirer le logo
+    const HEADER_H = logo ? 46 : 35;
     doc.setFillColor(15, 31, 61);
-    doc.rect(0, 0, W, 35, "F");
+    doc.rect(0, 0, W, HEADER_H, "F");
+
+    let textX = 15;
+    if (logo) {
+      // Bloc blanc arrondi derrière le logo : la plupart des logos sont
+      // pensés pour un fond clair et disparaîtraient sur le bleu nuit.
+      const maxH = 22;
+      const maxW = 46;
+      const scale = Math.min(maxW / logo.width, maxH / logo.height);
+      const w = logo.width * scale;
+      const h = logo.height * scale;
+      doc.setFillColor(255, 255, 255);
+      doc.roundedRect(12, (HEADER_H - h) / 2 - 3, w + 6, h + 6, 2, 2, "F");
+      doc.addImage(logo.dataUrl, "PNG", 15, (HEADER_H - h) / 2, w, h);
+      textX = 15 + w + 12;
+    }
+
     doc.setTextColor(255, 255, 255);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(18);
-    doc.text(course.title, 15, 22);
+    doc.setFontSize(16);
+    const titleLines = doc.splitTextToSize(course.title, W - textX - 15) as string[];
+    doc.text(titleLines.slice(0, 2), textX, logo ? 20 : 22);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    doc.text("AI Darasa — Fiche de formation", 15, 30);
-    y = 50;
+    doc.text(
+      `${brandName} — Fiche de formation`,
+      textX,
+      (logo ? 20 : 22) + Math.min(titleLines.length, 2) * 7 + 2
+    );
+    y = HEADER_H + 15;
 
     if (course.description) {
       doc.setTextColor(60, 60, 60);

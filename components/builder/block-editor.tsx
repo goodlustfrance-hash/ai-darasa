@@ -8,6 +8,7 @@ import {
   AlignRight,
   Bold,
   CaseUpper,
+  Check,
   CheckCircle2,
   Circle,
   Code2,
@@ -763,16 +764,37 @@ export function UploadButton({
   onFile: (dataUrl: string) => void;
 }) {
   const ref = React.useRef<HTMLInputElement>(null);
+  // Sans retour visible, rien n'indiquait que le média avait été pris en
+  // compte : la lecture d'un gros fichier prend plusieurs secondes et le
+  // bouton restait strictement identique du début à la fin.
+  const [state, setState] = React.useState<"idle" | "reading" | "done">("idle");
+
+  React.useEffect(() => {
+    if (state !== "done") return;
+    const t = setTimeout(() => setState("idle"), 2500);
+    return () => clearTimeout(t);
+  }, [state]);
+
   return (
     <>
       <Button
         variant="outline"
         size="sm"
-        className={cn("h-10 shrink-0", className)}
+        className={cn(
+          "h-10 shrink-0 transition-colors",
+          state === "done" && "border-emerald-400 bg-emerald-50 text-emerald-700",
+          className
+        )}
         title="Importer un fichier depuis votre ordinateur"
+        disabled={state === "reading"}
         onClick={() => ref.current?.click()}
       >
-        <Upload className="h-3.5 w-3.5" /> {label}
+        {state === "done" ? (
+          <Check className="h-3.5 w-3.5" />
+        ) : (
+          <Upload className={cn("h-3.5 w-3.5", state === "reading" && "animate-pulse")} />
+        )}
+        {state === "reading" ? "Lecture…" : state === "done" ? "Ajouté !" : label}
       </Button>
       <input
         ref={ref}
@@ -787,8 +809,16 @@ export function UploadButton({
             alert(`Fichier trop volumineux (max ${Math.round(maxBytes / 1024 / 1024)} Mo). Compressez l'image ou utilisez une URL externe.`);
             return;
           }
+          setState("reading");
           const reader = new FileReader();
-          reader.onload = () => onFile(reader.result as string);
+          reader.onload = () => {
+            onFile(reader.result as string);
+            setState("done");
+          };
+          reader.onerror = () => {
+            setState("idle");
+            alert("Ce fichier n'a pas pu être lu. Réessayez ou utilisez une URL externe.");
+          };
           reader.readAsDataURL(file);
         }}
       />
