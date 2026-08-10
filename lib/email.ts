@@ -134,9 +134,25 @@ export async function emailCompteEnAttente(opts: {
   name: string;
   role: string;
   orgName?: string;
+  /** Code d'inscription de l'organisation rejointe (slug) */
+  orgCode?: string;
+  /** Formation à l'origine de l'inscription */
+  courseTitle?: string;
 }) {
   const isPro = opts.role === "PRO_ADMIN";
   const subject = "Votre demande d'inscription AI Darasa — en attente de validation";
+
+  const codeBlock = opts.orgCode ? `
+    <div style="background:#eff6ff;border-left:4px solid #3b82f6;border-radius:0 8px 8px 0;padding:16px 20px;margin:0 0 24px;">
+      <p style="margin:0;color:#1e40af;font-size:13px;font-weight:700;">Votre code d'organisation</p>
+      <p style="margin:8px 0 0;">
+        <code style="background:#ffffff;border:1px solid #bfdbfe;border-radius:6px;
+                     padding:6px 12px;font-size:15px;font-weight:700;color:#1e3a8a;">${esc(opts.orgCode)}</code>
+      </p>
+      <p style="margin:8px 0 0;color:#1d4ed8;font-size:12px;line-height:1.6;">
+        Conservez-le : il identifie votre organisation lors de vos prochaines démarches.
+      </p>
+    </div>` : "";
 
   const body = `
     <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
@@ -157,12 +173,15 @@ export async function emailCompteEnAttente(opts: {
       </p>
     </div>
 
+    ${codeBlock}
+
     <table cellpadding="0" cellspacing="0" style="width:100%;background:#f8fafc;border-radius:10px;padding:16px;margin:0 0 24px;">
       <tbody>
         ${row("Nom", opts.name)}
         ${row("Email", opts.to)}
         ${row("Rôle", roleLabel(opts.role))}
         ${opts.orgName ? row("Organisation", opts.orgName) : ""}
+        ${opts.courseTitle ? row("Formation demandée", opts.courseTitle) : ""}
       </tbody>
     </table>
 
@@ -281,6 +300,38 @@ export async function emailCompteValide(opts: {
   const html = tpl("Votre compte est activé !", body, {
     label: isPro ? "Accéder à mon espace Admin →" : "Accéder à mes cours →",
     href:  dashHref,
+  });
+
+  await send(opts.to, subject, html);
+}
+
+/**
+ * Envoyé à un étudiant déjà actif quand son formateur lui ouvre une
+ * formation supplémentaire (demande faite depuis le catalogue).
+ */
+export async function emailAccesFormation(opts: {
+  to: string;
+  name: string;
+  courseTitle: string;
+}) {
+  const subject = `✅ Accès accordé — ${opts.courseTitle}`;
+
+  const body = `
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
+      Bonjour <strong>${esc(opts.name)}</strong>,
+    </p>
+
+    <div style="background:#f0fdf4;border-left:4px solid #22c55e;border-radius:0 8px 8px 0;padding:16px 20px;margin:0 0 24px;">
+      <p style="margin:0;color:#15803d;font-size:14px;font-weight:700;">🎉 Votre accès est ouvert</p>
+      <p style="margin:6px 0 0;color:#166534;font-size:13px;line-height:1.6;">
+        Votre formateur vous a donné accès à la formation
+        <strong>${esc(opts.courseTitle)}</strong>. Elle vous attend dans votre espace.
+      </p>
+    </div>`;
+
+  const html = tpl("Nouvelle formation accessible", body, {
+    label: "Commencer la formation →",
+    href: `${EMAIL_BASE_URL}/student`,
   });
 
   await send(opts.to, subject, html);

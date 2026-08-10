@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { CourseCard } from "@/components/course-card";
 import { courseProgress } from "@/lib/course-store";
-import { fetchCourses } from "@/lib/course-service";
+import { fetchMyCourses } from "@/lib/course-service";
 import type { Course } from "@/lib/types";
 
 interface PublicCourse {
@@ -37,8 +37,17 @@ export default function StudentPage() {
   const [dbMode, setDbMode] = React.useState(false);
 
   React.useEffect(() => {
-    fetchCourses()
-      .then((all) => setCourses(all.filter((c) => c.is_published && c.modules.length > 0)))
+    fetchMyCourses()
+      .then(({ courses: all, pendingIds }) => {
+        setCourses(all.filter((c) => c.is_published && c.modules.length > 0));
+        // Une demande déjà envoyée doit se voir : sinon l'étudiant la renvoie
+        // en boucle sans comprendre pourquoi rien ne bouge.
+        setEnrollStatus((prev) => {
+          const next = { ...prev };
+          for (const id of pendingIds) next[id] = "sent";
+          return next;
+        });
+      })
       .catch(() => setCourses([]));
 
     fetch("/api/public/courses")
@@ -230,7 +239,7 @@ export default function StudentPage() {
                           {st === "sent" && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
                           {st === "error" && "Erreur — réessayer"}
                           {st === "sent"
-                            ? "Demande envoyée"
+                            ? "En attente de validation"
                             : st === "loading"
                               ? "Envoi…"
                               : st === "error"
@@ -241,7 +250,7 @@ export default function StudentPage() {
                     })()
                   ) : (
                     <Button variant="outline" size="sm" className="mt-1 w-full" asChild>
-                      <Link href="/register">
+                      <Link href={`/register?course=${course.id}`}>
                         Demander l&apos;accès <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </Button>

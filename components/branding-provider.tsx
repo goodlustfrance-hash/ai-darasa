@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { hexToHslTriplet } from "@/lib/utils";
+import { sessionOrgId } from "@/lib/role";
 
 interface Branding {
   name: string;
@@ -37,6 +38,12 @@ export function useBranding() {
 
 const STORAGE_KEY = "ai-darasa-branding";
 
+/** Une clé par organisation : sans cela, le logo et les couleurs du dernier
+ *  Admin PRO connecté restaient affichés pour le compte suivant. */
+function cleStockage(orgId: string | null) {
+  return orgId ? `${STORAGE_KEY}-${orgId}` : STORAGE_KEY;
+}
+
 /**
  * Marque blanche multi-tenant : applique dynamiquement les couleurs
  * de l'organisation via les variables CSS --brand-primary / --brand-secondary.
@@ -44,12 +51,26 @@ const STORAGE_KEY = "ai-darasa-branding";
  */
 export function BrandingProvider({ children }: { children: React.ReactNode }) {
   const [branding, setBrandingState] = React.useState<Branding>(DEFAULT_BRANDING);
+  const [cle, setCle] = React.useState(STORAGE_KEY);
 
   React.useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) setBrandingState({ ...DEFAULT_BRANDING, ...JSON.parse(saved) });
-    } catch {}
+    let annule = false;
+
+    sessionOrgId().then((orgId) => {
+      if (annule) return;
+      const k = cleStockage(orgId);
+      setCle(k);
+      try {
+        // Reprise de l'ancienne clé unique, pour ne pas perdre la
+        // configuration des organisations déjà personnalisées.
+        const saved = localStorage.getItem(k) ?? (orgId ? localStorage.getItem(STORAGE_KEY) : null);
+        setBrandingState(saved ? { ...DEFAULT_BRANDING, ...JSON.parse(saved) } : DEFAULT_BRANDING);
+      } catch {}
+    });
+
+    return () => {
+      annule = true;
+    };
   }, []);
 
   React.useEffect(() => {
@@ -58,22 +79,25 @@ export function BrandingProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty("--brand-secondary", hexToHslTriplet(branding.secondaryColor));
   }, [branding.primaryColor, branding.secondaryColor]);
 
-  const setBranding = React.useCallback((partial: Partial<Branding>) => {
-    setBrandingState((prev) => {
-      const next = { ...prev, ...partial };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-  }, []);
+  const setBranding = React.useCallback(
+    (partial: Partial<Branding>) => {
+      setBrandingState((prev) => {
+        const next = { ...prev, ...partial };
+        try {
+          localStorage.setItem(cle, JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    },
+    [cle]
+  );
 
   const resetBranding = React.useCallback(() => {
     setBrandingState(DEFAULT_BRANDING);
     try {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(cle);
     } catch {}
-  }, []);
+  }, [cle]);
 
   return (
     <BrandingContext.Provider value={{ branding, setBranding, resetBranding }}>

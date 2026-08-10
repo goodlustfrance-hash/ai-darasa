@@ -340,7 +340,7 @@ export default function SharePage() {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Button asChild className="rounded-full bg-[#f97316] px-6 hover:bg-[#e8650a]">
-              <Link href="/register">S&apos;inscrire gratuitement</Link>
+              <Link href={`/register?course=${course.id}`}>S&apos;inscrire gratuitement</Link>
             </Button>
             <Button variant="outline" asChild className="rounded-full border-white/30 text-white hover:bg-white/10">
               <Link href="/login">Se connecter</Link>

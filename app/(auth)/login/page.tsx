@@ -2,13 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Clock, GraduationCap, LogIn, Palette, ShieldCheck } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { setActiveOrg, setRole } from "@/lib/role";
+import { clearLocalSession, setActiveOrg, setRole } from "@/lib/role";
 
 const DEMO_ROLES = [
   { role: "SUPER_ADMIN", label: "Super Admin", icon: ShieldCheck, href: "/admin-super", desc: "Propriétaire du site" },
@@ -17,7 +16,6 @@ const DEMO_ROLES = [
 ] as const;
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
@@ -48,11 +46,15 @@ export default function LoginPage() {
         setPending(Boolean(data.pending));
         throw new Error(data.error ?? "Connexion impossible.");
       }
-      // Aligne l'affichage local (menu, organisation active) sur le compte réel
+      // Aligne l'affichage local (menu, organisation active) sur le compte réel,
+      // après avoir effacé tout ce qui restait du compte précédent.
+      clearLocalSession();
       setRole(data.user.role);
       if (data.user.orgId) setActiveOrg(data.user.orgId);
-      router.push(data.redirect);
-      router.refresh();
+      // Navigation complète et non `router.push` : les caches de module
+      // (session, mode base de données, marque blanche) vivent en mémoire et
+      // survivraient à une navigation interne, réaffichant l'ancien compte.
+      window.location.assign(data.redirect);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur inattendue.");
     } finally {

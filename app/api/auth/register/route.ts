@@ -43,6 +43,8 @@ export async function POST(req: NextRequest) {
     const accountType = body.account_type === "PRO_ADMIN" ? "PRO_ADMIN" : "STUDENT";
     const orgSlug = String(body.org_slug ?? "").trim().toLowerCase();
     const requestedOrgName = String(body.organization_name ?? "").trim();
+    // Formation à l'origine de l'inscription (lien « S'inscrire » du catalogue)
+    const courseId = String(body.course_id ?? "").trim();
 
     if (!email || !name) {
       return NextResponse.json({ error: "Nom et email obligatoires." }, { status: 400 });
@@ -55,6 +57,7 @@ export async function POST(req: NextRequest) {
 
     // Un étudiant doit indiquer l'organisation qu'il rejoint
     let orgId: string | null = null;
+    let orgNameEtudiant: string | null = null;
     if (accountType === "STUDENT") {
       if (!orgSlug) {
         return NextResponse.json(
@@ -80,6 +83,7 @@ export async function POST(req: NextRequest) {
         );
       }
       orgId = org[0].id;
+      orgNameEtudiant = org[0].name;
     } else if (!requestedOrgName) {
       return NextResponse.json(
         { error: "Indiquez le nom de votre organisation." },
@@ -144,6 +148,38 @@ export async function POST(req: NextRequest) {
         .where(eq(schema.users.id, created.id));
     }
 
+    // La formation d'où vient l'inscription devient une demande d'accès en
+    // attente : le formateur la voit précochée au moment de valider le compte,
+    // et un simple « Valider » suffit à ouvrir la formation. Sans cela, le
+    // candidat obtenait un compte… sans la formation qui l'avait amené.
+    let titreFormation: string | null = null;
+    if (accountType === "STUDENT" && courseId && orgId) {
+      try {
+        const [cours] = await db
+          .select({
+            id: schema.courses.id,
+            title: schema.courses.title,
+            orgId: schema.courses.orgId,
+            isPublished: schema.courses.isPublished,
+          })
+          .from(schema.courses)
+          .where(eq(schema.courses.id, courseId))
+          .limit(1);
+
+        if (cours && cours.orgId === orgId && cours.isPublished) {
+          await db.insert(schema.enrollments).values({
+            userId,
+            courseId: cours.id,
+            status: "PENDING",
+          });
+          titreFormation = cours.title;
+        }
+      } catch (e) {
+        // L'inscription ne doit jamais échouer pour cette raison
+        console.error("[REGISTER] Demande de formation non enregistrée", e);
+      }
+    }
+
     await audit(created.id, "user.registered", "user", created.id, {
       role: created.role,
       status: created.status,
@@ -154,7 +190,8 @@ export async function POST(req: NextRequest) {
     // Sur Vercel serverless, toute opération async abandonnée après le return
     // est annulée — les emails ne partiraient jamais en fire-and-forget.
     if (!isFirstAccount) {
-      const orgName = accountType === "PRO_ADMIN" ? requestedOrgName : undefined;
+      const orgName =
+        accountType === "PRO_ADMIN" ? requestedOrgName : orgNameEtudiant ?? undefined;
 
       // Un étudiant est validé par l'Admin PRO de SON organisation. Sans cette
       // recherche, seules les adresses de la plateforme étaient prévenues et
@@ -179,7 +216,16 @@ export async function POST(req: NextRequest) {
       }
 
       const emailResults = await Promise.allSettled([
-        emailCompteEnAttente({ to: email, name, role: userRole, orgName }),
+        emailCompteEnAttente({
+          to: email,
+          name,
+          role: userRole,
+          orgName,
+          // Le code sert à se réinscrire ou à retrouver son organisation :
+          // il est rappelé dans l'email plutôt que laissé à mémoriser.
+          orgCode: accountType === "STUDENT" ? orgSlug : undefined,
+          courseTitle: titreFormation ?? undefined,
+        }),
         emailNouvelleInscription({ name, email, role: userRole, orgName, approvers }),
       ]);
       emailResults.forEach((r, i) => {
@@ -196,7 +242,9 @@ export async function POST(req: NextRequest) {
         ? "Compte Super Admin créé et activé — vous êtes le propriétaire de la plateforme."
         : accountType === "PRO_ADMIN"
           ? "Demande enregistrée. Un Super Admin doit valider votre compte avant la première connexion."
-          : "Demande enregistrée. Votre formateur doit valider votre compte avant la première connexion.",
+          : titreFormation
+            ? `Demande enregistrée pour « ${titreFormation} ». Votre formateur doit la valider : vous recevrez un email dès que votre accès sera ouvert.`
+            : "Demande enregistrée. Votre formateur doit valider votre compte avant la première connexion.",
     });
   } catch (e) {
     console.error("register error:", e);

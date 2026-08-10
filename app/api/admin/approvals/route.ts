@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, requireUser } from "@/lib/auth";
 import { PRO_PERMISSIONS, isValidPermission } from "@/lib/permissions";
@@ -60,7 +60,10 @@ export async function GET() {
       return NextResponse.json({ scope: "organization", pending: [], courses: [] });
     }
 
-    const [pending, courses] = await Promise.all([
+    // Les demandes d'accès aux formations (table enrollments) étaient
+    // invisibles ici : un étudiant déjà validé qui cliquait « Demander
+    // l'accès » attendait indéfiniment, personne n'étant prévenu.
+    const [pending, courses, demandes] = await Promise.all([
       db
         .select()
         .from(schema.users)
@@ -79,7 +82,34 @@ export async function GET() {
         })
         .from(schema.courses)
         .where(eq(schema.courses.orgId, me.orgId)),
+      db
+        .select({
+          id: schema.enrollments.id,
+          userId: schema.enrollments.userId,
+          courseId: schema.enrollments.courseId,
+          createdAt: schema.enrollments.createdAt,
+          studentName: schema.users.name,
+          studentEmail: schema.users.email,
+          studentStatus: schema.users.status,
+          courseTitle: schema.courses.title,
+        })
+        .from(schema.enrollments)
+        .innerJoin(schema.users, eq(schema.users.id, schema.enrollments.userId))
+        .innerJoin(schema.courses, eq(schema.courses.id, schema.enrollments.courseId))
+        .where(
+          and(
+            eq(schema.enrollments.status, "PENDING"),
+            eq(schema.courses.orgId, me.orgId)
+          )
+        ),
     ]);
+
+    // Une demande visant un compte encore en attente est traitée avec le
+    // compte lui-même : la formation demandée y est simplement précochée.
+    const demandeesParCompte: Record<string, string[]> = {};
+    for (const d of demandes) {
+      (demandeesParCompte[d.userId] ??= []).push(d.courseId);
+    }
 
     return NextResponse.json({
       scope: "organization",
@@ -90,7 +120,17 @@ export async function GET() {
         email: u.email,
         role: u.role,
         created_at: u.createdAt,
+        requested_course_ids: demandeesParCompte[u.id] ?? [],
       })),
+      pending_enrollments: demandes
+        .filter((d) => d.studentStatus === "ACTIVE")
+        .map((d) => ({
+          id: d.id,
+          student_name: d.studentName,
+          student_email: d.studentEmail,
+          course_title: d.courseTitle,
+          created_at: d.createdAt,
+        })),
     });
   } catch (e) {
     if (e instanceof AuthError) {
@@ -207,15 +247,21 @@ export async function POST(req: NextRequest) {
     }
 
     // Accorder les formations sélectionnées à l'étudiant
+    const titresAccordes: string[] = [];
     if (target.role === "STUDENT" && courseIds.length > 0 && target.orgId) {
       const orgCourses = await db
-        .select({ id: schema.courses.id })
+        .select({ id: schema.courses.id, title: schema.courses.title })
         .from(schema.courses)
         .where(eq(schema.courses.orgId, target.orgId));
       const allowedIds = new Set(orgCourses.map((c) => c.id));
+      const titres = new Map(orgCourses.map((c) => [c.id, c.title]));
 
       const values = courseIds
         .filter((id) => allowedIds.has(id))
+        .map((id) => {
+          titresAccordes.push(titres.get(id) ?? "");
+          return id;
+        })
         .map((courseId) => ({
           userId,
           courseId,
@@ -225,7 +271,16 @@ export async function POST(req: NextRequest) {
         }));
 
       if (values.length > 0) {
-        await db.insert(schema.enrollments).values(values).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+        // L'étudiant a souvent déjà une inscription PENDING (demande faite
+        // depuis le catalogue ou à l'inscription). Sans mise à jour du statut,
+        // la ligne restait PENDING malgré la validation et la formation
+        // affichait « Vous n'avez pas accès à cette formation ».
+        await db
+          .insert(schema.enrollments)
+          .values(values)
+          .onDuplicateKeyUpdate({
+            set: { status: "APPROVED", grantedBy: me.id, grantedAt: new Date() },
+          });
       }
     }
 
@@ -240,6 +295,7 @@ export async function POST(req: NextRequest) {
       name:    target.name ?? target.email,
       role:    target.role,
       orgName: target.requestedOrgName ?? undefined,
+      courses: titresAccordes.filter(Boolean),
     }).catch((err) => {
       console.error("[EMAIL] Échec email compte validé pour", target.email, err);
     });

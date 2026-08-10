@@ -36,6 +36,50 @@ export function adminBaseFor(role: UserRole): string {
  */
 let sessionRolePromise: Promise<{ role?: string; orgId?: string | null } | null> | null = null;
 
+/**
+ * Oublie la session mémorisée.
+ *
+ * Cette promesse vit au niveau du module : elle survit aux navigations
+ * internes de Next. Après une déconnexion suivie d'une reconnexion sans
+ * rechargement complet, `useRole()` rejouait donc la réponse de l'ANCIEN
+ * compte et réécrivait son rôle par-dessus le nouveau — d'où l'ancien
+ * administrateur (voire le Super Admin) affiché à un étudiant.
+ */
+export function clearSessionCache() {
+  sessionRolePromise = null;
+}
+
+/**
+ * Efface ce que le navigateur garde du compte précédent.
+ *
+ * La marque blanche n'est PAS effacée : elle est rangée par organisation
+ * (voir branding-provider) et la supprimer ferait perdre à l'Admin PRO le
+ * logo et les couleurs qu'il a configurés.
+ */
+export function clearLocalSession() {
+  clearSessionCache();
+  try {
+    localStorage.removeItem(KEY);
+    localStorage.removeItem(ORG_KEY);
+  } catch {}
+}
+
+/**
+ * Organisation de la session serveur — `null` si le compte n'en a pas.
+ * Sans base de données (mode démo), on retombe sur l'organisation active
+ * choisie localement.
+ */
+export async function sessionOrgId(): Promise<string | null> {
+  const user = await fetchSessionUser();
+  if (user) return user.orgId ?? null;
+  if (typeof window === "undefined") return null;
+  try {
+    return localStorage.getItem(ORG_KEY);
+  } catch {
+    return null;
+  }
+}
+
 function fetchSessionUser() {
   if (!sessionRolePromise) {
     sessionRolePromise = fetch("/api/auth/me", { cache: "no-store" })
@@ -70,8 +114,18 @@ export function useRole(): UserRole {
       }
       setRole(serverRole);
       setRoleState(serverRole);
-      // Le Super Admin choisit son organisation à la main : ne pas l'écraser
-      if (serverRole !== "SUPER_ADMIN" && user.orgId) setActiveOrg(user.orgId);
+      // Le Super Admin choisit son organisation à la main : ne pas l'écraser.
+      // Pour les autres, l'organisation du serveur fait foi — et si le compte
+      // n'en a aucune, celle du compte précédent doit disparaître.
+      if (serverRole !== "SUPER_ADMIN") {
+        if (user.orgId) {
+          setActiveOrg(user.orgId);
+        } else {
+          try {
+            localStorage.removeItem(ORG_KEY);
+          } catch {}
+        }
+      }
     });
 
     return () => {

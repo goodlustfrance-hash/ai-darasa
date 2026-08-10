@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   BarChart3,
   BookMarked,
@@ -24,7 +24,7 @@ import {
 import { motion } from "framer-motion";
 import { useBranding } from "@/components/branding-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { useRole, setRole } from "@/lib/role";
+import { clearLocalSession, useRole } from "@/lib/role";
 import { cn } from "@/lib/utils";
 
 type NavItem = { href: string; label: string; icon: React.ElementType };
@@ -76,7 +76,6 @@ const NAV: Record<string, { title: string; items: NavItem[] }> = {
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const router = useRouter();
   const { branding } = useBranding();
   const role = useRole();
 
@@ -87,8 +86,10 @@ export function AppSidebar() {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } catch {}
-    setRole("PRO_ADMIN");
-    router.push("/login");
+    // Voir dashboard-shell : purge locale + navigation complète, sinon le
+    // compte suivant hérite du rôle et de la marque du précédent.
+    clearLocalSession();
+    window.location.assign("/login");
   }
 
   // Le menu suit le RÔLE, pas l'URL : un Super Admin qui ouvre le

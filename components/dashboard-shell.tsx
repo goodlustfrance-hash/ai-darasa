@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Award,
   BarChart3,
@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useBranding } from "@/components/branding-provider";
-import { useRole, setRole } from "@/lib/role";
+import { clearLocalSession, useRole } from "@/lib/role";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -75,7 +75,6 @@ const NAV: Record<string, { title: string; items: NavItem[] }> = {
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { branding } = useBranding();
   const role = useRole();
   const [menuOpen, setMenuOpen] = React.useState(false);
@@ -97,8 +96,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   async function handleLogout() {
     try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
-    setRole("PRO_ADMIN");
-    router.push("/login");
+    // Rôle, organisation active et marque blanche du compte quitté sont
+    // effacés, et la navigation complète vide les caches en mémoire : sans
+    // cela, le compte suivant héritait de l'affichage du précédent.
+    clearLocalSession();
+    window.location.assign("/login");
   }
 
   return (

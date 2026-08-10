@@ -61,20 +61,35 @@ export async function GET() {
       return NextResponse.json({ courses: rows.map(toCourse) });
     }
 
-    // Étudiant : uniquement les cours publiés auxquels il a été inscrit
+    // Étudiant : uniquement les cours publiés dont l'inscription est APPROUVÉE.
+    //
+    // Le statut n'était pas filtré : une demande encore en attente apparaissait
+    // dans « Mes cours », mais /api/courses/[courseId] exige APPROVED — l'ouvrir
+    // renvoyait « Vous n'avez pas accès à cette formation ». Les demandes en
+    // attente repartent maintenant au client à part, pour être affichées comme
+    // telles au lieu de ressembler à un cours accessible.
     const grants = await db
-      .select({ courseId: schema.enrollments.courseId })
+      .select({
+        courseId: schema.enrollments.courseId,
+        status: schema.enrollments.status,
+      })
       .from(schema.enrollments)
       .where(eq(schema.enrollments.userId, me.id));
-    const ids = grants.map((g) => g.courseId);
-    if (ids.length === 0) return NextResponse.json({ courses: [] });
+
+    const approuves = grants.filter((g) => g.status === "APPROVED").map((g) => g.courseId);
+    const enAttente = grants.filter((g) => g.status === "PENDING").map((g) => g.courseId);
+
+    if (approuves.length === 0) {
+      return NextResponse.json({ courses: [], pending_ids: enAttente });
+    }
 
     const rows = await db
       .select()
       .from(schema.courses)
-      .where(inArray(schema.courses.id, ids));
+      .where(inArray(schema.courses.id, approuves));
     return NextResponse.json({
       courses: rows.filter((r) => r.isPublished).map(toCourse),
+      pending_ids: enAttente,
     });
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });

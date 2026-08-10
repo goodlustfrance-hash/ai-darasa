@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, requireUser } from "@/lib/auth";
+import { emailAccesFormation } from "@/lib/email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,17 +32,48 @@ export async function PUT(
     const body = await req.json();
     const newStatus = body.status === "REVOKED" ? "REVOKED" : "APPROVED";
 
+    // La formation concernée est jointe pour vérifier l'organisation : sans
+    // cela, n'importe quel Admin PRO pouvait ouvrir l'accès à un cours qui
+    // n'était pas le sien.
     const [existing] = await db
-      .select({ id: schema.enrollments.id })
+      .select({
+        id: schema.enrollments.id,
+        orgId: schema.courses.orgId,
+        courseTitle: schema.courses.title,
+        studentEmail: schema.users.email,
+        studentName: schema.users.name,
+      })
       .from(schema.enrollments)
+      .innerJoin(schema.courses, eq(schema.courses.id, schema.enrollments.courseId))
+      .innerJoin(schema.users, eq(schema.users.id, schema.enrollments.userId))
       .where(eq(schema.enrollments.id, params.id))
       .limit(1);
 
     if (!existing) {
       return NextResponse.json({ error: "Inscription introuvable." }, { status: 404 });
     }
+    if (me.role === "PRO_ADMIN" && me.orgId !== existing.orgId) {
+      return NextResponse.json({ error: "Cette formation n'est pas la vôtre." }, { status: 403 });
+    }
 
-    await db.update(schema.enrollments).set({ status: newStatus }).where(eq(schema.enrollments.id, params.id));
+    await db
+      .update(schema.enrollments)
+      .set(
+        newStatus === "APPROVED"
+          ? { status: newStatus, grantedBy: me.id, grantedAt: new Date() }
+          : { status: newStatus }
+      )
+      .where(eq(schema.enrollments.id, params.id));
+
+    if (newStatus === "APPROVED") {
+      await emailAccesFormation({
+        to: existing.studentEmail,
+        name: existing.studentName ?? existing.studentEmail,
+        courseTitle: existing.courseTitle,
+      }).catch((err) => {
+        console.error("[EMAIL] Échec email accès formation pour", existing.studentEmail, err);
+      });
+    }
 
     return NextResponse.json({ ok: true, enrollmentId: params.id, status: newStatus });
   } catch (e) {

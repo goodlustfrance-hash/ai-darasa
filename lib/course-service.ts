@@ -33,16 +33,25 @@ async function useDatabase(): Promise<boolean> {
 export class CourseError extends Error {}
 
 export async function fetchCourses(): Promise<Course[]> {
-  if (!(await useDatabase())) return loadLocalCourses();
+  return (await fetchMyCourses()).courses;
+}
+
+/**
+ * Comme `fetchCourses`, mais rend aussi les formations dont la demande
+ * d'accès attend encore la validation du formateur : elles ne sont pas
+ * ouvrables, et l'étudiant doit le voir plutôt que de buter sur un refus.
+ */
+export async function fetchMyCourses(): Promise<{ courses: Course[]; pendingIds: string[] }> {
+  if (!(await useDatabase())) return { courses: loadLocalCourses(), pendingIds: [] };
   const res = await fetch("/api/courses", { cache: "no-store" });
   // Erreur serveur (5xx) → repli sur localStorage/données démo
-  if (res.status >= 500) return loadLocalCourses();
+  if (res.status >= 500) return { courses: loadLocalCourses(), pendingIds: [] };
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new CourseError(data.error ?? "Impossible de charger les cours.");
   }
   const data = await res.json();
-  return data.courses ?? [];
+  return { courses: data.courses ?? [], pendingIds: data.pending_ids ?? [] };
 }
 
 export async function fetchCourse(courseId: string): Promise<Course | null> {

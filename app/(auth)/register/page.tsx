@@ -11,6 +11,14 @@ import { cn } from "@/lib/utils";
 
 type AccountType = "PRO_ADMIN" | "STUDENT";
 
+interface PublicOrg {
+  name: string;
+  slug: string;
+}
+
+const CHAMP =
+  "flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background";
+
 export default function RegisterPage() {
   const [accountType, setAccountType] = React.useState<AccountType>("STUDENT");
   const [name, setName] = React.useState("");
@@ -21,6 +29,51 @@ export default function RegisterPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
+
+  // Organisation et formation transmises par le catalogue
+  // (/register?org=slug&course=id), plus la liste publique des organisations.
+  const [orgs, setOrgs] = React.useState<PublicOrg[]>([]);
+  const [courseId, setCourseId] = React.useState("");
+  const [courseTitle, setCourseTitle] = React.useState("");
+  const [saisieLibre, setSaisieLibre] = React.useState(false);
+
+  React.useEffect(() => {
+    // `useSearchParams` imposerait une frontière Suspense au build : on lit
+    // directement l'URL, ce composant étant de toute façon côté client.
+    const params = new URLSearchParams(window.location.search);
+    const org = (params.get("org") ?? "").trim().toLowerCase();
+    const cours = (params.get("course") ?? "").trim();
+    if (org) setOrgSlug(org);
+    if (cours) setCourseId(cours);
+
+    fetch("/api/public/organizations")
+      .then((r) => r.json())
+      .then((d: { organizations?: PublicOrg[] }) => {
+        const liste = d.organizations ?? [];
+        setOrgs(liste);
+        // Code transmis mais absent de la liste : on garde la saisie libre
+        // plutôt qu'un menu déroulant qui semblerait vide.
+        if (org && !liste.some((o) => o.slug === org)) setSaisieLibre(true);
+      })
+      .catch(() => {});
+
+    if (cours) {
+      fetch("/api/public/courses")
+        .then((r) => r.json())
+        .then((d: { orgs?: { courses?: { id: string; title: string }[] }[] }) => {
+          for (const o of d.orgs ?? []) {
+            const trouve = (o.courses ?? []).find((c) => c.id === cours);
+            if (trouve) {
+              setCourseTitle(trouve.title);
+              return;
+            }
+          }
+        })
+        .catch(() => {});
+    }
+  }, []);
+
+  const orgChoisie = orgs.find((o) => o.slug === orgSlug);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -38,6 +91,7 @@ export default function RegisterPage() {
           account_type: accountType,
           org_slug: orgSlug,
           organization_name: orgName,
+          course_id: accountType === "STUDENT" ? courseId : "",
         }),
       });
       const data = await res.json();
@@ -134,17 +188,84 @@ export default function RegisterPage() {
 
           {accountType === "STUDENT" ? (
             <div className="space-y-2">
-              <Label htmlFor="org">Code de votre organisation</Label>
-              <Input
-                id="org"
-                value={orgSlug}
-                onChange={(e) => setOrgSlug(e.target.value)}
-                placeholder="acme-formation"
-                required
-              />
-              <p className="text-[11px] text-muted-foreground">
-                Fourni par votre formateur. Votre compte sera validé par lui.
-              </p>
+              <Label htmlFor="org">Votre organisme de formation</Label>
+
+              {/* Le code était réclamé à des personnes qui ne l'avaient pas
+                  encore : on propose la liste des organismes actifs, et le
+                  code se remplit tout seul. La saisie libre reste possible
+                  pour un code transmis directement par un formateur. */}
+              {orgs.length > 0 && !saisieLibre ? (
+                <>
+                  <select
+                    id="org"
+                    value={orgSlug}
+                    onChange={(e) => setOrgSlug(e.target.value)}
+                    className={CHAMP}
+                    required
+                  >
+                    <option value="">Choisissez votre organisme…</option>
+                    {orgs.map((o) => (
+                      <option key={o.slug} value={o.slug}>
+                        {o.name}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[11px] text-muted-foreground">
+                    {orgSlug ? (
+                      <>
+                        Code d&apos;inscription :{" "}
+                        <code className="rounded bg-secondary px-1 py-0.5 font-mono">{orgSlug}</code>
+                        {" — "}il vous sera rappelé par email.
+                      </>
+                    ) : (
+                      <>
+                        Votre compte sera validé par le formateur de cet organisme.{" "}
+                        <button
+                          type="button"
+                          onClick={() => setSaisieLibre(true)}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          J&apos;ai un code
+                        </button>
+                      </>
+                    )}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <Input
+                    id="org"
+                    value={orgSlug}
+                    onChange={(e) => setOrgSlug(e.target.value.trim().toLowerCase())}
+                    placeholder="acme-formation"
+                    required
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Code fourni par votre formateur.
+                    {orgs.length > 0 && (
+                      <>
+                        {" "}
+                        <button
+                          type="button"
+                          onClick={() => setSaisieLibre(false)}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          Choisir dans la liste
+                        </button>
+                      </>
+                    )}
+                  </p>
+                </>
+              )}
+
+              {courseTitle && (
+                <p className="rounded-lg border border-primary/30 bg-primary/5 p-2.5 text-[11px] leading-relaxed">
+                  Formation demandée : <span className="font-semibold">{courseTitle}</span>
+                  {orgChoisie && <> — {orgChoisie.name}</>}
+                  <br />
+                  Votre demande d&apos;accès partira automatiquement avec votre inscription.
+                </p>
+              )}
             </div>
           ) : (
             <div className="space-y-2">

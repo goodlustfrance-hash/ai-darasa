@@ -31,6 +31,17 @@ interface PendingAccount {
   organization?: string | null;
   organization_slug?: string | null;
   created_at: string;
+  /** Formations déjà demandées par le candidat (précochées) */
+  requested_course_ids?: string[];
+}
+
+/** Demande d'accès d'un étudiant DÉJÀ validé à une formation supplémentaire. */
+interface PendingEnrollment {
+  id: string;
+  student_name: string;
+  student_email: string;
+  course_title: string;
+  created_at: string;
 }
 
 interface CourseRef {
@@ -49,6 +60,7 @@ export function ApprovalsPanel() {
   const [error, setError] = React.useState<string | null>(null);
   const [scope, setScope] = React.useState<"platform" | "organization">("organization");
   const [pending, setPending] = React.useState<PendingAccount[]>([]);
+  const [demandes, setDemandes] = React.useState<PendingEnrollment[]>([]);
   const [courses, setCourses] = React.useState<CourseRef[]>([]);
   const [permissions, setPermissions] = React.useState<PermissionDef[]>([]);
   const [selected, setSelected] = React.useState<Record<string, string[]>>({});
@@ -65,16 +77,24 @@ export function ApprovalsPanel() {
       if (!res.ok) throw new Error(data.error ?? "Chargement impossible.");
       setScope(data.scope);
       setPending(data.pending ?? []);
+      setDemandes(data.pending_enrollments ?? []);
       setCourses(data.courses ?? []);
       setPermissions(data.permissions ?? []);
-      // Par défaut : tous les droits pour un Admin PRO, aucun cours présélectionné
+
+      const defaults: Record<string, string[]> = {};
       if (data.scope === "platform" && data.permissions) {
-        const defaults: Record<string, string[]> = {};
+        // Un Admin PRO reçoit tous les droits par défaut
         for (const p of data.pending ?? []) {
           defaults[p.id] = (data.permissions as PermissionDef[]).map((x) => x.key);
         }
-        setSelected(defaults);
+      } else {
+        // Côté organisation : la formation que l'étudiant a demandée est
+        // précochée, pour qu'un simple « Valider » lui ouvre bien l'accès.
+        for (const p of (data.pending ?? []) as PendingAccount[]) {
+          if (p.requested_course_ids?.length) defaults[p.id] = p.requested_course_ids;
+        }
       }
+      setSelected(defaults);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur inattendue.");
     } finally {
@@ -117,6 +137,25 @@ export function ApprovalsPanel() {
       setPending((prev) => prev.filter((p) => p.id !== userId));
       setRejecting(null);
       setReason("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erreur inattendue.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** Demande d'accès d'un étudiant déjà validé (table enrollments). */
+  async function decideEnrollment(id: string, status: "APPROVED" | "REVOKED") {
+    setBusy(id);
+    try {
+      const res = await fetch(`/api/enrollments/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Action impossible.");
+      setDemandes((prev) => prev.filter((d) => d.id !== id));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur inattendue.");
     } finally {
@@ -338,6 +377,73 @@ export function ApprovalsPanel() {
           </AnimatePresence>
         </CardContent>
       </Card>
+
+      {/* Demandes d'accès à une formation (étudiants déjà validés) */}
+      {scope === "organization" && demandes.length > 0 && (
+        <Card className="glass border-0">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BookOpen className="h-5 w-5 text-primary" />
+              Demandes d&apos;accès à une formation
+              <Badge variant="warning">{demandes.length}</Badge>
+            </CardTitle>
+            <CardDescription>
+              Ces étudiants ont déjà un compte validé et demandent une formation
+              supplémentaire depuis le catalogue.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <AnimatePresence>
+              {demandes.map((d) => (
+                <motion.div
+                  key={d.id}
+                  layout
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  className="flex flex-wrap items-center gap-3 rounded-xl border p-4"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{d.student_name}</p>
+                    <p className="text-xs text-muted-foreground">{d.student_email}</p>
+                    <p className="mt-0.5 text-xs">
+                      <span className="text-muted-foreground">Formation demandée : </span>
+                      <span className="font-medium">{d.course_title}</span>
+                    </p>
+                  </div>
+                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Clock className="h-3.5 w-3.5" />
+                    {formatDate(d.created_at)}
+                  </span>
+                  <div className="flex w-full gap-2 sm:w-auto">
+                    <Button
+                      variant="gradient"
+                      size="sm"
+                      disabled={busy === d.id}
+                      onClick={() => decideEnrollment(d.id, "APPROVED")}
+                    >
+                      {busy === d.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Check className="h-4 w-4" />
+                      )}
+                      Accorder l&apos;accès
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy === d.id}
+                      onClick={() => decideEnrollment(d.id, "REVOKED")}
+                    >
+                      <X className="h-4 w-4" /> Refuser
+                    </Button>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

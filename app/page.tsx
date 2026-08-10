@@ -21,6 +21,7 @@ import {
 } from "@/lib/homepage-settings";
 import { loadFeaturedCourses, type FeaturedCourse } from "@/lib/featured-courses";
 import { loadPage } from "@/lib/site-pages";
+import { clearLocalSession } from "@/lib/role";
 import { BlockRenderer } from "@/components/block-renderer";
 import { cn } from "@/lib/utils";
 import type { PageBlock } from "@/lib/site-pages";
@@ -274,6 +275,7 @@ export default function LandingPage() {
 
   async function handleLogout() {
     try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
+    clearLocalSession();
     setSession(null);
     setMenuOpen(false);
     router.push("/");
@@ -547,7 +549,15 @@ export default function LandingPage() {
                               );
                             })()}
                             <Button asChild size="sm" className={cn(br, "bg-[#0f1f3d] text-white hover:bg-[#1a3060]")}>
-                              <Link href={orgSlug ? `/register?org=${orgSlug}` : "/register"}>
+                              {/* La formation voyage avec le lien : la demande
+                                  d'accès part alors dès l'inscription. */}
+                              <Link
+                                href={
+                                  orgSlug
+                                    ? `/register?org=${orgSlug}&course=${course.id}`
+                                    : `/register?course=${course.id}`
+                                }
+                              >
                                 {t.courses.enroll} <ChevronRight className="h-3.5 w-3.5" />
                               </Link>
                             </Button>
