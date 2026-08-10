@@ -125,7 +125,7 @@ async function callGemini(
     generationConfig: {
       temperature: 0.5,
       responseMimeType: "application/json",
-      maxOutputTokens: 8192, // limité pour rester sous le timeout Vercel Hobby (10 s)
+      maxOutputTokens: 32768,
     },
   });
 
