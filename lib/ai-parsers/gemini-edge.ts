@@ -38,9 +38,15 @@ export async function callGeminiJson<T>(
   const models = [...(preferredModel ? [preferredModel] : []), ...FALLBACK_MODELS];
   let lastErr = "Erreur inconnue";
 
+  // Budget de sortie, doublé si la réponse est tronquée. Les modèles Gemini
+  // récents consomment aussi des tokens de « réflexion » invisibles, ce qui
+  // rend le besoin réel difficile à prévoir.
+  let budget = maxOutputTokens;
+
   for (const model of models) {
-    // 3 tentatives par modèle : 429 est fréquent et transitoire en tier gratuit
-    for (let attempt = 0; attempt < 3; attempt++) {
+    // 4 tentatives : couvre les 429 transitoires du tier gratuit et laisse
+    // la place au doublement du budget (8192 → 16384 → 32768)
+    for (let attempt = 0; attempt < 4; attempt++) {
       try {
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
@@ -52,7 +58,7 @@ export async function callGeminiJson<T>(
               generationConfig: {
                 temperature: 0.5,
                 responseMimeType: "application/json",
-                maxOutputTokens,
+                maxOutputTokens: budget,
               },
             }),
           }
@@ -79,14 +85,26 @@ export async function callGeminiJson<T>(
 
         const candidate = data.candidates?.[0];
         const text = candidate?.content?.parts?.[0]?.text ?? "";
-        if (!text) {
-          lastErr = `Réponse vide de Gemini (${candidate?.finishReason ?? "sans raison"})`;
-          await sleep(1000);
-          continue;
+
+        // Sortie tronquée : on relance avec un budget doublé plutôt que
+        // de renvoyer l'utilisateur vers un « réessayez » qui échouerait
+        // exactement pareil. Une réponse vide vient de la même cause quand
+        // les tokens de réflexion ont tout consommé.
+        if (candidate?.finishReason === "MAX_TOKENS" || (!text && candidate?.finishReason)) {
+          lastErr = `Réponse tronquée (budget ${budget} tokens)`;
+          if (budget < 32_768) {
+            budget = Math.min(budget * 2, 32_768);
+            continue;
+          }
+          throw new Error(
+            "Gemini tronque sa réponse même au budget maximal — réduisez la taille du contenu source ou demandez moins de modules dans vos consignes."
+          );
         }
 
-        if (candidate?.finishReason === "MAX_TOKENS") {
-          throw new Error("Réponse Gemini tronquée — relancez la génération.");
+        if (!text) {
+          lastErr = "Réponse vide de Gemini";
+          await sleep(1000);
+          continue;
         }
 
         const cleaned = text.replace(/^```json?\s*/i, "").replace(/```\s*$/, "").trim();

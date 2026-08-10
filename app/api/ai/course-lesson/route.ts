@@ -74,7 +74,7 @@ ${hasImage ? "- Le formateur fournit déjà une image : ne renseigne PAS image_p
 ${source.slice(0, 15_000)}`;
 
     const model = typeof body.model === "string" && body.model ? body.model : undefined;
-    const lesson = await callGeminiJsonWithKeys<LessonContent>(keys, prompt, 4096, model);
+    const lesson = await callGeminiJsonWithKeys<LessonContent>(keys, prompt, 8192, model);
 
     return Response.json({ lesson });
   } catch (e) {

@@ -68,6 +68,17 @@ export async function POST(req: NextRequest) {
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
     console.error("super/contact POST error:", e);
-    return NextResponse.json({ error: "Erreur serveur." }, { status: 500 });
+
+    // Route réservée au Super Admin : on remonte l'erreur réelle plutôt
+    // qu'un « Erreur serveur » opaque, seul moyen de diagnostiquer sans
+    // accès aux journaux Vercel.
+    const raw = e instanceof Error ? e.message : String(e);
+    const hint = /doesn't exist|no such table|ER_NO_SUCH_TABLE|Unknown table/i.test(raw)
+      ? " — la table platform_settings est absente : lancez `npm run db:push` pour mettre la base à jour."
+      : /Unknown column/i.test(raw)
+        ? " — colonne manquante : lancez `npm run db:push` pour mettre la base à jour."
+        : "";
+
+    return NextResponse.json({ error: `${raw}${hint}` }, { status: 500 });
   }
 }

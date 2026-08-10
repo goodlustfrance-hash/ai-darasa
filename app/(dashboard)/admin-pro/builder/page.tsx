@@ -145,26 +145,53 @@ export default function BuilderPage() {
           const idx = cursor++;
           const job = jobs[idx];
           const mediaIds = job.les.media_ids ?? [];
-          const res = await fetch("/api/ai/course-lesson", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              course_title: outline.title,
-              module_title: job.mod.title,
-              lesson_title: job.les.title,
-              source,
-              has_image: mediaIds.some((id) => media.find((m) => m.id === id)?.kind === "image"),
-              has_video: mediaIds.some((id) => media.find((m) => m.id === id)?.kind === "video"),
-              api_key: keys.gemini,
-              org_id: orgId,
-              model: keys.gemini_model,
-            }),
-          });
-          const data = await res.json() as { lesson?: Record<string, unknown>; error?: string };
-          if (!res.ok || data.error || !data.lesson) {
-            throw new Error(data.error ?? `Erreur ${res.status} sur « ${job.les.title} »`);
+
+          // Le quota gratuit Gemini se compte par minute : on patiente ici,
+          // dans le navigateur, plutôt que dans la fonction serverless qui
+          // serait tuée par sa propre limite de durée.
+          let lesson: Record<string, unknown> | null = null;
+          let lastError = "";
+          for (let attempt = 0; attempt < 4 && !lesson; attempt++) {
+            const res = await fetch("/api/ai/course-lesson", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                course_title: outline.title,
+                module_title: job.mod.title,
+                lesson_title: job.les.title,
+                source,
+                has_image: mediaIds.some((id) => media.find((m) => m.id === id)?.kind === "image"),
+                has_video: mediaIds.some((id) => media.find((m) => m.id === id)?.kind === "video"),
+                api_key: keys.gemini,
+                org_id: orgId,
+                model: keys.gemini_model,
+              }),
+            });
+            const data = await res.json() as { lesson?: Record<string, unknown>; error?: string };
+
+            if (res.ok && data.lesson) {
+              lesson = data.lesson;
+              break;
+            }
+
+            lastError = data.error ?? `Erreur ${res.status}`;
+            const isQuota = /quota|429|patientez/i.test(lastError);
+            if (!isQuota || attempt === 3) break;
+
+            const wait = 20 * (attempt + 1); // 20 s, 40 s, 60 s
+            setProgress({
+              done: completed,
+              total,
+              label: `Quota Gemini atteint — reprise dans ${wait} s (${completed} / ${total} leçons)`,
+            });
+            await new Promise((r) => setTimeout(r, wait * 1000));
           }
-          lessonContents[idx] = data.lesson;
+
+          if (!lesson) {
+            throw new Error(`${lastError} — leçon « ${job.les.title} »`);
+          }
+
+          lessonContents[idx] = lesson;
           completed += 1;
           setProgress({ done: completed, total, label: `${completed} / ${total} leçons rédigées` });
         }

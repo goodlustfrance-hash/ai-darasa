@@ -100,7 +100,7 @@ export async function POST(req: Request) {
     const outline = await callGeminiJsonWithKeys<CourseOutline>(
       keys,
       buildOutlinePrompt(source, instructions, media),
-      4096,
+      8192, // marge pour les tokens de réflexion des modèles récents
       model
     );
 
