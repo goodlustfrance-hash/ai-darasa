@@ -51,7 +51,7 @@ export async function GET() {
       db
         .select({
           orgId: schema.courses.orgId,
-          count: sql<number>`count(*)::int`,
+          count: sql<number>`count(*)`,
         })
         .from(schema.courses)
         .groupBy(schema.courses.orgId),

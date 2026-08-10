@@ -192,10 +192,11 @@ export default function LandingPage() {
   const [search, setSearch]       = React.useState("");
   const [hp, setHp]               = React.useState<HomepageSettings>(loadHomepageSettings);
   const [demoCourses, setDemoCourses] = React.useState<FeaturedCourse[]>([]);
-  const [homeBlocks,         setHomeBlocks]         = React.useState<PageBlock[]>([]);
-  const [blocksTop,          setBlocksTop]          = React.useState<PageBlock[]>([]);
-  const [blocksAfterCourses, setBlocksAfterCourses] = React.useState<PageBlock[]>([]);
-  const [blocksAfterBuilder, setBlocksAfterBuilder] = React.useState<PageBlock[]>([]);
+  const [homeBlocks,           setHomeBlocks]           = React.useState<PageBlock[]>([]);
+  const [blocksBeforeHero,     setBlocksBeforeHero]     = React.useState<PageBlock[]>([]);
+  const [blocksTop,            setBlocksTop]            = React.useState<PageBlock[]>([]);
+  const [blocksAfterCourses,   setBlocksAfterCourses]   = React.useState<PageBlock[]>([]);
+  const [blocksAfterBuilder,   setBlocksAfterBuilder]   = React.useState<PageBlock[]>([]);
 
   React.useEffect(() => {
     fetch("/api/public/courses")
@@ -212,7 +213,8 @@ export default function LandingPage() {
         }
       }).catch(() => {});
 
-    // Blocs personnalisés de la homepage (4 zones)
+    // Blocs personnalisés de la homepage (5 zones)
+    setBlocksBeforeHero(loadPage("homepage-before-hero").blocks);
     setHomeBlocks(loadPage("homepage").blocks);
     setBlocksTop(loadPage("homepage-top").blocks);
     setBlocksAfterCourses(loadPage("homepage-after-courses").blocks);
@@ -224,20 +226,38 @@ export default function LandingPage() {
     // Mise à jour en temps réel quand l'admin modifie les settings
     const onSettingsChange = () => setHp(loadHomepageSettings());
     const onFeaturedChange = () => setDemoCourses(loadFeaturedCourses());
+    // Même onglet : événements custom
     const onPageSaved = (e: Event) => {
       const slug = (e as CustomEvent<string>).detail;
+      if (slug === "homepage-before-hero")   setBlocksBeforeHero(loadPage("homepage-before-hero").blocks);
       if (slug === "homepage")               setHomeBlocks(loadPage("homepage").blocks);
       if (slug === "homepage-top")           setBlocksTop(loadPage("homepage-top").blocks);
       if (slug === "homepage-after-courses") setBlocksAfterCourses(loadPage("homepage-after-courses").blocks);
       if (slug === "homepage-after-builder") setBlocksAfterBuilder(loadPage("homepage-after-builder").blocks);
     };
+    // Onglets différents : événement storage localStorage
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key) return;
+      if (e.key === "ai-darasa-featured-courses") setDemoCourses(loadFeaturedCourses());
+      if (e.key === "hp-settings")                setHp(loadHomepageSettings());
+      if (e.key.startsWith("ai-darasa-page-")) {
+        const slug = e.key.replace("ai-darasa-page-", "");
+        if (slug === "homepage-before-hero")   setBlocksBeforeHero(loadPage(slug).blocks);
+        if (slug === "homepage")               setHomeBlocks(loadPage(slug).blocks);
+        if (slug === "homepage-top")           setBlocksTop(loadPage(slug).blocks);
+        if (slug === "homepage-after-courses") setBlocksAfterCourses(loadPage(slug).blocks);
+        if (slug === "homepage-after-builder") setBlocksAfterBuilder(loadPage(slug).blocks);
+      }
+    };
     window.addEventListener("hp-settings-changed", onSettingsChange);
     window.addEventListener("featured-courses-changed", onFeaturedChange);
     window.addEventListener("site-page-saved", onPageSaved);
+    window.addEventListener("storage", onStorage);
     return () => {
       window.removeEventListener("hp-settings-changed", onSettingsChange);
       window.removeEventListener("featured-courses-changed", onFeaturedChange);
       window.removeEventListener("site-page-saved", onPageSaved);
+      window.removeEventListener("storage", onStorage);
     };
   }, []);
 
@@ -358,6 +378,9 @@ export default function LandingPage() {
           </div>
         )}
       </header>
+
+      {/* ── Zone : avant le héro ─────────────────────────────────────────── */}
+      <BlockZone blocks={blocksBeforeHero} />
 
       {/* ══ SECTION HÉROS ════════════════════════════════════════════════════ */}
       <section className="overflow-hidden text-white" style={{ background: heroBg }}>

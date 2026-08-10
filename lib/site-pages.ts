@@ -65,6 +65,7 @@ export interface SitePage {
 
 export const PREDEFINED_PAGES: SitePage[] = [
   // ── Zones de la page d'accueil ──────────────────────────────────────────
+  { slug: "homepage-before-hero",   title: "Accueil — Avant le héro",       description: "Blocs affichés entre la barre de navigation et la section héros", blocks: [] },
   { slug: "homepage-top",           title: "Accueil — Après héro",          description: "Blocs affichés juste après la section héro",                blocks: [] },
   { slug: "homepage-after-courses", title: "Accueil — Après formations",    description: "Blocs affichés après la section Formations populaires",     blocks: [] },
   { slug: "homepage-after-builder", title: "Accueil — Après fonctionnalités", description: "Blocs affichés après la section Fonctionnalités IA builder", blocks: [] },

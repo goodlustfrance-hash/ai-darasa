@@ -598,7 +598,7 @@ export default function PageEditorPage() {
   const pageTitle  = info?.title ?? slug;
 
   // Slugs des zones de la homepage → l'URL publique est toujours "/"
-  const HOMEPAGE_SLUGS = ["homepage", "homepage-top", "homepage-after-courses", "homepage-after-builder"];
+  const HOMEPAGE_SLUGS = ["homepage", "homepage-before-hero", "homepage-top", "homepage-after-courses", "homepage-after-builder"];
   const publicHref = HOMEPAGE_SLUGS.includes(slug) ? "/" : `/${slug}`;
   const pickerLabel = typeof pickerAt === "number"
     ? `Insérer un bloc après la position ${pickerAt + 1}`
