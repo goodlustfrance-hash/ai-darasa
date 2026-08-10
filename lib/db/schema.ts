@@ -1,9 +1,11 @@
 import {
   boolean,
   char,
+  customType,
   index,
   int,
   json,
+  longtext,
   mysqlEnum,
   mysqlTable,
   text,
@@ -11,6 +13,11 @@ import {
   uniqueIndex,
   varchar,
 } from "drizzle-orm/mysql-core";
+
+/** LONGBLOB — jusqu'à 4 Go, rendu tel quel par mysql2 sous forme de Buffer. */
+const longblob = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => "longblob",
+});
 
 // ============================================================
 // AI Darasa — Schéma MySQL (Hostinger Cloud) via Drizzle ORM
@@ -110,7 +117,10 @@ export const courses = mysqlTable(
     title:        text("title").notNull(),
     description:  text("description").notNull().default(""),
     objectives:   json("objectives").$type<string[]>().notNull().default([]),
-    coverImage:   text("cover_image"),
+    // longtext : `text` plafonne à 65 535 octets et MariaDB tronquait
+    // silencieusement les couvertures importées en data:URL — l'image
+    // s'affichait coupée en deux, sans la moindre erreur à l'enregistrement.
+    coverImage:   longtext("cover_image"),
     coverGradient:text("cover_gradient"),
     contentJson:  json("content_json").$type<Record<string, unknown>>().notNull().default({}),
     isPublished:  boolean("is_published").notNull().default(false),
@@ -201,6 +211,32 @@ export const auditLog = mysqlTable(
   (t) => ({
     actorIdx:   index("audit_actor_idx").on(t.actorId),
     createdIdx: index("audit_created_idx").on(t.createdAt),
+  })
+);
+
+// ---------- Médias importés (images, vidéos, supports de cours) ----------
+//
+// Les fichiers importés étaient encodés en data:URL et rangés DANS le cours.
+// Deux conséquences : la couverture dépassait la limite de la colonne et
+// finissait tronquée, et l'enregistrement d'un cours portant un PDF de
+// quelques mégaoctets dépassait la taille maximale d'une requête Vercel
+// (4,5 Mo) — « Impossible d'enregistrer le cours ». Chaque fichier a
+// désormais sa propre ligne, et le cours ne garde qu'une URL.
+
+export const media = mysqlTable(
+  "media",
+  {
+    id:        id(),
+    orgId:     fk("org_id"),
+    name:      text("name").notNull(),
+    mime:      varchar("mime", { length: 150 }).notNull(),
+    size:      int("size").notNull(),
+    data:      longblob("data").notNull(),
+    createdBy: fk("created_by"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => ({
+    orgIdx: index("media_org_idx").on(t.orgId),
   })
 );
 

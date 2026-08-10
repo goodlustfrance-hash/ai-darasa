@@ -35,6 +35,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { RichTextEditor } from "@/components/builder/rich-text-editor";
 import { FONTS, FONT_CATEGORIES } from "@/lib/fonts";
 import { blockMarginStyle, blockStyleToCss } from "@/lib/block-style";
+import { MAX_UPLOAD_BYTES, uploadFile, type UploadedFile } from "@/lib/media-upload";
 import type { BlockStyle, BlockType, LessonBlock, QuizBlock } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -629,8 +630,9 @@ function BlockFields({
             <UploadButton
               accept="video/*"
               label="Importer"
-              maxBytes={4 * 1024 * 1024}
-              onFile={(dataUrl) => onUpdate({ url: dataUrl })}
+              onFile={(url, fichier) =>
+                onUpdate({ url, title: block.title || fichier.name.replace(/\.[^.]+$/, "") })
+              }
             />
           </div>
           <Input
@@ -638,6 +640,9 @@ function BlockFields({
             onChange={(e) => onUpdate({ title: e.target.value })}
             placeholder="Titre de la vidéo (optionnel)"
           />
+          {/* Une URL collée ne donnait aucun retour : rien ne disait si la
+              vidéo était reconnue. */}
+          <MediaConfirmation url={block.url} kind="video" />
         </div>
       );
     case "pdf":
@@ -652,7 +657,9 @@ function BlockFields({
             <UploadButton
               accept=".pdf"
               label="Importer"
-              onFile={(dataUrl) => onUpdate({ url: dataUrl })}
+              onFile={(url, fichier) =>
+                onUpdate({ url, title: block.title || fichier.name })
+              }
             />
           </div>
           <Input
@@ -660,6 +667,7 @@ function BlockFields({
             onChange={(e) => onUpdate({ title: e.target.value })}
             placeholder="Titre du document"
           />
+          <MediaConfirmation url={block.url} kind="pdf" />
         </div>
       );
     case "code":
@@ -748,12 +756,59 @@ function BlockFields({
   }
 }
 
-/** Bouton d'import de fichier → data URL (mode démo, persisté en localStorage).
- *  En production : upload vers le bucket Supabase "course-media". */
+/**
+ * Confirme qu'un média est bien pris en compte : sans cela, coller une URL
+ * ne produisait aucun retour et rien ne distinguait une adresse reconnue
+ * d'une faute de frappe.
+ */
+function MediaConfirmation({ url, kind }: { url: string; kind: "video" | "pdf" }) {
+  if (!url.trim()) return null;
+
+  const importe = url.startsWith("/api/media/");
+  const externe = /^https?:\/\//i.test(url);
+  const youtube = /youtube\.com|youtu\.be|vimeo\.com/i.test(url);
+
+  if (!importe && !externe && !url.startsWith("data:")) {
+    return (
+      <p className="flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-700">
+        <HelpCircle className="h-3.5 w-3.5 shrink-0" />
+        Adresse incomplète — une URL commence par « https:// ».
+      </p>
+    );
+  }
+
+  const label = importe
+    ? `${kind === "video" ? "Vidéo" : "Document"} importé sur la plateforme`
+    : youtube
+      ? "Vidéo reconnue (lecteur intégré)"
+      : `${kind === "video" ? "Vidéo" : "Document"} externe lié`;
+
+  return (
+    <div className="space-y-2">
+      <p className="flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-medium text-emerald-700">
+        <Check className="h-3.5 w-3.5 shrink-0" />
+        {label}
+      </p>
+      {kind === "video" && !youtube && (
+        // eslint-disable-next-line jsx-a11y/media-has-caption
+        <video src={url} controls preload="metadata" className="max-h-48 w-full rounded-lg border bg-black" />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Bouton d'import de fichier.
+ *
+ * Le fichier part vers /api/media et seule son URL est conservée dans le
+ * cours (repli sur une data:URL en mode démonstration). Auparavant tout
+ * était encodé en base64 à l'intérieur du cours, qui devenait trop lourd
+ * pour être enregistré.
+ */
 export function UploadButton({
   accept,
   label,
-  maxBytes = 10 * 1024 * 1024,
+  maxBytes = MAX_UPLOAD_BYTES,
   className,
   onFile,
 }: {
@@ -761,11 +816,11 @@ export function UploadButton({
   label?: string;
   maxBytes?: number;
   className?: string;
-  onFile: (dataUrl: string) => void;
+  onFile: (url: string, file: UploadedFile) => void;
 }) {
   const ref = React.useRef<HTMLInputElement>(null);
   // Sans retour visible, rien n'indiquait que le média avait été pris en
-  // compte : la lecture d'un gros fichier prend plusieurs secondes et le
+  // compte : l'envoi d'un gros fichier prend plusieurs secondes et le
   // bouton restait strictement identique du début à la fin.
   const [state, setState] = React.useState<"idle" | "reading" | "done">("idle");
 
@@ -794,32 +849,30 @@ export function UploadButton({
         ) : (
           <Upload className={cn("h-3.5 w-3.5", state === "reading" && "animate-pulse")} />
         )}
-        {state === "reading" ? "Lecture…" : state === "done" ? "Ajouté !" : label}
+        {state === "reading" ? "Envoi…" : state === "done" ? "Ajouté !" : label}
       </Button>
       <input
         ref={ref}
         type="file"
         accept={accept}
         className="hidden"
-        onChange={(e) => {
+        onChange={async (e) => {
           const file = e.target.files?.[0];
           e.target.value = "";
           if (!file) return;
           if (file.size > maxBytes) {
-            alert(`Fichier trop volumineux (max ${Math.round(maxBytes / 1024 / 1024)} Mo). Compressez l'image ou utilisez une URL externe.`);
+            alert(`Fichier trop volumineux (max ${Math.round(maxBytes / 1024 / 1024)} Mo). Compressez le fichier, ou hébergez-le ailleurs et collez son URL.`);
             return;
           }
           setState("reading");
-          const reader = new FileReader();
-          reader.onload = () => {
-            onFile(reader.result as string);
+          try {
+            const importe = await uploadFile(file);
+            onFile(importe.url, importe);
             setState("done");
-          };
-          reader.onerror = () => {
+          } catch (err) {
             setState("idle");
-            alert("Ce fichier n'a pas pu être lu. Réessayez ou utilisez une URL externe.");
-          };
-          reader.readAsDataURL(file);
+            alert(err instanceof Error ? err.message : "Ce fichier n'a pas pu être importé.");
+          }
         }}
       />
     </>

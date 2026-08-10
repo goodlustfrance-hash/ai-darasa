@@ -34,11 +34,11 @@ import { Switch } from "@/components/ui/switch";
 // Renommé : `updateCourse` désigne déjà le helper d'état local de cette page
 import { fetchCourse, updateCourse as persistCourseToServer } from "@/lib/course-service";
 import { adminBaseFor, useRole } from "@/lib/role";
+import { uploadFile } from "@/lib/media-upload";
 import type { Course, Lesson, LessonAttachment } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const MAX_HISTORY = 50;
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 Mo max
 
 export default function CourseEditorPage() {
   const params = useParams<{ courseId: string }>();
@@ -653,44 +653,57 @@ function AttachmentsEditor({
 }) {
   const [name, setName] = React.useState("");
   const [url, setUrl] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [ajoute, setAjoute] = React.useState<string | null>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
+
+  React.useEffect(() => {
+    if (!ajoute) return;
+    const t = setTimeout(() => setAjoute(null), 3000);
+    return () => clearTimeout(t);
+  }, [ajoute]);
 
   function addFromUrl() {
     if (!url.trim()) return;
+    const nom = name.trim() || url.split("/").pop() || "Document";
     onChange([
       ...attachments,
-      {
-        id: `att-${Date.now()}`,
-        name: name.trim() || url.split("/").pop() || "Document",
-        url: url.trim(),
-      },
+      { id: `att-${Date.now()}`, name: nom, url: url.trim() },
     ]);
     setName("");
     setUrl("");
+    setAjoute(nom);
   }
 
-  function addFromFile(e: React.ChangeEvent<HTMLInputElement>) {
+  /**
+   * Le fichier part vers /api/media et seule son URL est conservée.
+   * Encodé en base64 dans le cours, un PDF de 2 Mo faisait dépasser à
+   * l'enregistrement la taille maximale d'une requête : le cours devenait
+   * impossible à sauvegarder, sans message explicite.
+   */
+  async function addFromFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (file.size > MAX_UPLOAD_BYTES) {
-      alert(`Fichier trop volumineux (max 10 Mo). Compressez l'image ou utilisez une URL externe.`);
-      return;
-    }
-    // Mode démo : encodage en data URL (persisté en localStorage).
-    // En production : upload vers le bucket Supabase "course-media".
-    const reader = new FileReader();
-    reader.onload = () =>
+
+    setBusy(true);
+    try {
+      const importe = await uploadFile(file);
       onChange([
         ...attachments,
         {
           id: `att-${Date.now()}`,
-          name: file.name,
-          url: reader.result as string,
-          size: file.size,
+          name: importe.name,
+          url: importe.url,
+          size: importe.size,
         },
       ]);
-    reader.readAsDataURL(file);
+      setAjoute(importe.name);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Ce fichier n'a pas pu être importé.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -745,13 +758,28 @@ function AttachmentsEditor({
         <Button variant="outline" size="sm" onClick={addFromUrl} disabled={!url.trim()}>
           <Plus className="h-3.5 w-3.5" /> Ajouter
         </Button>
-        <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
-          <FileUp className="h-3.5 w-3.5" /> Importer un fichier
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          onClick={() => fileRef.current?.click()}
+        >
+          <FileUp className={cn("h-3.5 w-3.5", busy && "animate-pulse")} />
+          {busy ? "Envoi…" : "Importer un fichier"}
         </Button>
         <input ref={fileRef} type="file" className="hidden" onChange={addFromFile} />
       </div>
+
+      {ajoute && (
+        <p className="mt-2 flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-medium text-emerald-700">
+          <Check className="h-3.5 w-3.5 shrink-0" />
+          « {ajoute} » ajouté — pensez à enregistrer le cours.
+        </p>
+      )}
+
       <p className="mt-2 text-[11px] text-muted-foreground">
         Les étudiants pourront télécharger ces documents depuis le lecteur de cours.
+        Fichiers jusqu&apos;à 4 Mo ; au-delà, hébergez le document et collez son URL.
       </p>
     </div>
   );

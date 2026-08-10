@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Image as ImageIcon, Link2, Plus, Trash2, Upload, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { uploadFile } from "@/lib/media-upload";
 import type { UserMedia } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -13,8 +14,6 @@ import { cn } from "@/lib/utils";
 // L'IA reçoit la liste (id + description) et répartit chaque média
 // dans la leçon la plus pertinente : elle assemble au lieu d'inventer.
 // ============================================================
-
-const MAX_IMAGE_BYTES = 1.5 * 1024 * 1024; // 1,5 Mo (mode démo : localStorage)
 
 export function MediaLibrary({
   media,
@@ -34,24 +33,25 @@ export function MediaLibrary({
     onChange([...media, { ...item, id: `${prefix}-${count}-${Date.now().toString(36)}` }]);
   }
 
-  function addImageFiles(e: React.ChangeEvent<HTMLInputElement>) {
+  // Les images partent vers /api/media et seule leur URL est conservée :
+  // encodées en base64 dans le cours, quelques visuels suffisaient à le
+  // rendre trop lourd pour être enregistré.
+  async function addImageFiles(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     e.target.value = "";
     for (const file of files) {
-      if (file.size > MAX_IMAGE_BYTES) {
-        alert(
-          `« ${file.name} » dépasse 1,5 Mo (limite du mode démo).\nRéduisez l'image ou utilisez son URL.`
-        );
-        continue;
-      }
-      const reader = new FileReader();
-      reader.onload = () =>
+      try {
+        const importe = await uploadFile(file);
         add({
           kind: "image",
           label: file.name.replace(/\.[^.]+$/, ""),
-          url: reader.result as string,
+          url: importe.url,
         });
-      reader.readAsDataURL(file);
+      } catch (err) {
+        alert(
+          `« ${file.name} » n'a pas pu être importé.\n${err instanceof Error ? err.message : ""}`
+        );
+      }
     }
   }
 

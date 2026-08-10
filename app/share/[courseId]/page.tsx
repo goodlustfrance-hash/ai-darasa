@@ -274,15 +274,18 @@ export default function SharePage() {
       </header>
 
       <main className="mx-auto max-w-4xl space-y-8 px-4 py-10">
+        {/* Format 16/9 et `object-contain` : la hauteur figée avec
+            `object-cover` rognait les couvertures, souvent des infographies
+            larges dont on perdait la moitié. */}
         <div className={cn(
-          "relative h-56 overflow-hidden rounded-2xl bg-gradient-to-br shadow-lg",
+          "relative aspect-video overflow-hidden rounded-2xl bg-gradient-to-br shadow-lg",
           course.cover_gradient ?? "from-violet-500 to-cyan-400"
         )}>
           {course.cover_image && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={course.cover_image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <img src={course.cover_image} alt="" className="absolute inset-0 h-full w-full object-contain" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
           <div className="absolute bottom-5 left-6 right-6">
             <p className="mb-2 text-xs font-medium uppercase tracking-wider text-white/70">Formation</p>
             <h1 className="text-2xl font-bold leading-snug text-white drop-shadow">{course.title}</h1>

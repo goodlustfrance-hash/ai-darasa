@@ -82,11 +82,26 @@ function renderBlock(block: LessonBlock): string {
   }
 }
 
+/**
+ * Rend absolues les URL des fichiers importés.
+ *
+ * Ces fichiers sont servis par /api/media/<id> : dans un export ouvert
+ * depuis le disque ou déposé sur un autre hébergement, une adresse
+ * relative ne mène nulle part.
+ */
+function absolutiserMedias<T>(valeur: T, appUrl: string): T {
+  if (!appUrl) return valeur;
+  return JSON.parse(
+    JSON.stringify(valeur).split('"/api/media/').join(`"${appUrl}/api/media/`)
+  ) as T;
+}
+
 export function buildStandaloneHtml(
-  course: Course,
+  courseOrigine: Course,
   brandName = "AI Darasa",
   appUrl = ""
 ): string {
+  const course = absolutiserMedias(courseOrigine, appUrl);
   const voice = course.voice ?? DEFAULT_VOICE_SETTINGS;
   const theme = course.theme;
 
