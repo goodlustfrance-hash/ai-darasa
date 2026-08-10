@@ -183,18 +183,22 @@ export default function StudentPage() {
                 key={course.id}
                 className="group flex flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10"
               >
+                {/* `object-cover` rognait les visuels : les couvertures sont
+                    souvent des infographies larges dont on perdait la moitié.
+                    `object-contain` montre l'image entière, le dégradé du cours
+                    servant de fond pour les bandes latérales. Le format 16/9
+                    remplace la hauteur figée pour laisser plus de place. */}
                 <div
-                  className={`relative h-36 overflow-hidden bg-gradient-to-br ${course.cover_gradient ?? "from-violet-500 to-cyan-400"}`}
+                  className={`relative aspect-video overflow-hidden bg-gradient-to-br ${course.cover_gradient ?? "from-violet-500 to-cyan-400"}`}
                 >
                   {course.cover_image && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={course.cover_image}
                       alt={course.title}
-                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="absolute inset-0 h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
                     />
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
                 </div>
                 <div className="flex flex-1 flex-col gap-2 p-4">
                   <h4 className="line-clamp-2 font-semibold leading-snug group-hover:text-primary">

@@ -16,7 +16,15 @@ export const dynamic = "force-dynamic";
 // JAMAIS renvoyées en clair — seul un aperçu masqué est exposé.
 // ============================================================
 
-const PROVIDERS: Provider[] = ["anthropic", "openai", "gemini", "groq", "mistral", "deepseek"];
+const PROVIDERS: Provider[] = [
+  "anthropic",
+  "openai",
+  "gemini",
+  "openrouter",
+  "groq",
+  "mistral",
+  "deepseek",
+];
 const EXTRA_PROVIDERS = ["elevenlabs", "kie", "replicate"];
 const ALL_PROVIDERS = [...PROVIDERS, ...EXTRA_PROVIDERS];
 
@@ -178,6 +186,14 @@ function catalog() {
       purpose: "Génération de cours — offre gratuite généreuse",
       default_model: DEFAULT_MODELS.gemini,
       console: "https://aistudio.google.com/apikey",
+    },
+    {
+      provider: "openrouter",
+      label: PROVIDER_LABELS.openrouter,
+      purpose:
+        "Une seule clé pour des centaines de modèles (Claude, GPT, Llama, Mistral…). Indiquez le modèle sous la forme « fournisseur/modèle ».",
+      default_model: DEFAULT_MODELS.openrouter,
+      console: "https://openrouter.ai/keys",
     },
     {
       provider: "groq",

@@ -10,7 +10,30 @@ import { decryptSecret } from "@/lib/crypto";
 // navigateur (elles sont chiffrées au repos en base).
 // ============================================================
 
-export type Provider = "anthropic" | "openai" | "gemini" | "groq" | "mistral" | "deepseek";
+export type Provider =
+  | "anthropic"
+  | "openai"
+  | "gemini"
+  | "groq"
+  | "mistral"
+  | "deepseek"
+  | "openrouter";
+
+/**
+ * Ordre d'essai des fournisseurs. Gemini reste en tête : c'est le seul dont
+ * les latences ont été mesurées sur ce projet et dont l'offre gratuite suffit
+ * à générer un cours. OpenRouter ferme la marche — passerelle universelle,
+ * elle rend accessible n'importe quel modèle avec une seule clé.
+ */
+export const PROVIDER_ORDER: Provider[] = [
+  "gemini",
+  "anthropic",
+  "openai",
+  "openrouter",
+  "groq",
+  "mistral",
+  "deepseek",
+];
 
 export interface ResolvedKey {
   provider: Provider;
@@ -27,6 +50,10 @@ export const DEFAULT_MODELS: Record<Provider, string> = {
   groq: "llama-3.3-70b-versatile",
   mistral: "mistral-large-latest",
   deepseek: "deepseek-chat",
+  // OpenRouter attend un identifiant préfixé du fournisseur. Ce défaut est
+  // volontairement économique ; le champ « modèle » du panneau permet de
+  // viser n'importe quel autre modèle du catalogue.
+  openrouter: "openai/gpt-4o-mini",
 };
 
 export const PROVIDER_LABELS: Record<Provider, string> = {
@@ -36,6 +63,7 @@ export const PROVIDER_LABELS: Record<Provider, string> = {
   groq: "Groq (Llama ultra-rapide)",
   mistral: "Mistral AI",
   deepseek: "DeepSeek",
+  openrouter: "OpenRouter (passerelle multi-modèles)",
 };
 
 // (résolution réelle via la fonction envKey ci-dessous)
@@ -54,6 +82,8 @@ function envKey(provider: Provider): string | undefined {
       return process.env.MISTRAL_API_KEY;
     case "deepseek":
       return process.env.DEEPSEEK_API_KEY;
+    case "openrouter":
+      return process.env.OPENROUTER_API_KEY;
   }
 }
 
@@ -123,11 +153,29 @@ export async function resolveKey(
 
 /** Premier fournisseur disponible, dans l'ordre de préférence. */
 export async function resolveAnyKey(orgId: string | null): Promise<ResolvedKey | null> {
-  for (const provider of ["anthropic", "openai", "gemini", "groq", "mistral", "deepseek"] as Provider[]) {
+  for (const provider of PROVIDER_ORDER) {
     const key = await resolveKey(provider, orgId);
     if (key) return key;
   }
   return null;
+}
+
+/**
+ * Toutes les clés utilisables, dans l'ordre de préférence. Renvoyer une liste
+ * plutôt qu'une seule clé permet de basculer sur le fournisseur suivant quand
+ * l'un rend un quota dépassé ou une clé révoquée, au lieu d'échouer d'emblée.
+ */
+export async function resolveAllKeys(orgId: string | null): Promise<ResolvedKey[]> {
+  const keys: ResolvedKey[] = [];
+  for (const provider of PROVIDER_ORDER) {
+    try {
+      const key = await resolveKey(provider, orgId);
+      if (key) keys.push(key);
+    } catch {
+      // Clé indéchiffrable ou base indisponible : on continue avec les autres
+    }
+  }
+  return keys;
 }
 
 // ============================================================
@@ -158,6 +206,15 @@ export async function generateText(
       return generateWithOpenAICompat(key.apiKey, model, options, "https://api.mistral.ai/v1");
     case "deepseek":
       return generateWithOpenAICompat(key.apiKey, model, options, "https://api.deepseek.com/v1");
+    case "openrouter":
+      return generateWithOpenAICompat(
+        key.apiKey,
+        model,
+        options,
+        "https://openrouter.ai/api/v1",
+        // OpenRouter attribue les requêtes à une application via ces en-têtes
+        { "HTTP-Referer": "https://aidarasa.com", "X-Title": "AI Darasa" }
+      );
   }
 }
 
@@ -257,10 +314,11 @@ async function generateWithOpenAICompat(
   apiKey: string,
   model: string,
   { system, prompt, maxTokens = 16000 }: GenerateOptions,
-  baseURL: string
+  baseURL: string,
+  defaultHeaders?: Record<string, string>
 ): Promise<string> {
   const { default: OpenAI } = await import("openai");
-  const client = new OpenAI({ apiKey, baseURL });
+  const client = new OpenAI({ apiKey, baseURL, defaultHeaders });
 
   const completion = await client.chat.completions.create({
     model,

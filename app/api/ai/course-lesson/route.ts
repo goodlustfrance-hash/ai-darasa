@@ -1,5 +1,4 @@
-import { callGeminiJsonWithKeys } from "@/lib/ai-parsers/gemini-edge";
-import { geminiKeyCandidates, missingKeyMessage } from "@/lib/ai-parsers/resolve-gemini-key";
+import { generateCourseJson } from "@/lib/ai-parsers/generate-json";
 
 // Runtime Node : voir la note dans course-outline (clé chiffrée en base,
 // indispensable sur mobile). Un appel de leçon dure ~15 s.
@@ -31,10 +30,6 @@ export async function POST(req: Request) {
       return Response.json({ error: "Paramètres de leçon manquants" }, { status: 400 });
     }
 
-    const keys = await geminiKeyCandidates(body.api_key, body.org_id);
-    if (!keys.length) {
-      return Response.json({ error: missingKeyMessage() }, { status: 400 });
-    }
 
     // Le formateur a fourni ses propres médias pour cette leçon : l'IA ne doit
     // pas en inventer en doublon.
@@ -74,7 +69,13 @@ ${hasImage ? "- Le formateur fournit déjà une image : ne renseigne PAS image_p
 ${source.slice(0, 15_000)}`;
 
     const model = typeof body.model === "string" && body.model ? body.model : undefined;
-    const lesson = await callGeminiJsonWithKeys<LessonContent>(keys, prompt, 8192, model);
+    const lesson = await generateCourseJson<LessonContent>({
+      clientKey: body.api_key,
+      orgId: body.org_id,
+      model,
+      prompt,
+      maxTokens: 8192,
+    });
 
     return Response.json({ lesson });
   } catch (e) {

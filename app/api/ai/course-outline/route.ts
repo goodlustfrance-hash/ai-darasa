@@ -1,5 +1,5 @@
-import { callGeminiJsonWithKeys, ingestEdge } from "@/lib/ai-parsers/gemini-edge";
-import { geminiKeyCandidates, missingKeyMessage } from "@/lib/ai-parsers/resolve-gemini-key";
+import { ingestEdge } from "@/lib/ai-parsers/gemini-edge";
+import { generateCourseJson } from "@/lib/ai-parsers/generate-json";
 
 // Runtime Node (et non Edge) : la clé Gemini peut vivre chiffrée en base,
 // or mysql2 et node:crypto n'existent pas en Edge. Sans cet accès, un
@@ -86,26 +86,22 @@ export async function POST(req: Request) {
       return Response.json({ error: "Contenu source trop court ou illisible" }, { status: 400 });
     }
 
-    const keys = await geminiKeyCandidates(body.api_key, body.org_id);
-    if (!keys.length) {
-      return Response.json({ error: missingKeyMessage() }, { status: 400 });
-    }
-
     const instructions = typeof body.instructions === "string" ? body.instructions : undefined;
     const media = Array.isArray(body.media)
       ? (body.media as { id: string; kind: string; label: string }[])
       : undefined;
     const model = typeof body.model === "string" && body.model ? body.model : undefined;
 
-    const outline = await callGeminiJsonWithKeys<CourseOutline>(
-      keys,
-      buildOutlinePrompt(source, instructions, media),
-      8192, // marge pour les tokens de réflexion des modèles récents
-      model
-    );
+    const outline = await generateCourseJson<CourseOutline>({
+      clientKey: body.api_key,
+      orgId: body.org_id,
+      model,
+      prompt: buildOutlinePrompt(source, instructions, media),
+      maxTokens: 8192, // marge pour les tokens de réflexion des modèles récents
+    });
 
     if (!outline?.modules?.length) {
-      return Response.json({ error: "Gemini n'a pas produit de modules — réessayez." }, { status: 502 });
+      return Response.json({ error: "Le modèle n'a produit aucun module — réessayez." }, { status: 502 });
     }
 
     // Le client renvoie `source` à chaque appel de leçon : on le retourne
