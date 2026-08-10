@@ -1,9 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
+import { and, eq, isNull } from "drizzle-orm";
 import { ingestSource } from "@/lib/ai-parsers/ingest";
 import {
   generateCourseFromContent,
   type GenerationOptions,
 } from "@/lib/ai-parsers/gemini";
+import { getDb, isDbConfigured, schema } from "@/lib/db";
+import { decryptSecret } from "@/lib/crypto";
+
+async function getPlatformGeminiKey(): Promise<string | null> {
+  if (!isDbConfigured()) return null;
+  try {
+    const db = getDb()!;
+    const rows = await db
+      .select({ encryptedKey: schema.apiKeys.encryptedKey })
+      .from(schema.apiKeys)
+      .where(
+        and(
+          isNull(schema.apiKeys.orgId),
+          eq(schema.apiKeys.provider, "gemini"),
+          eq(schema.apiKeys.isActive, true)
+        )
+      )
+      .limit(1);
+    if (!rows[0]?.encryptedKey) return null;
+    return decryptSecret(rows[0].encryptedKey);
+  } catch {
+    return null;
+  }
+}
 
 export const runtime = "nodejs";
 // 60 s max : compatible avec le plan gratuit (Hobby) de Vercel
@@ -69,6 +94,12 @@ export async function POST(req: NextRequest) {
         { error: "Contenu source trop court ou illisible" },
         { status: 400 }
       );
+    }
+
+    // Fallback : clé Gemini plateforme stockée chiffrée en base
+    if (!options.apiKey && !process.env.GEMINI_API_KEY) {
+      const platformKey = await getPlatformGeminiKey();
+      if (platformKey) options.apiKey = platformKey;
     }
 
     const course = await generateCourseFromContent(sourceContent, options);

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { BookOpen, Copy, GraduationCap, Plus, Sparkles, Users } from "lucide-react";
+import { BookOpen, Copy, GraduationCap, Plus, Sparkles, Trash2, Users } from "lucide-react";
 import { PageTransition, StaggerContainer, StaggerItem } from "@/components/animations";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,6 +18,21 @@ export default function AdminProPage() {
   const [loading, setLoading] = React.useState(true);
   const [newCourseOpen, setNewCourseOpen] = React.useState(false);
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
+  const [deletingId, setDeletingId] = React.useState<string | null>(null);
+
+  async function deleteCourse(courseId: string) {
+    if (!confirm("Supprimer cette formation ? Cette action est irréversible.")) return;
+    setDeletingId(courseId);
+    try {
+      const res = await fetch(`/api/courses/${courseId}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Erreur lors de la suppression");
+      reload();
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Erreur lors de la suppression");
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   function shareUrl(courseId: string) {
     const url = `${window.location.origin}/share/${courseId}`;
@@ -156,6 +171,16 @@ export default function AdminProPage() {
                     <Link href={`/share/${course.id}`} target="_blank" onClick={(e) => e.stopPropagation()}>
                       Aperçu public
                     </Link>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    disabled={deletingId === course.id}
+                    onClick={(e) => { e.preventDefault(); deleteCourse(course.id); }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {deletingId === course.id ? "…" : "Supprimer"}
                   </Button>
                 </div>
               }

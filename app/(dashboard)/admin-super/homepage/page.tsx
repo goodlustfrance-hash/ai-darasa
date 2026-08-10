@@ -24,7 +24,6 @@ import {
 } from "@/lib/featured-courses";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-
 // ── Icônes des sections ───────────────────────────────────────────────────────
 const SECTION_ICONS: Record<keyof HomepageSettings["sections"], React.ElementType> = {
   features:     Sparkles,

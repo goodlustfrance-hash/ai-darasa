@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  BookMarked,
   Building2,
   Globe,
   Home,
@@ -38,6 +39,7 @@ const NAV: Record<string, { title: string; items: NavItem[] }> = {
       { href: "/admin-super/contact-info", label: "Coordonnées", icon: Phone },
       { href: "/admin-super/approvals", label: "Validations", icon: UserCheck },
       { href: "/admin-super/clients", label: "Clients PRO", icon: Building2 },
+      { href: "/admin-super/courses", label: "Formations", icon: BookMarked },
       { href: "/admin-super/users", label: "Comptes & progressions", icon: Users },
       { href: "/admin-super/api-keys", label: "Clés API", icon: Key },
       // Accès total : le Super Admin dispose aussi de tous les outils PRO

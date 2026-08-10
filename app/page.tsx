@@ -503,15 +503,18 @@ export default function LandingPage() {
                     <FadeIn key={course.id} delay={i * 0.05}>
                       <div className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-gray-300/60">
                         <div className={cn(
-                          "relative h-52 overflow-hidden bg-gradient-to-br",
-                          (course as { cover_image?: string }).cover_image ? "bg-white" : (course.cover_gradient ?? "from-blue-600 to-cyan-400")
+                          "relative h-52 overflow-hidden",
+                          (course as { cover_image?: string }).cover_image
+                            ? "bg-gray-100"
+                            : cn("bg-gradient-to-br", course.cover_gradient ?? "from-blue-600 to-cyan-400")
                         )}>
-                          {(course as { cover_image?: string }).cover_image && (
+                          {(course as { cover_image?: string }).cover_image ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={(course as { cover_image?: string }).cover_image} alt={course.title}
-                              className="absolute inset-0 h-full w-full object-contain transition-transform duration-500 group-hover:scale-105" />
+                              className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105" />
+                          ) : (
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
                           )}
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
                           {category && (
                             <span className="absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white" style={{ backgroundColor: accent }}>
                               {category}
