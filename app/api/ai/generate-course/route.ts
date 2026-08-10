@@ -111,7 +111,19 @@ export async function POST(req: NextRequest) {
           if (platformKey) capturedOptions.apiKey = platformKey;
         }
 
-        const course = await generateCourseFromContent(capturedContent, capturedOptions);
+        // Sur Vercel Hobby la limite est 10 s — on coupe à 8,5 s pour avoir
+        // le temps d'envoyer un message d'erreur propre au client.
+        const TIMEOUT_MS = Number(process.env.GENERATION_TIMEOUT_MS ?? 8_500);
+        const coursePromise = generateCourseFromContent(capturedContent, capturedOptions);
+        const timeoutPromise = new Promise<never>((_, reject) =>
+          setTimeout(
+            () => reject(new Error(
+              "Délai dépassé. Sur Vercel Hobby la limite est 10 s : passez sur un plan Pro ou ajoutez GENERATION_TIMEOUT_MS=55000 dans vos variables d'environnement Vercel Pro."
+            )),
+            TIMEOUT_MS
+          )
+        );
+        const course = await Promise.race([coursePromise, timeoutPromise]);
         const demo = !capturedOptions.apiKey && !process.env.GEMINI_API_KEY;
         send({ done: true, course, demo });
       } catch (e) {
