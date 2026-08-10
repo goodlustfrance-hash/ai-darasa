@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Database, Key, RefreshCw, ShieldCheck, XCircle } from "lucide-react";
+import { CheckCircle2, Database, Key, Mail, RefreshCw, Send, ShieldCheck, XCircle } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { ServerApiKeysPanel } from "@/components/server-api-keys-panel";
 import { Badge } from "@/components/ui/badge";
@@ -13,11 +13,40 @@ interface AdminStatus {
   encryption: { configured: boolean };
   providers: Record<string, { configured: boolean; source: string; model?: string }>;
   tts: { configured: boolean; engine: string };
+  email?: { configured: boolean; host: string | null; user: string | null; port: string };
+}
+
+interface TestEmailResult {
+  ok: boolean;
+  etape?: string;
+  error?: string;
+  code?: string | null;
+  indice?: string;
+  destinataire?: string;
 }
 
 export default function ApiKeysPage() {
   const [status, setStatus] = React.useState<AdminStatus | null>(null);
   const [loading, setLoading] = React.useState(true);
+  const [testing, setTesting] = React.useState(false);
+  const [testResult, setTestResult] = React.useState<TestEmailResult | null>(null);
+
+  async function sendTestEmail() {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const res = await fetch("/api/admin/test-email", { method: "POST" });
+      setTestResult(await res.json());
+    } catch (e) {
+      setTestResult({
+        ok: false,
+        etape: "réseau",
+        error: e instanceof Error ? e.message : "Requête impossible",
+      });
+    } finally {
+      setTesting(false);
+    }
+  }
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -59,6 +88,14 @@ export default function ApiKeysPage() {
           detail: status.tts.engine,
           ok: status.tts.configured,
           icon: Key,
+        },
+        {
+          name: "Envoi d'emails",
+          detail: status.email?.configured
+            ? `${status.email.host} — expéditeur ${status.email.user}`
+            : "SMTP non configuré : aucune notification de validation ne part",
+          ok: Boolean(status.email?.configured),
+          icon: Mail,
         },
       ]
     : [];
@@ -121,6 +158,49 @@ export default function ApiKeysPage() {
               </Badge>
             </div>
           ))}
+
+          {/* Un SMTP « configuré » n'est pas un SMTP qui fonctionne : les
+              identifiants peuvent être acceptés depuis un poste personnel et
+              refusés depuis les serveurs Vercel. Seul un envoi réel tranche. */}
+          {status?.email?.configured && (
+            <div className="rounded-lg border border-dashed p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">Vérifier l&apos;envoi réel</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Envoie un message de test à votre adresse, par le chemin
+                    exact qu&apos;empruntent les notifications de validation.
+                  </p>
+                </div>
+                <Button variant="outline" size="sm" onClick={sendTestEmail} disabled={testing}>
+                  <Send className={testing ? "h-4 w-4 animate-pulse" : "h-4 w-4"} />
+                  {testing ? "Envoi…" : "Envoyer un test"}
+                </Button>
+              </div>
+
+              {testResult && (
+                <div
+                  className={
+                    testResult.ok
+                      ? "mt-3 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800"
+                      : "mt-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+                  }
+                >
+                  {testResult.ok ? (
+                    <p>✓ Message envoyé à {testResult.destinataire}.</p>
+                  ) : (
+                    <p>
+                      ✗ Échec à l&apos;étape « {testResult.etape} »
+                      {testResult.code ? ` (${testResult.code})` : ""} : {testResult.error}
+                    </p>
+                  )}
+                  {testResult.indice && (
+                    <p className="mt-1.5 text-xs opacity-80">{testResult.indice}</p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {envProviders.length > 0 && (
             <div className="rounded-lg border border-dashed p-4">
