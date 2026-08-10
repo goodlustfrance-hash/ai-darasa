@@ -17,6 +17,14 @@ const FALLBACK_MODELS = ["gemini-flash-latest", "gemini-2.0-flash", "gemini-flas
 const RETRYABLE = /quota|rate limit|429|503|unavailable|overloaded|high demand/i;
 const MODEL_GONE = /404|not found|no longer available|deprecated/i;
 
+/** Clé refusée par Google : la source suivante mérite d'être essayée. */
+export class InvalidKeyError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidKeyError";
+  }
+}
+
 /**
  * Appelle Gemini en JSON strict, avec repli de modèle et retry
  * exponentiel sur 429 (le quota gratuit est d'environ 15 req/min).
@@ -57,8 +65,8 @@ export async function callGeminiJson<T>(
 
         if (!res.ok) {
           const msg = data.error?.message ?? `HTTP ${res.status}`;
-          if (/api key|API_KEY_INVALID|UNAUTHENTICATED|401|403/i.test(msg)) {
-            throw new Error("Clé API Gemini invalide — vérifiez-la sur aistudio.google.com/apikey.");
+          if (/api key|API_KEY_INVALID|UNAUTHENTICATED|permission denied|401|403/i.test(msg)) {
+            throw new InvalidKeyError(msg);
           }
           lastErr = msg;
           if (MODEL_GONE.test(msg)) break;          // modèle mort → modèle suivant
@@ -88,9 +96,11 @@ export async function callGeminiJson<T>(
           throw new Error(`Gemini n'a pas retourné un JSON valide. (Aperçu : ${cleaned.slice(0, 100)})`);
         }
       } catch (e) {
+        // Clé refusée : inutile de retenter, l'appelant essaiera une autre source
+        if (e instanceof InvalidKeyError) throw e;
         const msg = e instanceof Error ? e.message : String(e);
         lastErr = msg;
-        // Erreur définitive (clé invalide, JSON cassé…) → on remonte tout de suite
+        // Erreur définitive (JSON cassé…) → on remonte tout de suite
         if (!RETRYABLE.test(msg) && !MODEL_GONE.test(msg)) throw e;
         if (MODEL_GONE.test(msg)) break;
         await sleep(1500 * (attempt + 1));
@@ -102,6 +112,38 @@ export async function callGeminiJson<T>(
     throw new Error("Quota Gemini gratuit dépassé — patientez une minute puis réessayez.");
   }
   throw new Error(`Aucun modèle Gemini disponible (${lastErr.slice(0, 150)})`);
+}
+
+/**
+ * Essaie chaque clé disponible dans l'ordre : une clé périmée en base ne
+ * doit pas bloquer la génération si une autre source en a une valide.
+ * L'erreur finale nomme les sources tentées pour rester diagnosticable.
+ */
+export async function callGeminiJsonWithKeys<T>(
+  candidates: { source: string; key: string }[],
+  prompt: string,
+  maxOutputTokens: number,
+  preferredModel?: string
+): Promise<T> {
+  const rejected: string[] = [];
+
+  for (const candidate of candidates) {
+    try {
+      return await callGeminiJson<T>(candidate.key, prompt, maxOutputTokens, preferredModel);
+    } catch (e) {
+      if (e instanceof InvalidKeyError) {
+        rejected.push(candidate.source);
+        continue; // source suivante
+      }
+      throw e; // quota, JSON invalide… : rien à voir avec la clé
+    }
+  }
+
+  throw new Error(
+    `Clé API Gemini refusée par Google (source${rejected.length > 1 ? "s" : ""} essayée${
+      rejected.length > 1 ? "s" : ""
+    } : ${rejected.join(", ")}). Créez une clé sur aistudio.google.com/apikey puis enregistrez-la dans Clés API.`
+  );
 }
 
 function sleep(ms: number): Promise<void> {

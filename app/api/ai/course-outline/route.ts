@@ -1,5 +1,5 @@
-import { callGeminiJson, ingestEdge } from "@/lib/ai-parsers/gemini-edge";
-import { missingKeyMessage, resolveGeminiKey } from "@/lib/ai-parsers/resolve-gemini-key";
+import { callGeminiJsonWithKeys, ingestEdge } from "@/lib/ai-parsers/gemini-edge";
+import { geminiKeyCandidates, missingKeyMessage } from "@/lib/ai-parsers/resolve-gemini-key";
 
 // Runtime Node (et non Edge) : la clé Gemini peut vivre chiffrée en base,
 // or mysql2 et node:crypto n'existent pas en Edge. Sans cet accès, un
@@ -86,8 +86,8 @@ export async function POST(req: Request) {
       return Response.json({ error: "Contenu source trop court ou illisible" }, { status: 400 });
     }
 
-    const apiKey = await resolveGeminiKey(body.api_key, body.org_id);
-    if (!apiKey) {
+    const keys = await geminiKeyCandidates(body.api_key, body.org_id);
+    if (!keys.length) {
       return Response.json({ error: missingKeyMessage() }, { status: 400 });
     }
 
@@ -97,8 +97,8 @@ export async function POST(req: Request) {
       : undefined;
     const model = typeof body.model === "string" && body.model ? body.model : undefined;
 
-    const outline = await callGeminiJson<CourseOutline>(
-      apiKey,
+    const outline = await callGeminiJsonWithKeys<CourseOutline>(
+      keys,
       buildOutlinePrompt(source, instructions, media),
       4096,
       model

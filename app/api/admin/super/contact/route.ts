@@ -21,10 +21,22 @@ export async function GET() {
       .from(schema.platformSettings)
       .where(eq(schema.platformSettings.key, "contact_info"))
       .limit(1);
-    return NextResponse.json({ contact: row ? row.value : null });
+    // mysql2 peut renvoyer une colonne JSON sous forme de chaîne
+    const value = row ? row.value : null;
+    const contact =
+      typeof value === "string" ? (safeParse(value) as unknown) : value;
+    return NextResponse.json({ contact });
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
     return NextResponse.json({ contact: null });
+  }
+}
+
+function safeParse(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
   }
 }
 

@@ -28,11 +28,18 @@ export default function ContactPage() {
   const [info, setInfo]     = React.useState<ContactInfo | null>(null);
 
   React.useEffect(() => {
-    // localStorage en premier (instantané), puis DB si disponible
+    // localStorage en premier (instantané), puis la base — seule source
+    // disponible depuis un appareil qui n'a jamais servi à l'édition.
     setInfo(loadContactInfo());
     fetch("/api/public/contact", { cache: "no-store" })
       .then((r) => r.json())
-      .then((d) => { if (d.contact) setInfo(d.contact as ContactInfo); })
+      .then((d) => {
+        const c = typeof d.contact === "string" ? JSON.parse(d.contact) : d.contact;
+        // Une donnée partielle ferait planter le rendu (ci.emails.filter…)
+        if (c && typeof c === "object") {
+          setInfo({ ...c, emails: c.emails ?? [], phones: c.phones ?? [] } as ContactInfo);
+        }
+      })
       .catch(() => {});
   }, []);
 
@@ -184,7 +191,7 @@ export default function ContactPage() {
               <div className="space-y-4">
 
                 {/* Emails */}
-                {ci?.emails.filter(e => e.email).map(em => (
+                {(ci?.emails ?? []).filter(e => e.email).map(em => (
                   <div key={em.id} className="flex items-start gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f97316]/20">
                       <Mail className="h-4 w-4 text-[#f97316]" />
@@ -197,7 +204,7 @@ export default function ContactPage() {
                 ))}
 
                 {/* Téléphones */}
-                {ci?.phones.filter(p => p.number).map(ph => (
+                {(ci?.phones ?? []).filter(p => p.number).map(ph => (
                   <div key={ph.id} className="flex items-start gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f97316]/20">
                       <Phone className="h-4 w-4 text-[#f97316]" />
@@ -266,21 +273,6 @@ export default function ContactPage() {
               </div>
             )}
 
-            <div className="rounded-2xl border border-gray-200 bg-gray-50 p-6">
-              <h4 className="mb-3 font-bold text-[#0f1f3d]">Questions fréquentes</h4>
-              <div className="space-y-3 text-sm text-gray-600">
-                {[
-                  { q: "La plateforme est-elle gratuite ?",       a: "Oui, l'accès de base est entièrement gratuit pour les formateurs et les apprenants." },
-                  { q: "Puis-je créer des formations personnalisées ?", a: "Absolument. Notre IA génère votre cours en quelques secondes à partir d'un simple sujet." },
-                  { q: "Comment intégrer AI Darasa à mon site ?", a: "Via un simple code iframe ou Web Component disponible dans la section Export & Embed." },
-                ].map(({ q, a }) => (
-                  <div key={q} className="rounded-xl border border-gray-200 bg-white p-4">
-                    <p className="mb-1 font-medium text-[#0f1f3d]">{q}</p>
-                    <p className="text-xs text-gray-500">{a}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
           </motion.div>
         </div>
       </main>
