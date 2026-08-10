@@ -43,6 +43,7 @@ export default function BuilderPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [result, setResult] = React.useState<AIGeneratedCourse | null>(null);
   const [isDemoResult, setIsDemoResult] = React.useState(false);
+  const [progress, setProgress] = React.useState<{ done: number; total: number; label: string } | null>(null);
 
   const role = useRole();
   const [orgId, setOrgId] = React.useState("org-acme");
@@ -57,6 +58,7 @@ export default function BuilderPage() {
     setError(null);
     setResult(null);
     setGenerating(true);
+    setProgress(null);
     try {
       // L'IA ne reçoit que le manifeste (id, type, description) — jamais les
       // fichiers eux-mêmes : les URLs sont réinjectées localement après coup.
@@ -69,78 +71,134 @@ export default function BuilderPage() {
       // Clés apportées par l'organisation ou la plateforme
       const keys = effectiveKeys(orgId);
 
+      // Un cours complet en un seul appel Gemini prend ~50 s : au-delà de
+      // toutes les limites Vercel. La génération est donc découpée en appels
+      // courts — squelette (~9 s) puis une leçon à la fois (~15 s).
+
+      // Étape 0 — PDF/DOCX : extraction du texte côté serveur Node
+      let sourcePayload: Record<string, string>;
       if (tab === "file" && file) {
-        // Upload fichier → Node.js → réponse JSON simple
+        setProgress({ done: 0, total: 1, label: "Lecture du document…" });
         const form = new FormData();
         form.append("file", file);
-        form.append("instructions", instructions);
-        form.append("media", JSON.stringify(mediaManifest));
-        if (keys.gemini) form.append("api_key", keys.gemini);
-        if (keys.gemini_model) form.append("model", keys.gemini_model);
-        const res = await fetch("/api/ai/generate-course", { method: "POST", body: form });
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({ error: `Erreur ${res.status}` }));
-          throw new Error(err.error ?? `Erreur ${res.status}`);
-        }
-        const data = await res.json() as { course: AIGeneratedCourse; demo: boolean; error?: string };
-        if (data.error) throw new Error(data.error);
-        setResult(data.course);
-        setIsDemoResult(Boolean(data.demo));
+        const res = await fetch("/api/ai/extract-file", { method: "POST", body: form });
+        const data = await res.json() as { text?: string; error?: string };
+        if (!res.ok || data.error) throw new Error(data.error ?? `Erreur ${res.status}`);
+        sourcePayload = { kind: "text", text: data.text! };
+      } else if (tab === "text") {
+        sourcePayload = { kind: "text", text };
+      } else if (tab === "url") {
+        sourcePayload = { kind: "url", url };
       } else {
-        // Texte / URL / Vidéo → Edge → réponse SSE (heartbeats toutes les 3 s, pas de timeout CDN)
-        const payload = {
-          ...(tab === "text"
-            ? { kind: "text", text }
-            : tab === "url"
-              ? { kind: "url", url }
-              : { kind: "video", url: videoUrl }),
+        sourcePayload = { kind: "video", url: videoUrl };
+      }
+
+      // Étape 1 — squelette du cours
+      setProgress({ done: 0, total: 1, label: "Construction du plan de cours…" });
+      const outlineRes = await fetch("/api/ai/course-outline", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...sourcePayload,
           instructions,
           media: mediaManifest,
           api_key: keys.gemini,
           model: keys.gemini_model,
+        }),
+      });
+      const outlineData = await outlineRes.json() as {
+        outline?: {
+          title: string;
+          description: string;
+          objectives: string[];
+          cover_image_prompt?: string;
+          modules: { title: string; lessons: { title: string; media_ids?: string[] }[] }[];
         };
-        const res = await fetch("/api/ai/generate-course-fast", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({ error: `Erreur ${res.status}` }));
-          throw new Error(err.error ?? `Erreur ${res.status}`);
-        }
-        // Lecture du stream SSE
-        const reader = res.body!.getReader();
-        const dec = new TextDecoder();
-        let buf = "";
-        let settled = false;
-        while (!settled) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buf += dec.decode(value, { stream: true });
-          const lines = buf.split("\n");
-          buf = lines.pop() ?? "";
-          for (const line of lines) {
-            if (!line.startsWith("data: ")) continue;
-            const evt = JSON.parse(line.slice(6)) as {
-              status?: string;
-              done?: boolean;
-              course?: AIGeneratedCourse;
-              demo?: boolean;
-              error?: string;
-            };
-            if (evt.done) {
-              if (evt.error) throw new Error(evt.error);
-              setResult(evt.course!);
-              setIsDemoResult(Boolean(evt.demo));
-              settled = true;
-              break;
-            }
-          }
-        }
+        source?: string;
+        error?: string;
+      };
+      if (!outlineRes.ok || outlineData.error || !outlineData.outline) {
+        throw new Error(outlineData.error ?? `Erreur ${outlineRes.status}`);
       }
+      const outline = outlineData.outline;
+      const source = outlineData.source ?? "";
+
+      // Étape 2 — rédaction leçon par leçon.
+      // Concurrence limitée à 2 : le quota gratuit Gemini (~15 req/min)
+      // rejette les rafales parallèles avec un HTTP 429.
+      const jobs = outline.modules.flatMap((mod, mi) =>
+        mod.lessons.map((les, li) => ({ mi, li, mod, les }))
+      );
+      const total = jobs.length;
+      let completed = 0;
+      setProgress({ done: 0, total, label: `0 / ${total} leçons rédigées` });
+
+      const lessonContents = new Array<Record<string, unknown>>(total);
+      const CONCURRENCY = 2;
+      let cursor = 0;
+
+      const worker = async (): Promise<void> => {
+        while (cursor < jobs.length) {
+          const idx = cursor++;
+          const job = jobs[idx];
+          const mediaIds = job.les.media_ids ?? [];
+          const res = await fetch("/api/ai/course-lesson", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              course_title: outline.title,
+              module_title: job.mod.title,
+              lesson_title: job.les.title,
+              source,
+              has_image: mediaIds.some((id) => media.find((m) => m.id === id)?.kind === "image"),
+              has_video: mediaIds.some((id) => media.find((m) => m.id === id)?.kind === "video"),
+              api_key: keys.gemini,
+              model: keys.gemini_model,
+            }),
+          });
+          const data = await res.json() as { lesson?: Record<string, unknown>; error?: string };
+          if (!res.ok || data.error || !data.lesson) {
+            throw new Error(data.error ?? `Erreur ${res.status} sur « ${job.les.title} »`);
+          }
+          lessonContents[idx] = data.lesson;
+          completed += 1;
+          setProgress({ done: completed, total, label: `${completed} / ${total} leçons rédigées` });
+        }
+      };
+
+      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, total) }, () => worker()));
+
+      // Assemblage final
+      const course: AIGeneratedCourse = {
+        title: outline.title,
+        description: outline.description,
+        objectives: outline.objectives ?? [],
+        cover_image_prompt: outline.cover_image_prompt,
+        modules: outline.modules.map((mod, mi) => ({
+          title: mod.title,
+          lessons: mod.lessons.map((les, li) => {
+            const idx = jobs.findIndex((j) => j.mi === mi && j.li === li);
+            const content = (lessonContents[idx] ?? {}) as Record<string, unknown>;
+            return {
+              title: les.title,
+              text_content: String(content.text_content ?? ""),
+              image_prompt: content.image_prompt as string | undefined,
+              image_caption: content.image_caption as string | undefined,
+              video_search: content.video_search as string | undefined,
+              exercise: content.exercise as string | undefined,
+              media_ids: les.media_ids,
+              quiz: content.quiz as AIGeneratedCourse["modules"][number]["lessons"][number]["quiz"],
+            };
+          }),
+        })),
+      };
+
+      setResult(course);
+      setIsDemoResult(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur inattendue");
     } finally {
+      setProgress(null);
       setGenerating(false);
     }
   }
@@ -360,10 +418,26 @@ export default function BuilderPage() {
                   L&apos;IA structure votre cours…
                 </CardTitle>
                 <CardDescription>
-                  Analyse du contenu, découpage en modules, rédaction des leçons et quiz
+                  {progress?.label ?? "Analyse du contenu…"}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
+                {progress && progress.total > 1 && (
+                  <div className="space-y-1.5 pb-2">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
+                      <motion.div
+                        className="h-full rounded-full bg-primary"
+                        initial={{ width: 0 }}
+                        animate={{ width: `${(progress.done / progress.total) * 100}%` }}
+                        transition={{ duration: 0.4, ease: "easeOut" }}
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Chaque leçon est rédigée séparément pour un contenu plus riche —
+                      comptez environ 15 secondes par leçon.
+                    </p>
+                  </div>
+                )}
                 <ShimmerBlock className="h-8 w-2/3" />
                 <ShimmerBlock className="h-4 w-full" />
                 <ShimmerBlock className="h-4 w-5/6" />

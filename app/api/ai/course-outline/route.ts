@@ -1,0 +1,113 @@
+import { callGeminiJson, ingestEdge, resolveApiKey } from "@/lib/ai-parsers/gemini-edge";
+
+export const runtime = "edge";
+export const maxDuration = 30;
+
+// Étape 1/2 de la génération : le SQUELETTE du cours (titres uniquement).
+// Rapide (~9 s mesuré) car la sortie est petite. Le contenu des leçons est
+// ensuite produit leçon par leçon via /api/ai/course-lesson.
+
+export interface CourseOutline {
+  title: string;
+  description: string;
+  objectives: string[];
+  cover_image_prompt?: string;
+  modules: { title: string; lessons: { title: string; media_ids?: string[] }[] }[];
+}
+
+function buildOutlinePrompt(
+  source: string,
+  instructions?: string,
+  media?: { id: string; kind: string; label: string }[]
+): string {
+  const parts: string[] = [
+    `Tu es un ingénieur pédagogique expert. À partir du contenu source, produis UNIQUEMENT
+le SQUELETTE d'un cours e-learning professionnel EN FRANÇAIS. Ne rédige PAS le contenu des leçons.
+
+Réponds UNIQUEMENT avec un objet JSON valide (sans backticks, sans markdown) :
+{
+  "title": "Titre accrocheur du cours",
+  "description": "Description engageante en 2-3 phrases",
+  "objectives": ["Objectif 1", "Objectif 2", "Objectif 3", "Objectif 4"],
+  "cover_image_prompt": "English prompt for a beautiful cover illustration (modern, professional, vibrant)",
+  "modules": [
+    { "title": "Titre du module", "lessons": [{ "title": "Titre de la leçon" }] }
+  ]
+}
+
+Règles :
+- 3 à 5 modules, 2 à 3 leçons par module.
+- Progression pédagogique logique : du général au spécifique.
+- Titres de leçons précis et descriptifs (pas de "Leçon 1").
+- cover_image_prompt EN ANGLAIS ; tout le reste en FRANÇAIS.
+- Reste fidèle au contenu source.`,
+  ];
+
+  if (instructions?.trim()) {
+    parts.push(
+      `\n\n--- CONSIGNES DU FORMATEUR (PRIORITÉ ABSOLUE : nombre de modules/leçons, angle, public, ton) ---\n${instructions.trim()}`
+    );
+  }
+
+  if (media?.length) {
+    const list = media
+      .map((m) => `- id "${m.id}" (${m.kind === "image" ? "IMAGE" : "VIDÉO"}) : ${m.label}`)
+      .join("\n");
+    parts.push(
+      `\n\n--- MÉDIAS FOURNIS PAR LE FORMATEUR ---\n${list}\n\nAjoute à chaque leçon un champ "media_ids": ["id", …] avec les médias les PLUS pertinents (0, 1 ou 2 par leçon). CHAQUE média fourni doit apparaître dans au moins une leçon.`
+    );
+  }
+
+  parts.push(`\n\n--- CONTENU SOURCE ---\n\n${source.slice(0, 30_000)}`);
+  return parts.join("");
+}
+
+export async function POST(req: Request) {
+  try {
+    const body = (await req.json()) as Record<string, unknown>;
+    const kind = String(body.kind ?? "");
+
+    if (!["text", "url", "video"].includes(kind)) {
+      return Response.json({ error: "Type de source invalide" }, { status: 400 });
+    }
+
+    const source = await ingestEdge(
+      kind,
+      typeof body.text === "string" ? body.text : undefined,
+      typeof body.url === "string" ? body.url : undefined
+    );
+
+    if (source.trim().length < 20) {
+      return Response.json({ error: "Contenu source trop court ou illisible" }, { status: 400 });
+    }
+
+    const apiKey = resolveApiKey(body.api_key);
+    if (!apiKey) {
+      return Response.json({ error: "Aucune clé API Gemini configurée." }, { status: 400 });
+    }
+
+    const instructions = typeof body.instructions === "string" ? body.instructions : undefined;
+    const media = Array.isArray(body.media)
+      ? (body.media as { id: string; kind: string; label: string }[])
+      : undefined;
+    const model = typeof body.model === "string" && body.model ? body.model : undefined;
+
+    const outline = await callGeminiJson<CourseOutline>(
+      apiKey,
+      buildOutlinePrompt(source, instructions, media),
+      4096,
+      model
+    );
+
+    if (!outline?.modules?.length) {
+      return Response.json({ error: "Gemini n'a pas produit de modules — réessayez." }, { status: 502 });
+    }
+
+    // Le client renvoie `source` à chaque appel de leçon : on le retourne
+    // tronqué pour éviter de refaire l'ingestion (fetch URL/YouTube) 8 fois.
+    return Response.json({ outline, source: source.slice(0, 15_000) });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Erreur de génération";
+    return Response.json({ error: message }, { status: 500 });
+  }
+}
