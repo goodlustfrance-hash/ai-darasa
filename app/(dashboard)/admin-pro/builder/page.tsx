@@ -103,20 +103,30 @@ export default function BuilderPage() {
       let buffer = "";
       let finalData: Record<string, unknown> | null = null;
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
+      function parseBuffer() {
         const lines = buffer.split("\n");
+        // Garder la dernière ligne incomplète dans le buffer
         buffer = lines.pop() ?? "";
         for (const line of lines) {
           if (!line.startsWith("data: ")) continue;
           try {
             const evt = JSON.parse(line.slice(6)) as Record<string, unknown>;
-            if (evt.done) { finalData = evt; }
+            if (evt.done) finalData = evt;
           } catch {}
         }
-        if (finalData) break;
+      }
+
+      while (!finalData) {
+        const { done, value } = await reader.read();
+        // Décoder le chunk (stream: !done pour flush correct au dernier chunk)
+        buffer += decoder.decode(value ?? new Uint8Array(), { stream: !done });
+        parseBuffer();
+        if (done) {
+          // Dernier passage : vider le buffer résiduel
+          buffer += "\n";
+          parseBuffer();
+          break;
+        }
       }
 
       if (!finalData) throw new Error("Réponse serveur incomplète — réessayez.");

@@ -50,11 +50,13 @@ export default function ContactInfoPage() {
   const [saved, setSaved] = React.useState(false);
 
   React.useEffect(() => {
-    // Charger depuis l'API (DB) en priorité
+    // Charger depuis localStorage immédiatement
+    setInfo(loadContactInfo());
+    // Puis écraser avec les données DB si disponibles
     fetch("/api/admin/super/contact", { cache: "no-store" })
       .then((r) => r.json())
-      .then((d) => { if (d.contact) setInfo(d.contact); })
-      .catch(() => setInfo(loadContactInfo()));
+      .then((d) => { if (d.contact) setInfo(d.contact as ContactInfo); })
+      .catch(() => {});
   }, []);
 
   function update<K extends keyof ContactInfo>(key: K, val: ContactInfo[K]) {

@@ -28,11 +28,12 @@ export default function ContactPage() {
   const [info, setInfo]     = React.useState<ContactInfo | null>(null);
 
   React.useEffect(() => {
-    // Priorité : API (DB) → localStorage → défaut
+    // localStorage en premier (instantané), puis DB si disponible
+    setInfo(loadContactInfo());
     fetch("/api/public/contact", { cache: "no-store" })
       .then((r) => r.json())
-      .then((d) => { if (d.contact) setInfo(d.contact); })
-      .catch(() => setInfo(loadContactInfo()));
+      .then((d) => { if (d.contact) setInfo(d.contact as ContactInfo); })
+      .catch(() => {});
   }, []);
 
   function set(field: string, value: string) {

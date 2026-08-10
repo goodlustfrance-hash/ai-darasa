@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 // POST /api/admin/super/contact  → mise à jour
 export async function GET() {
   if (!isDbConfigured()) {
-    return NextResponse.json({ contact: DEFAULT_CONTACT });
+    return NextResponse.json({ contact: null }); // client utilise localStorage
   }
   try {
     await requireSuperAdmin();
@@ -21,10 +21,10 @@ export async function GET() {
       .from(schema.platformSettings)
       .where(eq(schema.platformSettings.key, "contact_info"))
       .limit(1);
-    return NextResponse.json({ contact: row ? row.value : DEFAULT_CONTACT });
+    return NextResponse.json({ contact: row ? row.value : null });
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
-    return NextResponse.json({ contact: DEFAULT_CONTACT });
+    return NextResponse.json({ contact: null });
   }
 }
 

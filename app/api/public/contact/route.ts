@@ -18,7 +18,7 @@ export async function GET() {
       .from(schema.platformSettings)
       .where(eq(schema.platformSettings.key, "contact_info"))
       .limit(1);
-    if (!row) return NextResponse.json({ contact: DEFAULT_CONTACT });
+    if (!row) return NextResponse.json({ contact: null });
     return NextResponse.json({ contact: row.value });
   } catch {
     return NextResponse.json({ contact: DEFAULT_CONTACT });
