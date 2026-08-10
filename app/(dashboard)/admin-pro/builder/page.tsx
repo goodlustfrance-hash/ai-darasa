@@ -90,7 +90,7 @@ export default function BuilderPage() {
           api_key: keys.gemini,
           model: keys.gemini_model,
         };
-        res = await fetch("/api/ai/generate-course", {
+        res = await fetch("/api/ai/generate-course-fast", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
