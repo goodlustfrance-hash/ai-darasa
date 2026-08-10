@@ -96,42 +96,14 @@ export default function BuilderPage() {
           body: JSON.stringify(payload),
         });
       }
-      // Lecture SSE : chaque ligne "data: {...}" est un événement
-      const reader = res.body?.getReader();
-      if (!reader) throw new Error("Réponse serveur inattendue");
-      const decoder = new TextDecoder();
-      let buffer = "";
-      // Tableau pour éviter le problème de CFA TypeScript avec les closures
-      const collected: Array<Record<string, unknown>> = [];
-
-      const parseBuffer = () => {
-        const lines = buffer.split("\n");
-        buffer = lines.pop() ?? "";
-        for (const line of lines) {
-          if (!line.startsWith("data: ")) continue;
-          try {
-            const evt = JSON.parse(line.slice(6)) as Record<string, unknown>;
-            if (evt.done) collected.push(evt);
-          } catch {}
-        }
-      };
-
-      while (collected.length === 0) {
-        const { done, value } = await reader.read();
-        buffer += decoder.decode(value ?? new Uint8Array(), { stream: !done });
-        parseBuffer();
-        if (done) {
-          buffer += "\n";
-          parseBuffer();
-          break;
-        }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: `Erreur ${res.status}` }));
+        throw new Error(err.error ?? `Erreur ${res.status}`);
       }
-
-      const finalData = collected[0] ?? null;
-      if (!finalData) throw new Error("Réponse serveur incomplète — réessayez.");
-      if (finalData.error) throw new Error(finalData.error as string);
-      setResult(finalData.course as AIGeneratedCourse);
-      setIsDemoResult(Boolean(finalData.demo));
+      const data = await res.json() as { course: AIGeneratedCourse; demo: boolean; error?: string };
+      if (data.error) throw new Error(data.error);
+      setResult(data.course);
+      setIsDemoResult(Boolean(data.demo));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur inattendue");
     } finally {
