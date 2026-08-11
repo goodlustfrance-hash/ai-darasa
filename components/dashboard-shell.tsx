@@ -3,75 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Award,
-  BarChart3,
-  BookOpen,
-  Building2,
-  FileText,
-  Globe,
-  Home,
-  Key,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  Palette,
-  Phone,
-  Settings,
-  UserCheck,
-  Users,
-  Wand2,
-  X,
-} from "lucide-react";
+import { Home, LogOut, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useBranding } from "@/components/branding-provider";
+import { NAV, estActif, sectionPour } from "@/lib/nav";
 import { clearLocalSession, useRole } from "@/lib/role";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
-
-type NavItem = { href: string; label: string; icon: React.ElementType };
-
-const NAV: Record<string, { title: string; items: NavItem[] }> = {
-  "admin-super": {
-    title: "Super Admin",
-    items: [
-      { href: "/admin-super", label: "Vue globale", icon: LayoutDashboard },
-      { href: "/admin-super/pages", label: "Pages du site", icon: FileText },
-      { href: "/admin-super/contact-info", label: "Coordonnées", icon: Phone },
-      { href: "/admin-super/approvals", label: "Validations", icon: UserCheck },
-      { href: "/admin-super/clients", label: "Clients PRO", icon: Building2 },
-      { href: "/admin-super/users", label: "Comptes", icon: Users },
-      { href: "/admin-super/api-keys", label: "Clés API", icon: Key },
-      { href: "/admin-pro/builder", label: "Créer un cours", icon: Wand2 },
-      { href: "/admin-pro/branding", label: "Marque blanche", icon: Palette },
-      { href: "/admin-pro/analytics", label: "Analytics", icon: BarChart3 },
-      { href: "/admin-pro/export", label: "Export & Embed", icon: Globe },
-      { href: "/settings", label: "Paramètres", icon: Settings },
-    ],
-  },
-  "admin-pro": {
-    title: "Admin PRO",
-    items: [
-      { href: "/admin-pro", label: "Tableau de bord", icon: LayoutDashboard },
-      { href: "/admin-pro/approvals", label: "Validations", icon: UserCheck },
-      { href: "/admin-pro/builder", label: "Course Builder", icon: Wand2 },
-      { href: "/admin-pro/students", label: "Mes étudiants", icon: Users },
-      { href: "/admin-pro/branding", label: "Marque blanche", icon: Palette },
-      { href: "/admin-pro/analytics", label: "Analytics", icon: BarChart3 },
-      { href: "/admin-pro/api-keys", label: "Mes clés API", icon: Key },
-      { href: "/admin-pro/export", label: "Export & Embed", icon: Globe },
-      { href: "/settings", label: "Paramètres", icon: Settings },
-    ],
-  },
-  student: {
-    title: "Espace Étudiant",
-    items: [
-      { href: "/student", label: "Mes cours", icon: BookOpen },
-      { href: "/student/certificates", label: "Certificats", icon: Award },
-      { href: "/settings", label: "Paramètres", icon: Settings },
-    ],
-  },
-};
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -84,14 +22,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   const isPlayer = pathname.startsWith("/student/player/");
 
-  const section = pathname.startsWith("/student")
-    ? "student"
-    : role === "SUPER_ADMIN"
-      ? "admin-super"
-      : role === "STUDENT"
-        ? "student"
-        : "admin-pro";
-
+  const section = sectionPour(pathname, role);
   const nav = NAV[section];
 
   async function handleLogout() {
@@ -140,16 +71,16 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             aria-hidden
           />
           {/* Panneau nav */}
-          <div className="glass-strong fixed left-0 top-14 z-40 flex h-[calc(100dvh-3.5rem)] w-64 flex-col overflow-y-auto border-r p-4 md:hidden">
-            <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {/* Le Super Admin a dix-sept rubriques : c'est la LISTE qui défile,
+              pas le panneau entier — sinon « Déconnexion » tombe sous
+              l'écran et devient inatteignable. */}
+          <div className="glass-strong fixed left-0 top-14 z-40 flex h-[calc(100dvh-3.5rem)] w-64 flex-col border-r p-4 md:hidden">
+            <p className="mb-2 shrink-0 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               {nav.title}
             </p>
-            <nav className="flex flex-1 flex-col gap-1">
+            <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1">
               {nav.items.map((item) => {
-                const active =
-                  item.href === `/${section}`
-                    ? pathname === item.href
-                    : pathname.startsWith(item.href);
+                const active = estActif(item.href, pathname, section);
                 return (
                   <Link
                     key={item.href}
@@ -167,7 +98,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 );
               })}
             </nav>
-            <div className="space-y-1 border-t pt-3">
+            <div className="mt-2 shrink-0 space-y-1 border-t pt-3">
               <Link
                 href="/"
                 className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-muted-foreground hover:text-foreground"

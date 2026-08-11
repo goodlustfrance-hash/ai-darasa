@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, requireUser } from "@/lib/auth";
+import { emailDemandeFormation } from "@/lib/email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,7 +34,12 @@ export async function POST(req: NextRequest) {
 
     // Vérifier que le cours existe et est publié
     const [course] = await db
-      .select({ id: schema.courses.id, orgId: schema.courses.orgId, isPublished: schema.courses.isPublished })
+      .select({
+        id: schema.courses.id,
+        orgId: schema.courses.orgId,
+        title: schema.courses.title,
+        isPublished: schema.courses.isPublished,
+      })
       .from(schema.courses)
       .where(eq(schema.courses.id, courseId))
       .limit(1);
@@ -67,6 +73,34 @@ export async function POST(req: NextRequest) {
       progressPercentage: 0,
       completed: false,
     });
+
+    // Prévenir les formateurs de l'organisation propriétaire du cours.
+    //
+    // L'attente se termine ici : sans cet email, la demande dormait dans un
+    // écran que personne n'avait de raison d'ouvrir. L'envoi est attendu —
+    // sur Vercel, tout ce qui suit le `return` est interrompu — mais un échec
+    // ne doit jamais faire perdre la demande, déjà enregistrée.
+    try {
+      const formateurs = await db
+        .select({ email: schema.users.email })
+        .from(schema.users)
+        .where(
+          and(
+            eq(schema.users.orgId, course.orgId),
+            eq(schema.users.role, "PRO_ADMIN"),
+            eq(schema.users.status, "ACTIVE")
+          )
+        );
+      await emailDemandeFormation({
+        approvers: formateurs.map((f) => f.email).filter(Boolean),
+        studentName: me.name || me.email,
+        studentEmail: me.email,
+        courseTitle: course.title,
+        orgName: me.organization?.name ?? undefined,
+      });
+    } catch (err) {
+      console.error("[EMAIL] Échec de la notification de demande de formation", err);
+    }
 
     return NextResponse.json({
       ok: true,

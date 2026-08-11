@@ -156,7 +156,10 @@ export function PricingPlans({
                   onChoisir
                     ? () => onChoisir(plan, periode, devise)
                     : () => {
-                        window.location.href = `/register?plan=${plan.id}&period=${periode}`;
+                        // La devise voyage avec la formule : sans elle, une
+                        // organisation qui compare en FCFA se retrouvait
+                        // devant un montant en euros à l'inscription.
+                        window.location.href = `/register?plan=${plan.id}&period=${periode}&currency=${devise}`;
                       }
                 }
               >
@@ -202,7 +205,8 @@ export function PricingPlans({
                   onChoisir
                     ? () => onChoisir(cat.plans[cat.plans.length - 1], "lifetime", devise)
                     : () => {
-                        window.location.href = "/register?period=lifetime";
+                        const dernier = cat.plans[cat.plans.length - 1];
+                        window.location.href = `/register?plan=${dernier?.id ?? ""}&period=lifetime&currency=${devise}`;
                       }
                 }
               >

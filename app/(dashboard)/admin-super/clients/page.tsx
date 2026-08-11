@@ -24,6 +24,9 @@ interface DbOrg {
   created_at: string | Date;
   course_count: number;
   admins: { id: string; name: string; email: string; status: string }[];
+  student_count: number;
+  student_pending: number;
+  students: { id: string; name: string; email: string; status: string }[];
 }
 
 export default function ClientsPage() {
@@ -197,11 +200,12 @@ export default function ClientsPage() {
         <Card className="glass border-0">
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
+            <table className="w-full min-w-[820px] text-sm">
               <thead>
                 <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
                   <th className="p-4 font-medium">Organisation</th>
                   <th className="p-4 font-medium">Admin PRO</th>
+                  <th className="p-4 font-medium">Étudiants</th>
                   <th className="p-4 font-medium">Cours</th>
                   <th className="p-4 font-medium">Créé le</th>
                   <th className="p-4 font-medium">Statut</th>
@@ -255,6 +259,45 @@ export default function ClientsPage() {
                         </div>
                       )}
                     </td>
+                    {/* Les étudiants validés restaient invisibles ici : on
+                        voyait le formateur et ses cours, jamais les personnes
+                        qu'il avait acceptées. */}
+                    <td className="p-4">
+                      {org.student_count === 0 ? (
+                        <span className="text-xs text-muted-foreground">Aucun</span>
+                      ) : (
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-medium">{org.student_count}</span>
+                            {org.student_pending > 0 && (
+                              <Badge variant="warning" className="px-1.5 py-0 text-[10px]">
+                                {org.student_pending} en attente
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="space-y-0.5">
+                            {org.students.map((s) => (
+                              <p key={s.id} className="text-[11px] text-muted-foreground">
+                                <span
+                                  className={
+                                    s.status === "ACTIVE" ? "font-medium text-foreground" : undefined
+                                  }
+                                >
+                                  {s.name || s.email}
+                                </span>
+                                {s.status === "PENDING" && " · en attente"}
+                              </p>
+                            ))}
+                            {org.student_count > org.students.length && (
+                              <p className="text-[11px] text-muted-foreground">
+                                + {org.student_count - org.students.length} autre
+                                {org.student_count - org.students.length > 1 ? "s" : ""}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </td>
                     <td className="p-4 font-medium">{org.course_count}</td>
                     <td className="p-4 text-muted-foreground">{formatDate(String(org.created_at))}</td>
                     <td className="p-4">
@@ -266,7 +309,7 @@ export default function ClientsPage() {
                 ))}
                 {dbOrgs!.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-muted-foreground">
+                    <td colSpan={6} className="p-8 text-center text-muted-foreground">
                       Aucune organisation enregistrée.
                     </td>
                   </tr>

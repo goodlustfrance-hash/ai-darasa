@@ -2,11 +2,16 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CheckCircle2, GraduationCap, ShieldCheck, UserPlus } from "lucide-react";
+import { CheckCircle2, GraduationCap, ShieldCheck, Tag, UserPlus } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  CATALOGUE_DEFAUT, fetchCatalogue, formaterMontant, montant, planParId,
+  type Catalogue, type Devise, type Periode,
+} from "@/lib/plans";
+import { memoriserFormule } from "@/lib/formule-choisie";
 import { cn } from "@/lib/utils";
 
 type AccountType = "PRO_ADMIN" | "STUDENT";
@@ -37,6 +42,14 @@ export default function RegisterPage() {
   const [courseTitle, setCourseTitle] = React.useState("");
   const [saisieLibre, setSaisieLibre] = React.useState(false);
 
+  // Formule retenue sur la page des tarifs (/register?plan=…&period=…).
+  // Elle n'était pas lue : l'organisation s'inscrivait sans plus jamais voir
+  // ni le nom de sa formule ni son prix.
+  const [catalogue, setCatalogue] = React.useState<Catalogue>(CATALOGUE_DEFAUT);
+  const [planId, setPlanId] = React.useState("");
+  const [periode, setPeriode] = React.useState<Periode>("yearly");
+  const [devise, setDevise] = React.useState<Devise>("EUR");
+
   React.useEffect(() => {
     // `useSearchParams` imposerait une frontière Suspense au build : on lit
     // directement l'URL, ce composant étant de toute façon côté client.
@@ -45,6 +58,19 @@ export default function RegisterPage() {
     const cours = (params.get("course") ?? "").trim();
     if (org) setOrgSlug(org);
     if (cours) setCourseId(cours);
+
+    const plan = (params.get("plan") ?? "").trim();
+    const per = params.get("period");
+    const dev = params.get("currency");
+    if (per === "monthly" || per === "yearly" || per === "lifetime") setPeriode(per);
+    if (dev === "EUR" || dev === "USD" || dev === "XOF") setDevise(dev);
+    if (plan || per) {
+      setPlanId(plan);
+      // On vient de la grille tarifaire : c'est une organisation, pas un
+      // étudiant. Le formulaire s'ouvre directement du bon côté.
+      setAccountType("PRO_ADMIN");
+      fetchCatalogue().then(setCatalogue).catch(() => {});
+    }
 
     fetch("/api/public/organizations")
       .then((r) => r.json())
@@ -75,6 +101,17 @@ export default function RegisterPage() {
 
   const orgChoisie = orgs.find((o) => o.slug === orgSlug);
 
+  // Formule retenue : le dernier plan sert de support à la licence à vie,
+  // dont le prix ne dépend pas de la formule.
+  const formule = planId ? planParId(planId, catalogue.plans) : undefined;
+  const prixFormule = formule
+    ? montant(formule, periode, devise, catalogue.lifetime.prix)
+    : null;
+  const nomFormule =
+    periode === "lifetime" ? catalogue.lifetime.nom : formule?.nom ?? null;
+  const rythme =
+    periode === "lifetime" ? "paiement unique" : periode === "yearly" ? "par an" : "par mois";
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -96,6 +133,11 @@ export default function RegisterPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Inscription impossible.");
+      // Le choix est retrouvé à la première ouverture de « Mon abonnement ».
+      // Rien n'est engagé ici : le compte doit d'abord être validé.
+      if (accountType === "PRO_ADMIN" && formule) {
+        memoriserFormule({ plan: formule.id, periode, devise });
+      }
       setSuccess(data.message);
       setName("");
       setEmail("");
@@ -116,6 +158,20 @@ export default function RegisterPage() {
           </span>
           <h1 className="text-xl font-bold">Demande enregistrée</h1>
           <p className="text-sm text-muted-foreground">{success}</p>
+
+          {nomFormule && prixFormule !== null && (
+            <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-left text-xs leading-relaxed">
+              <p className="font-semibold">
+                Formule retenue : {nomFormule} — {formaterMontant(prixFormule, devise)} {rythme}
+              </p>
+              <p className="mt-1 text-muted-foreground">
+                Aucun paiement n&apos;est demandé pour l&apos;instant. Dès votre compte
+                validé, la formule vous attend dans « Mon abonnement », où vous
+                choisirez votre moyen de règlement.
+              </p>
+            </div>
+          )}
+
           <Button variant="outline" className="w-full" asChild>
             <Link href="/login">Retour à la connexion</Link>
           </Button>
@@ -280,6 +336,38 @@ export default function RegisterPage() {
               <p className="text-[11px] text-muted-foreground">
                 Votre compte et votre organisation seront validés par le Super Admin.
               </p>
+
+              {/* Une organisation s'inscrivait sans jamais croiser un prix :
+                  ni la formule choisie sur la grille tarifaire, ni le lien
+                  pour aller la consulter. */}
+              {nomFormule && prixFormule !== null ? (
+                <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary">
+                    <Tag className="h-3 w-3" /> Formule retenue
+                  </p>
+                  <p className="mt-1 text-sm font-semibold">{nomFormule}</p>
+                  <p className="text-sm">
+                    {formaterMontant(prixFormule, devise)}{" "}
+                    <span className="text-muted-foreground">{rythme}</span>
+                  </p>
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                    Rien n&apos;est prélevé aujourd&apos;hui : vous réglerez depuis
+                    votre espace, une fois le compte validé.{" "}
+                    <Link href="/tarifs" className="font-medium text-primary hover:underline">
+                      Changer de formule
+                    </Link>
+                  </p>
+                </div>
+              ) : (
+                <p className="rounded-lg border border-dashed p-3 text-[11px] leading-relaxed text-muted-foreground">
+                  L&apos;accès à la plateforme est payant pour les organisations —
+                  vos étudiants, eux, restent gratuits.{" "}
+                  <Link href="/tarifs" className="font-medium text-primary hover:underline">
+                    Voir les tarifs
+                  </Link>
+                  . Vous pourrez aussi choisir votre formule après validation.
+                </p>
+              )}
             </div>
           )}
 

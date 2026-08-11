@@ -21,7 +21,7 @@ export async function GET() {
   try {
     await requireSuperAdmin();
 
-    const [orgs, admins, courseCounts] = await Promise.all([
+    const [orgs, admins, courseCounts, etudiants] = await Promise.all([
       db
         .select({
           id: schema.organizations.id,
@@ -55,6 +55,21 @@ export async function GET() {
         })
         .from(schema.courses)
         .groupBy(schema.courses.orgId),
+
+      // Les étudiants validés n'apparaissaient nulle part côté client : la
+      // fiche ne montrait que l'Admin PRO et le nombre de cours. On les
+      // remonte ici, avec leur statut, pour que la validation se voie.
+      db
+        .select({
+          id: schema.users.id,
+          orgId: schema.users.orgId,
+          name: schema.users.name,
+          email: schema.users.email,
+          status: schema.users.status,
+          createdAt: schema.users.createdAt,
+        })
+        .from(schema.users)
+        .where(eq(schema.users.role, "STUDENT")),
     ]);
 
     const adminsByOrg = new Map<string, typeof admins>();
@@ -66,6 +81,34 @@ export async function GET() {
     }
 
     const countByOrg = new Map(courseCounts.map((c) => [c.orgId, c.count]));
+
+    // Les comptes anonymisés (SUSPENDED) sont écartés : ils gonflaient le
+    // total avec des personnes parties depuis longtemps.
+    const etudiantsParOrg = new Map<string, typeof etudiants>();
+    for (const e of etudiants) {
+      if (!e.orgId || e.status === "SUSPENDED") continue;
+      const arr = etudiantsParOrg.get(e.orgId) ?? [];
+      arr.push(e);
+      etudiantsParOrg.set(e.orgId, arr);
+    }
+
+    const fiche = (orgId: string) => {
+      const liste = (etudiantsParOrg.get(orgId) ?? []).sort(
+        (a, b) => Number(new Date(b.createdAt)) - Number(new Date(a.createdAt))
+      );
+      return {
+        student_count: liste.length,
+        student_pending: liste.filter((s) => s.status === "PENDING").length,
+        // Les plus récents seulement : la fiche n'est pas la page
+        // « Comptes & progressions », qui les liste tous.
+        students: liste.slice(0, 6).map((s) => ({
+          id: s.id,
+          name: s.name,
+          email: s.email,
+          status: s.status,
+        })),
+      };
+    };
 
     const orgIds = new Set(orgs.map((o) => o.id));
     const orphanAdmins = admins.filter((a) => !a.orgId || !orgIds.has(a.orgId));
@@ -86,6 +129,7 @@ export async function GET() {
           email: a.email,
           status: a.status,
         })),
+        ...fiche(org.id),
       })),
       // PRO_ADMIN sans organisation liée
       ...orphanAdmins.map((a) => ({
@@ -98,6 +142,9 @@ export async function GET() {
         created_at: a.createdAt,
         course_count: 0,
         admins: [{ id: a.id, name: a.name ?? "", email: a.email, status: a.status }],
+        student_count: 0,
+        student_pending: 0,
+        students: [],
       })),
     ];
 

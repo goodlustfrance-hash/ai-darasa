@@ -28,6 +28,17 @@ export async function GET() {
   try {
     const me = await requireUser();
 
+    // Un étudiant n'a rien à valider. Sans ce contrôle, il tombait dans la
+    // branche « organisation » ci-dessous et recevait la file d'attente de
+    // son organisme : noms, adresses et formations demandées de ses
+    // camarades, avec les boutons de décision par-dessus le marché.
+    if (me.role !== "SUPER_ADMIN" && me.role !== "PRO_ADMIN") {
+      return NextResponse.json(
+        { error: "Cet écran est réservé aux formateurs." },
+        { status: 403 }
+      );
+    }
+
     if (me.role === "SUPER_ADMIN") {
       const rows = await db
         .select({ user: schema.users, org: schema.organizations })

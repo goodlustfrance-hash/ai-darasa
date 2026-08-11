@@ -331,6 +331,58 @@ export async function emailCompteValide(opts: {
 }
 
 /**
+ * Envoyé aux formateurs quand un étudiant déjà inscrit demande l'accès à
+ * une formation depuis le catalogue.
+ *
+ * Seule la création de COMPTE déclenchait un email. Une demande de formation
+ * n'en déclenchait aucun : elle apparaissait dans l'écran « Validations » que
+ * personne n'avait de raison d'ouvrir, et l'étudiant attendait sans que le
+ * formateur sache seulement qu'il y avait quelque chose à valider.
+ */
+export async function emailDemandeFormation(opts: {
+  /** Adresses des Admin PRO de l'organisation propriétaire du cours */
+  approvers: string[];
+  studentName: string;
+  studentEmail: string;
+  courseTitle: string;
+  orgName?: string;
+}) {
+  const destinataires = opts.approvers.filter(Boolean);
+  if (destinataires.length === 0) {
+    console.warn("[EMAIL] Demande de formation : aucun formateur à prévenir —", opts.courseTitle);
+    return;
+  }
+
+  const subject = `📚 Demande d'accès — ${opts.studentName} · ${opts.courseTitle}`;
+
+  const body = `
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
+      Un de vos étudiants demande l'accès à une formation de votre catalogue.
+    </p>
+
+    <table cellpadding="0" cellspacing="0" style="width:100%;background:#f8fafc;border-radius:10px;padding:16px;margin:0 0 28px;">
+      <tbody>
+        ${row("Étudiant", opts.studentName)}
+        ${row("Email", opts.studentEmail)}
+        ${row("Formation", opts.courseTitle)}
+        ${opts.orgName ? row("Organisation", opts.orgName) : ""}
+        ${row("Date", new Date().toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" }))}
+      </tbody>
+    </table>
+
+    <p style="color:#374151;font-size:14px;margin:0 0 4px;">
+      Son compte est déjà validé : il ne lui manque que l'ouverture de cette formation.
+    </p>`;
+
+  const html = tpl("Demande d'accès à une formation", body, {
+    label: "Ouvrir l'accès →",
+    href: `${EMAIL_BASE_URL}/admin-pro/approvals`,
+  });
+
+  await send(destinataires, subject, html);
+}
+
+/**
  * Envoyé à un étudiant déjà actif quand son formateur lui ouvre une
  * formation supplémentaire (demande faite depuis le catalogue).
  */

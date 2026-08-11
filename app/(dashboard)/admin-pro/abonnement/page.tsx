@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { reprendreFormule, type FormuleChoisie } from "@/lib/formule-choisie";
 import {
   CATALOGUE_DEFAUT, fetchCatalogue, formaterMontant, montant, planParId,
   type Catalogue, type Devise, type Periode, type Plan,
@@ -93,6 +94,20 @@ export default function AbonnementPage() {
     charger();
     fetchCatalogue().then(setCatalogue).catch(() => {});
   }, [charger]);
+
+  // Formule retenue sur la grille tarifaire avant l'inscription. Le compte
+  // devait d'abord être validé ; le choix est repris ici, une seule fois, et
+  // seulement si aucun abonnement n'est déjà en place.
+  const [memoire, setMemoire] = React.useState<FormuleChoisie | null>(null);
+  React.useEffect(() => {
+    setMemoire(reprendreFormule());
+  }, []);
+  React.useEffect(() => {
+    if (!memoire || chargement || actif || attente) return;
+    const plan = planParId(memoire.plan, catalogue.plans);
+    if (plan) setChoix({ plan, periode: memoire.periode, devise: memoire.devise });
+    setMemoire(null);
+  }, [memoire, chargement, actif, attente, catalogue]);
 
   async function souscrire() {
     if (!choix) return;

@@ -136,6 +136,32 @@ export function useRole(): UserRole {
   return role;
 }
 
+/**
+ * Rôle CONFIRMÉ par le serveur — `null` tant qu'il n'a pas répondu, et en
+ * mode démo où il n'y a pas de session.
+ *
+ * `useRole()` ne convient pas pour décider d'une redirection : il affiche
+ * « PRO_ADMIN » par défaut, le temps de l'aller-retour. S'y fier renverrait
+ * un Super Admin hors de ses propres écrans pendant une fraction de seconde.
+ */
+export function useServerRole(): UserRole | null {
+  const [role, setRole] = React.useState<UserRole | null>(null);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    fetchSessionUser().then((user) => {
+      if (cancelled || !user) return;
+      const r = user.role;
+      if (r === "SUPER_ADMIN" || r === "PRO_ADMIN" || r === "STUDENT") setRole(r);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return role;
+}
+
 /** Organisation active (le Super Admin peut en changer). */
 const ORG_KEY = "ai-darasa-active-org";
 
