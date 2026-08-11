@@ -21,6 +21,9 @@ interface DbOrg {
   primary_color: string;
   logo_url?: string | null;
   status: string;
+  address: string | null;
+  phone: string | null;
+  contact_email: string | null;
   created_at: string | Date;
   course_count: number;
   admins: { id: string; name: string; email: string; status: string }[];
@@ -231,6 +234,16 @@ export default function ClientsPage() {
                           <span className="font-medium">{org.name}</span>
                           {org.slug && (
                             <p className="text-xs text-muted-foreground font-mono">{org.slug}</p>
+                          )}
+                          {/* Coordonnées facultatives : affichées seulement
+                              quand l'organisme les a renseignées. */}
+                          {org.address && (
+                            <p className="mt-0.5 text-[11px] text-muted-foreground">{org.address}</p>
+                          )}
+                          {(org.phone || org.contact_email) && (
+                            <p className="text-[11px] text-muted-foreground">
+                              {[org.phone, org.contact_email].filter(Boolean).join(" · ")}
+                            </p>
                           )}
                         </div>
                       </div>

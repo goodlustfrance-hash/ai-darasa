@@ -34,6 +34,9 @@ export async function GET() {
         primaryColor: schema.organizations.primaryColor,
         secondaryColor: schema.organizations.secondaryColor,
         domain: schema.organizations.domain,
+        address: schema.organizations.address,
+        phone: schema.organizations.phone,
+        contactEmail: schema.organizations.contactEmail,
       })
       .from(schema.organizations)
       .where(eq(schema.organizations.id, me.orgId))
@@ -48,6 +51,9 @@ export async function GET() {
         primaryColor: org.primaryColor,
         secondaryColor: org.secondaryColor,
         domain: org.domain ?? "",
+        address: org.address ?? "",
+        phone: org.phone ?? "",
+        contactEmail: org.contactEmail ?? "",
       },
     });
   } catch (e) {
@@ -92,6 +98,20 @@ export async function PUT(req: NextRequest) {
     }
     if (typeof body.domain === "string") {
       patch.domain = body.domain.trim().slice(0, 200) || null;
+    }
+    // Coordonnées facultatives : un champ vidé remet la colonne à NULL.
+    if (typeof body.address === "string") {
+      patch.address = body.address.trim().slice(0, 400) || null;
+    }
+    if (typeof body.phone === "string") {
+      patch.phone = body.phone.trim().slice(0, 40) || null;
+    }
+    if (typeof body.contactEmail === "string") {
+      const adresse = body.contactEmail.trim().toLowerCase().slice(0, 255);
+      if (adresse && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adresse)) {
+        return NextResponse.json({ error: "Adresse email de contact invalide." }, { status: 400 });
+      }
+      patch.contactEmail = adresse || null;
     }
 
     if (Object.keys(patch).length === 0) {

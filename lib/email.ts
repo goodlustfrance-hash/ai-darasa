@@ -233,13 +233,29 @@ export async function emailNouvelleInscription(opts: {
   role: string;
   orgName?: string;
   approvers?: string[];
+  /** L'organisation visée n'a plus aucun Admin PRO actif */
+  sansAdministrateur?: boolean;
+  /** La validation revient au Super Admin (compte PRO, ou étudiant sans organisation) */
+  validationSuperAdmin?: boolean;
 }) {
   const subject = `🔔 Nouvelle inscription — ${opts.name} (${roleLabel(opts.role)})`;
+
+  const alerte = opts.sansAdministrateur ? `
+    <div style="background:#fef2f2;border-left:4px solid #ef4444;border-radius:0 8px 8px 0;padding:16px 20px;margin:0 0 24px;">
+      <p style="margin:0;color:#991b1b;font-size:13px;font-weight:700;">Aucun administrateur actif</p>
+      <p style="margin:6px 0 0;color:#b91c1c;font-size:13px;line-height:1.6;">
+        Cette organisation n'a plus de compte Admin PRO en activité : personne
+        sur place ne peut valider cette demande. Elle est à traiter depuis le
+        panneau Super Admin.
+      </p>
+    </div>` : "";
 
   const body = `
     <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
       Une nouvelle demande d'inscription vient d'être soumise sur la plateforme.
     </p>
+
+    ${alerte}
 
     <table cellpadding="0" cellspacing="0" style="width:100%;background:#f8fafc;border-radius:10px;padding:16px;margin:0 0 28px;">
       <tbody>
@@ -255,13 +271,16 @@ export async function emailNouvelleInscription(opts: {
       Rendez-vous sur le panneau d'administration pour valider ou refuser ce compte :
     </p>`;
 
-  // Un étudiant est validé côté Admin PRO, les autres rôles côté Super Admin :
-  // le lien doit mener au bon panneau, sinon le destinataire tombe sur une
-  // page à laquelle il n'a pas accès.
-  const isStudent = opts.role === "STUDENT";
+  // Un étudiant rattaché à un organisme est validé côté Admin PRO ; un compte
+  // PRO et un étudiant sans organisme le sont côté Super Admin. Le lien doit
+  // mener au bon panneau, sinon le destinataire tombe sur une page à laquelle
+  // il n'a pas accès. Une organisation privée d'administrateur bascule elle
+  // aussi côté Super Admin.
+  const cotePlateforme =
+    opts.validationSuperAdmin || opts.sansAdministrateur || opts.role !== "STUDENT";
   const html = tpl("Nouvelle demande d'inscription", body, {
     label: "Valider le compte →",
-    href: `${EMAIL_BASE_URL}${isStudent ? "/admin-pro/approvals" : "/admin-super/approvals"}`,
+    href: `${EMAIL_BASE_URL}${cotePlateforme ? "/admin-super/approvals" : "/admin-pro/approvals"}`,
   });
 
   // Un Admin PRO peut aussi figurer dans ADMIN_NOTIFY : on évite le doublon
@@ -322,9 +341,15 @@ export async function emailCompteValide(opts: {
       <a href="mailto:contact@aidarasa.com" style="color:#f97316;">contact@aidarasa.com</a>
     </p>`;
 
+  // Le lien passe par la page de connexion.
+  //
+  // Il menait droit au tableau de bord : ouvert dans un navigateur où une
+  // AUTRE session était encore ouverte — celle du Super Admin qui venait de
+  // valider, par exemple — il affichait le compte de cette personne-là. On
+  // demande donc de se connecter, et la destination suit ensuite.
   const html = tpl("Votre compte est activé !", body, {
-    label: isPro ? "Accéder à mon espace Admin →" : "Accéder à mes cours →",
-    href:  dashHref,
+    label: isPro ? "Me connecter à mon espace Admin →" : "Me connecter à mes cours →",
+    href:  `${EMAIL_BASE_URL}/login?next=${encodeURIComponent(dashHref.replace(EMAIL_BASE_URL, ""))}`,
   });
 
   await send(opts.to, subject, html);
@@ -408,7 +433,7 @@ export async function emailAccesFormation(opts: {
 
   const html = tpl("Nouvelle formation accessible", body, {
     label: "Commencer la formation →",
-    href: `${EMAIL_BASE_URL}/student`,
+    href: `${EMAIL_BASE_URL}/login?next=%2Fstudent`,
   });
 
   await send(opts.to, subject, html);

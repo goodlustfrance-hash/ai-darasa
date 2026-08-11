@@ -49,6 +49,12 @@ export const organizations = mysqlTable(
     primaryColor:   text("primary_color").notNull().default("#8b5cf6"),
     secondaryColor: text("secondary_color").notNull().default("#06b6d4"),
     domain:         text("domain"),
+    // Coordonnées de l'organisme — facultatives. L'adresse de contact sert
+    // aussi de secours pour les notifications : sans elle, une organisation
+    // dont l'Admin PRO a supprimé son compte n'était plus joignable du tout.
+    address:        text("address"),
+    phone:          varchar("phone", { length: 40 }),
+    contactEmail:   varchar("contact_email", { length: 255 }),
     status:         mysqlEnum("status", ["PENDING", "ACTIVE", "REJECTED", "SUSPENDED"]).notNull().default("PENDING"),
     createdAt:      timestamp("created_at").notNull().defaultNow(),
   },

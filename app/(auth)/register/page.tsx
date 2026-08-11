@@ -11,7 +11,6 @@ import {
   CATALOGUE_DEFAUT, fetchCatalogue, formaterMontant, montant, planParId,
   type Catalogue, type Devise, type Periode,
 } from "@/lib/plans";
-import { memoriserFormule } from "@/lib/formule-choisie";
 import { cn } from "@/lib/utils";
 
 type AccountType = "PRO_ADMIN" | "STUDENT";
@@ -31,6 +30,10 @@ export default function RegisterPage() {
   const [password, setPassword] = React.useState("");
   const [orgSlug, setOrgSlug] = React.useState("");
   const [orgName, setOrgName] = React.useState("");
+  // Coordonnées de l'organisme — facultatives
+  const [orgAddress, setOrgAddress] = React.useState("");
+  const [orgPhone, setOrgPhone] = React.useState("");
+  const [orgContact, setOrgContact] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
@@ -128,16 +131,19 @@ export default function RegisterPage() {
           account_type: accountType,
           org_slug: orgSlug,
           organization_name: orgName,
+          organization_address: orgAddress,
+          organization_phone: orgPhone,
+          organization_email: orgContact,
           course_id: accountType === "STUDENT" ? courseId : "",
+          // La formule est enregistrée côté serveur, au prix du catalogue :
+          // elle survit ainsi à l'attente de validation.
+          plan: accountType === "PRO_ADMIN" ? planId : "",
+          period: periode,
+          currency: devise,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Inscription impossible.");
-      // Le choix est retrouvé à la première ouverture de « Mon abonnement ».
-      // Rien n'est engagé ici : le compte doit d'abord être validé.
-      if (accountType === "PRO_ADMIN" && formule) {
-        memoriserFormule({ plan: formule.id, periode, devise });
-      }
       setSuccess(data.message);
       setName("");
       setEmail("");
@@ -226,7 +232,7 @@ export default function RegisterPage() {
               id="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Awa Diallo"
+              placeholder="John Smith"
               required
             />
           </div>
@@ -244,12 +250,18 @@ export default function RegisterPage() {
 
           {accountType === "STUDENT" ? (
             <div className="space-y-2">
-              <Label htmlFor="org">Votre organisme de formation</Label>
+              <Label htmlFor="org">
+                Votre organisme de formation{" "}
+                <span className="font-normal text-muted-foreground">(facultatif)</span>
+              </Label>
 
               {/* Le code était réclamé à des personnes qui ne l'avaient pas
                   encore : on propose la liste des organismes actifs, et le
                   code se remplit tout seul. La saisie libre reste possible
-                  pour un code transmis directement par un formateur. */}
+                  pour un code transmis directement par un formateur.
+                  Le champ n'est plus obligatoire : quelqu'un qui découvre la
+                  plateforme sans passer par une formation ne connaît aucun
+                  organisme, et se retrouvait bloqué au premier écran. */}
               {orgs.length > 0 && !saisieLibre ? (
                 <>
                   <select
@@ -257,25 +269,27 @@ export default function RegisterPage() {
                     value={orgSlug}
                     onChange={(e) => setOrgSlug(e.target.value)}
                     className={CHAMP}
-                    required
                   >
-                    <option value="">Choisissez votre organisme…</option>
+                    <option value="">Je ne sais pas encore</option>
                     {orgs.map((o) => (
                       <option key={o.slug} value={o.slug}>
                         {o.name}
                       </option>
                     ))}
                   </select>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
                     {orgSlug ? (
                       <>
                         Code d&apos;inscription :{" "}
                         <code className="rounded bg-secondary px-1 py-0.5 font-mono">{orgSlug}</code>
-                        {" — "}il vous sera rappelé par email.
+                        {" — "}il vous sera rappelé par email. Votre compte sera validé
+                        par le formateur de cet organisme.
                       </>
                     ) : (
                       <>
-                        Votre compte sera validé par le formateur de cet organisme.{" "}
+                        Sans organisme, votre compte est validé par l&apos;équipe AI
+                        Darasa : vous pourrez ensuite demander l&apos;accès aux
+                        formations du catalogue.{" "}
                         <button
                           type="button"
                           onClick={() => setSaisieLibre(true)}
@@ -294,10 +308,10 @@ export default function RegisterPage() {
                     value={orgSlug}
                     onChange={(e) => setOrgSlug(e.target.value.trim().toLowerCase())}
                     placeholder="acme-formation"
-                    required
                   />
                   <p className="text-[11px] text-muted-foreground">
-                    Code fourni par votre formateur.
+                    Code fourni par votre formateur — laissez vide si vous n&apos;en
+                    avez pas.
                     {orgs.length > 0 && (
                       <>
                         {" "}
@@ -336,6 +350,51 @@ export default function RegisterPage() {
               <p className="text-[11px] text-muted-foreground">
                 Votre compte et votre organisation seront validés par le Super Admin.
               </p>
+
+              {/* Facultatives, mais l'email de contact évite qu'une
+                  organisation devienne injoignable si son administrateur
+                  supprime son compte. */}
+              <details className="rounded-lg border p-3">
+                <summary className="cursor-pointer text-xs font-medium">
+                  Coordonnées de l&apos;organisme{" "}
+                  <span className="font-normal text-muted-foreground">(facultatif)</span>
+                </summary>
+                <div className="mt-3 space-y-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="orgaddress" className="text-xs">Adresse</Label>
+                    <Input
+                      id="orgaddress"
+                      value={orgAddress}
+                      onChange={(e) => setOrgAddress(e.target.value)}
+                      placeholder="12 rue des Écoles, 75005 Paris"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="orgphone" className="text-xs">Téléphone</Label>
+                    <Input
+                      id="orgphone"
+                      type="tel"
+                      value={orgPhone}
+                      onChange={(e) => setOrgPhone(e.target.value)}
+                      placeholder="+33 1 23 45 67 89"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="orgcontact" className="text-xs">Email de contact</Label>
+                    <Input
+                      id="orgcontact"
+                      type="email"
+                      value={orgContact}
+                      onChange={(e) => setOrgContact(e.target.value)}
+                      placeholder="contact@votre-organisme.fr"
+                    />
+                    <p className="text-[11px] leading-relaxed text-muted-foreground">
+                      Les demandes d&apos;inscription de vos étudiants y seront aussi
+                      envoyées.
+                    </p>
+                  </div>
+                </div>
+              </details>
 
               {/* Une organisation s'inscrivait sans jamais croiser un prix :
                   ni la formule choisie sur la grille tarifaire, ni le lien

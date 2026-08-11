@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   BookOpen,
+  Building2,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -150,6 +151,7 @@ export default function SharePage() {
   // Marque de l'organisation propriétaire du cours (logo de l'Admin PRO)
   const [brand, setBrand] = React.useState<{
     name: string;
+    slug?: string | null;
     logoUrl: string | null;
     primaryColor?: string | null;
     secondaryColor?: string | null;
@@ -169,6 +171,12 @@ export default function SharePage() {
   // le visiteur consulte, pas celle de la plateforme.
   const couleurPrimaire = brand?.primaryColor || "#0f1f3d";
   const couleurSecondaire = brand?.secondaryColor || "#f97316";
+
+  // Le code de l'organisme accompagne le lien d'inscription : le formulaire
+  // le pré-remplit, et le visiteur n'a plus à deviner quel organisme choisir.
+  const lienInscription = `/register?course=${courseId}${
+    brand?.slug ? `&org=${encodeURIComponent(brand.slug)}` : ""
+  }`;
 
   function copyLink() {
     navigator.clipboard.writeText(window.location.href).then(() => {
@@ -390,13 +398,31 @@ export default function SharePage() {
                 className="rounded-full px-5 text-white hover:opacity-90"
                 style={{ backgroundColor: couleurSecondaire }}
               >
-                <Link href={`/register?course=${course.id}`}>
+                <Link href={lienInscription}>
                   S&apos;inscrire <ChevronRight className="h-4 w-4" />
                 </Link>
               </Button>
             }
           />
         </div>
+
+        {/* Le visiteur devait deviner quel organisme saisir à l'inscription :
+            il ne connaît de la formation que sa fiche. Le nom et le code sont
+            donc affichés ici, et transmis dans le lien. */}
+        {brand?.slug && (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-gray-200 bg-white p-4 text-sm">
+            <Building2 className="h-4 w-4 shrink-0" style={{ color: couleurPrimaire }} />
+            <span className="text-gray-600">Formation dispensée par</span>
+            <span className="font-semibold text-gray-900">{brand.name}</span>
+            <span className="w-full text-xs text-gray-500 sm:w-auto">
+              — à l&apos;inscription, indiquez le code{" "}
+              <code className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[11px] text-gray-800">
+                {brand.slug}
+              </code>{" "}
+              (déjà rempli si vous passez par le bouton ci-dessous).
+            </span>
+          </div>
+        )}
 
         {course.modules.length > 0 && (
           <section>
@@ -427,7 +453,7 @@ export default function SharePage() {
               className="rounded-full px-6 text-white hover:opacity-90"
               style={{ backgroundColor: couleurSecondaire }}
             >
-              <Link href={`/register?course=${course.id}`}>S&apos;inscrire gratuitement</Link>
+              <Link href={lienInscription}>S&apos;inscrire gratuitement</Link>
             </Button>
             <Button variant="outline" asChild className="rounded-full border-white/30 text-white hover:bg-white/10">
               <Link href="/login">Se connecter</Link>

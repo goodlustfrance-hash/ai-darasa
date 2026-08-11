@@ -15,6 +15,17 @@ const DEMO_ROLES = [
   { role: "STUDENT", label: "Étudiant", icon: GraduationCap, href: "/student", desc: "Apprenant" },
 ] as const;
 
+/** Chemin interne demandé par `?next=`, ou `null` si rien d'exploitable. */
+function destinationDemandee(): string | null {
+  try {
+    const brut = new URLSearchParams(window.location.search).get("next") ?? "";
+    // Un seul slash au départ : « //evil.com » serait vu comme une URL absolue.
+    return /^\/[^/]/.test(brut) ? brut : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function LoginPage() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -51,10 +62,15 @@ export default function LoginPage() {
       clearLocalSession();
       setRole(data.user.role);
       if (data.user.orgId) setActiveOrg(data.user.orgId);
+      // `next` vient des emails (« Me connecter à mon espace »). Seuls les
+      // chemins internes sont acceptés : une URL absolue permettrait de
+      // renvoyer quelqu'un vers un site tiers depuis un lien de confiance.
+      // La destination du serveur reste prioritaire si elle diffère du rôle.
+      const suite = destinationDemandee();
       // Navigation complète et non `router.push` : les caches de module
       // (session, mode base de données, marque blanche) vivent en mémoire et
       // survivraient à une navigation interne, réaffichant l'ancien compte.
-      window.location.assign(data.redirect);
+      window.location.assign(suite ?? data.redirect);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur inattendue.");
     } finally {

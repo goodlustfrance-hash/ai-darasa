@@ -51,6 +51,63 @@ function estExpire(r: typeof schema.subscriptions.$inferSelect): boolean {
   return r.expiresAt != null && r.expiresAt.getTime() < Date.now();
 }
 
+/**
+ * PATCH : moyen de règlement d'une demande déjà en attente.
+ *
+ * Une organisation qui a choisi sa formule à l'inscription se retrouvait
+ * devant une demande figée : la grille était verrouillée — une seule demande
+ * à la fois — et rien ne permettait d'indiquer comment elle payait. Ni la
+ * formule ni le montant ne bougent ici.
+ */
+export async function PATCH(req: NextRequest) {
+  if (!isDbConfigured()) {
+    return NextResponse.json({ error: "Base de données non configurée." }, { status: 503 });
+  }
+  try {
+    const me = await requireProAdmin();
+    if (!me.orgId) {
+      return NextResponse.json({ error: "Aucune organisation associée." }, { status: 400 });
+    }
+
+    const body = await req.json();
+    const moyen = String(body.method ?? "");
+    if (!MOYENS.includes(moyen)) {
+      return NextResponse.json({ error: "Moyen de paiement inconnu." }, { status: 400 });
+    }
+
+    const db = getDb()!;
+    const [enAttente] = await db
+      .select({ id: schema.subscriptions.id })
+      .from(schema.subscriptions)
+      .where(
+        and(
+          eq(schema.subscriptions.orgId, me.orgId),
+          eq(schema.subscriptions.status, "PENDING")
+        )
+      )
+      .limit(1);
+    if (!enAttente) {
+      return NextResponse.json({ error: "Aucune demande en attente." }, { status: 404 });
+    }
+
+    await db
+      .update(schema.subscriptions)
+      .set({
+        method: moyen,
+        reference: typeof body.reference === "string" ? body.reference.slice(0, 200) : null,
+      })
+      .where(eq(schema.subscriptions.id, enAttente.id));
+
+    await audit(me.id, "subscription.method", "subscription", enAttente.id, { method: moyen });
+
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
+    console.error("subscription PATCH error:", e);
+    return NextResponse.json({ error: "Erreur serveur." }, { status: 500 });
+  }
+}
+
 export async function POST(req: NextRequest) {
   if (!isDbConfigured()) {
     return NextResponse.json({ error: "Base de données non configurée." }, { status: 503 });

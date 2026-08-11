@@ -61,6 +61,7 @@ export async function GET(
           // fiche PDF quand l'Admin PRO a déposé son logo.
           let brand: {
             name: string;
+            slug: string | null;
             logoUrl: string | null;
             primaryColor: string | null;
             secondaryColor: string | null;
@@ -70,6 +71,9 @@ export async function GET(
               const orgRows = await db
                 .select({
                   name: schema.organizations.name,
+                  // Le visiteur ne peut pas deviner quel organisme indiquer à
+                  // l'inscription : le code voyage avec la fiche.
+                  slug: schema.organizations.slug,
                   logoUrl: schema.organizations.logoUrl,
                   primaryColor: schema.organizations.primaryColor,
                   secondaryColor: schema.organizations.secondaryColor,
@@ -80,6 +84,7 @@ export async function GET(
               if (orgRows[0]) {
                 brand = {
                   name: orgRows[0].name,
+                  slug: orgRows[0].slug ?? null,
                   logoUrl: orgRows[0].logoUrl ?? null,
                   primaryColor: orgRows[0].primaryColor ?? null,
                   secondaryColor: orgRows[0].secondaryColor ?? null,

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, requireUser } from "@/lib/auth";
 import { PRO_PERMISSIONS, isValidPermission } from "@/lib/permissions";
@@ -40,6 +40,10 @@ export async function GET() {
     }
 
     if (me.role === "SUPER_ADMIN") {
+      // Un étudiant rattaché à un organisme est validé par son formateur.
+      // Celui qui s'inscrit sans organisation — il n'en connaît aucune —
+      // n'avait personne pour le valider : sa demande n'apparaissait dans
+      // aucune file. Elle atterrit ici.
       const rows = await db
         .select({ user: schema.users, org: schema.organizations })
         .from(schema.users)
@@ -47,7 +51,10 @@ export async function GET() {
         .where(
           and(
             eq(schema.users.status, "PENDING"),
-            inArray(schema.users.role, ["PRO_ADMIN", "SUPER_ADMIN"])
+            or(
+              inArray(schema.users.role, ["PRO_ADMIN", "SUPER_ADMIN"]),
+              and(eq(schema.users.role, "STUDENT"), isNull(schema.users.orgId))
+            )
           )
         );
 

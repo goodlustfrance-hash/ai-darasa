@@ -30,6 +30,9 @@ export async function GET() {
           primaryColor: schema.organizations.primaryColor,
           logoUrl: schema.organizations.logoUrl,
           status: schema.organizations.status,
+          address: schema.organizations.address,
+          phone: schema.organizations.phone,
+          contactEmail: schema.organizations.contactEmail,
           createdAt: schema.organizations.createdAt,
         })
         .from(schema.organizations)
@@ -121,6 +124,9 @@ export async function GET() {
         primary_color: org.primaryColor,
         logo_url: org.logoUrl,
         status: org.status,
+        address: org.address ?? null,
+        phone: org.phone ?? null,
+        contact_email: org.contactEmail ?? null,
         created_at: org.createdAt,
         course_count: countByOrg.get(org.id) ?? 0,
         admins: (adminsByOrg.get(org.id) ?? []).map((a) => ({
@@ -139,6 +145,9 @@ export async function GET() {
         primary_color: "#6366f1",
         logo_url: null,
         status: "ORPHAN",
+        address: null,
+        phone: null,
+        contact_email: null,
         created_at: a.createdAt,
         course_count: 0,
         admins: [{ id: a.id, name: a.name ?? "", email: a.email, status: a.status }],

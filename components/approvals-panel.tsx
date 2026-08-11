@@ -263,8 +263,18 @@ export function ApprovalsPanel() {
                     </span>
                   </div>
 
+                  {/* Un étudiant sans organisation figure aussi dans cette
+                      file : les droits d'administration ne le concernent pas. */}
+                  {scope === "platform" && account.role === "STUDENT" && (
+                    <p className="rounded-lg bg-secondary/40 p-3 text-[11px] leading-relaxed text-muted-foreground">
+                      Inscription sans organisme. Une fois validé, ce compte
+                      pourra demander l&apos;accès aux formations du catalogue ; le
+                      formateur concerné ouvrira l&apos;accès.
+                    </p>
+                  )}
+
                   {/* Droits (Super Admin) */}
-                  {scope === "platform" && permissions.length > 0 && (
+                  {scope === "platform" && account.role !== "STUDENT" && permissions.length > 0 && (
                     <div className="space-y-1.5 rounded-lg bg-secondary/40 p-3">
                       <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Droits accordés

@@ -4,6 +4,7 @@ import * as React from "react";
 import { Check, Palette, RotateCcw, Save, Upload } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { useBranding } from "@/components/branding-provider";
+import { OrgContactCard } from "@/components/org-contact-card";
 import { uploadFile } from "@/lib/media-upload";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -249,6 +250,8 @@ export default function BrandingPage() {
           </CardContent>
         </Card>
       </div>
+
+      <OrgContactCard />
     </PageTransition>
   );
 }

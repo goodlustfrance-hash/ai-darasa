@@ -81,18 +81,31 @@ export async function POST(req: NextRequest) {
     // sur Vercel, tout ce qui suit le `return` est interrompu — mais un échec
     // ne doit jamais faire perdre la demande, déjà enregistrée.
     try {
-      const formateurs = await db
-        .select({ email: schema.users.email })
-        .from(schema.users)
-        .where(
-          and(
-            eq(schema.users.orgId, course.orgId),
-            eq(schema.users.role, "PRO_ADMIN"),
-            eq(schema.users.status, "ACTIVE")
-          )
-        );
+      // L'adresse de contact de l'organisation complète la liste : une
+      // organisation dont l'Admin PRO a supprimé son compte n'aurait sinon
+      // aucun destinataire.
+      const [formateurs, [orgDuCours]] = await Promise.all([
+        db
+          .select({ email: schema.users.email })
+          .from(schema.users)
+          .where(
+            and(
+              eq(schema.users.orgId, course.orgId),
+              eq(schema.users.role, "PRO_ADMIN"),
+              eq(schema.users.status, "ACTIVE")
+            )
+          ),
+        db
+          .select({ contactEmail: schema.organizations.contactEmail })
+          .from(schema.organizations)
+          .where(eq(schema.organizations.id, course.orgId))
+          .limit(1),
+      ]);
       await emailDemandeFormation({
-        approvers: formateurs.map((f) => f.email).filter(Boolean),
+        approvers: [
+          ...formateurs.map((f) => f.email),
+          orgDuCours?.contactEmail ?? "",
+        ].filter(Boolean),
         studentName: me.name || me.email,
         studentEmail: me.email,
         courseTitle: course.title,

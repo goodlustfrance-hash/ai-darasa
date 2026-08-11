@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { reprendreFormule, type FormuleChoisie } from "@/lib/formule-choisie";
 import {
   CATALOGUE_DEFAUT, fetchCatalogue, formaterMontant, montant, planParId,
   type Catalogue, type Devise, type Periode, type Plan,
@@ -95,19 +94,26 @@ export default function AbonnementPage() {
     fetchCatalogue().then(setCatalogue).catch(() => {});
   }, [charger]);
 
-  // Formule retenue sur la grille tarifaire avant l'inscription. Le compte
-  // devait d'abord être validé ; le choix est repris ici, une seule fois, et
-  // seulement si aucun abonnement n'est déjà en place.
-  const [memoire, setMemoire] = React.useState<FormuleChoisie | null>(null);
-  React.useEffect(() => {
-    setMemoire(reprendreFormule());
-  }, []);
-  React.useEffect(() => {
-    if (!memoire || chargement || actif || attente) return;
-    const plan = planParId(memoire.plan, catalogue.plans);
-    if (plan) setChoix({ plan, periode: memoire.periode, devise: memoire.devise });
-    setMemoire(null);
-  }, [memoire, chargement, actif, attente, catalogue]);
+
+  /** Moyen de règlement d'une demande déjà déposée — la formule ne bouge pas. */
+  async function majMoyen(id: string) {
+    setEnvoi(true);
+    setErreur(null);
+    try {
+      const res = await fetch("/api/admin/subscription", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ method: id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Enregistrement impossible.");
+      await charger();
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Erreur inattendue.");
+    } finally {
+      setEnvoi(false);
+    }
+  }
 
   async function souscrire() {
     if (!choix) return;
@@ -197,12 +203,46 @@ export default function AbonnementPage() {
             </CardDescription>
           </CardHeader>
           {attente && (
-            <CardContent>
+            <CardContent className="space-y-4">
               <p className="flex items-start gap-2 text-sm text-amber-900">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0" />
                 Votre demande a été transmise. Vous recevrez les coordonnées de
                 paiement par email ; l&apos;accès s&apos;ouvre dès réception.
               </p>
+
+              {/* Une formule choisie à l'inscription arrivait ici figée : la
+                  grille est verrouillée tant qu'une demande est en attente, et
+                  rien ne permettait de dire comment on payait. */}
+              <div>
+                <p className="mb-2 text-sm font-medium text-amber-900">
+                  Comment réglez-vous ?
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {MOYENS.map((m) => {
+                    const Icon = m.icon;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => majMoyen(m.id)}
+                        disabled={envoi}
+                        className={cn(
+                          "flex items-start gap-3 rounded-lg border-2 bg-white/60 p-3 text-left transition-colors",
+                          attente.method === m.id
+                            ? "border-primary bg-primary/5"
+                            : "border-border hover:border-primary/40"
+                        )}
+                      >
+                        <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        <span className="min-w-0">
+                          <span className="block text-sm font-medium">{m.label}</span>
+                          <span className="block text-[11px] text-muted-foreground">{m.note}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </CardContent>
           )}
         </Card>
