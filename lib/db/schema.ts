@@ -240,6 +240,38 @@ export const media = mysqlTable(
   })
 );
 
+// ---------- Abonnements des organisations ----------
+//
+// Une ligne par souscription, jamais écrasée : l'historique des paiements
+// d'un client est ce qui permet de répondre « depuis quand » et « combien ».
+// L'abonnement actif est le plus récent en statut ACTIVE dont la date de fin
+// n'est pas dépassée — une licence à vie n'a pas de date de fin.
+
+export const subscriptions = mysqlTable(
+  "subscriptions",
+  {
+    id:        id(),
+    orgId:     fk("org_id").notNull(),
+    plan:      varchar("plan", { length: 40 }).notNull(),
+    period:    mysqlEnum("period", ["monthly", "yearly", "lifetime"]).notNull(),
+    status:    mysqlEnum("status", ["PENDING", "ACTIVE", "EXPIRED", "CANCELLED"]).notNull().default("PENDING"),
+    amount:    int("amount").notNull(),
+    currency:  varchar("currency", { length: 8 }).notNull().default("EUR"),
+    /** Moyen de paiement annoncé par le client */
+    method:    varchar("method", { length: 40 }).notNull().default("transfer"),
+    /** Référence du virement ou du paiement, saisie par le client */
+    reference: text("reference"),
+    startedAt: timestamp("started_at"),
+    /** null pour une licence à vie */
+    expiresAt: timestamp("expires_at"),
+    createdBy: fk("created_by"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => ({
+    orgIdx: index("subscriptions_org_idx").on(t.orgId),
+  })
+);
+
 // ---------- Paramètres plateforme (clé-valeur JSON) ----------
 
 export const platformSettings = mysqlTable(
@@ -255,3 +287,4 @@ export type DbUser             = typeof users.$inferSelect;
 export type DbOrganization     = typeof organizations.$inferSelect;
 export type DbCourse           = typeof courses.$inferSelect;
 export type DbEnrollment       = typeof enrollments.$inferSelect;
+export type DbSubscription     = typeof subscriptions.$inferSelect;

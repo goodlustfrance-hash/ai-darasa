@@ -18,6 +18,7 @@ import {
 import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CourseDocument, documentDepuisCours } from "@/components/course-document";
 import { downloadCourseScorm } from "@/lib/scorm-export";
 import type { Course, CourseModule, Lesson } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -359,16 +360,32 @@ export default function SharePage() {
           ))}
         </div>
 
-        {course.description && (
-          <p className="rounded-xl border border-gray-200 bg-white p-5 text-sm leading-relaxed text-gray-600">
-            {course.description}
-          </p>
-        )}
+        {/* Le document généré, à l'identique de ce qu'a vu le formateur —
+            résumé, objectifs pédagogiques, modules et leçons — avec la
+            marque de l'organisation à la place de « Cours généré ». */}
+        <div className="rounded-2xl border border-gray-200 bg-white p-6">
+          <CourseDocument
+            course={documentDepuisCours(course)}
+            brand={{ name: brand?.name ?? "AI Darasa", logoUrl: brand?.logoUrl ?? null }}
+            accent={couleurPrimaire}
+            action={
+              <Button
+                asChild
+                className="rounded-full px-5 text-white hover:opacity-90"
+                style={{ backgroundColor: couleurSecondaire }}
+              >
+                <Link href={`/register?course=${course.id}`}>
+                  S&apos;inscrire <ChevronRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            }
+          />
+        </div>
 
         {course.modules.length > 0 && (
           <section>
             <h2 className="mb-4 text-lg font-bold" style={{ color: couleurPrimaire }}>
-              Programme de la formation
+              Programme détaillé
             </h2>
             <div className="space-y-3">
               {course.modules.map((mod, i) => (

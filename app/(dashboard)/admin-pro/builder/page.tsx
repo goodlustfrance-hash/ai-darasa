@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MediaLibrary } from "@/components/builder/media-library";
+import { CourseDocument, documentDepuisGeneration } from "@/components/course-document";
 import { effectiveKeys } from "@/lib/api-keys-store";
 import { getActiveOrg, setActiveOrg, useRole } from "@/lib/role";
 import { loadOrgs } from "@/lib/org-store";
@@ -758,59 +759,19 @@ export default function BuilderPage() {
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           >
             <Card className="glass border-primary/20">
-              <CardHeader>
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <Badge className="mb-2">Cours généré ✨</Badge>
-                    <CardTitle className="text-2xl">{result.title}</CardTitle>
-                    <CardDescription className="mt-2">{result.description}</CardDescription>
-                  </div>
-                  <Button variant="gradient" onClick={openInEditor} disabled={opening}>
-                    {opening ? "Enregistrement…" : "Ouvrir dans l'éditeur"}
-                    {!opening && <ArrowRight className="h-4 w-4" />}
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div>
-                  <h3 className="mb-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                    Objectifs pédagogiques
-                  </h3>
-                  <ul className="grid gap-1.5 sm:grid-cols-2">
-                    {result.objectives.map((obj) => (
-                      <li key={obj} className="flex items-start gap-2 text-sm">
-                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                        {obj}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="space-y-3">
-                  <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                    {result.modules.length} modules ·{" "}
-                    {result.modules.reduce((a, m) => a + m.lessons.length, 0)} leçons
-                  </h3>
-                  {result.modules.map((mod, mi) => (
-                    <div key={mi} className="rounded-lg border p-4">
-                      <p className="font-semibold">
-                        Module {mi + 1} — {mod.title}
-                      </p>
-                      <ul className="mt-2 space-y-1">
-                        {mod.lessons.map((lesson, li) => (
-                          <li key={li} className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <span className="text-xs text-primary">{mi + 1}.{li + 1}</span>
-                            {lesson.title}
-                            {lesson.quiz?.length ? (
-                              <Badge variant="secondary" className="ml-auto text-[10px]">
-                                {lesson.quiz.length} quiz
-                              </Badge>
-                            ) : null}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
+              <CardContent className="pt-6">
+                {/* Même composant que la fiche publique : le visiteur verra
+                    exactement ce document, marque de l'organisation à la
+                    place de la pastille « Cours généré ». */}
+                <CourseDocument
+                  course={documentDepuisGeneration(result)}
+                  action={
+                    <Button variant="gradient" onClick={openInEditor} disabled={opening}>
+                      {opening ? "Enregistrement…" : "Ouvrir dans l'éditeur"}
+                      {!opening && <ArrowRight className="h-4 w-4" />}
+                    </Button>
+                  }
+                />
               </CardContent>
             </Card>
           </motion.div>

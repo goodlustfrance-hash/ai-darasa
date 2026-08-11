@@ -6,6 +6,7 @@ import {
   BarChart3,
   BookMarked,
   Building2,
+  CreditCard,
   Globe,
   Home,
   Key,
@@ -42,6 +43,7 @@ const NAV: Record<string, { title: string; items: NavItem[] }> = {
       { href: "/admin-super/courses", label: "Formations", icon: BookMarked },
       { href: "/admin-super/users", label: "Comptes & progressions", icon: Users },
       { href: "/admin-super/api-keys", label: "Clés API", icon: Key },
+      { href: "/admin-super/subscriptions", label: "Abonnements", icon: CreditCard },
       // Accès total : le Super Admin dispose aussi de tous les outils PRO
       { href: "/admin-pro/builder", label: "Créer un cours", icon: Wand2 },
       { href: "/admin-pro/branding", label: "Marque blanche", icon: Palette },
@@ -60,6 +62,7 @@ const NAV: Record<string, { title: string; items: NavItem[] }> = {
       { href: "/admin-pro/branding", label: "Marque blanche", icon: Palette },
       { href: "/admin-pro/analytics", label: "Analytics", icon: BarChart3 },
       { href: "/admin-pro/api-keys", label: "Mes clés API", icon: Key },
+      { href: "/admin-pro/abonnement", label: "Mon abonnement", icon: CreditCard },
       { href: "/admin-pro/export", label: "Export & Embed", icon: Globe },
       { href: "/settings", label: "Paramètres", icon: Settings },
     ],

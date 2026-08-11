@@ -1,0 +1,143 @@
+import { NextRequest, NextResponse } from "next/server";
+import { and, desc, eq } from "drizzle-orm";
+import { getDb, isDbConfigured, schema } from "@/lib/db";
+import { AuthError, audit, requireProAdmin } from "@/lib/auth";
+import { PLANS, montant, planParId, type Devise, type Periode } from "@/lib/plans";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+// ============================================================
+// Abonnement de l'organisation connectée.
+//
+// GET  : l'abonnement en cours et l'historique.
+// POST : souscrire — la ligne naît en PENDING. Aucun encaissement n'a lieu
+//        ici : le montant est celui du catalogue, jamais celui envoyé par le
+//        navigateur, et c'est le Super Admin qui active après réception.
+// ============================================================
+
+const PERIODES: Periode[] = ["monthly", "yearly", "lifetime"];
+const DEVISES: Devise[] = ["EUR", "USD", "XOF"];
+const MOYENS = ["transfer", "mobile_money", "card", "paypal"];
+
+export async function GET() {
+  if (!isDbConfigured()) {
+    return NextResponse.json({ error: "Base de données non configurée." }, { status: 503 });
+  }
+  try {
+    const me = await requireProAdmin();
+    if (!me.orgId) return NextResponse.json({ subscription: null, history: [] });
+
+    const rows = await getDb()!
+      .select()
+      .from(schema.subscriptions)
+      .where(eq(schema.subscriptions.orgId, me.orgId))
+      .orderBy(desc(schema.subscriptions.createdAt));
+
+    return NextResponse.json({
+      subscription: rows.find((r) => r.status === "ACTIVE" && !estExpire(r)) ?? null,
+      pending: rows.find((r) => r.status === "PENDING") ?? null,
+      history: rows,
+    });
+  } catch (e) {
+    if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
+    console.error("subscription GET error:", e);
+    return NextResponse.json({ error: "Erreur serveur." }, { status: 500 });
+  }
+}
+
+function estExpire(r: typeof schema.subscriptions.$inferSelect): boolean {
+  return r.expiresAt != null && r.expiresAt.getTime() < Date.now();
+}
+
+export async function POST(req: NextRequest) {
+  if (!isDbConfigured()) {
+    return NextResponse.json({ error: "Base de données non configurée." }, { status: 503 });
+  }
+  try {
+    const me = await requireProAdmin();
+    if (!me.orgId) {
+      return NextResponse.json({ error: "Aucune organisation associée." }, { status: 400 });
+    }
+
+    const body = await req.json();
+    const plan = planParId(String(body.plan ?? ""));
+    const periode = String(body.period ?? "") as Periode;
+    const devise = String(body.currency ?? "EUR") as Devise;
+    const moyen = String(body.method ?? "transfer");
+
+    if (!plan) return NextResponse.json({ error: "Formule inconnue." }, { status: 400 });
+    if (!PERIODES.includes(periode)) {
+      return NextResponse.json({ error: "Période inconnue." }, { status: 400 });
+    }
+    if (!DEVISES.includes(devise)) {
+      return NextResponse.json({ error: "Devise inconnue." }, { status: 400 });
+    }
+    if (!MOYENS.includes(moyen)) {
+      return NextResponse.json({ error: "Moyen de paiement inconnu." }, { status: 400 });
+    }
+    // La licence à vie ne se décline pas sur les formules d'entrée de gamme.
+    if (periode === "lifetime" && plan.id !== "illimite") {
+      return NextResponse.json(
+        { error: "La licence à vie ne concerne que l'offre Illimité." },
+        { status: 400 }
+      );
+    }
+
+    const db = getDb()!;
+
+    // Une demande en attente à la fois : deux virements pour un seul
+    // abonnement seraient impossibles à rapprocher.
+    const [enAttente] = await db
+      .select({ id: schema.subscriptions.id })
+      .from(schema.subscriptions)
+      .where(
+        and(
+          eq(schema.subscriptions.orgId, me.orgId),
+          eq(schema.subscriptions.status, "PENDING")
+        )
+      )
+      .limit(1);
+    if (enAttente) {
+      return NextResponse.json(
+        { error: "Une demande d'abonnement est déjà en attente de validation." },
+        { status: 409 }
+      );
+    }
+
+    // Le montant vient du catalogue serveur : un prix envoyé par le
+    // navigateur se négocierait tout seul.
+    const prix = montant(plan, periode, devise);
+
+    const ligneId = crypto.randomUUID();
+    await db.insert(schema.subscriptions).values({
+      id: ligneId,
+      orgId: me.orgId,
+      plan: plan.id,
+      period: periode,
+      status: "PENDING",
+      amount: prix,
+      currency: devise,
+      method: moyen,
+      reference: typeof body.reference === "string" ? body.reference.slice(0, 200) : null,
+      createdBy: me.id,
+    });
+
+    await audit(me.id, "subscription.requested", "subscription", ligneId, {
+      plan: plan.id,
+      period: periode,
+      amount: prix,
+      currency: devise,
+      method: moyen,
+    });
+
+    return NextResponse.json({ ok: true, amount: prix, currency: devise });
+  } catch (e) {
+    if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
+    console.error("subscription POST error:", e);
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "Erreur serveur." },
+      { status: 500 }
+    );
+  }
+}

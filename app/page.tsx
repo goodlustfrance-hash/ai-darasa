@@ -16,7 +16,8 @@ import { LanguageToggle } from "@/components/language-toggle";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/animations";
 import { useT } from "@/lib/i18n";
 import {
-  loadHomepageSettings, fetchHomepageSettings, btnRadius, heroSkin, HERO_GRADIENTS,
+  loadHomepageSettings, fetchHomepageSettings, btnRadius, heroSkin,
+  DEFAULT_SETTINGS, HERO_GRADIENTS,
   type HomepageSettings,
 } from "@/lib/homepage-settings";
 import { loadFeaturedCourses, type FeaturedCourse } from "@/lib/featured-courses";
@@ -191,7 +192,11 @@ export default function LandingPage() {
   const [session, setSession]     = React.useState<SessionState>(null);
   const [menuOpen, setMenuOpen]   = React.useState(false);
   const [search, setSearch]       = React.useState("");
-  const [hp, setHp]               = React.useState<HomepageSettings>(loadHomepageSettings);
+  // DEFAULT_SETTINGS et non le localStorage : lire le navigateur pendant le
+  // rendu donnait au premier rendu client un résultat différent de celui du
+  // serveur, React abandonnait l'hydratation et refabriquait toute la page.
+  // Les réglages réels arrivent juste après, dans l'effet ci-dessous.
+  const [hp, setHp]               = React.useState<HomepageSettings>(DEFAULT_SETTINGS);
   const [demoCourses, setDemoCourses] = React.useState<FeaturedCourse[]>([]);
   const [homeBlocks,           setHomeBlocks]           = React.useState<PageBlock[]>([]);
   const [blocksBeforeHero,     setBlocksBeforeHero]     = React.useState<PageBlock[]>([]);
@@ -309,6 +314,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-white text-gray-900">
 
+
       {/* ══ EN-TÊTE ══════════════════════════════════════════════════════════ */}
       <header className="sticky top-0 z-50 border-b border-gray-200 bg-white/95 shadow-sm backdrop-blur-md">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4">
@@ -325,6 +331,7 @@ export default function LandingPage() {
             <a href="#courses"      className="transition-colors hover:text-[#0f1f3d]">{t.nav.courses}</a>
             <a href="#how"          className="transition-colors hover:text-[#0f1f3d]">{t.nav.how}</a>
             <a href="#testimonials" className="transition-colors hover:text-[#0f1f3d]">{t.nav.testimonials}</a>
+            <Link href="/tarifs"    className="transition-colors hover:text-[#0f1f3d]">{t.nav.pricing}</Link>
             <Link href="/contact"   className="transition-colors hover:text-[#0f1f3d]">{t.nav.contact}</Link>
           </nav>
 
@@ -369,6 +376,7 @@ export default function LandingPage() {
               <a href="#courses"      onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 hover:bg-gray-50">{t.nav.courses}</a>
               <a href="#how"          onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 hover:bg-gray-50">{t.nav.how}</a>
               <a href="#testimonials" onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 hover:bg-gray-50">{t.nav.testimonials}</a>
+              <Link href="/tarifs"    onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 hover:bg-gray-50">{t.nav.pricing}</Link>
               <Link href="/contact"   onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 hover:bg-gray-50">{t.nav.contact}</Link>
             </nav>
             <div className="mt-3 flex flex-col gap-2">
@@ -406,26 +414,37 @@ export default function LandingPage() {
       >
         {/* Image de fond : le dégradé reste dessous et sert de repli. Un voile
             réglable — sombre pour assombrir une photo claire, clair pour
-            éclaircir une photo sombre — garde le texte lisible. */}
-        {hp.heroImage && (
-          <>
-            <div
-              className="absolute inset-0 bg-cover"
-              style={{
-                backgroundImage: `url(${JSON.stringify(hp.heroImage)})`,
-                // Cadrage réglable : sur mobile la colonne est étroite et le
-                // sujet de la photo sortait du champ sans moyen de le ramener.
-                backgroundPosition: `${hp.heroPosX ?? 50}% ${hp.heroPosY ?? 50}%`,
-              }}
-              aria-hidden
-            />
-            {/* Voile plus dense en bas sur mobile, où le texte couvre toute la
-                largeur ; en dégradé latéral sur grand écran, pour laisser
-                l'image respirer à droite. */}
-            <div className="absolute inset-0 md:hidden" style={{ background: skin.voile(true) }} aria-hidden />
-            <div className="absolute inset-0 hidden md:block" style={{ background: skin.voile(false) }} aria-hidden />
-          </>
-        )}
+            éclaircir une photo sombre — garde le texte lisible.
+
+            Ces trois calques sont TOUJOURS rendus, même sans image. Les
+            réglages arrivent d'une requête qui se terminait parfois pendant
+            l'hydratation : ajouter des éléments à ce moment-là faisait
+            diverger le HTML du serveur, React abandonnait et refabriquait la
+            page entière. En ne faisant plus varier que des styles, la
+            structure reste identique du début à la fin. */}
+        <div
+          className="absolute inset-0 bg-cover"
+          style={{
+            backgroundImage: hp.heroImage ? `url(${JSON.stringify(hp.heroImage)})` : undefined,
+            // Cadrage réglable : sur mobile la colonne est étroite et le
+            // sujet de la photo sortait du champ sans moyen de le ramener.
+            backgroundPosition: `${hp.heroPosX ?? 50}% ${hp.heroPosY ?? 50}%`,
+          }}
+          aria-hidden
+        />
+        {/* Voile plus dense en bas sur mobile, où le texte couvre toute la
+            largeur ; en dégradé latéral sur grand écran, pour laisser
+            l'image respirer à droite. */}
+        <div
+          className="absolute inset-0 md:hidden"
+          style={{ background: hp.heroImage ? skin.voile(true) : undefined }}
+          aria-hidden
+        />
+        <div
+          className="absolute inset-0 hidden md:block"
+          style={{ background: hp.heroImage ? skin.voile(false) : undefined }}
+          aria-hidden
+        />
         <div className="relative mx-auto max-w-7xl px-4 py-16 md:py-28">
           <div className="grid items-center gap-12 md:grid-cols-2">
 
@@ -435,21 +454,25 @@ export default function LandingPage() {
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
               className="min-w-0"
             >
-              {skin.blocs.badge && (
-                <Badge
-                  className={cn(
-                    "mb-5 rounded-full px-4 py-1.5 text-sm font-semibold",
-                    clair ? "border-white/20 bg-white/15" : "border-gray-900/10 bg-white/70"
-                  )}
-                  style={{ color: accent }}
-                >
-                  {t.hero.badge}
-                </Badge>
-              )}
+              {/* Les blocs sont masqués en CSS, jamais retirés du DOM : leur
+                  visibilité vient des réglages, et un réglage qui arrive
+                  pendant l'hydratation ne doit pas changer la structure. */}
+              <Badge
+                className={cn(
+                  "mb-5 rounded-full px-4 py-1.5 text-sm font-semibold",
+                  clair ? "border-white/20 bg-white/15" : "border-gray-900/10 bg-white/70",
+                  !skin.blocs.badge && "hidden"
+                )}
+                style={{ color: accent }}
+              >
+                {t.hero.badge}
+              </Badge>
 
-              {skin.blocs.title && (
-                <h1
-                  className="font-extrabold leading-tight tracking-tight"
+              <h1
+                  className={cn(
+                    "font-extrabold leading-tight tracking-tight",
+                    !skin.blocs.title && "hidden"
+                  )}
                   style={{
                     fontFamily: skin.police,
                     // Taille fluide : elle suit la largeur de l'écran, puis
@@ -460,21 +483,22 @@ export default function LandingPage() {
                 >
                   {t.hero.line1}<br />{t.hero.line2}<br />
                   <span style={{ color: accent }}>{t.hero.line3}</span>
-                </h1>
-              )}
+              </h1>
 
-              {skin.blocs.description && (
-                <p className={cn("mt-5 max-w-lg text-lg leading-relaxed", clair ? "text-blue-200/80" : "text-gray-700")}>
-                  {t.hero.desc}
-                </p>
-              )}
+              <p className={cn(
+                "mt-5 max-w-lg text-lg leading-relaxed",
+                clair ? "text-blue-200/80" : "text-gray-700",
+                !skin.blocs.description && "hidden"
+              )}>
+                {t.hero.desc}
+              </p>
 
-              {skin.blocs.search && (
-                <div className={cn(
+              <div className={cn(
                   "mt-8 flex overflow-hidden rounded-full border backdrop-blur-sm transition",
                   clair
                     ? "border-white/20 bg-white/10 focus-within:border-white/60"
-                    : "border-gray-900/15 bg-white/70 focus-within:border-gray-900/40"
+                    : "border-gray-900/15 bg-white/70 focus-within:border-gray-900/40",
+                  !skin.blocs.search && "hidden"
                 )}>
                   <span className={cn("flex shrink-0 items-center pl-4", clair ? "text-blue-300" : "text-gray-500")}>
                     <Search className="h-4 w-4" />
@@ -492,11 +516,9 @@ export default function LandingPage() {
                   <a href="#courses" className="m-1.5 shrink-0 whitespace-nowrap px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:px-5" style={{ backgroundColor: accent, borderRadius: hp.buttonShape === "pill" ? "9999px" : hp.buttonShape === "square" ? "4px" : "8px" }}>
                     {t.hero.searchBtn}
                   </a>
-                </div>
-              )}
+              </div>
 
-              {skin.blocs.buttons && (
-                <div className="mt-6 flex flex-wrap gap-3">
+              <div className={cn("mt-6 flex flex-wrap gap-3", !skin.blocs.buttons && "hidden")}>
                   {session ? (
                     <Button asChild size="lg" className={primaryBtn("px-7")} style={{ backgroundColor: accent }}>
                       <Link href={session.dashboardHref}>
@@ -518,18 +540,15 @@ export default function LandingPage() {
                       </Button>
                     </>
                   )}
-                </div>
-              )}
+              </div>
             </motion.div>
 
             {/* Les cartes animées se superposent à l'image de fond quand il y
                 en a une — c'était la demande d'origine. L'interrupteur de
                 l'éditeur tranche : image seule, cartes seules, ou les deux. */}
-            {skin.blocs.illustration && (
-              <div className="hidden md:block">
-                <HeroIllustration />
-              </div>
-            )}
+            <div className={cn(skin.blocs.illustration ? "hidden md:block" : "hidden")}>
+              <HeroIllustration />
+            </div>
           </div>
         </div>
       </section>
@@ -591,6 +610,10 @@ export default function LandingPage() {
                   // Les couleurs suivent l'organisme, mais le catalogue reste
                   // celui d'AI Darasa : pas de logo tiers sur les cartes.
                   const orgColor = (course as { orgColor?: string }).orgColor || accent;
+                  // La fiche complète — résumé, objectifs, programme — n'existe
+                  // que pour une vraie formation. Les exemples de démonstration
+                  // n'ont rien à afficher derrière le clic.
+                  const ficheHref = isDemo ? null : `/share/${course.id}`;
                   return (
                     <FadeIn key={course.id} delay={i * 0.05}>
                       <div className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-gray-300/60">
@@ -619,10 +642,24 @@ export default function LandingPage() {
                               celui d'AI Darasa. La marque de l'Admin PRO
                               apparaît sur ce qu'il diffuse lui-même — fiche
                               partagée, PDF, HTML et SCORM. */}
+                          {/* Toute la vignette mène à la fiche. Un lien posé
+                              par-dessus plutôt qu'autour : imbriquer un bouton
+                              dans un lien produirait du HTML invalide. */}
+                          {ficheHref && (
+                            <Link
+                              href={ficheHref}
+                              aria-label={course.title}
+                              className="absolute inset-0"
+                            />
+                          )}
                         </div>
                         <div className="flex flex-1 flex-col gap-3 p-5">
                           <h3 className="line-clamp-2 font-bold leading-snug text-[#0f1f3d] transition-colors" style={{ ["--accent" as string]: accent }}>
-                            {course.title}
+                            {ficheHref ? (
+                              <Link href={ficheHref} className="hover:underline">{course.title}</Link>
+                            ) : (
+                              course.title
+                            )}
                           </h3>
                           {course.description && (
                             <p className="line-clamp-2 text-xs leading-relaxed text-gray-500">{course.description}</p>
@@ -651,16 +688,20 @@ export default function LandingPage() {
                               className={cn(br, "text-white hover:opacity-90")}
                               style={{ backgroundColor: orgColor }}
                             >
-                              {/* La formation voyage avec le lien : la demande
-                                  d'accès part alors dès l'inscription. */}
+                              {/* Le visiteur lit d'abord la fiche — résumé,
+                                  objectifs, programme — puis s'inscrit depuis
+                                  celle-ci. La formation voyage avec le lien :
+                                  la demande d'accès part dès l'inscription. */}
                               <Link
                                 href={
-                                  orgSlug
+                                  ficheHref ??
+                                  (orgSlug
                                     ? `/register?org=${orgSlug}&course=${course.id}`
-                                    : `/register?course=${course.id}`
+                                    : `/register?course=${course.id}`)
                                 }
                               >
-                                {t.courses.enroll} <ChevronRight className="h-3.5 w-3.5" />
+                                {ficheHref ? t.courses.details : t.courses.enroll}{" "}
+                                <ChevronRight className="h-3.5 w-3.5" />
                               </Link>
                             </Button>
                           </div>
