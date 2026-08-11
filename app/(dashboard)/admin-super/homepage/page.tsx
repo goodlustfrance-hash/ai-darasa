@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import {
   Check, GripVertical, Layout, Palette, Plus, RefreshCw, Save, Eye, EyeOff,
   Layers, BookOpen, Wand2, HelpCircle, MessageSquare, Trash2, Users, Megaphone,
-  Sparkles, Upload,
+  Sparkles, Upload, Image as ImageIcon,
 } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { Badge }     from "@/components/ui/badge";
@@ -14,9 +14,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Switch }    from "@/components/ui/switch";
 import {
   DEFAULT_SETTINGS, ACCENT_PRESETS, HERO_GRADIENTS,
-  loadHomepageSettings, saveHomepageSettings, resetHomepageSettings,
+  fetchHomepageSettings, publishHomepageSettings, resetHomepageSettings,
   type HomepageSettings, type ButtonShape, type HeroGradient,
 } from "@/lib/homepage-settings";
+import { uploadFile } from "@/lib/media-upload";
 import {
   DEFAULT_FEATURED, GRADIENT_OPTIONS,
   loadFeaturedCourses, saveFeaturedCourses, resetFeaturedCourses,
@@ -65,10 +66,16 @@ export default function HomepageCustomizePage() {
   const [featured, setFeatured]       = React.useState<FeaturedCourse[]>(DEFAULT_FEATURED);
   const [featSaved, setFeatSaved]     = React.useState(false);
 
+  const [heroBusy, setHeroBusy] = React.useState(false);
+  const [saveError, setSaveError] = React.useState<string | null>(null);
+  const heroRef = React.useRef<HTMLInputElement>(null);
+
   React.useEffect(() => {
-    const s = loadHomepageSettings();
-    setSettings(s);
-    setCustomColor(s.accentColor);
+    // Les réglages publiés font foi : c'est eux que voient les visiteurs.
+    fetchHomepageSettings().then((s) => {
+      setSettings(s);
+      setCustomColor(s.accentColor);
+    });
     setFeatured(loadFeaturedCourses());
   }, []);
 
@@ -79,10 +86,17 @@ export default function HomepageCustomizePage() {
     setSettings(prev => ({ ...prev, sections: { ...prev.sections, [key]: val } }));
   }
 
-  function handleSave() {
-    saveHomepageSettings(settings);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+  async function handleSave() {
+    setSaveError(null);
+    try {
+      // Publication en base : sans cela l'habillage ne changeait que pour
+      // le navigateur qui l'avait enregistré.
+      await publishHomepageSettings(settings);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : "Publication impossible.");
+    }
   }
   function handleReset() {
     resetHomepageSettings();
@@ -244,6 +258,99 @@ export default function HomepageCustomizePage() {
                 )
               )}
             </div>
+          </CardContent>
+        </Card>
+
+        {/* ── Image de fond du héros ── */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2">
+              <ImageIcon className="h-5 w-5 text-[#0f1f3d]" />
+              <CardTitle>Image de fond du héros</CardTitle>
+            </div>
+            <CardDescription>
+              Une photo derrière le titre et les boutons. Le dégradé ci-dessus reste
+              visible en dessous et sert de repli.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" size="sm" disabled={heroBusy} onClick={() => heroRef.current?.click()}>
+                <Upload className={cn("h-4 w-4", heroBusy && "animate-pulse")} />
+                {heroBusy ? "Envoi…" : "Importer une image"}
+              </Button>
+              <input
+                ref={heroRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  setHeroBusy(true);
+                  try {
+                    const importe = await uploadFile(file);
+                    update("heroImage", importe.url);
+                  } catch (err) {
+                    alert(err instanceof Error ? err.message : "Import impossible.");
+                  } finally {
+                    setHeroBusy(false);
+                  }
+                }}
+              />
+              <span className="text-xs text-gray-400">ou</span>
+              <Input
+                value={settings.heroImage ?? ""}
+                onChange={(e) => update("heroImage", e.target.value)}
+                placeholder="Coller une URL d'image"
+                className="h-9 max-w-sm flex-1"
+              />
+              {settings.heroImage && (
+                <Button variant="ghost" size="sm" onClick={() => update("heroImage", "")}>
+                  Retirer
+                </Button>
+              )}
+            </div>
+
+            {settings.heroImage && (
+              <>
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-gray-600">
+                    Voile sombre — {settings.heroOverlay ?? 55} %
+                  </p>
+                  <input
+                    type="range"
+                    min={0}
+                    max={90}
+                    step={5}
+                    value={settings.heroOverlay ?? 55}
+                    onChange={(e) => update("heroOverlay", Number(e.target.value))}
+                    className="w-full max-w-sm"
+                  />
+                  <p className="text-[11px] text-gray-400">
+                    Plus il est fort, plus le texte blanc reste lisible sur une photo claire.
+                  </p>
+                </div>
+
+                <div
+                  className="relative flex h-40 items-center overflow-hidden rounded-xl bg-cover bg-center px-6"
+                  style={{
+                    backgroundImage: `url(${JSON.stringify(settings.heroImage)})`,
+                  }}
+                >
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background: `linear-gradient(100deg, rgba(8,14,32,${(settings.heroOverlay ?? 55) / 100}) 0%, rgba(8,14,32,${Math.max(0, (settings.heroOverlay ?? 55) - 25) / 100}) 100%)`,
+                    }}
+                  />
+                  <p className="relative text-2xl font-extrabold text-white drop-shadow">
+                    Aperçu du titre
+                  </p>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
 
@@ -464,6 +571,12 @@ export default function HomepageCustomizePage() {
         </Card>
 
         {/* ── Boutons bas de page ── */}
+        {saveError && (
+          <p className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-600">
+            {saveError}
+          </p>
+        )}
+
         <div className="flex justify-end gap-3 pb-4">
           <Button variant="outline" onClick={handleReset} className="gap-1.5">
             <RefreshCw className="h-4 w-4" /> Réinitialiser les valeurs par défaut

@@ -70,6 +70,16 @@ export default function BuilderPage() {
   const [orgId, setOrgId] = React.useState("org-acme");
   const [orgs, setOrgs] = React.useState<Organization[]>([]);
 
+  // Clés réellement utilisables, dans leur ordre d'essai
+  const [ordreCles, setOrdreCles] = React.useState<string[]>([]);
+
+  React.useEffect(() => {
+    fetch("/api/admin/api-keys?scope=organization", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { generation_order?: string[] } | null) => setOrdreCles(d?.generation_order ?? []))
+      .catch(() => {});
+  }, []);
+
   React.useEffect(() => {
     setOrgs(loadOrgs());
     setOrgId(getActiveOrg());
@@ -565,6 +575,23 @@ export default function BuilderPage() {
           <MediaLibrary media={media} onChange={setMedia} />
         </CardContent>
       </Card>
+
+      {/* Quelle clé va servir ? La question se posait sans réponse : on
+          l'affiche AVANT de lancer, plutôt qu'après un échec. */}
+      {ordreCles.length > 0 && (
+        <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+          <p className="text-xs font-semibold">
+            Clé utilisée pour cette génération :{" "}
+            <span className="text-primary">{ordreCles[0]}</span>
+          </p>
+          {ordreCles.length > 1 && (
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              En cas d&apos;échec (quota, crédits épuisés, clé refusée), la suite est
+              essayée : {ordreCles.slice(1).join(" · ")}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Lancement */}
       <div className="flex flex-wrap items-center gap-4">

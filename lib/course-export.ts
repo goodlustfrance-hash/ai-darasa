@@ -99,9 +99,12 @@ function absolutiserMedias<T>(valeur: T, appUrl: string): T {
 export function buildStandaloneHtml(
   courseOrigine: Course,
   brandName = "AI Darasa",
-  appUrl = ""
+  appUrl = "",
+  /** Logo de l'organisme : ce qu'il diffuse porte SA marque */
+  logoUrl = ""
 ): string {
   const course = absolutiserMedias(courseOrigine, appUrl);
+  const brandLogo = logoUrl.startsWith("/") && appUrl ? `${appUrl}${logoUrl}` : logoUrl;
   const voice = course.voice ?? DEFAULT_VOICE_SETTINGS;
   const theme = course.theme;
 
@@ -255,6 +258,8 @@ export function buildStandaloneHtml(
   footer{text-align:center;padding:2rem 1rem;color:var(--muted);font-size:.8rem;border-top:1px solid var(--border);position:relative;z-index:1}
   .txt ul,.txt ol{margin:0 0 1rem 1.5rem}
   .txt a{color:var(--primary)}
+  .brand-logo{height:28px;width:auto;max-width:120px;object-fit:contain;flex:0 0 auto}
+  .footer-logo{height:34px;width:auto;max-width:150px;object-fit:contain;display:block;margin:0 auto .6rem}
   ${sidebarCss}
 </style>
 </head>
@@ -262,6 +267,7 @@ export function buildStandaloneHtml(
 <div class="overlay"></div>
 <header class="top">
   <div class="top-in">
+    ${brandLogo ? `<img class="brand-logo" src="${esc(brandLogo)}" alt="${esc(brandName)}">` : ""}
     <span class="top-title">${esc(course.title)}</span>
     <div class="bar"><i id="bar"></i></div>
     <span class="pct" id="pct">0%</span>
@@ -286,7 +292,10 @@ export function buildStandaloneHtml(
   </div>
 </div>
 
-<footer>${esc(course.title)} — propulsé par ${esc(brandName)}</footer>
+<footer>
+  ${brandLogo ? `<img class="footer-logo" src="${esc(brandLogo)}" alt="${esc(brandName)}">` : ""}
+  ${esc(course.title)} — ${esc(brandName)}
+</footer>
 
 <script>
 (function(){
@@ -524,9 +533,9 @@ export function buildStandaloneHtml(
 }
 
 /** Télécharge le cours en fichier HTML autonome. */
-export function downloadCourseHtml(course: Course, brandName?: string) {
+export function downloadCourseHtml(course: Course, brandName?: string, logoUrl?: string) {
   const appUrl = typeof window !== "undefined" ? window.location.origin : "";
-  const html = buildStandaloneHtml(course, brandName, appUrl);
+  const html = buildStandaloneHtml(course, brandName, appUrl, logoUrl);
   const blob = new Blob([html], { type: "text/html;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

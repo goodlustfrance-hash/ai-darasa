@@ -7,6 +7,10 @@ export interface HomepageSettings {
   accentColor:  string;
   heroGradient: HeroGradient;
   buttonShape:  ButtonShape;
+  /** Image de fond du héros — le dégradé sert de repli et de teinte */
+  heroImage?:   string;
+  /** Opacité du voile sombre posé sur l'image, 0 à 100 (lisibilité du texte) */
+  heroOverlay?: number;
   sections: {
     features:     boolean;
     courses:      boolean;
@@ -22,6 +26,8 @@ export const DEFAULT_SETTINGS: HomepageSettings = {
   accentColor:  "#f97316",
   heroGradient: "dark-blue",
   buttonShape:  "pill",
+  heroImage:    "",
+  heroOverlay:  55,
   sections: {
     features:     true,
     courses:      true,
@@ -76,6 +82,44 @@ export function saveHomepageSettings(s: HomepageSettings): void {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
     window.dispatchEvent(new Event("hp-settings-changed"));
   } catch {}
+}
+
+/**
+ * Réglages partagés par tous les visiteurs.
+ *
+ * Le localStorage ne fait connaître l'habillage qu'au navigateur qui l'a
+ * enregistré : la page d'accueil restait donc inchangée pour tout le monde.
+ * On lit d'abord la base, et on retombe sur le navigateur en mode démo.
+ */
+export async function fetchHomepageSettings(): Promise<HomepageSettings> {
+  const local = loadHomepageSettings();
+  try {
+    const res = await fetch("/api/public/homepage", { cache: "no-store" });
+    const data = await res.json();
+    if (!data?.settings) return local;
+    const distant = data.settings as Partial<HomepageSettings>;
+    return {
+      ...DEFAULT_SETTINGS,
+      ...distant,
+      sections: { ...DEFAULT_SETTINGS.sections, ...(distant.sections ?? {}) },
+    };
+  } catch {
+    return local;
+  }
+}
+
+/** Publie les réglages pour tous les visiteurs (Super Admin). */
+export async function publishHomepageSettings(s: HomepageSettings): Promise<void> {
+  saveHomepageSettings(s);
+  const res = await fetch("/api/public/homepage", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(s),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error ?? "Publication impossible.");
+  }
 }
 
 export function resetHomepageSettings(): void {

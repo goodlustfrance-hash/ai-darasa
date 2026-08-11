@@ -16,7 +16,7 @@ import { LanguageToggle } from "@/components/language-toggle";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/animations";
 import { useT } from "@/lib/i18n";
 import {
-  loadHomepageSettings, btnRadius, HERO_GRADIENTS,
+  loadHomepageSettings, fetchHomepageSettings, btnRadius, HERO_GRADIENTS,
   type HomepageSettings,
 } from "@/lib/homepage-settings";
 import { loadFeaturedCourses, type FeaturedCourse } from "@/lib/featured-courses";
@@ -224,6 +224,10 @@ export default function LandingPage() {
     // Formations en vedette (éditables depuis admin)
     setDemoCourses(loadFeaturedCourses());
 
+    // Habillage publié par le Super Admin : il fait foi pour tous les
+    // visiteurs, là où le localStorage ne parlait qu'à son propre navigateur.
+    fetchHomepageSettings().then(setHp).catch(() => {});
+
     // Mise à jour en temps réel quand l'admin modifie les settings
     const onSettingsChange = () => setHp(loadHomepageSettings());
     const onFeaturedChange = () => setDemoCourses(loadFeaturedCourses());
@@ -391,8 +395,27 @@ export default function LandingPage() {
       <BlockZone blocks={blocksBeforeHero} />
 
       {/* ══ SECTION HÉROS ════════════════════════════════════════════════════ */}
-      <section className="overflow-hidden text-white" style={{ background: heroBg }}>
-        <div className="mx-auto max-w-7xl px-4 py-16 md:py-28">
+      <section className="relative overflow-hidden text-white" style={{ background: heroBg }}>
+        {/* Image de fond : le dégradé reste dessous et sert de repli. Un voile
+            sombre réglable garantit que le texte demeure lisible quelle que
+            soit la photo choisie. */}
+        {hp.heroImage && (
+          <>
+            <div
+              className="absolute inset-0 bg-cover bg-center"
+              style={{ backgroundImage: `url(${JSON.stringify(hp.heroImage)})` }}
+              aria-hidden
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background: `linear-gradient(100deg, rgba(8,14,32,${(hp.heroOverlay ?? 55) / 100}) 0%, rgba(8,14,32,${Math.max(0, (hp.heroOverlay ?? 55) - 25) / 100}) 100%)`,
+              }}
+              aria-hidden
+            />
+          </>
+        )}
+        <div className="relative mx-auto max-w-7xl px-4 py-16 md:py-28">
           <div className="grid items-center gap-12 md:grid-cols-2">
 
             <motion.div
@@ -446,9 +469,13 @@ export default function LandingPage() {
               </div>
             </motion.div>
 
-            <div className="hidden md:block">
-              <HeroIllustration />
-            </div>
+            {/* L'illustration animée cède la place dès qu'une image de fond
+                est choisie : les deux se disputeraient l'attention. */}
+            {!hp.heroImage && (
+              <div className="hidden md:block">
+                <HeroIllustration />
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -507,11 +534,9 @@ export default function LandingPage() {
                 {filtered.map((course, i) => {
                   const orgSlug  = (course as { orgSlug?: string }).orgSlug ?? "";
                   const category = (course as { category?: string }).category;
-                  // La carte porte les couleurs et le logo de l'organisme qui
-                  // donne la formation — c'est sa marque, pas celle du site.
+                  // Les couleurs suivent l'organisme, mais le catalogue reste
+                  // celui d'AI Darasa : pas de logo tiers sur les cartes.
                   const orgColor = (course as { orgColor?: string }).orgColor || accent;
-                  const orgLogo  = (course as { orgLogo?: string | null }).orgLogo ?? null;
-                  const orgName  = (course as { orgName?: string }).orgName ?? "";
                   return (
                     <FadeIn key={course.id} delay={i * 0.05}>
                       <div className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-gray-300/60">
@@ -536,25 +561,15 @@ export default function LandingPage() {
                               {category}
                             </span>
                           )}
-                          {orgLogo && (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={orgLogo}
-                              alt={orgName}
-                              title={orgName}
-                              className="absolute right-3 top-3 h-8 max-w-[92px] rounded-md bg-white/90 object-contain p-1 shadow-sm backdrop-blur"
-                            />
-                          )}
+                          {/* Pas de logo d'organisme ici : le catalogue est
+                              celui d'AI Darasa. La marque de l'Admin PRO
+                              apparaît sur ce qu'il diffuse lui-même — fiche
+                              partagée, PDF, HTML et SCORM. */}
                         </div>
                         <div className="flex flex-1 flex-col gap-3 p-5">
                           <h3 className="line-clamp-2 font-bold leading-snug text-[#0f1f3d] transition-colors" style={{ ["--accent" as string]: accent }}>
                             {course.title}
                           </h3>
-                          {orgName && !orgLogo && (
-                            <p className="-mt-1 text-[11px] font-medium" style={{ color: orgColor }}>
-                              {orgName}
-                            </p>
-                          )}
                           {course.description && (
                             <p className="line-clamp-2 text-xs leading-relaxed text-gray-500">{course.description}</p>
                           )}

@@ -135,7 +135,11 @@ function buildZip(files: Array<{ name: string; data: Uint8Array }>): Uint8Array 
 
 // ─── API publique ─────────────────────────────────────────────────────────
 
-export function downloadCourseScorm(course: Course, brandName = "AI Darasa"): void {
+export function downloadCourseScorm(
+  course: Course,
+  brandName = "AI Darasa",
+  logoUrl = ""
+): void {
   const enc = new TextEncoder();
 
   // HTML du cours + injection du tracking SCORM.
@@ -143,7 +147,7 @@ export function downloadCourseScorm(course: Course, brandName = "AI Darasa"): vo
   // un LMS, c'est la seule adresse par laquelle il peut encore joindre
   // /api/ai/tts. Sans elle, la voix off était systématiquement absente.
   const appUrl = typeof window !== "undefined" ? window.location.origin : "";
-  const baseHtml = buildStandaloneHtml(course, brandName, appUrl);
+  const baseHtml = buildStandaloneHtml(course, brandName, appUrl, logoUrl);
 
   // Ce script cherche d'abord l'API dans les frames parentes (fournie par le LMS),
   // puis replie sur l'API locale de scorm_api.js.

@@ -104,7 +104,23 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
       "Aucune clé API configurée. Ajoutez-en une dans Clés API — Gemini, Anthropic, OpenAI, OpenRouter, Groq, Mistral ou DeepSeek."
     );
   }
-  throw new Error(`Aucune clé n'a abouti. Tenté : ${tentatives.join(" · ")}`);
+
+  // Le détail technique ne dit pas quoi FAIRE : on ajoute la marche à suivre
+  // correspondant au motif d'échec dominant.
+  const tout = tentatives.join(" ");
+  let conseil = "";
+  if (/402|insufficient|credit|billing/i.test(tout)) {
+    conseil =
+      " → Le compte du fournisseur n'a pas de crédits. Approvisionnez-le (openrouter.ai/credits pour OpenRouter), ou ajoutez une clé Gemini : son offre gratuite suffit à générer un cours.";
+  } else if (/quota|rate.?limit|429/i.test(tout)) {
+    conseil =
+      " → Quota atteint. Attendez quelques minutes, ou ajoutez la clé d'un autre fournisseur dans Clés API.";
+  } else if (/401|403|invalid|refus|unauthenticated|permission/i.test(tout)) {
+    conseil =
+      " → Clé refusée par le fournisseur. Vérifiez qu'elle est active et recopiée en entier dans Clés API.";
+  }
+
+  throw new Error(`Aucune clé n'a abouti. Tenté : ${tentatives.join(" · ")}${conseil}`);
 }
 
 async function genererAvec<T>(key: ResolvedKey, params: GenerateJsonParams): Promise<T> {

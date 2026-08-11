@@ -296,7 +296,15 @@ export default function SharePage() {
               <Download className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">PDF</span>
             </Button>
-            <Button size="sm" variant="outline" onClick={() => course && downloadCourseScorm(course)} className="gap-1.5">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                course &&
+                downloadCourseScorm(course, brand?.name ?? "AI Darasa", brand?.logoUrl ?? "")
+              }
+              className="gap-1.5"
+            >
               <Package className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">SCORM</span>
             </Button>

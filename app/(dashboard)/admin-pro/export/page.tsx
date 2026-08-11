@@ -158,7 +158,7 @@ export default function ExportPage() {
                 variant="gradient"
                 onClick={async () => {
                   const course = await fetchCourse(courseId);
-                  if (course) downloadCourseHtml(course, branding.name);
+                  if (course) downloadCourseHtml(course, branding.name, branding.logoUrl ?? "");
                   else alert("Ce cours n'a pas pu être chargé.");
                 }}
               >
@@ -168,7 +168,7 @@ export default function ExportPage() {
                 variant="outline"
                 onClick={async () => {
                   const course = await fetchCourse(courseId);
-                  if (course) downloadCourseScorm(course, branding.name);
+                  if (course) downloadCourseScorm(course, branding.name, branding.logoUrl ?? "");
                   else alert("Ce cours n'a pas pu être chargé.");
                 }}
               >

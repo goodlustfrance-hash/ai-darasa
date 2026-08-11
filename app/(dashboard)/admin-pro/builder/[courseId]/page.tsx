@@ -23,6 +23,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { PageTransition } from "@/components/animations";
+import { useBranding } from "@/components/branding-provider";
 import { BlockEditor, UploadButton } from "@/components/builder/block-editor";
 import { CourseAppearance } from "@/components/builder/course-appearance";
 import { downloadCourseHtml } from "@/lib/course-export";
@@ -43,6 +44,8 @@ const MAX_HISTORY = 50;
 export default function CourseEditorPage() {
   const params = useParams<{ courseId: string }>();
   const role = useRole();
+  // Les exports portent la marque de l'organisme, pas celle du site
+  const { branding } = useBranding();
   const adminBase = adminBaseFor(role);
   const [course, setCourse] = React.useState<Course | null>(null);
   const [selectedLessonId, setSelectedLessonId] = React.useState<string | null>(null);
@@ -348,7 +351,7 @@ export default function CourseEditorPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => downloadCourseHtml(course)}
+              onClick={() => downloadCourseHtml(course, branding.name, branding.logoUrl ?? "")}
               title="Télécharger en HTML autonome"
             >
               <Download className="h-4 w-4" />
@@ -357,7 +360,7 @@ export default function CourseEditorPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => downloadCourseScorm(course)}
+              onClick={() => downloadCourseScorm(course, branding.name, branding.logoUrl ?? "")}
               title="Exporter SCORM 1.2"
             >
               <Package className="h-4 w-4" />
