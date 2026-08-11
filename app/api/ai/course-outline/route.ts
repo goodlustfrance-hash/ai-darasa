@@ -1,5 +1,6 @@
 import { ingestEdge } from "@/lib/ai-parsers/gemini-edge";
 import { generateCourseJson } from "@/lib/ai-parsers/generate-json";
+import { orgDeLaSession } from "@/lib/ai-parsers/org-session";
 
 // Runtime Node (et non Edge) : la clé Gemini peut vivre chiffrée en base,
 // or mysql2 et node:crypto n'existent pas en Edge. Sans cet accès, un
@@ -94,7 +95,7 @@ export async function POST(req: Request) {
 
     const outline = await generateCourseJson<CourseOutline>({
       clientKey: body.api_key,
-      orgId: body.org_id,
+      orgId: await orgDeLaSession(body.org_id),
       model,
       prompt: buildOutlinePrompt(source, instructions, media),
       maxTokens: 8192, // marge pour les tokens de réflexion des modèles récents

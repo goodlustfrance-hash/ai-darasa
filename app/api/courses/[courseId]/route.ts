@@ -24,6 +24,7 @@ function toCourse(row: typeof schema.courses.$inferSelect): Course {
     cover_image: row.coverImage ?? undefined,
     cover_gradient: row.coverGradient ?? undefined,
     category: (content.category as string) ?? undefined,
+    badge_color: (content.badge_color as string) ?? undefined,
     theme: (content.theme as Course["theme"]) ?? undefined,
     voice: (content.voice as Course["voice"]) ?? undefined,
     price: (content.price as number) ?? undefined,
@@ -147,9 +148,21 @@ export async function PUT(
       );
     }
 
+    // Le Super Admin peut confier le cours à une autre organisation.
+    let orgCible = existing.orgId;
+    if (me.role === "SUPER_ADMIN" && course.org_id && course.org_id !== existing.orgId) {
+      const [org] = await db
+        .select({ id: schema.organizations.id })
+        .from(schema.organizations)
+        .where(eq(schema.organizations.id, course.org_id))
+        .limit(1);
+      if (org) orgCible = org.id;
+    }
+
     await db
       .update(schema.courses)
       .set({
+        orgId: orgCible,
         title: course.title,
         description: course.description ?? "",
         objectives: course.objectives ?? [],
@@ -159,6 +172,7 @@ export async function PUT(
         contentJson: {
           modules: course.modules ?? [],
           category: course.category ?? null,
+          badge_color: course.badge_color ?? null,
           theme: course.theme ?? null,
           voice: course.voice ?? null,
           price: course.price ?? null,

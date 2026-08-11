@@ -263,11 +263,17 @@ export default function LandingPage() {
   }, []);
 
   const allCourses = orgs.flatMap(o =>
-    o.courses.map(c => ({ ...c, orgName: o.name, orgColor: o.primary_color, orgSlug: o.slug ?? o.id }))
+    o.courses.map(c => ({
+      ...c,
+      orgName: o.name,
+      orgColor: o.primary_color,
+      orgLogo: o.logo_url ?? null,
+      orgSlug: o.slug ?? o.id,
+    }))
   );
   const displayCourses = allCourses.length > 0
     ? allCourses
-    : demoCourses.map(c => ({ ...c, orgName: "AI Darasa", orgColor: "#1a56db", orgSlug: "" }));
+    : demoCourses.map(c => ({ ...c, orgName: "AI Darasa", orgColor: "#1a56db", orgLogo: null, orgSlug: "" }));
   const isDemo    = allCourses.length === 0;
   const filtered  = search.trim()
     ? displayCourses.filter(c => c.title.toLowerCase().includes(search.toLowerCase()))
@@ -501,6 +507,11 @@ export default function LandingPage() {
                 {filtered.map((course, i) => {
                   const orgSlug  = (course as { orgSlug?: string }).orgSlug ?? "";
                   const category = (course as { category?: string }).category;
+                  // La carte porte les couleurs et le logo de l'organisme qui
+                  // donne la formation — c'est sa marque, pas celle du site.
+                  const orgColor = (course as { orgColor?: string }).orgColor || accent;
+                  const orgLogo  = (course as { orgLogo?: string | null }).orgLogo ?? null;
+                  const orgName  = (course as { orgName?: string }).orgName ?? "";
                   return (
                     <FadeIn key={course.id} delay={i * 0.05}>
                       <div className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-gray-300/60">
@@ -518,15 +529,32 @@ export default function LandingPage() {
                             <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
                           )}
                           {category && (
-                            <span className="absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white" style={{ backgroundColor: accent }}>
+                            <span
+                              className="absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white"
+                              style={{ backgroundColor: (course as { badge_color?: string }).badge_color || orgColor }}
+                            >
                               {category}
                             </span>
+                          )}
+                          {orgLogo && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={orgLogo}
+                              alt={orgName}
+                              title={orgName}
+                              className="absolute right-3 top-3 h-8 max-w-[92px] rounded-md bg-white/90 object-contain p-1 shadow-sm backdrop-blur"
+                            />
                           )}
                         </div>
                         <div className="flex flex-1 flex-col gap-3 p-5">
                           <h3 className="line-clamp-2 font-bold leading-snug text-[#0f1f3d] transition-colors" style={{ ["--accent" as string]: accent }}>
                             {course.title}
                           </h3>
+                          {orgName && !orgLogo && (
+                            <p className="-mt-1 text-[11px] font-medium" style={{ color: orgColor }}>
+                              {orgName}
+                            </p>
+                          )}
                           {course.description && (
                             <p className="line-clamp-2 text-xs leading-relaxed text-gray-500">{course.description}</p>
                           )}
@@ -543,12 +571,17 @@ export default function LandingPage() {
                               const price    = (course as { price?: number }).price;
                               const currency = (course as { currency?: string }).currency ?? "€";
                               return (
-                                <span className="text-base font-extrabold" style={{ color: accent }}>
+                                <span className="text-base font-extrabold" style={{ color: orgColor }}>
                                   {price && price > 0 ? `${price} ${currency}` : t.courses.free}
                                 </span>
                               );
                             })()}
-                            <Button asChild size="sm" className={cn(br, "bg-[#0f1f3d] text-white hover:bg-[#1a3060]")}>
+                            <Button
+                              asChild
+                              size="sm"
+                              className={cn(br, "text-white hover:opacity-90")}
+                              style={{ backgroundColor: orgColor }}
+                            >
                               {/* La formation voyage avec le lien : la demande
                                   d'accès part alors dès l'inscription. */}
                               <Link

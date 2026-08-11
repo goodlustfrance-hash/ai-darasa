@@ -52,6 +52,7 @@ export function ServerApiKeysPanel({
   const [error, setError] = React.useState<string | null>(null);
   const [catalog, setCatalog] = React.useState<CatalogEntry[]>([]);
   const [stored, setStored] = React.useState<StoredKey[]>([]);
+  const [ordre, setOrdre] = React.useState<string[]>([]);
   const [drafts, setDrafts] = React.useState<Record<string, string>>({});
   const [models, setModels] = React.useState<Record<string, string>>({});
   const [visible, setVisible] = React.useState<Record<string, boolean>>({});
@@ -67,6 +68,7 @@ export function ServerApiKeysPanel({
       if (!res.ok) throw new Error(data.error ?? "Chargement impossible.");
       setCatalog(data.catalog ?? []);
       setStored(data.keys ?? []);
+      setOrdre(data.generation_order ?? []);
       const m: Record<string, string> = {};
       for (const k of data.keys ?? []) if (k.model) m[k.provider] = k.model;
       setModels(m);
@@ -155,6 +157,24 @@ export function ServerApiKeysPanel({
             appels aux fournisseurs d&apos;IA se font uniquement côté serveur.
           </span>
         </p>
+
+        {/* Répond noir sur blanc à « ma clé sert-elle vraiment ? » */}
+        {ordre.length > 0 && (
+          <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+            <p className="text-xs font-semibold">Clés utilisées pour générer, dans cet ordre</p>
+            <ol className="mt-1.5 list-decimal space-y-0.5 pl-4 text-[11px] text-muted-foreground">
+              {ordre.map((ligne, i) => (
+                <li key={i} className={i === 0 ? "font-medium text-foreground" : undefined}>
+                  {ligne}
+                </li>
+              ))}
+            </ol>
+            <p className="mt-1.5 text-[11px] text-muted-foreground">
+              La suivante n&apos;est essayée que si la précédente échoue (quota atteint,
+              clé révoquée, service indisponible).
+            </p>
+          </div>
+        )}
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 

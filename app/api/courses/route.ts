@@ -30,6 +30,7 @@ function toCourse(row: typeof schema.courses.$inferSelect): Course {
     // La catégorie n'était ni lue ni écrite : choisie dans l'éditeur, elle
     // disparaissait au premier rechargement.
     category: (content.category as string) ?? undefined,
+    badge_color: (content.badge_color as string) ?? undefined,
     theme: (content.theme as Course["theme"]) ?? undefined,
     voice: (content.voice as Course["voice"]) ?? undefined,
     price: (content.price as number) ?? undefined,
@@ -148,6 +149,7 @@ export async function POST(req: NextRequest) {
       contentJson: {
         modules: course.modules ?? [],
         category: course.category ?? null,
+        badge_color: course.badge_color ?? null,
         theme: course.theme ?? null,
         voice: course.voice ?? null,
         price: course.price ?? null,

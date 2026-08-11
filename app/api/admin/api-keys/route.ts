@@ -4,6 +4,7 @@ import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, requireProAdmin } from "@/lib/auth";
 import { encryptSecret, previewKey } from "@/lib/crypto";
 import { DEFAULT_MODELS, PROVIDER_LABELS, type Provider } from "@/lib/ai/providers";
+import { fournisseursDisponibles } from "@/lib/ai-parsers/generate-json";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,9 +55,21 @@ export async function GET(req: NextRequest) {
           : eq(schema.apiKeys.orgId, me.orgId!)
       );
 
+    // Quelles clés seront RÉELLEMENT utilisées, et dans quel ordre ? La
+    // question se posait sans réponse : une organisation pouvait enregistrer
+    // sa clé sans savoir si la génération passait par elle ou par celle du
+    // Super Admin.
+    let ordre: string[] = [];
+    try {
+      ordre = await fournisseursDisponibles(me.role === "SUPER_ADMIN" && scope === "platform" ? null : me.orgId ?? null);
+    } catch (e) {
+      console.error("api-keys: ordre des fournisseurs indisponible", e);
+    }
+
     return NextResponse.json({
       scope,
       catalog: catalog(),
+      generation_order: ordre,
       keys: rows.map((k) => ({
         provider: k.provider,
         preview: k.keyPreview,

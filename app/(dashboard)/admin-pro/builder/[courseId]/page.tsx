@@ -56,6 +56,17 @@ export default function CourseEditorPage() {
   const pastRef = React.useRef<Course[]>([]);
   const futureRef = React.useRef<Course[]>([]);
 
+  // Organisations réelles — le Super Admin peut réattribuer le cours
+  const [orgs, setOrgs] = React.useState<{ id: string; name: string }[]>([]);
+
+  React.useEffect(() => {
+    if (role !== "SUPER_ADMIN") return;
+    fetch("/api/admin/super/orgs", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { orgs?: { id: string; name: string }[] } | null) => setOrgs(d?.orgs ?? []))
+      .catch(() => {});
+  }, [role]);
+
   const [mobileView, setMobileView] = React.useState<"structure" | "editor">("editor");
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [loadingCourse, setLoadingCourse] = React.useState(true);
@@ -310,6 +321,28 @@ export default function CourseEditorPage() {
                 <Badge variant="warning">Brouillon</Badge>
               )}
             </label>
+
+            {/* Le Super Admin peut confier le cours à l'organisation de son
+                choix — c'est elle qui le verra dans son tableau de bord. */}
+            {role === "SUPER_ADMIN" && orgs.length > 0 && (
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                Organisation
+                <select
+                  value={course.org_id}
+                  onChange={(e) => updateCourse((c) => ({ ...c, org_id: e.target.value }))}
+                  className="h-8 max-w-[180px] rounded-md border border-input bg-background px-2 text-xs"
+                >
+                  {orgs.every((o) => o.id !== course.org_id) && (
+                    <option value={course.org_id}>Organisation actuelle</option>
+                  )}
+                  {orgs.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
           <div className="flex items-center gap-1.5">
             <Button
@@ -421,6 +454,13 @@ export default function CourseEditorPage() {
             onThemeChange={(theme) => updateCourse((c) => ({ ...c, theme }))}
             onVoiceChange={(voice) => updateCourse((c) => ({ ...c, voice }))}
             onCategoryChange={(category) => updateCourse((c) => ({ ...c, category: category || undefined }))}
+            onCoverChange={(patch) =>
+              updateCourse((c) => ({
+                ...c,
+                ...(patch.cover_gradient !== undefined && { cover_gradient: patch.cover_gradient }),
+                ...(patch.badge_color !== undefined && { badge_color: patch.badge_color || undefined }),
+              }))
+            }
             onPriceChange={(price, currency) => updateCourse((c) => ({ ...c, price: price || undefined, currency }))}
           />
 

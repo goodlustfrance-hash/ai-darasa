@@ -97,6 +97,7 @@ export async function GET() {
         cover_image: c.coverImage,
         cover_gradient: c.coverGradient,
         category: (content.category as string) ?? undefined,
+        badge_color: (content.badge_color as string) ?? undefined,
         price: (content.price as number) ?? undefined,
         currency: (content.currency as string) ?? undefined,
         modules: modules.length,

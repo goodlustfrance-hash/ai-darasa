@@ -73,6 +73,21 @@ export default function BuilderPage() {
   React.useEffect(() => {
     setOrgs(loadOrgs());
     setOrgId(getActiveOrg());
+
+    // Le Super Admin crée pour n'importe quelle organisation : la liste doit
+    // être celle de la base, et non les organisations de démonstration du
+    // navigateur, dont les identifiants ne correspondent à rien.
+    fetch("/api/admin/super/orgs", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { orgs?: { id: string; name: string }[] } | null) => {
+        const liste = d?.orgs ?? [];
+        if (!liste.length) return;
+        setOrgs(liste as Organization[]);
+        // Une organisation active héritée d'une démo ne désigne rien : on
+        // retombe sur la première réelle.
+        setOrgId((actuel) => (liste.some((o) => o.id === actuel) ? actuel : liste[0].id));
+      })
+      .catch(() => {});
   }, []);
 
   // ── Gestion de la liste des sources ────────────────────────────────────

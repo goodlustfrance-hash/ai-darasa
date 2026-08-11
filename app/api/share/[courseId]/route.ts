@@ -28,19 +28,31 @@ export async function GET(
 
           // Marque de l'organisation : c'est elle qui doit apparaître sur la
           // fiche PDF quand l'Admin PRO a déposé son logo.
-          let brand: { name: string; logoUrl: string | null } | null = null;
+          let brand: {
+            name: string;
+            logoUrl: string | null;
+            primaryColor: string | null;
+            secondaryColor: string | null;
+          } | null = null;
           if (row.orgId) {
             try {
               const orgRows = await db
                 .select({
                   name: schema.organizations.name,
                   logoUrl: schema.organizations.logoUrl,
+                  primaryColor: schema.organizations.primaryColor,
+                  secondaryColor: schema.organizations.secondaryColor,
                 })
                 .from(schema.organizations)
                 .where(eq(schema.organizations.id, row.orgId))
                 .limit(1);
               if (orgRows[0]) {
-                brand = { name: orgRows[0].name, logoUrl: orgRows[0].logoUrl ?? null };
+                brand = {
+                  name: orgRows[0].name,
+                  logoUrl: orgRows[0].logoUrl ?? null,
+                  primaryColor: orgRows[0].primaryColor ?? null,
+                  secondaryColor: orgRows[0].secondaryColor ?? null,
+                };
               }
             } catch {
               // La fiche reste générable avec le logo du site

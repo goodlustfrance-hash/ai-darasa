@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Palette, RotateCcw, Upload } from "lucide-react";
+import { Check, Palette, RotateCcw, Save, Upload } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { useBranding } from "@/components/branding-provider";
+import { uploadFile } from "@/lib/media-upload";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,16 +13,52 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 
 export default function BrandingPage() {
-  const { branding, setBranding, resetBranding } = useBranding();
+  const { branding, setBranding, saveBranding, resetBranding, persisted } = useBranding();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [etat, setEtat] = React.useState<{ ok: boolean; message: string } | null>(null);
 
-  function onLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+  React.useEffect(() => {
+    if (!etat?.ok) return;
+    const t = setTimeout(() => setEtat(null), 3000);
+    return () => clearTimeout(t);
+  }, [etat]);
+
+  // Le logo passe par /api/media : la colonne `logo_url` plafonne à
+  // 65 535 octets et une image encodée en base64 y serait tronquée.
+  async function onLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
-    // En production : upload vers Supabase Storage puis sauvegarde de l'URL publique
-    const reader = new FileReader();
-    reader.onload = () => setBranding({ logoUrl: reader.result as string });
-    reader.readAsDataURL(file);
+    setBusy(true);
+    setEtat(null);
+    try {
+      const importe = await uploadFile(file);
+      setBranding({ logoUrl: importe.url });
+    } catch (err) {
+      setEtat({ ok: false, message: err instanceof Error ? err.message : "Import impossible." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function enregistrer() {
+    setBusy(true);
+    setEtat(null);
+    try {
+      await saveBranding();
+      setEtat({
+        ok: true,
+        message: "Marque enregistrée — elle apparaît sur vos fiches de formation et pour vos étudiants.",
+      });
+    } catch (err) {
+      setEtat({
+        ok: false,
+        message: err instanceof Error ? err.message : "Enregistrement impossible.",
+      });
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -137,9 +174,34 @@ export default function BrandingPage() {
               </p>
             </div>
 
-            <Button variant="outline" onClick={resetBranding}>
-              <RotateCcw className="h-4 w-4" /> Réinitialiser
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="gradient" onClick={enregistrer} disabled={busy}>
+                <Save className="h-4 w-4" />
+                {busy ? "Enregistrement…" : "Enregistrer ma marque"}
+              </Button>
+              <Button variant="outline" onClick={resetBranding} disabled={busy}>
+                <RotateCcw className="h-4 w-4" /> Réinitialiser
+              </Button>
+            </div>
+
+            {etat && (
+              <p
+                className={
+                  etat.ok
+                    ? "flex items-center gap-2 rounded-lg border border-emerald-400/40 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700"
+                    : "rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive"
+                }
+              >
+                {etat.ok && <Check className="h-3.5 w-3.5 shrink-0" />}
+                {etat.message}
+              </p>
+            )}
+
+            <p className="text-xs text-muted-foreground">
+              {persisted
+                ? "Votre logo et vos couleurs habillent la fiche publique de vos formations, le catalogue et l'espace de vos étudiants."
+                : "Aucune organisation associée à ce compte : les réglages restent dans ce navigateur."}
+            </p>
           </CardContent>
         </Card>
 

@@ -22,14 +22,21 @@ const DEFAULT_BRANDING: Branding = {
 
 interface BrandingContextValue {
   branding: Branding;
+  /** Modification locale immédiate (aperçu en direct) */
   setBranding: (b: Partial<Branding>) => void;
+  /** Enregistrement sur l'organisation — visible par tous */
+  saveBranding: () => Promise<void>;
   resetBranding: () => void;
+  /** La marque est-elle partagée (base) ou seulement locale (démo) ? */
+  persisted: boolean;
 }
 
 const BrandingContext = React.createContext<BrandingContextValue>({
   branding: DEFAULT_BRANDING,
   setBranding: () => {},
+  saveBranding: async () => {},
   resetBranding: () => {},
+  persisted: false,
 });
 
 export function useBranding() {
@@ -52,11 +59,30 @@ function cleStockage(orgId: string | null) {
 export function BrandingProvider({ children }: { children: React.ReactNode }) {
   const [branding, setBrandingState] = React.useState<Branding>(DEFAULT_BRANDING);
   const [cle, setCle] = React.useState(STORAGE_KEY);
+  const [persisted, setPersisted] = React.useState(false);
 
   React.useEffect(() => {
     let annule = false;
 
-    sessionOrgId().then((orgId) => {
+    (async () => {
+      // 1. La marque de l'organisation, si la session en a une : c'est elle
+      //    qui fait foi, et c'est elle que voient les étudiants.
+      try {
+        const res = await fetch("/api/admin/branding", { cache: "no-store" });
+        const data = await res.json();
+        if (annule) return;
+        if (data?.branding) {
+          setBrandingState({ ...DEFAULT_BRANDING, ...data.branding });
+          setPersisted(true);
+          return;
+        }
+      } catch {
+        // Hors session ou base absente : repli local ci-dessous
+      }
+      if (annule) return;
+
+      // 2. Sinon, le navigateur — mode démonstration
+      const orgId = await sessionOrgId();
       if (annule) return;
       const k = cleStockage(orgId);
       setCle(k);
@@ -66,7 +92,7 @@ export function BrandingProvider({ children }: { children: React.ReactNode }) {
         const saved = localStorage.getItem(k) ?? (orgId ? localStorage.getItem(STORAGE_KEY) : null);
         setBrandingState(saved ? { ...DEFAULT_BRANDING, ...JSON.parse(saved) } : DEFAULT_BRANDING);
       } catch {}
-    });
+    })();
 
     return () => {
       annule = true;
@@ -92,6 +118,18 @@ export function BrandingProvider({ children }: { children: React.ReactNode }) {
     [cle]
   );
 
+  /** Publie la marque sur l'organisation : fiches partagées, catalogue, étudiants. */
+  const saveBranding = React.useCallback(async () => {
+    const res = await fetch("/api/admin/branding", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(branding),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? "Enregistrement impossible.");
+    setPersisted(true);
+  }, [branding]);
+
   const resetBranding = React.useCallback(() => {
     setBrandingState(DEFAULT_BRANDING);
     try {
@@ -100,7 +138,9 @@ export function BrandingProvider({ children }: { children: React.ReactNode }) {
   }, [cle]);
 
   return (
-    <BrandingContext.Provider value={{ branding, setBranding, resetBranding }}>
+    <BrandingContext.Provider
+      value={{ branding, setBranding, saveBranding, resetBranding, persisted }}
+    >
       {children}
     </BrandingContext.Provider>
   );

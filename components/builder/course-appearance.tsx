@@ -1,7 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown, ChevronRight, CircleDollarSign, Loader2, Palette, PanelLeft, Tag, Volume2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  CircleDollarSign,
+  Image as ImageIcon,
+  Loader2,
+  Palette,
+  PanelLeft,
+  Tag,
+  Volume2,
+} from "lucide-react";
 import { UploadButton } from "@/components/builder/block-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +25,7 @@ import {
 import { FONTS, FONT_CATEGORIES } from "@/lib/fonts";
 import { DEFAULT_VOICE_SETTINGS } from "@/lib/speech";
 import { DEFAULT_VOICE_ID, voicesForLang } from "@/lib/voices";
-import { COURSE_CATEGORIES } from "@/lib/types";
+import { COURSE_CATEGORIES, COVER_GRADIENTS } from "@/lib/types";
 import type { Course, CourseTheme, CourseVoiceSettings } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -29,15 +39,19 @@ export function CourseAppearance({
   onVoiceChange,
   onCategoryChange,
   onPriceChange,
+  onCoverChange,
 }: {
   course: Course;
   onThemeChange: (theme: CourseTheme) => void;
   onVoiceChange: (voice: CourseVoiceSettings) => void;
   onCategoryChange?: (category: string) => void;
   onPriceChange?: (price: number, currency: string) => void;
+  onCoverChange?: (patch: { cover_gradient?: string; badge_color?: string }) => void;
 }) {
   const theme = course.theme ?? { background_type: "none" };
   const voice = course.voice ?? DEFAULT_VOICE_SETTINGS;
+  // Sans couleur choisie, la pastille suit la couleur primaire de la marque
+  const badge = course.badge_color || "#8b5cf6";
   const setTheme = (patch: Partial<CourseTheme>) => onThemeChange({ ...theme, ...patch });
   const setVoice = (patch: Partial<CourseVoiceSettings>) => onVoiceChange({ ...voice, ...patch });
 
@@ -119,6 +133,77 @@ export function CourseAppearance({
         {!(course.price) && (
           <p className="text-[11px] text-muted-foreground">Affiché : Gratuit</p>
         )}
+      </Section>
+
+      {/* Vignette : dégradé de la carte et couleur de la pastille */}
+      <Section icon={ImageIcon} title="Vignette de la formation" defaultOpen>
+        <div
+          className={cn(
+            "relative flex aspect-video items-end overflow-hidden rounded-lg bg-gradient-to-br p-2",
+            course.cover_gradient ?? COVER_GRADIENTS[0].value
+          )}
+        >
+          {course.cover_image && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={course.cover_image}
+              alt=""
+              className="absolute inset-0 h-full w-full object-contain"
+            />
+          )}
+          <span
+            className="relative rounded-full px-2 py-0.5 text-[10px] font-semibold text-white"
+            style={{ backgroundColor: badge }}
+          >
+            {course.category || "Catégorie"}
+          </span>
+        </div>
+
+        <p className="pt-1 text-[11px] text-muted-foreground">
+          Dégradé — visible autour de l&apos;image, et à sa place si aucune couverture
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {COVER_GRADIENTS.map((g) => (
+            <button
+              key={g.value}
+              type="button"
+              title={g.label}
+              onClick={() => onCoverChange?.({ cover_gradient: g.value })}
+              className={cn(
+                "h-7 w-7 rounded-md bg-gradient-to-br ring-offset-1 transition-all",
+                g.value,
+                (course.cover_gradient ?? COVER_GRADIENTS[0].value) === g.value
+                  ? "ring-2 ring-primary"
+                  : "hover:scale-110"
+              )}
+            />
+          ))}
+        </div>
+
+        <p className="pt-1 text-[11px] text-muted-foreground">Couleur de la pastille</p>
+        <div className="flex items-center gap-2">
+          <input
+            type="color"
+            value={badge}
+            onChange={(e) => onCoverChange?.({ badge_color: e.target.value })}
+            className="h-8 w-12 cursor-pointer rounded-md border bg-transparent p-1"
+          />
+          <Input
+            value={badge}
+            onChange={(e) => onCoverChange?.({ badge_color: e.target.value })}
+            className="h-8 font-mono text-xs"
+          />
+          {course.badge_color && (
+            <button
+              type="button"
+              onClick={() => onCoverChange?.({ badge_color: "" })}
+              className="shrink-0 text-xs text-muted-foreground hover:text-foreground"
+              title="Revenir à la couleur de votre marque"
+            >
+              ✕
+            </button>
+          )}
+        </div>
       </Section>
 
       <Section icon={Palette} title="Fond de la page">

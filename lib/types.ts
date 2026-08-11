@@ -204,6 +204,26 @@ export const COURSE_CATEGORIES = [
 
 export type CourseCategory = typeof COURSE_CATEGORIES[number];
 
+/**
+ * Dégradés proposés pour la vignette d'une formation.
+ *
+ * Des classes Tailwind et non des couleurs libres : la vignette est rendue
+ * par une dizaine d'endroits (cartes, catalogue, fiche partagée, exports),
+ * et une classe fonctionne partout sans style en ligne à propager.
+ */
+export const COVER_GRADIENTS = [
+  { label: "Violet · Cyan",   value: "from-violet-500 to-cyan-400" },
+  { label: "Bleu nuit",       value: "from-blue-700 to-indigo-500" },
+  { label: "Océan",           value: "from-sky-500 to-teal-400" },
+  { label: "Émeraude",        value: "from-emerald-500 to-lime-400" },
+  { label: "Coucher de soleil", value: "from-orange-500 to-amber-300" },
+  { label: "Corail",          value: "from-rose-500 to-orange-400" },
+  { label: "Fuchsia",         value: "from-fuchsia-600 to-pink-400" },
+  { label: "Prune",           value: "from-purple-700 to-fuchsia-500" },
+  { label: "Ardoise",         value: "from-slate-700 to-slate-400" },
+  { label: "Or",              value: "from-yellow-500 to-amber-300" },
+] as const;
+
 export interface Course {
   id: string;
   org_id: string;
@@ -212,6 +232,8 @@ export interface Course {
   objectives: string[];
   category?: CourseCategory | string;
   cover_gradient?: string;
+  /** Couleur de la pastille de catégorie sur les cartes (hexadécimal) */
+  badge_color?: string;
   cover_image?: string;
   theme?: CourseTheme;
   voice?: CourseVoiceSettings;

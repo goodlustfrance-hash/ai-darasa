@@ -45,6 +45,10 @@ export async function POST(req: NextRequest) {
       .where(eq(schema.sessions.userId, me.id));
 
     // 2. Anonymiser le compte (soft delete — conserve l'historique d'audit)
+    //
+    // `orgId` est détaché : le compte anonymisé restait sinon listé chez son
+    // ancien formateur sous le nom « Compte supprimé », et réapparaissait à
+    // côté du nouveau compte quand la personne se réinscrivait.
     await db
       .update(schema.users)
       .set({
@@ -52,10 +56,15 @@ export async function POST(req: NextRequest) {
         email:        `deleted-${me.id}@deleted.aidarasa`,
         passwordHash: "",
         status:       "SUSPENDED",
+        orgId:        null,
       })
       .where(eq(schema.users.id, me.id));
 
-    // 3. Effacer le cookie de session
+    // 3. Retirer ses inscriptions : elles ne concernent plus personne et
+    //    faussaient les statistiques de progression du formateur.
+    await db.delete(schema.enrollments).where(eq(schema.enrollments.userId, me.id));
+
+    // 4. Effacer le cookie de session
     await destroySession();
 
     return NextResponse.json({ ok: true });

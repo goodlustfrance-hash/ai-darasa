@@ -547,6 +547,49 @@ function StyleToolbar({
   );
 }
 
+/** Langages proposés pour un bloc de code. */
+const LANGAGES = [
+  { value: "", label: "Texte brut" },
+  { value: "javascript", label: "JavaScript" },
+  { value: "typescript", label: "TypeScript" },
+  { value: "python", label: "Python" },
+  { value: "java", label: "Java" },
+  { value: "csharp", label: "C#" },
+  { value: "cpp", label: "C / C++" },
+  { value: "php", label: "PHP" },
+  { value: "ruby", label: "Ruby" },
+  { value: "go", label: "Go" },
+  { value: "rust", label: "Rust" },
+  { value: "swift", label: "Swift" },
+  { value: "kotlin", label: "Kotlin" },
+  { value: "sql", label: "SQL" },
+  { value: "html", label: "HTML" },
+  { value: "css", label: "CSS" },
+  { value: "json", label: "JSON" },
+  { value: "yaml", label: "YAML" },
+  { value: "bash", label: "Shell / Bash" },
+  { value: "r", label: "R" },
+] as const;
+
+/**
+ * Transforme un lien en iframe prête à l'emploi.
+ * YouTube et Vimeo demandent leur URL d'intégration : l'adresse de la page
+ * refuse d'être affichée dans un cadre.
+ */
+function iframeDepuisLien(lien: string, hauteur: number): string {
+  const url = lien.trim();
+  let src = url;
+
+  const youtube = /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([\w-]{11})/.exec(url);
+  if (youtube) src = `https://www.youtube.com/embed/${youtube[1]}`;
+
+  const vimeo = /vimeo\.com\/(?:video\/)?(\d+)/.exec(url);
+  if (vimeo) src = `https://player.vimeo.com/video/${vimeo[1]}`;
+
+  const escape = src.replace(/"/g, "&quot;");
+  return `<iframe src="${escape}" width="100%" height="${hauteur}" style="border:0;border-radius:12px" allowfullscreen loading="lazy"></iframe>`;
+}
+
 function BlockFields({
   block,
   onUpdate,
@@ -554,6 +597,10 @@ function BlockFields({
   block: LessonBlock;
   onUpdate: (patch: Partial<LessonBlock>) => void;
 }) {
+  // Déclaré ici et non dans la branche « embed » : un hook appelé dans un
+  // seul cas d'un switch changerait d'ordre selon le type de bloc.
+  const [lienIntegre, setLienIntegre] = React.useState("");
+
   switch (block.type) {
     case "heading":
       return (
@@ -673,12 +720,32 @@ function BlockFields({
     case "code":
       return (
         <div className="space-y-2">
-          <Input
-            value={block.language}
-            onChange={(e) => onUpdate({ language: e.target.value })}
-            placeholder="Langage (python, javascript…)"
-            className="max-w-[200px] font-mono text-xs"
-          />
+          {/* Le langage se saisissait à la main, au risque d'une faute de
+              frappe qui privait le bloc de sa coloration. */}
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={LANGAGES.some((l) => l.value === block.language) ? block.language : "__autre"}
+              onChange={(e) =>
+                onUpdate({ language: e.target.value === "__autre" ? "" : e.target.value })
+              }
+              className="h-9 rounded-md border border-input bg-background px-2 text-xs"
+            >
+              {LANGAGES.map((l) => (
+                <option key={l.value} value={l.value}>
+                  {l.label}
+                </option>
+              ))}
+              <option value="__autre">Autre…</option>
+            </select>
+            {!LANGAGES.some((l) => l.value === block.language) && (
+              <Input
+                value={block.language}
+                onChange={(e) => onUpdate({ language: e.target.value })}
+                placeholder="Nom du langage"
+                className="h-9 max-w-[180px] font-mono text-xs"
+              />
+            )}
+          </div>
           <Textarea
             value={block.content}
             onChange={(e) => onUpdate({ content: e.target.value })}
@@ -723,6 +790,34 @@ function BlockFields({
               <span className="text-xs text-muted-foreground">px</span>
             </div>
           </div>
+          {/* Coller une simple adresse suffit : l'iframe est écrite pour vous,
+              plutôt que d'exiger de savoir la rédiger. */}
+          <div className="flex flex-wrap gap-2">
+            <Input
+              value={lienIntegre}
+              onChange={(e) => setLienIntegre(e.target.value)}
+              placeholder="Coller un lien à intégrer (https://…)"
+              className="flex-1"
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || !lienIntegre.trim()) return;
+                e.preventDefault();
+                onUpdate({ html: iframeDepuisLien(lienIntegre, block.height ?? 400) });
+                setLienIntegre("");
+              }}
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-10"
+              disabled={!/^https?:\/\//i.test(lienIntegre.trim())}
+              onClick={() => {
+                onUpdate({ html: iframeDepuisLien(lienIntegre, block.height ?? 400) });
+                setLienIntegre("");
+              }}
+            >
+              <Plus className="h-3.5 w-3.5" /> Intégrer le lien
+            </Button>
+          </div>
           <Textarea
             value={block.html}
             onChange={(e) => onUpdate({ html: e.target.value })}
@@ -732,8 +827,9 @@ function BlockFields({
             placeholder="<iframe src='…'></iframe>  ou  votre HTML/CSS/JS complet"
           />
           <p className="text-[11px] text-muted-foreground">
-            Collez une iframe (YouTube, Genially, Figma, Google Slides…) ou écrivez
-            directement du HTML/CSS/JS. Le rendu est isolé dans un cadre sécurisé.
+            Collez un lien ci-dessus (YouTube, Genially, Figma, Google Slides…), une
+            iframe toute faite, ou écrivez directement du HTML/CSS/JS. Le rendu est
+            isolé dans un cadre sécurisé.
           </p>
           {block.html.trim() && (
             <div className="overflow-hidden rounded-lg border">

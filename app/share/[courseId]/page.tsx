@@ -26,6 +26,14 @@ function totalLessons(course: Course) {
   return course.modules.reduce((a: number, m: CourseModule) => a + (m.lessons?.length ?? 0), 0);
 }
 
+/** jsPDF veut trois composantes 0-255 ; la marque est stockée en hexadécimal. */
+function hexVersRgb(hex: string): [number, number, number] {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return [15, 31, 61];
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
 function ModuleAccordion({ mod, index }: { mod: CourseModule; index: number }) {
   const [open, setOpen] = React.useState(index === 0);
   return (
@@ -114,7 +122,12 @@ export default function SharePage() {
   const [course, setCourse] = React.useState<Course | null | undefined>(undefined);
   const [copied, setCopied] = React.useState(false);
   // Marque de l'organisation propriétaire du cours (logo de l'Admin PRO)
-  const [brand, setBrand] = React.useState<{ name: string; logoUrl: string | null } | null>(null);
+  const [brand, setBrand] = React.useState<{
+    name: string;
+    logoUrl: string | null;
+    primaryColor?: string | null;
+    secondaryColor?: string | null;
+  } | null>(null);
 
   React.useEffect(() => {
     fetch(`/api/share/${courseId}`)
@@ -125,6 +138,11 @@ export default function SharePage() {
       })
       .catch(() => setCourse(null));
   }, [courseId]);
+
+  // Les couleurs de l'organisme habillent la fiche : c'est SA formation que
+  // le visiteur consulte, pas celle de la plateforme.
+  const couleurPrimaire = brand?.primaryColor || "#0f1f3d";
+  const couleurSecondaire = brand?.secondaryColor || "#f97316";
 
   function copyLink() {
     navigator.clipboard.writeText(window.location.href).then(() => {
@@ -144,9 +162,11 @@ export default function SharePage() {
     const logo = await loadLogo(brand?.logoUrl ?? null);
     const brandName = brand?.name ?? "AI Darasa";
 
-    // Bandeau plus haut qu'avant pour laisser respirer le logo
+    // Bandeau aux couleurs de l'organisme, plus haut pour laisser
+    // respirer le logo
+    const [pr, pg, pb] = hexVersRgb(couleurPrimaire);
     const HEADER_H = logo ? 46 : 35;
-    doc.setFillColor(15, 31, 61);
+    doc.setFillColor(pr, pg, pb);
     doc.rect(0, 0, W, HEADER_H, "F");
 
     let textX = 15;
@@ -200,7 +220,7 @@ export default function SharePage() {
     for (let mi = 0; mi < course.modules.length; mi++) {
       const mod = course.modules[mi];
       if (y > 260) { doc.addPage(); y = 20; }
-      doc.setFillColor(15, 31, 61);
+      doc.setFillColor(pr, pg, pb);
       doc.rect(10, y, W - 20, 9, "F");
       doc.setFont("helvetica", "bold");
       doc.setFontSize(10);
@@ -247,8 +267,14 @@ export default function SharePage() {
       <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/90 shadow-sm backdrop-blur-md">
         <div className="mx-auto flex min-h-14 max-w-4xl items-center justify-between gap-3 px-4 py-2">
           <Link href="/" className="shrink-0">
+            {/* La fiche porte la marque de l'organisme qui donne la formation ;
+                le logo du site ne sert que par défaut. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="AI Darasa" className="h-14 w-auto object-contain" />
+            <img
+              src={brand?.logoUrl || "/logo.png"}
+              alt={brand?.name ?? "AI Darasa"}
+              className="h-14 w-auto object-contain"
+            />
           </Link>
           <div className="flex shrink-0 items-center gap-2">
             <Button variant="outline" size="sm" onClick={copyLink} className="gap-1.5">
@@ -261,7 +287,12 @@ export default function SharePage() {
                 {copied ? "Copié !" : "Copier le lien"}
               </span>
             </Button>
-            <Button size="sm" onClick={downloadPdf} className="gap-1.5 bg-[#0f1f3d] hover:bg-[#162d56] text-white">
+            <Button
+              size="sm"
+              onClick={downloadPdf}
+              className="gap-1.5 text-white hover:opacity-90"
+              style={{ backgroundColor: couleurPrimaire }}
+            >
               <Download className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">PDF</span>
             </Button>
@@ -297,16 +328,19 @@ export default function SharePage() {
 
         <div className="grid gap-4 sm:grid-cols-3">
           {[
-            { icon: Layers, value: course.modules.length, label: "Module", color: "bg-[#0f1f3d]/10", iconColor: "text-[#0f1f3d]" },
-            { icon: BookOpen, value: totalLessons(course), label: "Leçon", color: "bg-[#f97316]/10", iconColor: "text-[#f97316]" },
-            { icon: GraduationCap, value: "PDF", label: "Téléchargeable", color: "bg-green-50", iconColor: "text-green-600" },
-          ].map(({ icon: Icon, value, label, color, iconColor }) => (
+            { icon: Layers, value: course.modules.length, label: "Module", teinte: couleurPrimaire },
+            { icon: BookOpen, value: totalLessons(course), label: "Leçon", teinte: couleurSecondaire },
+            { icon: GraduationCap, value: "PDF", label: "Téléchargeable", teinte: "#16a34a" },
+          ].map(({ icon: Icon, value, label, teinte }) => (
             <div key={label} className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
-              <span className={cn("flex h-10 w-10 items-center justify-center rounded-lg", color)}>
-                <Icon className={cn("h-5 w-5", iconColor)} />
+              <span
+                className="flex h-10 w-10 items-center justify-center rounded-lg"
+                style={{ backgroundColor: `${teinte}1a` }}
+              >
+                <Icon className="h-5 w-5" style={{ color: teinte }} />
               </span>
               <div>
-                <p className="text-xl font-bold text-[#0f1f3d]">
+                <p className="text-xl font-bold" style={{ color: couleurPrimaire }}>
                   {typeof value === "number" ? value : value}
                 </p>
                 <p className="text-xs text-gray-500">
@@ -325,7 +359,9 @@ export default function SharePage() {
 
         {course.modules.length > 0 && (
           <section>
-            <h2 className="mb-4 text-lg font-bold text-[#0f1f3d]">Programme de la formation</h2>
+            <h2 className="mb-4 text-lg font-bold" style={{ color: couleurPrimaire }}>
+              Programme de la formation
+            </h2>
             <div className="space-y-3">
               {course.modules.map((mod, i) => (
                 <ModuleAccordion key={mod.id} mod={mod} index={i} />
@@ -334,15 +370,22 @@ export default function SharePage() {
           </section>
         )}
 
-        <div className="rounded-2xl bg-[#0f1f3d] p-8 text-center text-white">
+        <div
+          className="rounded-2xl p-8 text-center text-white"
+          style={{ backgroundColor: couleurPrimaire }}
+        >
           <h3 className="mb-2 text-xl font-bold">Prêt à commencer ?</h3>
-          <p className="mb-5 text-sm text-blue-200">
+          <p className="mb-5 text-sm text-white/70">
             {course.price && course.price > 0
               ? `Accès à toutes les leçons pour ${course.price} ${course.currency ?? "€"}.`
               : "Inscrivez-vous gratuitement et accédez à toutes les leçons."}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <Button asChild className="rounded-full bg-[#f97316] px-6 hover:bg-[#e8650a]">
+            <Button
+              asChild
+              className="rounded-full px-6 text-white hover:opacity-90"
+              style={{ backgroundColor: couleurSecondaire }}
+            >
               <Link href={`/register?course=${course.id}`}>S&apos;inscrire gratuitement</Link>
             </Button>
             <Button variant="outline" asChild className="rounded-full border-white/30 text-white hover:bg-white/10">

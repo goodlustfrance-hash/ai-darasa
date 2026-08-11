@@ -1,4 +1,5 @@
 import { generateCourseJson } from "@/lib/ai-parsers/generate-json";
+import { orgDeLaSession } from "@/lib/ai-parsers/org-session";
 
 // Runtime Node : voir la note dans course-outline (clé chiffrée en base,
 // indispensable sur mobile). Un appel de leçon dure ~15 s.
@@ -71,7 +72,7 @@ ${source.slice(0, 15_000)}`;
     const model = typeof body.model === "string" && body.model ? body.model : undefined;
     const lesson = await generateCourseJson<LessonContent>({
       clientKey: body.api_key,
-      orgId: body.org_id,
+      orgId: await orgDeLaSession(body.org_id),
       model,
       prompt,
       maxTokens: 8192,

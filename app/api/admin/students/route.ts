@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, requireUser } from "@/lib/auth";
 
@@ -25,11 +25,16 @@ export async function GET() {
       return NextResponse.json({ error: "Accès refusé." }, { status: 403 });
     }
 
-    // Filtre par org si Admin PRO
+    // Filtre par org si Admin PRO.
+    //
+    // Les comptes supprimés (anonymisés en « Compte supprimé ») sont exclus :
+    // ils encombraient la liste du formateur et réapparaissaient à côté du
+    // nouveau compte quand la personne se réinscrivait.
+    const pasSupprime = ne(schema.users.status, "SUSPENDED");
     const whereClause =
       me.role === "PRO_ADMIN" && me.orgId
-        ? and(eq(schema.users.role, "STUDENT"), eq(schema.users.orgId, me.orgId))
-        : eq(schema.users.role, "STUDENT");
+        ? and(eq(schema.users.role, "STUDENT"), eq(schema.users.orgId, me.orgId), pasSupprime)
+        : and(eq(schema.users.role, "STUDENT"), pasSupprime);
 
     const [students, enrollmentRows] = await Promise.all([
       db

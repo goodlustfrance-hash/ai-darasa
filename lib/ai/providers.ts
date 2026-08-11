@@ -161,21 +161,60 @@ export async function resolveAnyKey(orgId: string | null): Promise<ResolvedKey |
 }
 
 /**
- * Toutes les clés utilisables, dans l'ordre de préférence. Renvoyer une liste
- * plutôt qu'une seule clé permet de basculer sur le fournisseur suivant quand
- * l'un rend un quota dépassé ou une clé révoquée, au lieu d'échouer d'emblée.
+ * Toutes les clés utilisables, dans l'ordre de préférence.
+ *
+ * L'ordre est d'abord celui de la PROVENANCE, ensuite seulement celui des
+ * fournisseurs : TOUTES les clés de l'organisation passent avant celles de
+ * la plateforme. Auparavant l'ordre était inverse — une organisation ayant
+ * sa propre clé OpenRouter consommait quand même la clé Gemini du Super
+ * Admin, simplement parce que Gemini vient en tête de PROVIDER_ORDER.
+ *
+ * Renvoyer une liste plutôt qu'une seule clé permet de basculer sur le
+ * fournisseur suivant quand l'un rend un quota dépassé ou une clé révoquée.
  */
 export async function resolveAllKeys(orgId: string | null): Promise<ResolvedKey[]> {
-  const keys: ResolvedKey[] = [];
-  for (const provider of PROVIDER_ORDER) {
+  const db = getDb();
+  const organisation: ResolvedKey[] = [];
+  const plateforme: ResolvedKey[] = [];
+  const environnement: ResolvedKey[] = [];
+
+  if (db) {
+    let lignes: (typeof schema.apiKeys.$inferSelect)[] = [];
     try {
-      const key = await resolveKey(provider, orgId);
-      if (key) keys.push(key);
+      lignes = await db
+        .select()
+        .from(schema.apiKeys)
+        .where(eq(schema.apiKeys.isActive, true));
     } catch {
-      // Clé indéchiffrable ou base indisponible : on continue avec les autres
+      // Base indisponible : il reste les variables d'environnement
+    }
+
+    for (const provider of PROVIDER_ORDER) {
+      for (const ligne of lignes) {
+        if (ligne.provider !== provider) continue;
+        const propreALOrg = orgId != null && ligne.orgId === orgId;
+        if (!propreALOrg && ligne.orgId != null) continue; // clé d'une autre organisation
+        try {
+          const cle: ResolvedKey = {
+            provider,
+            apiKey: decryptSecret(ligne.encryptedKey),
+            model: ligne.model ?? undefined,
+            source: propreALOrg ? "organization" : "platform",
+          };
+          (propreALOrg ? organisation : plateforme).push(cle);
+        } catch {
+          // Clé indéchiffrable (ENCRYPTION_KEY changée) : on passe à la suivante
+        }
+      }
     }
   }
-  return keys;
+
+  for (const provider of PROVIDER_ORDER) {
+    const fromEnv = envKey(provider);
+    if (fromEnv) environnement.push({ provider, apiKey: fromEnv, source: "environment" });
+  }
+
+  return [...organisation, ...plateforme, ...environnement];
 }
 
 // ============================================================

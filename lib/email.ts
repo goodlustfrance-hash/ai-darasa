@@ -29,7 +29,16 @@ function getTransport() {
   });
 }
 
-async function send(to: string | string[], subject: string, html: string) {
+/**
+ * Envoi à UN destinataire.
+ *
+ * Un message adressé à plusieurs personnes ne part pas du tout dès qu'une
+ * seule adresse est refusée par le serveur SMTP : les administrateurs ne
+ * recevaient rien à cause d'une adresse de la liste, alors que l'étudiant —
+ * destinataire unique — recevait bien la sienne. Chaque adresse a donc
+ * maintenant son propre message, et un refus n'emporte que celui-là.
+ */
+async function sendOne(to: string, subject: string, html: string) {
   const t = getTransport();
   if (!t) {
     console.warn("[EMAIL] SMTP non configuré — email non envoyé :", subject, to);
@@ -41,6 +50,22 @@ async function send(to: string | string[], subject: string, html: string) {
   } catch (err) {
     console.error("[EMAIL] ✗ Échec envoi :", subject, "→", to, err);
     throw err;
+  }
+}
+
+async function send(to: string | string[], subject: string, html: string) {
+  const destinataires = (Array.isArray(to) ? to : [to]).filter(Boolean);
+  if (destinataires.length === 1) return sendOne(destinataires[0], subject, html);
+
+  const resultats = await Promise.allSettled(
+    destinataires.map((adresse) => sendOne(adresse, subject, html))
+  );
+  const echecs = resultats.filter((r) => r.status === "rejected").length;
+  if (echecs === destinataires.length) {
+    throw new Error(`Aucun des ${destinataires.length} destinataires n'a pu être joint.`);
+  }
+  if (echecs > 0) {
+    console.warn(`[EMAIL] ${echecs}/${destinataires.length} destinataires en échec :`, subject);
   }
 }
 
