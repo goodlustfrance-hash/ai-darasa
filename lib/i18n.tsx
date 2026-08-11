@@ -1,8 +1,25 @@
 "use client";
 
 import * as React from "react";
+import { ar, es, pt } from "./i18n-more";
 
-export type Lang = "fr" | "en";
+export type Lang = "fr" | "en" | "es" | "pt" | "ar";
+
+/**
+ * Langues proposées. `dir` compte autant que le libellé : l'arabe se lit de
+ * droite à gauche, et une page qui l'ignore devient illisible.
+ */
+export const LANGS: { code: Lang; label: string; short: string; dir: "ltr" | "rtl" }[] = [
+  { code: "fr", label: "Français",  short: "FR", dir: "ltr" },
+  { code: "en", label: "English",   short: "EN", dir: "ltr" },
+  { code: "es", label: "Español",   short: "ES", dir: "ltr" },
+  { code: "pt", label: "Português", short: "PT", dir: "ltr" },
+  { code: "ar", label: "العربية",   short: "AR", dir: "rtl" },
+];
+
+export function dirDe(lang: Lang): "ltr" | "rtl" {
+  return LANGS.find((l) => l.code === lang)?.dir ?? "ltr";
+}
 
 export const TRANSLATIONS = {
   fr: {
@@ -253,6 +270,9 @@ export const TRANSLATIONS = {
       register: "Sign up",
     },
   },
+  es,
+  pt,
+  ar,
 } as const;
 
 export type T = typeof TRANSLATIONS.fr;
@@ -264,17 +284,40 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = React.useState<Lang>("fr");
 
   React.useEffect(() => {
+    let choisie: Lang | null = null;
     try {
       const stored = localStorage.getItem("ai-darasa-lang") as Lang | null;
-      if (stored === "en" || stored === "fr") setLangState(stored);
+      if (stored && LANGS.some((l) => l.code === stored)) choisie = stored;
     } catch {}
+
+    // Aucun choix enregistré : on suit la langue du navigateur. Un visiteur
+    // hispanophone ou arabophone ne doit pas commencer par du français.
+    if (!choisie && typeof navigator !== "undefined") {
+      for (const pref of navigator.languages ?? [navigator.language]) {
+        const code = pref.slice(0, 2).toLowerCase() as Lang;
+        if (LANGS.some((l) => l.code === code)) {
+          choisie = code;
+          break;
+        }
+      }
+    }
+
+    if (choisie) appliquer(choisie);
   }, []);
 
-  function setLang(l: Lang) {
+  /** Met à jour l'état ET les attributs du document (langue et sens de lecture). */
+  function appliquer(l: Lang) {
     setLangState(l);
     try {
-      localStorage.setItem("ai-darasa-lang", l);
       document.documentElement.lang = l;
+      document.documentElement.dir = dirDe(l);
+    } catch {}
+  }
+
+  function setLang(l: Lang) {
+    appliquer(l);
+    try {
+      localStorage.setItem("ai-darasa-lang", l);
     } catch {}
   }
 
