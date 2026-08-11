@@ -53,6 +53,7 @@ export function ServerApiKeysPanel({
   const [catalog, setCatalog] = React.useState<CatalogEntry[]>([]);
   const [stored, setStored] = React.useState<StoredKey[]>([]);
   const [ordre, setOrdre] = React.useState<string[]>([]);
+  const [portefeuille, setPortefeuille] = React.useState("");
   const [drafts, setDrafts] = React.useState<Record<string, string>>({});
   const [models, setModels] = React.useState<Record<string, string>>({});
   const [visible, setVisible] = React.useState<Record<string, boolean>>({});
@@ -69,6 +70,7 @@ export function ServerApiKeysPanel({
       setCatalog(data.catalog ?? []);
       setStored(data.keys ?? []);
       setOrdre(data.generation_order ?? []);
+      setPortefeuille(data.generation_scope ?? "");
       const m: Record<string, string> = {};
       for (const k of data.keys ?? []) if (k.model) m[k.provider] = k.model;
       setModels(m);
@@ -161,7 +163,10 @@ export function ServerApiKeysPanel({
         {/* Répond noir sur blanc à « ma clé sert-elle vraiment ? » */}
         {ordre.length > 0 && (
           <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
-            <p className="text-xs font-semibold">Clés utilisées pour générer, dans cet ordre</p>
+            <p className="text-xs font-semibold">
+              Clés utilisées pour générer, dans cet ordre
+              {portefeuille ? ` — facturées à ${portefeuille}` : ""}
+            </p>
             <ol className="mt-1.5 list-decimal space-y-0.5 pl-4 text-[11px] text-muted-foreground">
               {ordre.map((ligne, i) => (
                 <li key={i} className={i === 0 ? "font-medium text-foreground" : undefined}>
@@ -172,6 +177,14 @@ export function ServerApiKeysPanel({
             <p className="mt-1.5 text-[11px] text-muted-foreground">
               La suivante n&apos;est essayée que si la précédente échoue (quota atteint,
               clé révoquée, service indisponible).
+              {scope === "organization" && (
+                <>
+                  {" "}
+                  Dès qu&apos;une clé est enregistrée ici, votre organisation génère
+                  exclusivement avec les siennes : celles de la plateforme ne
+                  prennent pas le relais.
+                </>
+              )}
             </p>
           </div>
         )}

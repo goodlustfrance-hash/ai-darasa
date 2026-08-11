@@ -2,30 +2,43 @@ import "server-only";
 import { getCurrentUser } from "@/lib/auth";
 
 // ============================================================
-// Organisation à créditer pour une génération.
+// Organisation dont les clés API paient la génération.
 //
-// Elle vient de la SESSION, jamais du navigateur. L'ancien code lisait
-// `org_id` dans le corps de la requête, alimenté par le localStorage :
-// tant que la session n'était pas résolue il valait « org-acme », valeur
-// de démonstration qui ne correspond à aucune organisation — les clés de
-// l'Admin PRO n'étaient donc jamais trouvées et la génération retombait
-// sur celles du Super Admin. Un identifiant venu du client permettrait
-// en outre de consommer les clés d'une autre organisation.
+// Elle vient de la SESSION, jamais du navigateur. Un identifiant venu du
+// client permettrait de consommer les clés d'une autre organisation — et
+// c'est exactement ce qui arrivait : le générateur recevait `org_id`, le
+// sélecteur « pour quelle organisation » du Super Admin le remplissait avec
+// la première organisation de la liste, et la génération partait sur la clé
+// Mistral d'un client au lieu de la clé Gemini de la plateforme.
 //
-// Seul le Super Admin peut viser une organisation précise, puisqu'il
-// crée des cours pour n'importe laquelle.
+// Le Super Admin génère TOUJOURS avec les clés de la plateforme, même quand
+// il crée un cours destiné à une organisation cliente : l'organisation
+// destinataire est propriétaire du cours, elle n'est pas payeuse de la
+// génération.
 // ============================================================
 
-export async function orgDeLaSession(orgIdDuClient: unknown): Promise<string | null> {
+export interface ContexteGeneration {
+  /** Organisation à débiter, ou null pour la plateforme */
+  orgId: string | null;
+  /** Libellé affichable de la provenance des clés */
+  libelle: string;
+}
+
+export async function contexteDeGeneration(): Promise<ContexteGeneration> {
   try {
     const me = await getCurrentUser();
-    if (!me) return null;
-    if (me.role === "SUPER_ADMIN") {
-      const demande = typeof orgIdDuClient === "string" ? orgIdDuClient.trim() : "";
-      return demande || me.orgId || null;
-    }
-    return me.orgId ?? null;
+    if (!me) return { orgId: null, libelle: "la plateforme" };
+    if (me.role === "SUPER_ADMIN") return { orgId: null, libelle: "la plateforme" };
+    return {
+      orgId: me.orgId ?? null,
+      libelle: me.organization?.name ?? "votre organisation",
+    };
   } catch {
-    return null;
+    return { orgId: null, libelle: "la plateforme" };
   }
+}
+
+/** Organisation à débiter pour la session en cours. */
+export async function orgDeLaSession(): Promise<string | null> {
+  return (await contexteDeGeneration()).orgId;
 }

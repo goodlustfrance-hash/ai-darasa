@@ -5,7 +5,8 @@ import { motion } from "framer-motion";
 import {
   Check, GripVertical, Layout, Palette, Plus, RefreshCw, Save, Eye, EyeOff,
   Layers, BookOpen, Wand2, HelpCircle, MessageSquare, Trash2, Users, Megaphone,
-  Sparkles, Upload, Image as ImageIcon,
+  Sparkles, Upload, Image as ImageIcon, Type, LayoutGrid, Search, MousePointerClick,
+  Tag, AlignLeft, Heading,
 } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { Badge }     from "@/components/ui/badge";
@@ -13,9 +14,10 @@ import { Button }    from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Switch }    from "@/components/ui/switch";
 import {
-  DEFAULT_SETTINGS, ACCENT_PRESETS, HERO_GRADIENTS,
+  DEFAULT_SETTINGS, ACCENT_PRESETS, HERO_GRADIENTS, HERO_FONTS, heroSkin,
   fetchHomepageSettings, publishHomepageSettings, resetHomepageSettings,
   type HomepageSettings, type ButtonShape, type HeroGradient,
+  type HeroBlocks, type HeroFontKey, type HeroTone,
 } from "@/lib/homepage-settings";
 import { uploadFile } from "@/lib/media-upload";
 import {
@@ -43,6 +45,24 @@ const SECTION_LABELS: Record<keyof HomepageSettings["sections"], string> = {
   testimonials: "Témoignages",
   profiles:     "Profils (Formateur / Étudiant)",
   cta:          "Appel à l'action final",
+};
+
+// ── Blocs du héros ────────────────────────────────────────────────────────────
+const HERO_BLOCK_ICONS: Record<keyof HeroBlocks, React.ElementType> = {
+  badge:        Tag,
+  title:        Heading,
+  description:  AlignLeft,
+  search:       Search,
+  buttons:      MousePointerClick,
+  illustration: Sparkles,
+};
+const HERO_BLOCK_LABELS: Record<keyof HeroBlocks, string> = {
+  badge:        "Pastille au-dessus du titre",
+  title:        "Titre principal",
+  description:  "Phrase de présentation",
+  search:       "Barre de recherche",
+  buttons:      "Boutons d'appel à l'action",
+  illustration: "Cartes animées (à droite)",
 };
 
 // ── Mini aperçu bouton ────────────────────────────────────────────────────────
@@ -85,6 +105,12 @@ export default function HomepageCustomizePage() {
   function updateSection(key: keyof HomepageSettings["sections"], val: boolean) {
     setSettings(prev => ({ ...prev, sections: { ...prev.sections, [key]: val } }));
   }
+  function updateHeroBlock(key: keyof HeroBlocks, val: boolean) {
+    setSettings(prev => ({
+      ...prev,
+      heroBlocks: { ...DEFAULT_SETTINGS.heroBlocks!, ...prev.heroBlocks, [key]: val },
+    }));
+  }
 
   async function handleSave() {
     setSaveError(null);
@@ -125,6 +151,7 @@ export default function HomepageCustomizePage() {
   }
 
   const accent = settings.accentColor;
+  const skin   = heroSkin(settings);
 
   return (
     <PageTransition>
@@ -315,22 +342,52 @@ export default function HomepageCustomizePage() {
 
             {settings.heroImage && (
               <>
-                <div className="space-y-1.5">
-                  <p className="text-xs font-medium text-gray-600">
-                    Voile sombre — {settings.heroOverlay ?? 55} %
-                  </p>
-                  <input
-                    type="range"
-                    min={0}
-                    max={90}
-                    step={5}
-                    value={settings.heroOverlay ?? 55}
-                    onChange={(e) => update("heroOverlay", Number(e.target.value))}
-                    className="w-full max-w-sm"
-                  />
-                  <p className="text-[11px] text-gray-400">
-                    Plus il est fort, plus le texte blanc reste lisible sur une photo claire.
-                  </p>
+                {/* Assombrir ne suffisait pas : sur une photo déjà sombre,
+                    c'est d'un voile CLAIR qu'on a besoin. */}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-gray-600">Teinte du voile</p>
+                    <div className="flex gap-2">
+                      {([
+                        { key: "dark"  as HeroTone, label: "Assombrir", bg: "linear-gradient(90deg,#0f1f3d,#050a18)" },
+                        { key: "light" as HeroTone, label: "Éclaircir", bg: "linear-gradient(90deg,#f8fafc,#e2e8f0)" },
+                      ]).map((o) => (
+                        <button
+                          key={o.key}
+                          type="button"
+                          onClick={() => update("heroTone", o.key)}
+                          className={cn(
+                            "flex-1 overflow-hidden rounded-lg border-2 transition-all",
+                            (settings.heroTone ?? "dark") === o.key
+                              ? "border-[#0f1f3d] shadow-sm"
+                              : "border-gray-200 hover:border-gray-300"
+                          )}
+                        >
+                          <div className="h-8 w-full" style={{ background: o.bg }} />
+                          <p className="bg-white py-1 text-[11px] font-semibold text-gray-700">{o.label}</p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-gray-600">
+                      Intensité du voile — {settings.heroOverlay ?? 55} %
+                    </p>
+                    <input
+                      type="range"
+                      min={0}
+                      max={90}
+                      step={5}
+                      value={settings.heroOverlay ?? 55}
+                      onChange={(e) => update("heroOverlay", Number(e.target.value))}
+                      className="w-full"
+                    />
+                    <p className="text-[11px] text-gray-400">
+                      À 0 %, la photo est nue. Plus le voile est fort, plus le texte
+                      ressort — pensez à accorder sa teinte à celle du texte.
+                    </p>
+                  </div>
                 </div>
 
                 {/* Cadrage : une photo cadrée pour le grand écran perd son
@@ -366,6 +423,8 @@ export default function HomepageCustomizePage() {
                   </div>
                 </div>
 
+                {/* Les aperçus utilisent le MÊME calcul que la page publique :
+                    sinon ils finissent par mentir. */}
                 <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
                   <div>
                     <p className="mb-1 text-[11px] font-medium text-gray-500">Ordinateur</p>
@@ -376,13 +435,14 @@ export default function HomepageCustomizePage() {
                         backgroundPosition: `${settings.heroPosX ?? 50}% ${settings.heroPosY ?? 50}%`,
                       }}
                     >
-                      <div
-                        className="absolute inset-0"
-                        style={{
-                          background: `linear-gradient(100deg, rgba(8,14,32,${(settings.heroOverlay ?? 55) / 100}) 0%, rgba(8,14,32,${Math.max(0, (settings.heroOverlay ?? 55) - 25) / 100}) 100%)`,
-                        }}
-                      />
-                      <p className="relative text-2xl font-extrabold text-white drop-shadow">
+                      <div className="absolute inset-0" style={{ background: skin.voile(false) }} />
+                      <p
+                        className={cn(
+                          "relative text-2xl font-extrabold drop-shadow",
+                          skin.texteClair ? "text-white" : "text-gray-900"
+                        )}
+                        style={{ fontFamily: skin.police }}
+                      >
                         Aperçu du titre
                       </p>
                     </div>
@@ -397,13 +457,14 @@ export default function HomepageCustomizePage() {
                         backgroundPosition: `${settings.heroPosX ?? 50}% ${settings.heroPosY ?? 50}%`,
                       }}
                     >
-                      <div
-                        className="absolute inset-0"
-                        style={{
-                          background: `linear-gradient(180deg, rgba(8,14,32,${Math.min(1, (settings.heroOverlay ?? 55) / 100 + 0.15)}) 0%, rgba(8,14,32,${Math.min(1, (settings.heroOverlay ?? 55) / 100 + 0.3)}) 100%)`,
-                        }}
-                      />
-                      <p className="relative text-sm font-extrabold text-white drop-shadow">
+                      <div className="absolute inset-0" style={{ background: skin.voile(true) }} />
+                      <p
+                        className={cn(
+                          "relative text-sm font-extrabold drop-shadow",
+                          skin.texteClair ? "text-white" : "text-gray-900"
+                        )}
+                        style={{ fontFamily: skin.police }}
+                      >
                         Aperçu du titre
                       </p>
                     </div>
@@ -411,6 +472,168 @@ export default function HomepageCustomizePage() {
                 </div>
               </>
             )}
+          </CardContent>
+        </Card>
+
+        {/* ── Typographie du héros ── */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2">
+              <Type className="h-5 w-5 text-[#0f1f3d]" />
+              <CardTitle>Texte du héros</CardTitle>
+            </div>
+            <CardDescription>
+              Police et taille du titre, et couleur du texte — à accorder avec la
+              teinte du voile choisie plus haut.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-gray-600">Police du titre</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {(Object.entries(HERO_FONTS) as [HeroFontKey, { label: string; stack: string }][]).map(
+                  ([key, { label, stack }]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => update("heroFont", key)}
+                      className={cn(
+                        "rounded-xl border-2 px-2 py-3 transition-all",
+                        (settings.heroFont ?? "system") === key
+                          ? "border-[#0f1f3d] bg-[#0f1f3d]/5 shadow-sm"
+                          : "border-gray-200 hover:border-gray-300"
+                      )}
+                    >
+                      <span className="block text-xl font-extrabold text-[#0f1f3d]" style={{ fontFamily: stack }}>
+                        Aa
+                      </span>
+                      <span className="mt-1 block text-[11px] font-semibold text-gray-600">{label}</span>
+                    </button>
+                  )
+                )}
+              </div>
+              <p className="text-[11px] text-gray-400">
+                Polices déjà présentes sur les appareils : rien n&apos;est téléchargé,
+                l&apos;affichage est immédiat.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-gray-600">
+                Taille du titre — {settings.heroTitleScale ?? 100} %
+              </p>
+              <input
+                type="range"
+                min={60}
+                max={140}
+                step={5}
+                value={settings.heroTitleScale ?? 100}
+                onChange={(e) => update("heroTitleScale", Number(e.target.value))}
+                className="w-full max-w-sm"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-gray-600">Couleur du texte</p>
+              <div className="flex max-w-sm gap-2">
+                {([
+                  { key: "light" as HeroTone, label: "Texte clair" },
+                  { key: "dark"  as HeroTone, label: "Texte sombre" },
+                ]).map((o) => (
+                  <button
+                    key={o.key}
+                    type="button"
+                    onClick={() => update("heroTextTone", o.key)}
+                    className={cn(
+                      "flex-1 rounded-lg border-2 py-2 text-[11px] font-semibold transition-all",
+                      (settings.heroTextTone ?? "light") === o.key
+                        ? "border-[#0f1f3d] bg-[#0f1f3d]/5"
+                        : "border-gray-200 hover:border-gray-300"
+                    )}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Aperçu sur le fond réel : dégradé, ou photo si elle est posée */}
+            <div
+              className="relative overflow-hidden rounded-xl bg-cover p-6"
+              style={{
+                background: settings.heroImage ? undefined : HERO_GRADIENTS[settings.heroGradient].bg,
+                backgroundImage: settings.heroImage ? `url(${JSON.stringify(settings.heroImage)})` : undefined,
+                backgroundPosition: `${settings.heroPosX ?? 50}% ${settings.heroPosY ?? 50}%`,
+              }}
+            >
+              {settings.heroImage && (
+                <div className="absolute inset-0" style={{ background: skin.voile(false) }} />
+              )}
+              <div className={cn("relative", skin.texteClair ? "text-white" : "text-gray-900")}>
+                <p
+                  className="font-extrabold leading-tight"
+                  style={{
+                    fontFamily: skin.police,
+                    fontSize: `calc(1.75rem * ${skin.echelle})`,
+                  }}
+                >
+                  Apprendre autrement,
+                  <br />
+                  <span style={{ color: accent }}>avec l&apos;IA</span>
+                </p>
+                <p className={cn("mt-2 text-sm", skin.texteClair ? "text-blue-200/80" : "text-gray-700")}>
+                  La phrase de présentation ressemblera à ceci.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* ── Blocs du héros ── */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2">
+              <LayoutGrid className="h-5 w-5 text-[#0f1f3d]" />
+              <CardTitle>Blocs du héros</CardTitle>
+            </div>
+            <CardDescription>
+              Retirez ou remettez chaque élément de la bannière, un par un.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="divide-y divide-gray-100">
+              {(Object.keys(HERO_BLOCK_LABELS) as (keyof HeroBlocks)[]).map((key) => {
+                const Icon = HERO_BLOCK_ICONS[key];
+                const visible = skin.blocs[key];
+                return (
+                  <div key={key} className="flex items-center justify-between py-3.5">
+                    <div className="flex items-center gap-3">
+                      <span className={cn(
+                        "flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
+                        visible ? "bg-[#0f1f3d] text-white" : "bg-gray-100 text-gray-400"
+                      )}>
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <p className={cn("text-sm font-semibold", !visible && "text-gray-400")}>
+                          {HERO_BLOCK_LABELS[key]}
+                        </p>
+                        <p className="text-[11px] text-gray-400">
+                          {key === "illustration"
+                            ? settings.heroImage
+                              ? "Se superposent à la photo de fond · masquées sur mobile"
+                              : "Visibles à partir des écrans larges"
+                            : visible
+                              ? "Affiché"
+                              : "Retiré"}
+                        </p>
+                      </div>
+                    </div>
+                    <Switch checked={visible} onCheckedChange={(v) => updateHeroBlock(key, v)} />
+                  </div>
+                );
+              })}
+            </div>
           </CardContent>
         </Card>
 

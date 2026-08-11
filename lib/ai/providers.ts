@@ -1,5 +1,5 @@
 import "server-only";
-import { eq, isNull, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { decryptSecret } from "@/lib/crypto";
 
@@ -88,89 +88,18 @@ function envKey(provider: Provider): string | undefined {
 }
 
 /**
- * Résout la clé effective pour une organisation.
- * Ordre : clé de l'organisation → clé de la plateforme → .env du serveur.
- */
-export async function resolveKey(
-  provider: Provider,
-  orgId: string | null
-): Promise<ResolvedKey | null> {
-  const db = getDb();
-
-  if (db) {
-    // 1. Clé propre à l'organisation
-    if (orgId) {
-      const [own] = await db
-        .select()
-        .from(schema.apiKeys)
-        .where(
-          and(
-            eq(schema.apiKeys.orgId, orgId),
-            eq(schema.apiKeys.provider, provider),
-            eq(schema.apiKeys.isActive, true)
-          )
-        )
-        .limit(1);
-      if (own) {
-        return {
-          provider,
-          apiKey: decryptSecret(own.encryptedKey),
-          model: own.model ?? undefined,
-          source: "organization",
-        };
-      }
-    }
-
-    // 2. Clé de la plateforme (org_id NULL)
-    const [platform] = await db
-      .select()
-      .from(schema.apiKeys)
-      .where(
-        and(
-          isNull(schema.apiKeys.orgId),
-          eq(schema.apiKeys.provider, provider),
-          eq(schema.apiKeys.isActive, true)
-        )
-      )
-      .limit(1);
-    if (platform) {
-      return {
-        provider,
-        apiKey: decryptSecret(platform.encryptedKey),
-        model: platform.model ?? undefined,
-        source: "platform",
-      };
-    }
-  }
-
-  // 3. Variable d'environnement
-  const fromEnv = envKey(provider);
-  if (fromEnv) {
-    return { provider, apiKey: fromEnv, source: "environment" };
-  }
-  return null;
-}
-
-/** Premier fournisseur disponible, dans l'ordre de préférence. */
-export async function resolveAnyKey(orgId: string | null): Promise<ResolvedKey | null> {
-  for (const provider of PROVIDER_ORDER) {
-    const key = await resolveKey(provider, orgId);
-    if (key) return key;
-  }
-  return null;
-}
-
-/**
  * Toutes les clés utilisables, dans l'ordre de préférence.
  *
- * L'ordre est d'abord celui de la PROVENANCE, ensuite seulement celui des
- * fournisseurs : TOUTES les clés de l'organisation passent avant celles de
- * la plateforme. Auparavant l'ordre était inverse — une organisation ayant
- * sa propre clé OpenRouter consommait quand même la clé Gemini du Super
- * Admin, simplement parce que Gemini vient en tête de PROVIDER_ORDER.
+ * CLOISONNEMENT — une organisation qui a enregistré au moins une clé génère
+ * exclusivement avec les siennes. Elle ne retombe jamais sur celles de la
+ * plateforme : autrement le Super Admin paierait à sa place, ce qui rend
+ * toute facturation impossible et masque un quota épuisé au lieu de le
+ * signaler. Les clés de la plateforme ne servent donc qu'au Super Admin et
+ * aux organisations qui n'en ont aucune.
  *
  * Renvoyer une liste plutôt qu'une seule clé permet de basculer sur le
- * fournisseur suivant quand l'un rend un quota dépassé ou une clé révoquée.
+ * fournisseur suivant quand l'un rend un quota dépassé ou une clé révoquée
+ * — à l'intérieur d'une même provenance.
  */
 export async function resolveAllKeys(orgId: string | null): Promise<ResolvedKey[]> {
   const db = getDb();
@@ -209,12 +138,15 @@ export async function resolveAllKeys(orgId: string | null): Promise<ResolvedKey[
     }
   }
 
+  // L'organisation se suffit à elle-même dès qu'elle a une clé.
+  if (organisation.length > 0) return organisation;
+
   for (const provider of PROVIDER_ORDER) {
     const fromEnv = envKey(provider);
     if (fromEnv) environnement.push({ provider, apiKey: fromEnv, source: "environment" });
   }
 
-  return [...organisation, ...plateforme, ...environnement];
+  return [...plateforme, ...environnement];
 }
 
 // ============================================================

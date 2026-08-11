@@ -2,6 +2,19 @@
 
 export type ButtonShape   = "pill" | "rounded" | "square";
 export type HeroGradient  = "dark-blue" | "purple" | "emerald" | "sunset" | "midnight";
+/** Teinte : « dark » assombrit, « light » éclaircit */
+export type HeroTone      = "dark" | "light";
+export type HeroFontKey   = "system" | "serif" | "poster" | "wide" | "mono";
+
+/** Éléments du héros que l'on peut retirer ou remettre un par un. */
+export interface HeroBlocks {
+  badge:        boolean;
+  title:        boolean;
+  description:  boolean;
+  search:       boolean;
+  buttons:      boolean;
+  illustration: boolean;
+}
 
 export interface HomepageSettings {
   accentColor:  string;
@@ -9,12 +22,22 @@ export interface HomepageSettings {
   buttonShape:  ButtonShape;
   /** Image de fond du héros — le dégradé sert de repli et de teinte */
   heroImage?:   string;
-  /** Opacité du voile sombre posé sur l'image, 0 à 100 (lisibilité du texte) */
+  /** Opacité du voile posé sur l'image, 0 à 100 (lisibilité du texte) */
   heroOverlay?: number;
+  /** Voile sombre (défaut) ou clair, pour éclaircir une photo sombre */
+  heroTone?: HeroTone;
+  /** Texte clair (défaut) ou sombre — à accorder avec le voile */
+  heroTextTone?: HeroTone;
   /** Cadrage horizontal de l'image, 0 (gauche) à 100 (droite) */
   heroPosX?: number;
   /** Cadrage vertical de l'image, 0 (haut) à 100 (bas) */
   heroPosY?: number;
+  /** Police du titre du héros */
+  heroFont?: HeroFontKey;
+  /** Taille du titre, en pourcentage de la taille de référence (60 à 140) */
+  heroTitleScale?: number;
+  /** Blocs affichés dans le héros */
+  heroBlocks?: HeroBlocks;
   sections: {
     features:     boolean;
     courses:      boolean;
@@ -32,8 +55,20 @@ export const DEFAULT_SETTINGS: HomepageSettings = {
   buttonShape:  "pill",
   heroImage:    "",
   heroOverlay:  55,
+  heroTone:     "dark",
+  heroTextTone: "light",
   heroPosX:     50,
   heroPosY:     50,
+  heroFont:     "system",
+  heroTitleScale: 100,
+  heroBlocks: {
+    badge:        true,
+    title:        true,
+    description:  true,
+    search:       true,
+    buttons:      true,
+    illustration: true,
+  },
   sections: {
     features:     true,
     courses:      true,
@@ -51,6 +86,35 @@ export const HERO_GRADIENTS: Record<HeroGradient, { bg: string; label: string }>
   "emerald":   { bg: "linear-gradient(135deg,#064e3b,#0f172a)", label: "Forêt"             },
   "sunset":    { bg: "linear-gradient(135deg,#7c3aed,#db2777)", label: "Coucher de soleil" },
   "midnight":  { bg: "linear-gradient(135deg,#0f0f1a,#1a1a2e)", label: "Minuit"           },
+};
+
+/**
+ * Polices du titre — piles système uniquement.
+ *
+ * Aucune police n'est téléchargée : la page d'accueil s'affiche
+ * instantanément, et rien ne dépend d'un service extérieur.
+ */
+export const HERO_FONTS: Record<HeroFontKey, { label: string; stack: string }> = {
+  system: {
+    label: "Moderne",
+    stack: 'ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+  },
+  serif: {
+    label: "Élégante",
+    stack: 'Georgia, "Times New Roman", "Palatino Linotype", serif',
+  },
+  poster: {
+    label: "Affiche",
+    stack: 'Impact, Haettenschweiler, "Arial Narrow Bold", "Anton", sans-serif',
+  },
+  wide: {
+    label: "Généreuse",
+    stack: 'Verdana, Geneva, "DejaVu Sans", sans-serif',
+  },
+  mono: {
+    label: "Technique",
+    stack: '"Courier New", "Roboto Mono", ui-monospace, monospace',
+  },
 };
 
 export const ACCENT_PRESETS = [
@@ -75,7 +139,8 @@ export function loadHomepageSettings(): HomepageSettings {
     return {
       ...DEFAULT_SETTINGS,
       ...parsed,
-      sections: { ...DEFAULT_SETTINGS.sections, ...(parsed.sections ?? {}) },
+      sections:   { ...DEFAULT_SETTINGS.sections,      ...(parsed.sections ?? {}) },
+      heroBlocks: { ...DEFAULT_SETTINGS.heroBlocks!,   ...(parsed.heroBlocks ?? {}) },
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -107,7 +172,8 @@ export async function fetchHomepageSettings(): Promise<HomepageSettings> {
     return {
       ...DEFAULT_SETTINGS,
       ...distant,
-      sections: { ...DEFAULT_SETTINGS.sections, ...(distant.sections ?? {}) },
+      sections:   { ...DEFAULT_SETTINGS.sections,    ...(distant.sections ?? {}) },
+      heroBlocks: { ...DEFAULT_SETTINGS.heroBlocks!, ...(distant.heroBlocks ?? {}) },
     };
   } catch {
     return local;
@@ -134,6 +200,41 @@ export function resetHomepageSettings(): void {
     localStorage.removeItem(STORAGE_KEY);
     window.dispatchEvent(new Event("hp-settings-changed"));
   } catch {}
+}
+
+// ── Habillage du héros ────────────────────────────────────────────────────
+//
+// Un seul calcul, partagé par la page publique et par l'aperçu de l'éditeur :
+// sans cela les deux divergent, et l'aperçu ment.
+
+export interface HeroSkin {
+  /** Le texte doit-il être clair ? */
+  texteClair: boolean;
+  /** Pile de polices du titre */
+  police: string;
+  /** Multiplicateur de taille du titre */
+  echelle: number;
+  blocs: HeroBlocks;
+  /** Voile posé sur l'image — plus dense en bas sur mobile */
+  voile: (mobile: boolean) => string;
+}
+
+export function heroSkin(s: HomepageSettings): HeroSkin {
+  const opacite = (s.heroOverlay ?? 55) / 100;
+  const rgb = (s.heroTone ?? "dark") === "light" ? "255,255,255" : "8,14,32";
+  return {
+    texteClair: (s.heroTextTone ?? "light") === "light",
+    police: HERO_FONTS[s.heroFont ?? "system"].stack,
+    echelle: (s.heroTitleScale ?? 100) / 100,
+    blocs: { ...DEFAULT_SETTINGS.heroBlocks!, ...(s.heroBlocks ?? {}) },
+    // Sur mobile le texte couvre toute la largeur : le voile y est renforcé.
+    // Il est plafonné à 0,9 — au-delà l'image disparaissait complètement, et
+    // les réglages de cadrage ne servaient plus à rien.
+    voile: (mobile: boolean) =>
+      mobile
+        ? `linear-gradient(180deg, rgba(${rgb},${Math.min(0.9, opacite + 0.15)}) 0%, rgba(${rgb},${Math.min(0.9, opacite + 0.3)}) 100%)`
+        : `linear-gradient(100deg, rgba(${rgb},${opacite}) 0%, rgba(${rgb},${Math.max(0, opacite - 0.25)}) 100%)`,
+  };
 }
 
 /** Retourne la classe Tailwind correspondant à la forme de bouton. */

@@ -95,7 +95,7 @@ export async function POST(req: Request) {
 
     const outline = await generateCourseJson<CourseOutline>({
       clientKey: body.api_key,
-      orgId: await orgDeLaSession(body.org_id),
+      orgId: await orgDeLaSession(),
       model,
       prompt: buildOutlinePrompt(source, instructions, media),
       maxTokens: 8192, // marge pour les tokens de réflexion des modèles récents

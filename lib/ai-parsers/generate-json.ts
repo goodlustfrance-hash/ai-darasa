@@ -75,8 +75,10 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
     }
   }
 
-  // ── 2. Clés enregistrées : organisation d'abord, puis plateforme
+  // ── 2. Clés enregistrées. Une organisation qui a les siennes ne reçoit
+  // QUE les siennes : pas de report silencieux sur celles de la plateforme.
   const cles = await resolveAllKeys(params.orgId);
+  const cloisonne = cles.length > 0 && cles.every((c) => c.source === "organization");
 
   for (const cle of cles) {
     const nom = `${PROVIDER_LABELS[cle.provider]} / ${SOURCE_LABELS[cle.source]}`;
@@ -120,7 +122,15 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
       " → Clé refusée par le fournisseur. Vérifiez qu'elle est active et recopiée en entier dans Clés API.";
   }
 
-  throw new Error(`Aucune clé n'a abouti. Tenté : ${tentatives.join(" · ")}${conseil}`);
+  // Sans cette précision, un Admin PRO attend un secours de la plateforme
+  // qui ne viendra pas — et cherche la panne au mauvais endroit.
+  const cloisonnement = cloisonne
+    ? " Votre organisation génère avec ses propres clés : celles de la plateforme ne prennent pas le relais."
+    : "";
+
+  throw new Error(
+    `Aucune clé n'a abouti. Tenté : ${tentatives.join(" · ")}${conseil}${cloisonnement}`
+  );
 }
 
 async function genererAvec<T>(key: ResolvedKey, params: GenerateJsonParams): Promise<T> {

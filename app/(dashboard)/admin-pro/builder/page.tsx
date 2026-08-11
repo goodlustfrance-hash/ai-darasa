@@ -70,13 +70,18 @@ export default function BuilderPage() {
   const [orgId, setOrgId] = React.useState("org-acme");
   const [orgs, setOrgs] = React.useState<Organization[]>([]);
 
-  // Clés réellement utilisables, dans leur ordre d'essai
+  // Clés réellement utilisables, dans leur ordre d'essai, et à qui elles
+  // appartiennent — la réponse vient du même calcul que le générateur.
   const [ordreCles, setOrdreCles] = React.useState<string[]>([]);
+  const [portefeuille, setPortefeuille] = React.useState("");
 
   React.useEffect(() => {
     fetch("/api/admin/api-keys?scope=organization", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { generation_order?: string[] } | null) => setOrdreCles(d?.generation_order ?? []))
+      .then((d: { generation_order?: string[]; generation_scope?: string } | null) => {
+        setOrdreCles(d?.generation_order ?? []);
+        setPortefeuille(d?.generation_scope ?? "");
+      })
       .catch(() => {});
   }, []);
 
@@ -234,8 +239,9 @@ export default function BuilderPage() {
           media: mediaManifest,
           // `api_key` peut être vide (mobile : localStorage vierge) — le
           // serveur prend alors le relais via la clé chiffrée en base.
+          // Aucun `org_id` : le portefeuille de clés vient de la session.
+          // Le sélecteur ci-dessus ne décide que du PROPRIÉTAIRE du cours.
           api_key: keys.gemini,
-          org_id: orgId,
           model: keys.gemini_model,
         }),
       });
@@ -292,7 +298,6 @@ export default function BuilderPage() {
                 has_image: mediaIds.some((id) => media.find((m) => m.id === id)?.kind === "image"),
                 has_video: mediaIds.some((id) => media.find((m) => m.id === id)?.kind === "video"),
                 api_key: keys.gemini,
-                org_id: orgId,
                 model: keys.gemini_model,
               }),
             });
@@ -605,12 +610,28 @@ export default function BuilderPage() {
             Clé utilisée pour cette génération :{" "}
             <span className="text-primary">{ordreCles[0]}</span>
           </p>
+          {portefeuille && (
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Facturée à <strong>{portefeuille}</strong>
+              {role === "SUPER_ADMIN"
+                ? " — le cours est attribué à l'organisation choisie ci-dessus, mais la génération reste sur vos clés."
+                : " — les clés de la plateforme ne sont pas sollicitées."}
+            </p>
+          )}
           {ordreCles.length > 1 && (
             <p className="mt-1 text-[11px] text-muted-foreground">
               En cas d&apos;échec (quota, crédits épuisés, clé refusée), la suite est
               essayée : {ordreCles.slice(1).join(" · ")}
             </p>
           )}
+        </div>
+      )}
+      {/* `portefeuille` n'est renseigné qu'une fois la réponse reçue : sans
+          cette garde, l'avertissement clignoterait à chaque chargement. */}
+      {portefeuille && ordreCles.length === 0 && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+          Aucune clé API n&apos;est enregistrée pour <strong>{portefeuille}</strong>.
+          Ajoutez-en une dans <strong>Clés API</strong> avant de générer.
         </div>
       )}
 

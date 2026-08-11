@@ -16,7 +16,7 @@ import { LanguageToggle } from "@/components/language-toggle";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/animations";
 import { useT } from "@/lib/i18n";
 import {
-  loadHomepageSettings, fetchHomepageSettings, btnRadius, HERO_GRADIENTS,
+  loadHomepageSettings, fetchHomepageSettings, btnRadius, heroSkin, HERO_GRADIENTS,
   type HomepageSettings,
 } from "@/lib/homepage-settings";
 import { loadFeaturedCourses, type FeaturedCourse } from "@/lib/featured-courses";
@@ -297,6 +297,11 @@ export default function LandingPage() {
   const heroBg    = HERO_GRADIENTS[hp.heroGradient].bg;
   const sec       = hp.sections;
 
+  // Habillage du héros : teinte du voile, police et taille du titre, blocs
+  // affichés. Le même calcul sert à l'aperçu de l'éditeur.
+  const skin      = heroSkin(hp);
+  const clair     = skin.texteClair;
+
   // Style bouton principal (accent + forme)
   const primaryBtn = (extra = "") =>
     cn(br, "px-5 text-white transition-opacity hover:opacity-90", extra);
@@ -395,10 +400,13 @@ export default function LandingPage() {
       <BlockZone blocks={blocksBeforeHero} />
 
       {/* ══ SECTION HÉROS ════════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden text-white" style={{ background: heroBg }}>
+      <section
+        className={cn("relative overflow-hidden", clair ? "text-white" : "text-gray-900")}
+        style={{ background: heroBg }}
+      >
         {/* Image de fond : le dégradé reste dessous et sert de repli. Un voile
-            sombre réglable garantit que le texte demeure lisible quelle que
-            soit la photo choisie. */}
+            réglable — sombre pour assombrir une photo claire, clair pour
+            éclaircir une photo sombre — garde le texte lisible. */}
         {hp.heroImage && (
           <>
             <div
@@ -414,20 +422,8 @@ export default function LandingPage() {
             {/* Voile plus dense en bas sur mobile, où le texte couvre toute la
                 largeur ; en dégradé latéral sur grand écran, pour laisser
                 l'image respirer à droite. */}
-            <div
-              className="absolute inset-0 md:hidden"
-              style={{
-                background: `linear-gradient(180deg, rgba(8,14,32,${Math.min(1, (hp.heroOverlay ?? 55) / 100 + 0.15)}) 0%, rgba(8,14,32,${Math.min(1, (hp.heroOverlay ?? 55) / 100 + 0.3)}) 100%)`,
-              }}
-              aria-hidden
-            />
-            <div
-              className="absolute inset-0 hidden md:block"
-              style={{
-                background: `linear-gradient(100deg, rgba(8,14,32,${(hp.heroOverlay ?? 55) / 100}) 0%, rgba(8,14,32,${Math.max(0, (hp.heroOverlay ?? 55) - 25) / 100}) 100%)`,
-              }}
-              aria-hidden
-            />
+            <div className="absolute inset-0 md:hidden" style={{ background: skin.voile(true) }} aria-hidden />
+            <div className="absolute inset-0 hidden md:block" style={{ background: skin.voile(false) }} aria-hidden />
           </>
         )}
         <div className="relative mx-auto max-w-7xl px-4 py-16 md:py-28">
@@ -439,54 +435,97 @@ export default function LandingPage() {
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
               className="min-w-0"
             >
-              <Badge className="mb-5 rounded-full border-white/20 bg-white/15 px-4 py-1.5 text-sm font-semibold" style={{ color: accent }}>
-                {t.hero.badge}
-              </Badge>
+              {skin.blocs.badge && (
+                <Badge
+                  className={cn(
+                    "mb-5 rounded-full px-4 py-1.5 text-sm font-semibold",
+                    clair ? "border-white/20 bg-white/15" : "border-gray-900/10 bg-white/70"
+                  )}
+                  style={{ color: accent }}
+                >
+                  {t.hero.badge}
+                </Badge>
+              )}
 
-              <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl md:text-5xl lg:text-6xl">
-                {t.hero.line1}<br />{t.hero.line2}<br />
-                <span style={{ color: accent }}>{t.hero.line3}</span>
-              </h1>
+              {skin.blocs.title && (
+                <h1
+                  className="font-extrabold leading-tight tracking-tight"
+                  style={{
+                    fontFamily: skin.police,
+                    // Taille fluide : elle suit la largeur de l'écran, puis
+                    // l'échelle choisie la multiplie — le titre reste donc
+                    // proportionné du téléphone au grand écran.
+                    fontSize: `calc(clamp(1.875rem, 1.1rem + 3.4vw, 3.75rem) * ${skin.echelle})`,
+                  }}
+                >
+                  {t.hero.line1}<br />{t.hero.line2}<br />
+                  <span style={{ color: accent }}>{t.hero.line3}</span>
+                </h1>
+              )}
 
-              <p className="mt-5 max-w-lg text-lg leading-relaxed text-blue-200/80">{t.hero.desc}</p>
+              {skin.blocs.description && (
+                <p className={cn("mt-5 max-w-lg text-lg leading-relaxed", clair ? "text-blue-200/80" : "text-gray-700")}>
+                  {t.hero.desc}
+                </p>
+              )}
 
-              <div className="mt-8 flex overflow-hidden rounded-full border border-white/20 bg-white/10 backdrop-blur-sm transition focus-within:border-white/60">
-                <span className="flex shrink-0 items-center pl-4 text-blue-300"><Search className="h-4 w-4" /></span>
-                <input
-                  type="search"
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder={t.hero.searchPlaceholder}
-                  className="min-w-0 flex-1 bg-transparent px-3 py-3.5 text-sm text-white placeholder:text-blue-300/60 focus:outline-none"
-                />
-                <a href="#courses" className="m-1.5 shrink-0 whitespace-nowrap px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:px-5" style={{ backgroundColor: accent, borderRadius: hp.buttonShape === "pill" ? "9999px" : hp.buttonShape === "square" ? "4px" : "8px" }}>
-                  {t.hero.searchBtn}
-                </a>
-              </div>
+              {skin.blocs.search && (
+                <div className={cn(
+                  "mt-8 flex overflow-hidden rounded-full border backdrop-blur-sm transition",
+                  clair
+                    ? "border-white/20 bg-white/10 focus-within:border-white/60"
+                    : "border-gray-900/15 bg-white/70 focus-within:border-gray-900/40"
+                )}>
+                  <span className={cn("flex shrink-0 items-center pl-4", clair ? "text-blue-300" : "text-gray-500")}>
+                    <Search className="h-4 w-4" />
+                  </span>
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    placeholder={t.hero.searchPlaceholder}
+                    className={cn(
+                      "min-w-0 flex-1 bg-transparent px-3 py-3.5 text-sm focus:outline-none",
+                      clair ? "text-white placeholder:text-blue-300/60" : "text-gray-900 placeholder:text-gray-500"
+                    )}
+                  />
+                  <a href="#courses" className="m-1.5 shrink-0 whitespace-nowrap px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:px-5" style={{ backgroundColor: accent, borderRadius: hp.buttonShape === "pill" ? "9999px" : hp.buttonShape === "square" ? "4px" : "8px" }}>
+                    {t.hero.searchBtn}
+                  </a>
+                </div>
+              )}
 
-              <div className="mt-6 flex flex-wrap gap-3">
-                {session ? (
-                  <Button asChild size="lg" className={primaryBtn("px-7")} style={{ backgroundColor: accent }}>
-                    <Link href={session.dashboardHref}>
-                      <LayoutDashboard className="h-4 w-4" /> {t.hero.ctaDashboard}
-                    </Link>
-                  </Button>
-                ) : (
-                  <>
+              {skin.blocs.buttons && (
+                <div className="mt-6 flex flex-wrap gap-3">
+                  {session ? (
                     <Button asChild size="lg" className={primaryBtn("px-7")} style={{ backgroundColor: accent }}>
-                      <Link href="/register">{t.hero.ctaMain} <ArrowRight className="h-4 w-4" /></Link>
+                      <Link href={session.dashboardHref}>
+                        <LayoutDashboard className="h-4 w-4" /> {t.hero.ctaDashboard}
+                      </Link>
                     </Button>
-                    <Button asChild size="lg" variant="outline" className={cn(br, "border-white/30 bg-white/10 px-7 text-white backdrop-blur hover:bg-white/20")}>
-                      <Link href="/login">{t.hero.ctaLogin}</Link>
-                    </Button>
-                  </>
-                )}
-              </div>
+                  ) : (
+                    <>
+                      <Button asChild size="lg" className={primaryBtn("px-7")} style={{ backgroundColor: accent }}>
+                        <Link href="/register">{t.hero.ctaMain} <ArrowRight className="h-4 w-4" /></Link>
+                      </Button>
+                      <Button asChild size="lg" variant="outline" className={cn(
+                        br, "px-7 backdrop-blur",
+                        clair
+                          ? "border-white/30 bg-white/10 text-white hover:bg-white/20"
+                          : "border-gray-900/25 bg-white/70 text-gray-900 hover:bg-white"
+                      )}>
+                        <Link href="/login">{t.hero.ctaLogin}</Link>
+                      </Button>
+                    </>
+                  )}
+                </div>
+              )}
             </motion.div>
 
-            {/* L'illustration animée cède la place dès qu'une image de fond
-                est choisie : les deux se disputeraient l'attention. */}
-            {!hp.heroImage && (
+            {/* Les cartes animées se superposent à l'image de fond quand il y
+                en a une — c'était la demande d'origine. L'interrupteur de
+                l'éditeur tranche : image seule, cartes seules, ou les deux. */}
+            {skin.blocs.illustration && (
               <div className="hidden md:block">
                 <HeroIllustration />
               </div>

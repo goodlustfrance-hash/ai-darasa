@@ -5,6 +5,7 @@ import { AuthError, audit, requireProAdmin } from "@/lib/auth";
 import { encryptSecret, previewKey } from "@/lib/crypto";
 import { DEFAULT_MODELS, PROVIDER_LABELS, type Provider } from "@/lib/ai/providers";
 import { fournisseursDisponibles } from "@/lib/ai-parsers/generate-json";
+import { contexteDeGeneration } from "@/lib/ai-parsers/org-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,8 +43,26 @@ export async function GET(req: NextRequest) {
     if (scope === "platform" && me.role !== "SUPER_ADMIN") {
       return NextResponse.json({ error: "Réservé au Super Admin." }, { status: 403 });
     }
+
+    // Quelles clés seront RÉELLEMENT utilisées, et dans quel ordre ? La
+    // réponse doit venir du MÊME calcul que le générateur, sinon le panneau
+    // annonce une chose et la génération en fait une autre.
+    const contexte = await contexteDeGeneration();
+    let ordre: string[] = [];
+    try {
+      ordre = await fournisseursDisponibles(contexte.orgId);
+    } catch (e) {
+      console.error("api-keys: ordre des fournisseurs indisponible", e);
+    }
+
     if (scope === "organization" && !me.orgId) {
-      return NextResponse.json({ scope, keys: [], catalog: catalog() });
+      return NextResponse.json({
+        scope,
+        keys: [],
+        catalog: catalog(),
+        generation_order: ordre,
+        generation_scope: contexte.libelle,
+      });
     }
 
     const rows = await db
@@ -55,21 +74,11 @@ export async function GET(req: NextRequest) {
           : eq(schema.apiKeys.orgId, me.orgId!)
       );
 
-    // Quelles clés seront RÉELLEMENT utilisées, et dans quel ordre ? La
-    // question se posait sans réponse : une organisation pouvait enregistrer
-    // sa clé sans savoir si la génération passait par elle ou par celle du
-    // Super Admin.
-    let ordre: string[] = [];
-    try {
-      ordre = await fournisseursDisponibles(me.role === "SUPER_ADMIN" && scope === "platform" ? null : me.orgId ?? null);
-    } catch (e) {
-      console.error("api-keys: ordre des fournisseurs indisponible", e);
-    }
-
     return NextResponse.json({
       scope,
       catalog: catalog(),
       generation_order: ordre,
+      generation_scope: contexte.libelle,
       keys: rows.map((k) => ({
         provider: k.provider,
         preview: k.keyPreview,
