@@ -311,13 +311,18 @@ export default function BuilderPage() {
 
             lastError = data.error ?? `Erreur ${res.status}`;
             const isQuota = /quota|429|patientez/i.test(lastError);
-            if (!isQuota || attempt === 3) break;
+            // Un dépassement de délai n'est pas une fatalité : le même appel
+            // repasse souvent du premier coup. Il ne coûtait qu'un abandon.
+            const isDelai = /n'a pas répondu|trop de temps|timeout|504/i.test(lastError);
+            if ((!isQuota && !isDelai) || attempt === 3) break;
 
-            const wait = 20 * (attempt + 1); // 20 s, 40 s, 60 s
+            const wait = isDelai ? 5 : 20 * (attempt + 1); // délai : reprise rapide
             setProgress({
               done: completed,
               total,
-              label: `Quota Gemini atteint — reprise dans ${wait} s (${completed} / ${total} leçons)`,
+              label: isDelai
+                ? `Le fournisseur a été trop lent — nouvel essai dans ${wait} s (${completed} / ${total} leçons)`
+                : `Quota atteint — reprise dans ${wait} s (${completed} / ${total} leçons)`,
             });
             await new Promise((r) => setTimeout(r, wait * 1000));
           }

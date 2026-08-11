@@ -98,7 +98,10 @@ export async function POST(req: Request) {
       orgId: await orgDeLaSession(),
       model,
       prompt: buildOutlinePrompt(source, instructions, media),
-      maxTokens: 8192, // marge pour les tokens de réflexion des modèles récents
+      // Un squelette — titres, objectifs, modules et leçons — tient largement
+      // dans 4 000 jetons. Au-delà, on ne gagne rien et on risque la limite
+      // de durée de la fonction.
+      maxTokens: 4096,
     });
 
     if (!outline?.modules?.length) {

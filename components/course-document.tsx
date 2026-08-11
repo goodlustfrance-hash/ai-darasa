@@ -55,6 +55,27 @@ export function documentDepuisGeneration(c: CoursGenere): DocumentCourse {
   };
 }
 
+/**
+ * Forme publique : le serveur n'envoie que le sommaire et des compteurs,
+ * jamais le contenu des leçons.
+ */
+export function documentDepuisSommaire(c: {
+  title: string;
+  description: string;
+  objectives?: string[];
+  modules: { title: string; lessons: { title: string; quiz_count?: number }[] }[];
+}): DocumentCourse {
+  return {
+    title: c.title,
+    description: c.description,
+    objectives: c.objectives ?? [],
+    modules: (c.modules ?? []).map((m) => ({
+      title: m.title,
+      lessons: (m.lessons ?? []).map((l) => ({ title: l.title, quiz: l.quiz_count ?? 0 })),
+    })),
+  };
+}
+
 /** Forme enregistrée : les quiz sont devenus des blocs de leçon. */
 export function documentDepuisCours(c: Course): DocumentCourse {
   return {

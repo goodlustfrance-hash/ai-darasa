@@ -30,11 +30,26 @@ import { fetchStudents } from "@/lib/student-service";
 import type { Course, Organization } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 
+interface Stockage {
+  total_bytes: number;
+  tables: { name: string; bytes: number; rows: number }[];
+  media: { count: number; bytes: number };
+  courses: { count: number; content_bytes: number; cover_bytes: number };
+}
+
+/** 1 234 567 octets → « 1,2 Mo ». */
+function octets(v: number): string {
+  if (v < 1024) return `${v} o`;
+  if (v < 1024 * 1024) return `${(v / 1024).toFixed(1).replace(".", ",")} Ko`;
+  if (v < 1024 * 1024 * 1024) return `${(v / 1048576).toFixed(1).replace(".", ",")} Mo`;
+  return `${(v / 1073741824).toFixed(2).replace(".", ",")} Go`;
+}
+
 export default function SuperAdminPage() {
   const [orgs, setOrgs] = React.useState<Organization[]>([]);
   const [courses, setCourses] = React.useState<Course[]>([]);
   const [people, setPeople] = React.useState<Person[]>([]);
-  const [storageKb, setStorageKb] = React.useState(0);
+  const [stockage, setStockage] = React.useState<Stockage | null>(null);
   const [emailTo, setEmailTo] = React.useState("");
   const [emailStatus, setEmailStatus] = React.useState<null | { ok: boolean; message: string }>(null);
   const [emailLoading, setEmailLoading] = React.useState(false);
@@ -61,18 +76,25 @@ export default function SuperAdminPage() {
   }
 
   React.useEffect(() => {
+    // Les organisations viennent de la BASE, non du navigateur. Le
+    // localStorage gardait « Acme Formation » et « NovaTech Academy », deux
+    // organisations de démonstration qui n'existent nulle part ailleurs et
+    // faussaient tous les graphiques.
     setOrgs(loadOrgs());
+    fetch("/api/admin/super/orgs", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { orgs?: Organization[] } | null) => {
+        if (d?.orgs) setOrgs(d.orgs);
+      })
+      .catch(() => {});
+
     fetchCourses().then(setCourses).catch(() => setCourses([]));
     fetchStudents().then(setPeople).catch(() => setPeople([]));
-    // Estimation du stockage local utilisé par la plateforme (mode démo)
-    try {
-      let bytes = 0;
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i)!;
-        if (k.startsWith("ai-darasa")) bytes += (localStorage.getItem(k) ?? "").length * 2;
-      }
-      setStorageKb(Math.round(bytes / 1024));
-    } catch {}
+
+    fetch("/api/admin/super/storage", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: Stockage | null) => setStockage(d))
+      .catch(() => {});
   }, []);
 
   const totalLessons = courses.reduce((acc, c) => acc + countLessons(c), 0);
@@ -260,14 +282,52 @@ export default function SuperAdminPage() {
 
       <Card className="glass border-0">
         <CardHeader>
-          <CardTitle>Stockage plateforme</CardTitle>
+          <CardTitle>Stockage de la base</CardTitle>
           <CardDescription>
-            Mode démo : {storageKb} Ko utilisés en localStorage (limite navigateur ≈ 5 Mo).
-            En production : stockage en nuage (base de données + fichiers).
+            {stockage ? (
+              <>
+                <strong>{octets(stockage.total_bytes)}</strong> occupés —{" "}
+                {stockage.media.count} fichier{stockage.media.count > 1 ? "s" : ""} importé
+                {stockage.media.count > 1 ? "s" : ""} ({octets(stockage.media.bytes)}) et{" "}
+                {stockage.courses.count} formation{stockage.courses.count > 1 ? "s" : ""} (
+                {octets(stockage.courses.content_bytes + stockage.courses.cover_bytes)}).
+              </>
+            ) : (
+              "Lecture de la base…"
+            )}
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <Progress value={Math.min(100, Math.round((storageKb / 5120) * 100))} className="h-3" />
+        <CardContent className="space-y-3">
+          {stockage && (
+            <>
+              <div className="space-y-1.5">
+                {stockage.tables
+                  .filter((t) => t.bytes > 0)
+                  .map((t) => (
+                    <div key={t.name} className="flex items-center gap-3 text-xs">
+                      <span className="w-40 shrink-0 truncate font-mono text-muted-foreground">
+                        {t.name}
+                      </span>
+                      <Progress
+                        value={Math.round((t.bytes / Math.max(1, stockage.total_bytes)) * 100)}
+                        className="h-2 flex-1"
+                      />
+                      <span className="w-20 shrink-0 text-right tabular-nums">
+                        {octets(t.bytes)}
+                      </span>
+                    </div>
+                  ))}
+              </div>
+              {/* La question « comment augmenter » revient sans cesse : la
+                  réponse ne se trouve pas dans l'application. */}
+              <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+                La place disponible dépend de votre offre d&apos;hébergement, pas de la
+                plateforme : elle s&apos;augmente chez votre hébergeur de base de données.
+                Les fichiers importés (images, PDF, vidéos) pèsent le plus lourd — chacun
+                est limité à 4 Mo à l&apos;envoi.
+              </p>
+            </>
+          )}
         </CardContent>
       </Card>
 

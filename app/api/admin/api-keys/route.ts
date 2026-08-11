@@ -213,9 +213,17 @@ function catalog() {
       provider: "openrouter",
       label: PROVIDER_LABELS.openrouter,
       purpose:
-        "Une seule clé pour des centaines de modèles (Claude, GPT, Llama, Mistral…). Indiquez le modèle sous la forme « fournisseur/modèle ».",
+        "Une seule clé pour des centaines de modèles (Claude, GPT, Llama, Mistral…). Le modèle s'écrit « fournisseur/modèle » — copiez l'identifiant exact depuis le catalogue OpenRouter, il ne s'invente pas.",
       default_model: DEFAULT_MODELS.openrouter,
       console: "https://openrouter.ai/keys",
+      model_examples: [
+        "openai/gpt-4o-mini",
+        "anthropic/claude-3.5-haiku",
+        "google/gemini-flash-1.5",
+        "mistralai/mistral-small",
+        "meta-llama/llama-3.3-70b-instruct",
+      ],
+      models_url: "https://openrouter.ai/models",
     },
     {
       provider: "groq",
@@ -227,9 +235,12 @@ function catalog() {
     {
       provider: "mistral",
       label: PROVIDER_LABELS.mistral,
-      purpose: "Génération de cours — Mistral Large, bon rapport qualité/prix",
+      purpose:
+        "Génération de cours. Préférez un modèle « small » : les gros modèles dépassent souvent la limite de 60 s d'une leçon.",
       default_model: DEFAULT_MODELS.mistral,
       console: "https://console.mistral.ai/api-keys/",
+      model_examples: ["mistral-small-latest", "open-mistral-nemo", "mistral-large-latest"],
+      models_url: "https://docs.mistral.ai/getting-started/models/models_overview/",
     },
     {
       provider: "deepseek",

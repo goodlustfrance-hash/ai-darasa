@@ -13,18 +13,15 @@ import {
   GraduationCap,
   Layers,
   Lock,
-  Package,
 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CourseDocument, documentDepuisCours } from "@/components/course-document";
-import { downloadCourseScorm } from "@/lib/scorm-export";
-import type { Course, CourseModule, Lesson } from "@/lib/types";
+import { CourseDocument, documentDepuisSommaire } from "@/components/course-document";
 import { cn } from "@/lib/utils";
 
-function totalLessons(course: Course) {
-  return course.modules.reduce((a: number, m: CourseModule) => a + (m.lessons?.length ?? 0), 0);
+function totalLessons(course: CoursPublic) {
+  return course.modules.reduce((a, m) => a + (m.lessons?.length ?? 0), 0);
 }
 
 /** jsPDF veut trois composantes 0-255 ; la marque est stockée en hexadécimal. */
@@ -35,7 +32,35 @@ function hexVersRgb(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-function ModuleAccordion({ mod, index }: { mod: CourseModule; index: number }) {
+/**
+ * Sommaire public : les leçons n'arrivent plus qu'avec leur titre et deux
+ * compteurs. Le contenu, lui, reste derrière l'inscription.
+ */
+interface LeconPublique {
+  id: string;
+  title: string;
+  blocks_count?: number;
+  quiz_count?: number;
+}
+interface ModulePublic {
+  id: string;
+  title: string;
+  lessons: LeconPublique[];
+}
+interface CoursPublic {
+  id: string;
+  title: string;
+  description: string;
+  objectives: string[];
+  cover_image?: string;
+  cover_gradient?: string;
+  is_published: boolean;
+  price?: number;
+  currency?: string;
+  modules: ModulePublic[];
+}
+
+function ModuleAccordionPublic({ mod, index }: { mod: ModulePublic; index: number }) {
   const [open, setOpen] = React.useState(index === 0);
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
@@ -62,12 +87,12 @@ function ModuleAccordion({ mod, index }: { mod: CourseModule; index: number }) {
 
       {open && (
         <ul className="divide-y border-t bg-gray-50/50">
-          {(mod.lessons ?? []).map((lesson: Lesson, li: number) => (
+          {(mod.lessons ?? []).map((lesson, li) => (
             <li key={lesson.id ?? li} className="flex items-center gap-3 px-5 py-3">
               <Lock className="h-3.5 w-3.5 shrink-0 text-gray-300" />
-              <span className="flex-1 text-sm text-gray-700 truncate">{lesson.title}</span>
-              {lesson.blocks && lesson.blocks.length > 0 && (
-                <span className="text-[10px] text-gray-400">{lesson.blocks.length} blocs</span>
+              <span className="flex-1 truncate text-sm text-gray-700">{lesson.title}</span>
+              {(lesson.blocks_count ?? 0) > 0 && (
+                <span className="text-[10px] text-gray-400">{lesson.blocks_count} blocs</span>
               )}
             </li>
           ))}
@@ -120,7 +145,7 @@ async function loadLogo(
 
 export default function SharePage() {
   const { courseId } = useParams<{ courseId: string }>();
-  const [course, setCourse] = React.useState<Course | null | undefined>(undefined);
+  const [course, setCourse] = React.useState<CoursPublic | null | undefined>(undefined);
   const [copied, setCopied] = React.useState(false);
   // Marque de l'organisation propriétaire du cours (logo de l'Admin PRO)
   const [brand, setBrand] = React.useState<{
@@ -297,18 +322,9 @@ export default function SharePage() {
               <Download className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">PDF</span>
             </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                course &&
-                downloadCourseScorm(course, brand?.name ?? "AI Darasa", brand?.logoUrl ?? "")
-              }
-              className="gap-1.5"
-            >
-              <Package className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">SCORM</span>
-            </Button>
+            {/* Plus de bouton SCORM ici : cette page est publique, et le
+                paquet SCORM contient la formation entière. Les exports
+                restent dans « Export & Embed », côté administrateur. */}
           </div>
         </div>
       </header>
@@ -365,7 +381,7 @@ export default function SharePage() {
             marque de l'organisation à la place de « Cours généré ». */}
         <div className="rounded-2xl border border-gray-200 bg-white p-6">
           <CourseDocument
-            course={documentDepuisCours(course)}
+            course={documentDepuisSommaire(course)}
             brand={{ name: brand?.name ?? "AI Darasa", logoUrl: brand?.logoUrl ?? null }}
             accent={couleurPrimaire}
             action={
@@ -389,7 +405,7 @@ export default function SharePage() {
             </h2>
             <div className="space-y-3">
               {course.modules.map((mod, i) => (
-                <ModuleAccordion key={mod.id} mod={mod} index={i} />
+                <ModuleAccordionPublic key={mod.id} mod={mod} index={i} />
               ))}
             </div>
           </section>

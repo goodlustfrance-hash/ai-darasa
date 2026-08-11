@@ -67,7 +67,7 @@ ${hasImage ? "- Le formateur fournit déjà une image : ne renseigne PAS image_p
 
 --- CONTENU SOURCE DU COURS ---
 
-${source.slice(0, 15_000)}`;
+${source.slice(0, 9_000)}`;
 
     const model = typeof body.model === "string" && body.model ? body.model : undefined;
     const lesson = await generateCourseJson<LessonContent>({
@@ -75,7 +75,11 @@ ${source.slice(0, 15_000)}`;
       orgId: await orgDeLaSession(),
       model,
       prompt,
-      maxTokens: 8192,
+      // Une leçon de 600 mots, deux quiz et un exercice tiennent dans
+      // ~1 500 jetons. Le plafond etait a 8 192 : un modele qui divague
+      // pouvait donc ecrire quatre fois trop longtemps et depasser la limite
+      // de 60 s de la fonction. 2 600 laisse la marge sans laisser filer.
+      maxTokens: 2600,
     });
 
     return Response.json({ lesson });

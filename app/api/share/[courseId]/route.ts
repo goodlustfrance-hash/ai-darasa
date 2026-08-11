@@ -4,6 +4,37 @@ import { demoCourses } from "@/lib/demo-data";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/**
+ * Réduit les modules à leur sommaire : titres, nombre de blocs et nombre de
+ * questions. Aucun texte de leçon, aucune bonne réponse de quiz — c'est ce
+ * que le visiteur paie pour obtenir.
+ */
+function sommaire(modules: unknown): unknown[] {
+  if (!Array.isArray(modules)) return [];
+  return modules.map((m, mi) => {
+    const mod = (m ?? {}) as Record<string, unknown>;
+    const lecons = Array.isArray(mod.lessons) ? mod.lessons : [];
+    return {
+      id: typeof mod.id === "string" ? mod.id : `m-${mi}`,
+      title: typeof mod.title === "string" ? mod.title : "",
+      order: mi,
+      lessons: lecons.map((l, li) => {
+        const lecon = (l ?? {}) as Record<string, unknown>;
+        const blocs = Array.isArray(lecon.blocks) ? lecon.blocks : [];
+        return {
+          id: typeof lecon.id === "string" ? lecon.id : `l-${mi}-${li}`,
+          title: typeof lecon.title === "string" ? lecon.title : "",
+          order: li,
+          blocks_count: blocs.length,
+          quiz_count: blocs.filter(
+            (b) => (b as Record<string, unknown>)?.type === "quiz"
+          ).length,
+        };
+      }),
+    };
+  });
+}
+
 export async function GET(
   _req: Request,
   { params }: { params: { courseId: string } }
@@ -70,8 +101,14 @@ export async function GET(
               cover_gradient: row.coverGradient,
               is_published: row.isPublished,
               created_at: row.createdAt,
-              modules: (content.modules as unknown[]) ?? [],
-              objectives: (content.objectives as string[]) ?? [],
+              // Le sommaire seul, jamais le contenu : cette route est
+              // publique. Elle renvoyait les leçons entières — texte, blocs,
+              // quiz avec leurs bonnes réponses — si bien qu'un visiteur
+              // pouvait lire et exporter toute la formation sans s'inscrire.
+              modules: sommaire(content.modules),
+              // Les objectifs vivent dans leur propre colonne, pas dans le
+              // JSON du cours : la fiche n'en affichait donc jamais aucun.
+              objectives: row.objectives ?? [],
               price: (content.price as number) ?? undefined,
               currency: (content.currency as string) ?? undefined,
             },
@@ -86,5 +123,6 @@ export async function GET(
   // Mode démo : données statiques
   const course = demoCourses.find((c) => c.id === courseId);
   if (!course) return NextResponse.json({ error: "Cours introuvable." }, { status: 404 });
-  return NextResponse.json({ course });
+  // Même réduction qu'en base : la fiche attend partout la même forme.
+  return NextResponse.json({ course: { ...course, modules: sommaire(course.modules) } });
 }

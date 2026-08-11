@@ -30,6 +30,10 @@ interface CatalogEntry {
   purpose: string;
   default_model: string;
   console: string;
+  /** Identifiants de modèles proposés en un clic */
+  model_examples?: string[];
+  /** Catalogue complet du fournisseur */
+  models_url?: string;
 }
 
 interface StoredKey {
@@ -271,19 +275,52 @@ export function ServerApiKeysPanel({
               </div>
 
               {isTextProvider && (
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-muted-foreground">Modèle</span>
-                  <Input
-                    value={models[entry.provider] ?? ""}
-                    onChange={(e) =>
-                      setModels((m) => ({ ...m, [entry.provider]: e.target.value }))
-                    }
-                    placeholder={entry.default_model}
-                    className="h-7 max-w-[240px] font-mono text-[11px]"
-                  />
-                  <span className="text-[10px] text-muted-foreground">
-                    (vide = {entry.default_model})
-                  </span>
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] text-muted-foreground">Modèle</span>
+                    <Input
+                      value={models[entry.provider] ?? ""}
+                      onChange={(e) =>
+                        setModels((m) => ({ ...m, [entry.provider]: e.target.value }))
+                      }
+                      placeholder={entry.default_model}
+                      className="h-7 max-w-[280px] font-mono text-[11px]"
+                    />
+                    <span className="text-[10px] text-muted-foreground">
+                      (vide = {entry.default_model})
+                    </span>
+                  </div>
+
+                  {/* « Comment ajouter un modèle ? » — la reponse tenait dans
+                      un champ libre sans exemple. Un clic remplit le champ ;
+                      le modele n'est enregistre qu'avec le bouton ci-dessus. */}
+                  {(entry.model_examples ?? []).length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] text-muted-foreground">Exemples :</span>
+                      {(entry.model_examples ?? []).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() =>
+                            setModels((prev) => ({ ...prev, [entry.provider]: m }))
+                          }
+                          className="rounded-full border px-2 py-0.5 font-mono text-[10px] text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                        >
+                          {m}
+                        </button>
+                      ))}
+                      {entry.models_url && (
+                        <a
+                          href={entry.models_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline"
+                        >
+                          catalogue complet <ExternalLink className="h-2.5 w-2.5" />
+                        </a>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
