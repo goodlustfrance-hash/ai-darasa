@@ -7,7 +7,7 @@ import { AreaChart, DonutChart } from "@/components/charts";
 import { PeopleTable } from "@/components/people-table";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { fetchCourses } from "@/lib/course-service";
-import { loadOrgs } from "@/lib/org-store";
+import { fetchOrgs } from "@/lib/org-service";
 import {
   averageProgress,
   isActive,
@@ -22,6 +22,7 @@ export default function AllUsersPage() {
   const [people, setPeople] = React.useState<Person[]>([]);
   const [courses, setCourses] = React.useState<Course[]>([]);
   const [orgs, setOrgs] = React.useState<Organization[]>([]);
+  const [dbMode, setDbMode] = React.useState(false);
 
   const refresh = React.useCallback(() => {
     fetchStudents().then(setPeople).catch(() => setPeople([]));
@@ -30,7 +31,13 @@ export default function AllUsersPage() {
   React.useEffect(() => {
     refresh();
     fetchCourses().then(setCourses).catch(() => setCourses([]));
-    setOrgs(loadOrgs());
+    // Les organisations viennent de la base : la liste locale servait encore
+    // « Acme Formation » et « NovaTech Academy », qui n'ont jamais existé.
+    fetchOrgs().then(setOrgs).catch(() => setOrgs([]));
+    fetch("/api/admin/status", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setDbMode(Boolean(d?.database?.configured)))
+      .catch(() => {});
   }, [refresh]);
 
   const students = people.filter((p) => p.role === "STUDENT");
@@ -117,6 +124,7 @@ export default function AllUsersPage() {
         orgs={orgs}
         showOrg
         allowRoleChange
+        dbMode={dbMode}
         onRefresh={refresh}
       />
     </PageTransition>

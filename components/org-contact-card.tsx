@@ -21,11 +21,12 @@ import { Label } from "@/components/ui/label";
 
 interface Coordonnees {
   address: string;
+  country: string;
   phone: string;
   contactEmail: string;
 }
 
-const VIDE: Coordonnees = { address: "", phone: "", contactEmail: "" };
+const VIDE: Coordonnees = { address: "", country: "", phone: "", contactEmail: "" };
 
 export function OrgContactCard() {
   const [valeurs, setValeurs] = React.useState<Coordonnees>(VIDE);
@@ -44,6 +45,7 @@ export function OrgContactCard() {
         }
         setValeurs({
           address: d.branding.address ?? "",
+          country: d.branding.country ?? "",
           phone: d.branding.phone ?? "",
           contactEmail: d.branding.contactEmail ?? "",
         });
@@ -86,8 +88,8 @@ export function OrgContactCard() {
           <MapPin className="h-5 w-5 text-primary" /> Coordonnées
         </CardTitle>
         <CardDescription>
-          Facultatives. Elles figurent sur vos attestations et permettent de vous
-          joindre.
+          L&apos;adresse et le pays sont exigés : ils figurent sur vos attestations
+          et vos factures. Le reste est à votre convenance.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -97,14 +99,27 @@ export function OrgContactCard() {
           </p>
         ) : (
           <>
-            <div className="space-y-2">
-              <Label htmlFor="org-address">Adresse</Label>
-              <Input
-                id="org-address"
-                value={valeurs.address}
-                onChange={(e) => setValeurs({ ...valeurs, address: e.target.value })}
-                placeholder="12 rue des Écoles, 75005 Paris"
-              />
+            <div className="grid gap-4 sm:grid-cols-[1fr_240px]">
+              <div className="space-y-2">
+                <Label htmlFor="org-address">Adresse *</Label>
+                <Input
+                  id="org-address"
+                  value={valeurs.address}
+                  onChange={(e) => setValeurs({ ...valeurs, address: e.target.value })}
+                  placeholder="12 rue des Écoles, 75005 Paris"
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="org-country">Pays *</Label>
+                <Input
+                  id="org-country"
+                  value={valeurs.country}
+                  onChange={(e) => setValeurs({ ...valeurs, country: e.target.value })}
+                  placeholder="France"
+                  required
+                />
+              </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -135,7 +150,11 @@ export function OrgContactCard() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="gradient" onClick={enregistrer} disabled={busy}>
+              <Button
+                variant="gradient"
+                onClick={enregistrer}
+                disabled={busy || !valeurs.address.trim() || !valeurs.country.trim()}
+              >
                 <Save className="h-4 w-4" />
                 {busy ? "Enregistrement…" : "Enregistrer mes coordonnées"}
               </Button>

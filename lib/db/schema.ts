@@ -53,6 +53,7 @@ export const organizations = mysqlTable(
     // aussi de secours pour les notifications : sans elle, une organisation
     // dont l'Admin PRO a supprimé son compte n'était plus joignable du tout.
     address:        text("address"),
+    country:        varchar("country", { length: 80 }),
     phone:          varchar("phone", { length: 40 }),
     contactEmail:   varchar("contact_email", { length: 255 }),
     status:         mysqlEnum("status", ["PENDING", "ACTIVE", "REJECTED", "SUSPENDED"]).notNull().default("PENDING"),

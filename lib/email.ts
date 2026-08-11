@@ -140,6 +140,19 @@ function row(label: string, value: string) {
   </tr>`;
 }
 
+/**
+ * Lien vers un écran de l'application, en passant par la connexion.
+ *
+ * Un lien direct s'ouvre avec la session déjà présente dans le navigateur.
+ * Le Super Admin qui vient de valider un compte, puis clique sur le lien
+ * envoyé à l'organisation, retombait donc sur SON propre tableau de bord —
+ * et croyait à un défaut de cloisonnement. La connexion tranche : chacun
+ * arrive sur l'espace du compte avec lequel il s'identifie.
+ */
+function lienConnexion(chemin: string) {
+  return `${EMAIL_BASE_URL}/login?next=${encodeURIComponent(chemin)}`;
+}
+
 function esc(s: string) {
   return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 }
@@ -279,8 +292,8 @@ export async function emailNouvelleInscription(opts: {
   const cotePlateforme =
     opts.validationSuperAdmin || opts.sansAdministrateur || opts.role !== "STUDENT";
   const html = tpl("Nouvelle demande d'inscription", body, {
-    label: "Valider le compte →",
-    href: `${EMAIL_BASE_URL}${cotePlateforme ? "/admin-super/approvals" : "/admin-pro/approvals"}`,
+    label: "Me connecter pour valider →",
+    href: lienConnexion(cotePlateforme ? "/admin-super/approvals" : "/admin-pro/approvals"),
   });
 
   // Un Admin PRO peut aussi figurer dans ADMIN_NOTIFY : on évite le doublon
@@ -341,15 +354,9 @@ export async function emailCompteValide(opts: {
       <a href="mailto:contact@aidarasa.com" style="color:#f97316;">contact@aidarasa.com</a>
     </p>`;
 
-  // Le lien passe par la page de connexion.
-  //
-  // Il menait droit au tableau de bord : ouvert dans un navigateur où une
-  // AUTRE session était encore ouverte — celle du Super Admin qui venait de
-  // valider, par exemple — il affichait le compte de cette personne-là. On
-  // demande donc de se connecter, et la destination suit ensuite.
   const html = tpl("Votre compte est activé !", body, {
     label: isPro ? "Me connecter à mon espace Admin →" : "Me connecter à mes cours →",
-    href:  `${EMAIL_BASE_URL}/login?next=${encodeURIComponent(dashHref.replace(EMAIL_BASE_URL, ""))}`,
+    href:  lienConnexion(dashHref.replace(EMAIL_BASE_URL, "")),
   });
 
   await send(opts.to, subject, html);
@@ -400,8 +407,8 @@ export async function emailDemandeFormation(opts: {
     </p>`;
 
   const html = tpl("Demande d'accès à une formation", body, {
-    label: "Ouvrir l'accès →",
-    href: `${EMAIL_BASE_URL}/admin-pro/approvals`,
+    label: "Me connecter pour ouvrir l'accès →",
+    href: lienConnexion("/admin-pro/approvals"),
   });
 
   await send(destinataires, subject, html);
@@ -433,7 +440,7 @@ export async function emailAccesFormation(opts: {
 
   const html = tpl("Nouvelle formation accessible", body, {
     label: "Commencer la formation →",
-    href: `${EMAIL_BASE_URL}/login?next=%2Fstudent`,
+    href: lienConnexion("/student"),
   });
 
   await send(opts.to, subject, html);

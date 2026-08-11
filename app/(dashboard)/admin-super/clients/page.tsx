@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Building2, Check, Mail, Pencil, Trash2, X } from "lucide-react";
+import { Building2, Check, Loader2, Mail, Pencil, Trash2, X } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ interface DbOrg {
   logo_url?: string | null;
   status: string;
   address: string | null;
+  country: string | null;
   phone: string | null;
   contact_email: string | null;
   created_at: string | Date;
@@ -32,6 +33,27 @@ interface DbOrg {
   students: { id: string; name: string; email: string; status: string }[];
 }
 
+/** Organisation en cours de création côté base. */
+interface Brouillon {
+  name: string;
+  address: string;
+  country: string;
+  phone: string;
+  contact_email: string;
+  primary_color: string;
+  secondary_color: string;
+}
+
+const BROUILLON_VIDE: Brouillon = {
+  name: "",
+  address: "",
+  country: "",
+  phone: "",
+  contact_email: "",
+  primary_color: "#8b5cf6",
+  secondary_color: "#06b6d4",
+};
+
 export default function ClientsPage() {
   const [dbOrgs, setDbOrgs] = React.useState<DbOrg[] | null>(null);
   const [demoOrgs, setDemoOrgs] = React.useState<Organization[]>([]);
@@ -39,6 +61,11 @@ export default function ClientsPage() {
   const [isNew, setIsNew] = React.useState(false);
   const [dbMode, setDbMode] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string | null>(null);
+  // Création en base — le formulaire de démonstration n'écrivait que dans
+  // le navigateur : l'organisation n'existait pour personne d'autre.
+  const [brouillon, setBrouillon] = React.useState<Brouillon | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [erreur, setErreur] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     // Détecter le mode
@@ -75,6 +102,27 @@ export default function ClientsPage() {
     setIsNew(true);
   }
 
+  async function creerEnBase() {
+    if (!brouillon) return;
+    setBusy(true);
+    setErreur(null);
+    try {
+      const res = await fetch("/api/admin/super/orgs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(brouillon),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Création impossible.");
+      setBrouillon(null);
+      refresh();
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Erreur inattendue.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function startEdit(org: Organization) {
     setEditing({ ...org });
     setIsNew(false);
@@ -107,12 +155,137 @@ export default function ClientsPage() {
               : "Créez, modifiez et supprimez les organisations en marque blanche"}
           </p>
         </div>
-        {!showDbOrgs && (
-          <Button variant="gradient" onClick={startCreate}>
-            <Building2 className="h-4 w-4" /> Nouveau client
-          </Button>
-        )}
+        <Button
+          variant="gradient"
+          onClick={() => (showDbOrgs ? setBrouillon({ ...BROUILLON_VIDE }) : startCreate())}
+        >
+          <Building2 className="h-4 w-4" /> Nouveau client
+        </Button>
       </div>
+
+      {/* Création en base */}
+      <AnimatePresence>
+        {brouillon && showDbOrgs && (
+          <motion.div
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+          >
+            <Card className="glass border-primary/30">
+              <CardContent className="space-y-4 p-6">
+                <p className="font-semibold">Nouvelle organisation</p>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>Nom de l&apos;organisation *</Label>
+                    <Input
+                      autoFocus
+                      value={brouillon.name}
+                      onChange={(e) => setBrouillon({ ...brouillon, name: e.target.value })}
+                      placeholder="NovaTech Academy"
+                    />
+                  </div>
+                  {/* Une organisation qui facture et délivre des attestations
+                      doit être localisable : les deux champs sont exigés. */}
+                  <div className="space-y-2">
+                    <Label>Pays *</Label>
+                    <Input
+                      value={brouillon.country}
+                      onChange={(e) => setBrouillon({ ...brouillon, country: e.target.value })}
+                      placeholder="France"
+                    />
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label>Adresse *</Label>
+                    <Input
+                      value={brouillon.address}
+                      onChange={(e) => setBrouillon({ ...brouillon, address: e.target.value })}
+                      placeholder="12 rue des Écoles, 75005 Paris"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Téléphone</Label>
+                    <Input
+                      type="tel"
+                      value={brouillon.phone}
+                      onChange={(e) => setBrouillon({ ...brouillon, phone: e.target.value })}
+                      placeholder="+33 1 23 45 67 89"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Email de contact</Label>
+                    <Input
+                      type="email"
+                      value={brouillon.contact_email}
+                      onChange={(e) => setBrouillon({ ...brouillon, contact_email: e.target.value })}
+                      placeholder="contact@organisme.fr"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Couleur primaire</Label>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="color"
+                        value={brouillon.primary_color}
+                        onChange={(e) => setBrouillon({ ...brouillon, primary_color: e.target.value })}
+                        className="h-10 w-14 cursor-pointer rounded-md border bg-transparent p-1"
+                      />
+                      <Input
+                        value={brouillon.primary_color}
+                        onChange={(e) => setBrouillon({ ...brouillon, primary_color: e.target.value })}
+                        className="font-mono"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Couleur secondaire</Label>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="color"
+                        value={brouillon.secondary_color}
+                        onChange={(e) => setBrouillon({ ...brouillon, secondary_color: e.target.value })}
+                        className="h-10 w-14 cursor-pointer rounded-md border bg-transparent p-1"
+                      />
+                      <Input
+                        value={brouillon.secondary_color}
+                        onChange={(e) => setBrouillon({ ...brouillon, secondary_color: e.target.value })}
+                        className="font-mono"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {erreur && (
+                  <p className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                    {erreur}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="gradient"
+                    onClick={creerEnBase}
+                    disabled={
+                      busy ||
+                      !brouillon.name.trim() ||
+                      !brouillon.address.trim() ||
+                      !brouillon.country.trim()
+                    }
+                  >
+                    {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                    Créer l&apos;organisation
+                  </Button>
+                  <Button variant="outline" onClick={() => setBrouillon(null)} disabled={busy}>
+                    <X className="h-4 w-4" /> Annuler
+                  </Button>
+                  <span className="text-xs text-muted-foreground">
+                    Le code d&apos;inscription est engendré à partir du nom.
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {loadError && (
         <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
@@ -237,8 +410,10 @@ export default function ClientsPage() {
                           )}
                           {/* Coordonnées facultatives : affichées seulement
                               quand l'organisme les a renseignées. */}
-                          {org.address && (
-                            <p className="mt-0.5 text-[11px] text-muted-foreground">{org.address}</p>
+                          {(org.address || org.country) && (
+                            <p className="mt-0.5 text-[11px] text-muted-foreground">
+                              {[org.address, org.country].filter(Boolean).join(" · ")}
+                            </p>
                           )}
                           {(org.phone || org.contact_email) && (
                             <p className="text-[11px] text-muted-foreground">

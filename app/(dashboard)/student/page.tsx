@@ -32,9 +32,9 @@ interface PublicOrg {
 export default function StudentPage() {
   const [courses, setCourses] = React.useState<Course[]>([]);
   const [availableOrgs, setAvailableOrgs] = React.useState<PublicOrg[]>([]);
-  // État des demandes d'inscription : courseId → "idle"|"loading"|"sent"|"error"
-  const [enrollStatus, setEnrollStatus] = React.useState<Record<string, "idle" | "loading" | "sent" | "error">>({});
-  const [dbMode, setDbMode] = React.useState(false);
+  // Demandes déjà envoyées : la carte le rappelle, sinon l'étudiant repart
+  // en boucle vers la fiche sans comprendre pourquoi rien ne bouge.
+  const [enrollStatus, setEnrollStatus] = React.useState<Record<string, "sent">>({});
 
   React.useEffect(() => {
     fetchMyCourses()
@@ -54,37 +54,7 @@ export default function StudentPage() {
       .then((r) => r.json())
       .then((d) => setAvailableOrgs(d.orgs ?? []))
       .catch(() => {});
-
-    fetch("/api/admin/status", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => setDbMode(Boolean(d?.database?.configured)))
-      .catch(() => {});
   }, []);
-
-  async function requestEnrollment(courseId: string) {
-    setEnrollStatus((prev) => ({ ...prev, [courseId]: "loading" }));
-    try {
-      const res = await fetch("/api/enrollments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ courseId }),
-      });
-      if (res.status === 401) {
-        // Session expirée — rediriger vers login
-        window.location.href = "/login";
-        return;
-      }
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        console.error("enrollment error:", d);
-        setEnrollStatus((prev) => ({ ...prev, [courseId]: "error" }));
-        return;
-      }
-      setEnrollStatus((prev) => ({ ...prev, [courseId]: "sent" }));
-    } catch {
-      setEnrollStatus((prev) => ({ ...prev, [courseId]: "error" }));
-    }
-  }
 
   // Formations disponibles = publiées et non déjà inscrites
   const enrolledIds = new Set(courses.map((c) => c.id));
@@ -190,8 +160,16 @@ export default function StudentPage() {
             {available.map((course) => (
               <div
                 key={course.id}
-                className="group flex flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10"
+                className="group relative flex flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10"
               >
+                {/* Toute la carte ouvre la fiche. Le lien est posé en calque
+                    plutôt qu'autour de la carte : un bouton-lien imbriqué
+                    dans un lien n'est pas du HTML valide. */}
+                <Link
+                  href={`/share/${course.id}`}
+                  aria-label={course.title}
+                  className="absolute inset-0 z-0"
+                />
                 {/* `object-cover` rognait les visuels : les couvertures sont
                     souvent des infographies larges dont on perdait la moitié.
                     `object-contain` montre l'image entière, le dégradé du cours
@@ -224,34 +202,19 @@ export default function StudentPage() {
                       <BookOpen className="h-3 w-3" /> {course.lessons} leçon{course.lessons !== 1 ? "s" : ""}
                     </span>
                   </div>
-                  {dbMode ? (
-                    (() => {
-                      const st = enrollStatus[course.id] ?? "idle";
-                      return (
-                        <Button
-                          variant={st === "sent" ? "ghost" : "outline"}
-                          size="sm"
-                          className="mt-1 w-full"
-                          disabled={st === "loading" || st === "sent"}
-                          onClick={() => requestEnrollment(course.id)}
-                        >
-                          {st === "loading" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                          {st === "sent" && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
-                          {st === "error" && "Erreur — réessayer"}
-                          {st === "sent"
-                            ? "En attente de validation"
-                            : st === "loading"
-                              ? "Envoi…"
-                              : st === "error"
-                                ? "Erreur — réessayer"
-                                : <>Demander l&apos;accès <ArrowRight className="h-3.5 w-3.5" /></>}
-                        </Button>
-                      );
-                    })()
+                  {/* La demande partait d'ici, sans que l'étudiant sache
+                      seulement ce que contenait la formation ni qui la donne.
+                      La carte mène désormais à la fiche descriptive, où tout
+                      figure — organisme compris — et d'où la demande se fait. */}
+                  {enrollStatus[course.id] === "sent" ? (
+                    <p className="mt-1 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                      En attente de validation
+                    </p>
                   ) : (
-                    <Button variant="outline" size="sm" className="mt-1 w-full" asChild>
-                      <Link href={`/register?course=${course.id}`}>
-                        Demander l&apos;accès <ArrowRight className="h-3.5 w-3.5" />
+                    <Button variant="outline" size="sm" className="relative z-10 mt-1 w-full" asChild>
+                      <Link href={`/share/${course.id}`}>
+                        Voir la fiche <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </Button>
                   )}

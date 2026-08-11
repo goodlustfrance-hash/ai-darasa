@@ -32,6 +32,7 @@ export default function RegisterPage() {
   const [orgName, setOrgName] = React.useState("");
   // Coordonnées de l'organisme — facultatives
   const [orgAddress, setOrgAddress] = React.useState("");
+  const [orgCountry, setOrgCountry] = React.useState("");
   const [orgPhone, setOrgPhone] = React.useState("");
   const [orgContact, setOrgContact] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
@@ -132,6 +133,7 @@ export default function RegisterPage() {
           org_slug: orgSlug,
           organization_name: orgName,
           organization_address: orgAddress,
+          organization_country: orgCountry,
           organization_phone: orgPhone,
           organization_email: orgContact,
           course_id: accountType === "STUDENT" ? courseId : "",
@@ -351,24 +353,37 @@ export default function RegisterPage() {
                 Votre compte et votre organisation seront validés par le Super Admin.
               </p>
 
-              {/* Facultatives, mais l'email de contact évite qu'une
-                  organisation devienne injoignable si son administrateur
-                  supprime son compte. */}
+              {/* Adresse et pays sont exigés : une organisation qui facture
+                  et délivre des attestations doit être localisable. Le reste
+                  reste au choix, mais l'email de contact évite qu'elle
+                  devienne injoignable si son administrateur s'en va. */}
+              <div className="space-y-1.5 pt-1">
+                <Label htmlFor="orgaddress">Adresse</Label>
+                <Input
+                  id="orgaddress"
+                  value={orgAddress}
+                  onChange={(e) => setOrgAddress(e.target.value)}
+                  placeholder="12 rue des Écoles, 75005 Paris"
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="orgcountry">Pays</Label>
+                <Input
+                  id="orgcountry"
+                  value={orgCountry}
+                  onChange={(e) => setOrgCountry(e.target.value)}
+                  placeholder="France"
+                  required
+                />
+              </div>
+
               <details className="rounded-lg border p-3">
                 <summary className="cursor-pointer text-xs font-medium">
-                  Coordonnées de l&apos;organisme{" "}
+                  Téléphone et email de contact{" "}
                   <span className="font-normal text-muted-foreground">(facultatif)</span>
                 </summary>
                 <div className="mt-3 space-y-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="orgaddress" className="text-xs">Adresse</Label>
-                    <Input
-                      id="orgaddress"
-                      value={orgAddress}
-                      onChange={(e) => setOrgAddress(e.target.value)}
-                      placeholder="12 rue des Écoles, 75005 Paris"
-                    />
-                  </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="orgphone" className="text-xs">Téléphone</Label>
                     <Input

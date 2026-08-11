@@ -35,6 +35,7 @@ export async function GET() {
         secondaryColor: schema.organizations.secondaryColor,
         domain: schema.organizations.domain,
         address: schema.organizations.address,
+        country: schema.organizations.country,
         phone: schema.organizations.phone,
         contactEmail: schema.organizations.contactEmail,
       })
@@ -52,6 +53,7 @@ export async function GET() {
         secondaryColor: org.secondaryColor,
         domain: org.domain ?? "",
         address: org.address ?? "",
+        country: org.country ?? "",
         phone: org.phone ?? "",
         contactEmail: org.contactEmail ?? "",
       },
@@ -99,9 +101,22 @@ export async function PUT(req: NextRequest) {
     if (typeof body.domain === "string") {
       patch.domain = body.domain.trim().slice(0, 200) || null;
     }
-    // Coordonnées facultatives : un champ vidé remet la colonne à NULL.
+    // Adresse et pays sont exigés dès lors qu'ils sont envoyés : ils
+    // figurent sur les attestations et les factures de l'organisme. Les
+    // vider n'est donc pas permis.
     if (typeof body.address === "string") {
-      patch.address = body.address.trim().slice(0, 400) || null;
+      const adresse = body.address.trim().slice(0, 400);
+      if (!adresse) {
+        return NextResponse.json({ error: "L'adresse est obligatoire." }, { status: 400 });
+      }
+      patch.address = adresse;
+    }
+    if (typeof body.country === "string") {
+      const pays = body.country.trim().slice(0, 80);
+      if (!pays) {
+        return NextResponse.json({ error: "Le pays est obligatoire." }, { status: 400 });
+      }
+      patch.country = pays;
     }
     if (typeof body.phone === "string") {
       patch.phone = body.phone.trim().slice(0, 40) || null;

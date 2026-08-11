@@ -62,6 +62,62 @@
   ::selection {
     background: hsl(var(--primary) / 0.25);
   }
+
+  /* ── Mode sombre sur les pages publiques ──────────────────────────────
+   *
+   * Les tableaux de bord sont bâtis sur les variables de thème et suivent
+   * la bascule sans rien faire. Les pages publiques — accueil, tarifs,
+   * fiche de formation, mentions — ont été dessinées en clair, avec des
+   * couleurs écrites en dur : `bg-white`, `text-gray-500`, le bleu nuit de
+   * la marque… Le fond du document passait bien au noir, mais tout ce qui
+   * était posé dessus restait blanc. Le thème semblait donc sans effet.
+   *
+   * Réécrire ces deux cents classes une à une aurait été long et fragile ;
+   * on les redirige ici vers les variables de thème. La règle ne mord que
+   * sous `.dark`, et les variantes translucides (`bg-white/10`, utilisées
+   * sur les fonds colorés) portent un autre nom : elles ne sont pas
+   * touchées, pas plus que les couleurs posées en style en ligne.
+   * ------------------------------------------------------------------ */
+  .dark .bg-white {
+    background-color: hsl(var(--card));
+  }
+  .dark .bg-gray-50 {
+    background-color: hsl(var(--background));
+  }
+  .dark .bg-gray-100,
+  .dark .bg-gray-200 {
+    background-color: hsl(var(--secondary));
+  }
+  .dark .hover\:bg-gray-50:hover,
+  .dark .hover\:bg-gray-100:hover {
+    background-color: hsl(var(--secondary));
+  }
+
+  .dark .text-gray-900,
+  .dark .text-gray-800,
+  .dark .text-gray-700,
+  .dark .hover\:text-gray-900:hover,
+  .dark .text-\[\#0f1f3d\] {
+    color: hsl(var(--foreground));
+  }
+  .dark .text-gray-600,
+  .dark .text-gray-500,
+  .dark .text-gray-400,
+  .dark .text-gray-300 {
+    color: hsl(var(--muted-foreground));
+  }
+
+  .dark .border-gray-100,
+  .dark .border-gray-200,
+  .dark .border-gray-300 {
+    border-color: hsl(var(--border));
+  }
+  /* Le bleu nuit ne sert de bordure que pour souligner un élément — la
+     formule vedette, par exemple. L'accent est conservé, pas dilué. */
+  .dark .border-gray-900,
+  .dark .border-\[\#0f1f3d\] {
+    border-color: hsl(var(--primary));
+  }
 }
 
 @layer components {

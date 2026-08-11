@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { desc, eq, sql } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
-import { AuthError, requireSuperAdmin } from "@/lib/auth";
+import { AuthError, audit, requireSuperAdmin } from "@/lib/auth";
+import { slugify } from "@/lib/utils";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export async function GET() {
           logoUrl: schema.organizations.logoUrl,
           status: schema.organizations.status,
           address: schema.organizations.address,
+          country: schema.organizations.country,
           phone: schema.organizations.phone,
           contactEmail: schema.organizations.contactEmail,
           createdAt: schema.organizations.createdAt,
@@ -125,6 +127,7 @@ export async function GET() {
         logo_url: org.logoUrl,
         status: org.status,
         address: org.address ?? null,
+        country: org.country ?? null,
         phone: org.phone ?? null,
         contact_email: org.contactEmail ?? null,
         created_at: org.createdAt,
@@ -146,6 +149,7 @@ export async function GET() {
         logo_url: null,
         status: "ORPHAN",
         address: null,
+        country: null,
         phone: null,
         contact_email: null,
         created_at: a.createdAt,
@@ -164,5 +168,85 @@ export async function GET() {
     }
     console.error("super/orgs error:", e);
     return NextResponse.json({ error: "Erreur serveur." }, { status: 500 });
+  }
+}
+
+// ============================================================
+// POST /api/admin/super/orgs
+//
+// Création d'une organisation par le Super Admin — pour monter un jeu
+// d'essai, ou enregistrer un client qui n'est pas passé par le formulaire
+// public. Le bouton « Nouveau client » n'écrivait jusqu'ici que dans le
+// navigateur : l'organisation n'existait pour personne d'autre.
+//
+// Adresse et pays sont exigés : une organisation qui facture et délivre des
+// attestations doit être localisable.
+// ============================================================
+
+const COULEUR = /^#[0-9a-f]{6}$/i;
+
+export async function POST(req: NextRequest) {
+  if (!isDbConfigured()) {
+    return NextResponse.json({ error: "Base de données non configurée." }, { status: 503 });
+  }
+  const db = getDb()!;
+
+  try {
+    const me = await requireSuperAdmin();
+    const body = await req.json();
+
+    const name = String(body.name ?? "").trim().slice(0, 120);
+    const address = String(body.address ?? "").trim().slice(0, 400);
+    const country = String(body.country ?? "").trim().slice(0, 80);
+    const phone = String(body.phone ?? "").trim().slice(0, 40);
+    const contactEmail = String(body.contact_email ?? "").trim().toLowerCase().slice(0, 255);
+
+    if (!name) {
+      return NextResponse.json({ error: "Nom de l'organisation obligatoire." }, { status: 400 });
+    }
+    if (!address) {
+      return NextResponse.json({ error: "Adresse obligatoire." }, { status: 400 });
+    }
+    if (!country) {
+      return NextResponse.json({ error: "Pays obligatoire." }, { status: 400 });
+    }
+    if (contactEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contactEmail)) {
+      return NextResponse.json({ error: "Adresse email de contact invalide." }, { status: 400 });
+    }
+
+    // Le code d'inscription doit rester unique : il identifie l'organisme
+    // auprès des étudiants.
+    let slug = slugify(name) || "organisation";
+    const [collision] = await db
+      .select({ id: schema.organizations.id })
+      .from(schema.organizations)
+      .where(eq(schema.organizations.slug, slug))
+      .limit(1);
+    if (collision) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
+
+    const orgId = crypto.randomUUID();
+    await db.insert(schema.organizations).values({
+      id: orgId,
+      name,
+      slug,
+      address,
+      country,
+      phone: phone || null,
+      contactEmail: contactEmail || null,
+      primaryColor: COULEUR.test(String(body.primary_color)) ? body.primary_color : "#8b5cf6",
+      secondaryColor: COULEUR.test(String(body.secondary_color)) ? body.secondary_color : "#06b6d4",
+      // Créée par le Super Admin : il n'y a personne d'autre à consulter.
+      status: "ACTIVE",
+    });
+
+    await audit(me.id, "organization.created", "organization", orgId, { name, slug });
+
+    return NextResponse.json({ ok: true, org: { id: orgId, name, slug } });
+  } catch (e) {
+    if (e instanceof AuthError) {
+      return NextResponse.json({ error: e.message }, { status: 401 });
+    }
+    console.error("super/orgs POST error:", e);
+    return NextResponse.json({ error: "Création impossible." }, { status: 500 });
   }
 }

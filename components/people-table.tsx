@@ -62,6 +62,7 @@ export function PeopleTable({
   showOrg = false,
   defaultOrgId = null,
   allowRoleChange = false,
+  dbMode = false,
   onRefresh,
 }: {
   people: Person[];
@@ -70,12 +71,20 @@ export function PeopleTable({
   showOrg?: boolean;
   defaultOrgId?: string | null;
   allowRoleChange?: boolean;
+  /** Base configurée : création et suppression passent par l'API */
+  dbMode?: boolean;
   onRefresh: () => void;
 }) {
   const [query, setQuery] = React.useState("");
   const [expanded, setExpanded] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<Person | null>(null);
   const [isNew, setIsNew] = React.useState(false);
+  // Enregistrement en base : sans lui, « Créer » et « Supprimer » n'agissaient
+  // que sur le navigateur — le compte réapparaissait au rafraîchissement.
+  const [busy, setBusy] = React.useState(false);
+  const [erreur, setErreur] = React.useState<string | null>(null);
+  // Mot de passe d'un compte fraîchement créé : lisible une seule fois.
+  const [motDePasse, setMotDePasse] = React.useState<{ email: string; valeur: string } | null>(null);
   // enrollmentId → "idle"|"loading"|"approved"|"rejected"
   const [enrollAction, setEnrollAction] = React.useState<Record<string, "idle" | "loading" | "approved" | "rejected">>({});
   // userId → "idle"|"loading"|"activated"
@@ -129,17 +138,72 @@ export function PeopleTable({
     );
   });
 
-  function commit() {
+  async function commit() {
     if (!editing || !editing.name.trim() || !editing.email.trim()) return;
-    savePerson({ ...editing, name: editing.name.trim(), email: editing.email.trim() });
-    setEditing(null);
-    onRefresh();
+    const compte = { ...editing, name: editing.name.trim(), email: editing.email.trim() };
+
+    // Hors base — mode démonstration — on retombe sur le magasin local.
+    if (!dbMode) {
+      savePerson(compte);
+      setEditing(null);
+      onRefresh();
+      return;
+    }
+
+    setBusy(true);
+    setErreur(null);
+    setMotDePasse(null);
+    try {
+      const res = await fetch(
+        isNew ? "/api/admin/super/users" : `/api/admin/users/${compte.id}`,
+        {
+          method: isNew ? "POST" : "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: compte.name,
+            email: compte.email,
+            role: compte.role,
+            org_id: compte.org_id ?? "",
+          }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Enregistrement impossible.");
+      // Le mot de passe généré n'est lisible qu'ici : la base n'en garde
+      // qu'une empreinte, et il ne pourra plus être retrouvé.
+      if (isNew && data.password) {
+        setMotDePasse({ email: compte.email, valeur: data.password });
+      }
+      setEditing(null);
+      onRefresh();
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Erreur inattendue.");
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function remove(p: Person) {
-    if (!confirm(`Supprimer le compte de ${p.name} ?`)) return;
-    deletePerson(p.id);
-    onRefresh();
+  async function remove(p: Person) {
+    if (!confirm(`Supprimer définitivement le compte de ${p.name} ?\nSes inscriptions et certificats partiront avec lui.`)) return;
+
+    if (!dbMode) {
+      deletePerson(p.id);
+      onRefresh();
+      return;
+    }
+
+    setBusy(true);
+    setErreur(null);
+    try {
+      const res = await fetch(`/api/admin/users/${p.id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Suppression impossible.");
+      onRefresh();
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Erreur inattendue.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -233,23 +297,66 @@ export function PeopleTable({
                     </div>
                   )}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     variant="gradient"
                     onClick={commit}
-                    disabled={!editing.name.trim() || !editing.email.trim()}
+                    disabled={busy || !editing.name.trim() || !editing.email.trim()}
                   >
-                    <Check className="h-4 w-4" /> {isNew ? "Créer" : "Enregistrer"}
+                    {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                    {isNew ? "Créer" : "Enregistrer"}
                   </Button>
-                  <Button variant="outline" onClick={() => setEditing(null)}>
+                  <Button variant="outline" onClick={() => setEditing(null)} disabled={busy}>
                     <X className="h-4 w-4" /> Annuler
                   </Button>
+                  {isNew && dbMode && (
+                    <span className="text-xs text-muted-foreground">
+                      Le compte est créé actif, avec un mot de passe engendré pour vous.
+                    </span>
+                  )}
                 </div>
+
+                {erreur && (
+                  <p className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                    {erreur}
+                  </p>
+                )}
               </CardContent>
             </Card>
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Le mot de passe engendré ne se relit jamais : la base n'en garde
+          qu'une empreinte. Il reste affiché jusqu'à ce qu'on le referme. */}
+      {motDePasse && (
+        <Card className="border-emerald-400/40 bg-emerald-500/5">
+          <CardContent className="flex flex-wrap items-center gap-3 p-4 text-sm">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+            <span className="min-w-0">
+              Compte créé pour <strong>{motDePasse.email}</strong>. Mot de passe :{" "}
+              <code className="rounded bg-background px-1.5 py-0.5 font-mono">{motDePasse.valeur}</code>
+              <span className="block text-xs text-muted-foreground">
+                Notez-le maintenant — il ne sera plus affiché.
+              </span>
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-auto"
+              onClick={() => setMotDePasse(null)}
+            >
+              <X className="h-4 w-4" /> Fermer
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {erreur && !editing && (
+        <p className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+          {erreur}
+        </p>
+      )}
 
       <Card className="glass border-0">
         <CardContent className="p-0">

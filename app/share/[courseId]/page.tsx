@@ -157,6 +157,15 @@ export default function SharePage() {
     secondaryColor?: string | null;
   } | null>(null);
 
+  // Un étudiant déjà connecté ne doit pas être renvoyé vers l'inscription :
+  // il arrive ici depuis son propre catalogue, et se retrouvait à créer un
+  // second compte. La fiche lui propose donc la demande d'accès.
+  const [etudiant, setEtudiant] = React.useState(false);
+  const [demande, setDemande] = React.useState<
+    "idle" | "loading" | "sent" | "approved" | "error"
+  >("idle");
+  const [messageDemande, setMessageDemande] = React.useState<string | null>(null);
+
   React.useEffect(() => {
     fetch(`/api/share/${courseId}`)
       .then((r) => r.json())
@@ -165,7 +174,35 @@ export default function SharePage() {
         setBrand(d.brand ?? null);
       })
       .catch(() => setCourse(null));
+
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setEtudiant(d?.user?.role === "STUDENT"))
+      .catch(() => {});
   }, [courseId]);
+
+  async function demanderAcces() {
+    setDemande("loading");
+    setMessageDemande(null);
+    try {
+      const res = await fetch("/api/enrollments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ courseId }),
+      });
+      if (res.status === 401) {
+        window.location.href = `/login?next=${encodeURIComponent(`/share/${courseId}`)}`;
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Demande impossible.");
+      setMessageDemande(data.message ?? null);
+      setDemande(data.status === "APPROVED" ? "approved" : "sent");
+    } catch (e) {
+      setMessageDemande(e instanceof Error ? e.message : "Erreur inattendue.");
+      setDemande("error");
+    }
+  }
 
   // Les couleurs de l'organisme habillent la fiche : c'est SA formation que
   // le visiteur consulte, pas celle de la plateforme.
@@ -274,6 +311,46 @@ export default function SharePage() {
     }
 
     doc.save(`${course.title.replace(/\s+/g, "-").toLowerCase()}.pdf`);
+  }
+
+  /** Appel à l'action : demande d'accès pour un étudiant connecté, inscription sinon. */
+  function cta(libelleVisiteur: string, classes: string) {
+    if (!etudiant) {
+      return (
+        <Button asChild className={classes} style={{ backgroundColor: couleurSecondaire }}>
+          <Link href={lienInscription}>
+            {libelleVisiteur} <ChevronRight className="h-4 w-4" />
+          </Link>
+        </Button>
+      );
+    }
+    if (demande === "approved") {
+      return (
+        <Button asChild className={classes} style={{ backgroundColor: couleurSecondaire }}>
+          <Link href={`/student/player/${courseId}`}>
+            Ouvrir la formation <ChevronRight className="h-4 w-4" />
+          </Link>
+        </Button>
+      );
+    }
+    if (demande === "sent") {
+      return (
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-4 py-2 text-sm font-medium text-emerald-600">
+          <CheckCircle2 className="h-4 w-4" /> Demande envoyée
+        </span>
+      );
+    }
+    return (
+      <Button
+        className={classes}
+        style={{ backgroundColor: couleurSecondaire }}
+        disabled={demande === "loading"}
+        onClick={demanderAcces}
+      >
+        {demande === "loading" ? "Envoi…" : "Demander l'accès"}
+        <ChevronRight className="h-4 w-4" />
+      </Button>
+    );
   }
 
   if (course === undefined) {
@@ -392,17 +469,7 @@ export default function SharePage() {
             course={documentDepuisSommaire(course)}
             brand={{ name: brand?.name ?? "AI Darasa", logoUrl: brand?.logoUrl ?? null }}
             accent={couleurPrimaire}
-            action={
-              <Button
-                asChild
-                className="rounded-full px-5 text-white hover:opacity-90"
-                style={{ backgroundColor: couleurSecondaire }}
-              >
-                <Link href={lienInscription}>
-                  S&apos;inscrire <ChevronRight className="h-4 w-4" />
-                </Link>
-              </Button>
-            }
+            action={cta("S'inscrire", "rounded-full px-5 text-white hover:opacity-90")}
           />
         </div>
 
@@ -448,17 +515,16 @@ export default function SharePage() {
               : "Inscrivez-vous gratuitement et accédez à toutes les leçons."}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <Button
-              asChild
-              className="rounded-full px-6 text-white hover:opacity-90"
-              style={{ backgroundColor: couleurSecondaire }}
-            >
-              <Link href={lienInscription}>S&apos;inscrire gratuitement</Link>
-            </Button>
-            <Button variant="outline" asChild className="rounded-full border-white/30 text-white hover:bg-white/10">
-              <Link href="/login">Se connecter</Link>
-            </Button>
+            {cta("S'inscrire gratuitement", "rounded-full px-6 text-white hover:opacity-90")}
+            {!etudiant && (
+              <Button variant="outline" asChild className="rounded-full border-white/30 text-white hover:bg-white/10">
+                <Link href="/login">Se connecter</Link>
+              </Button>
+            )}
           </div>
+          {messageDemande && (
+            <p className="mt-4 text-sm text-white/80">{messageDemande}</p>
+          )}
         </div>
       </main>
 

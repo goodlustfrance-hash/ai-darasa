@@ -103,8 +103,9 @@ export async function POST(req: NextRequest) {
     const requestedOrgName = String(body.organization_name ?? "").trim();
     // Formation à l'origine de l'inscription (lien « S'inscrire » du catalogue)
     const courseId = String(body.course_id ?? "").trim();
-    // Coordonnées facultatives de l'organisme
+    // Coordonnées de l'organisme : adresse et pays exigés, le reste au choix.
     const orgAddress = String(body.organization_address ?? "").trim().slice(0, 400);
+    const orgCountry = String(body.organization_country ?? "").trim().slice(0, 80);
     const orgPhone = String(body.organization_phone ?? "").trim().slice(0, 40);
     const orgContact = String(body.organization_email ?? "").trim().toLowerCase().slice(0, 255);
 
@@ -147,11 +148,27 @@ export async function POST(req: NextRequest) {
       orgNameEtudiant = org[0].name;
     }
 
-    if (accountType === "PRO_ADMIN" && !requestedOrgName) {
-      return NextResponse.json(
-        { error: "Indiquez le nom de votre organisation." },
-        { status: 400 }
-      );
+    if (accountType === "PRO_ADMIN") {
+      if (!requestedOrgName) {
+        return NextResponse.json(
+          { error: "Indiquez le nom de votre organisation." },
+          { status: 400 }
+        );
+      }
+      // Une organisation qui facture et délivre des attestations doit être
+      // localisable : l'adresse et le pays ne sont plus facultatifs.
+      if (!orgAddress) {
+        return NextResponse.json(
+          { error: "Indiquez l'adresse de votre organisation." },
+          { status: 400 }
+        );
+      }
+      if (!orgCountry) {
+        return NextResponse.json(
+          { error: "Indiquez le pays de votre organisation." },
+          { status: 400 }
+        );
+      }
     }
 
     const existing = await db
@@ -209,9 +226,10 @@ export async function POST(req: NextRequest) {
         name: requestedOrgName,
         slug,
         status: "PENDING",
-        // Facultatives. L'adresse de contact vaut filet de sécurité : elle
-        // reste joignable même si l'Admin PRO supprime son compte.
-        address: orgAddress || null,
+        address: orgAddress,
+        country: orgCountry,
+        // L'adresse de contact vaut filet de sécurité : elle reste joignable
+        // même si l'Admin PRO supprime son compte.
         phone: orgPhone || null,
         contactEmail: orgContact && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(orgContact) ? orgContact : null,
       });

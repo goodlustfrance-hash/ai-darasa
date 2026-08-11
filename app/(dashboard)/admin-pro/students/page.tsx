@@ -7,7 +7,6 @@ import { AreaChart, BarChart, DonutChart } from "@/components/charts";
 import { PeopleTable } from "@/components/people-table";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { fetchCourses } from "@/lib/course-service";
-import { loadOrgs } from "@/lib/org-store";
 import {
   averageProgress,
   isActive,
@@ -22,7 +21,10 @@ import type { Course, Organization } from "@/lib/types";
 export default function StudentsPage() {
   const [people, setPeople] = React.useState<Person[]>([]);
   const [courses, setCourses] = React.useState<Course[]>([]);
-  const [orgs, setOrgs] = React.useState<Organization[]>([]);
+  // Un Admin PRO n'a qu'une organisation : la sienne. La liste ne servait
+  // qu'à retrouver un nom, que le serveur joint désormais lui-même — et elle
+  // apportait au passage les organisations de démonstration.
+  const [orgs] = React.useState<Organization[]>([]);
   const [orgId, setOrgId] = React.useState<string>("org-acme");
   const [dbMode, setDbMode] = React.useState(false);
 
@@ -42,7 +44,6 @@ export default function StudentsPage() {
       .catch(() => {});
     refresh();
     fetchCourses().then(setCourses).catch(() => setCourses([]));
-    setOrgs(loadOrgs());
     setOrgId(getActiveOrg());
   }, [refresh]);
 
@@ -56,7 +57,10 @@ export default function StudentsPage() {
     ? Math.round(students.reduce((a, p) => a + averageProgress(p), 0) / students.length)
     : 0;
 
-  const myCourses = courses.filter((c) => c.org_id === orgId);
+  // En mode base, l'API ne renvoie déjà que les cours de l'organisation :
+  // refiltrer sur l'identifiant local vidait la liste tant que celui-ci
+  // n'était pas encore synchronisé avec la session.
+  const myCourses = dbMode ? courses : courses.filter((c) => c.org_id === orgId);
 
   // Taux de complétion réel par cours
   const perCourse = myCourses.map((c) => {
