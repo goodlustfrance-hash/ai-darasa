@@ -37,10 +37,14 @@ export async function GET() {
         : and(eq(schema.users.role, "STUDENT"), pasSupprime);
 
     const [students, enrollmentRows] = await Promise.all([
+      // Le nom de l'organisation est joint ici : la colonne « Organisation »
+      // affichait « — » parce que le front comparait l'identifiant réel à une
+      // liste d'organisations de démonstration issue du navigateur.
       db
         .select({
           id: schema.users.id,
           orgId: schema.users.orgId,
+          orgName: schema.organizations.name,
           email: schema.users.email,
           name: schema.users.name,
           status: schema.users.status,
@@ -48,6 +52,7 @@ export async function GET() {
           lastLoginAt: schema.users.lastLoginAt,
         })
         .from(schema.users)
+        .leftJoin(schema.organizations, eq(schema.organizations.id, schema.users.orgId))
         .where(whereClause),
       db
         .select({
@@ -74,6 +79,7 @@ export async function GET() {
     const result = students.map((s) => ({
       id: s.id,
       org_id: s.orgId,
+      org_name: s.orgName ?? null,
       email: s.email,
       name: s.name,
       status: s.status,
@@ -85,7 +91,10 @@ export async function GET() {
         progress: e.progressPercentage,
         completed: e.completed,
         quiz_score: e.quizScore,
-        last_active: e.lastActiveAt ?? s.lastLoginAt ?? s.createdAt,
+        // Ni la dernière connexion ni la date de création ne sont une
+        // activité DANS le cours : les substituer faisait passer pour
+        // assidu un étudiant qui ne l'avait jamais ouvert.
+        last_active: e.lastActiveAt ?? null,
         status: e.status,
       })),
     }));

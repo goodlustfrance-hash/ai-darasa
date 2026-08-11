@@ -26,6 +26,35 @@ const ROLE_LABEL: Record<UserRole, string> = {
   STUDENT: "Étudiant",
 };
 
+/**
+ * Activité réelle du compte.
+ *
+ * On se fonde sur la dernière connexion et sur la dernière activité dans un
+ * cours. Sans connexion enregistrée, on le dit plutôt que de laisser croire
+ * à une présence : l'ancien badge se calait sur la date de création du
+ * compte et affichait « Actif » pour quelqu'un qui n'était jamais venu.
+ */
+function derniereVisite(p: Person): { actif: boolean; label: string } {
+  const dates: number[] = [];
+  if (p.last_login_at) dates.push(new Date(p.last_login_at).getTime());
+  for (const e of p.enrollments) {
+    if (e.last_active) dates.push(new Date(e.last_active).getTime());
+  }
+  const valides = dates.filter((d) => Number.isFinite(d));
+
+  if (!p.last_login_at && valides.length === 0) {
+    return { actif: false, label: "Jamais connecté" };
+  }
+  if (valides.length === 0) return { actif: false, label: "Inactif" };
+
+  const jours = Math.floor((Date.now() - Math.max(...valides)) / 86400_000);
+  if (jours <= 0) return { actif: true, label: "Vu aujourd'hui" };
+  if (jours === 1) return { actif: true, label: "Vu hier" };
+  if (jours <= 7) return { actif: true, label: `Vu il y a ${jours} j` };
+  if (jours <= 30) return { actif: false, label: `Vu il y a ${jours} j` };
+  return { actif: false, label: `Inactif depuis ${Math.floor(jours / 30)} mois` };
+}
+
 export function PeopleTable({
   people,
   courses,
@@ -271,7 +300,9 @@ export function PeopleTable({
                         </div>
                       </td>
                       {showOrg && (
-                        <td className="p-4 text-muted-foreground">{org?.name ?? "—"}</td>
+                        <td className="p-4 text-muted-foreground">
+                          {p.org_name ?? org?.name ?? "—"}
+                        </td>
                       )}
                       <td className="p-4">
                         <Badge
@@ -317,8 +348,12 @@ export function PeopleTable({
                                 {activateAction[p.id] === "activated" ? "Activé ✓" : "Activer le compte"}
                               </Button>
                             ) : (
-                              <Badge variant={isActive(p) ? "success" : "secondary"}>
-                                {isActive(p) ? "Actif (7 j)" : "Inactif"}
+                              // « Actif (7 j) » se lisait comme une durée
+                              // d'activité, alors qu'il signifiait seulement
+                              // « vu ces sept derniers jours » — et se fondait
+                              // sur la date de création faute de connexion.
+                              <Badge variant={derniereVisite(p).actif ? "success" : "secondary"}>
+                                {derniereVisite(p).label}
                               </Badge>
                             )}
                           </div>
@@ -374,7 +409,9 @@ export function PeopleTable({
                                       {course?.title ?? "Cours supprimé"}
                                     </Link>
                                     <span className="text-xs text-muted-foreground">
-                                      Dernière activité : {formatDate(e.last_active)}
+                                      {e.last_active
+                                        ? `Dernière activité : ${formatDate(e.last_active)}`
+                                        : "Cours pas encore ouvert"}
                                       {e.quiz_score != null && ` · Quiz : ${e.quiz_score} %`}
                                     </span>
                                   </span>

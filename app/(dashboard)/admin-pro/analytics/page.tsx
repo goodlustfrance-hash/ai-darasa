@@ -56,8 +56,8 @@ export default function AnalyticsPage() {
     const target = new Date();
     target.setDate(target.getDate() - (6 - i));
     const value = allEnrollments.filter((e) => {
-      const d = new Date(e.last_active);
-      return d.toDateString() === target.toDateString();
+      if (!e.last_active) return false; // cours jamais ouvert
+      return new Date(e.last_active).toDateString() === target.toDateString();
     }).length;
     return { label, value };
   });

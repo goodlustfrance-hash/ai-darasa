@@ -14,7 +14,8 @@ export interface LearnerEnrollment {
   course_id: string;
   progress: number;      // 0 → 100
   completed: boolean;
-  last_active: string;   // ISO
+  /** ISO — `null` tant que l'étudiant n'a pas ouvert le cours */
+  last_active: string | null;
   quiz_score: number | null;
   status?: string;       // "PENDING" | "APPROVED" | "REJECTED" (DB mode)
 }
@@ -26,6 +27,10 @@ export interface PersonStatus {
 export interface Person {
   id: string;
   org_id: string | null;
+  /** Nom de l'organisation, fourni par le serveur (jointure) */
+  org_name?: string | null;
+  /** Dernière connexion réelle — `null` si le compte ne s'est jamais connecté */
+  last_login_at?: string | null;
   role: UserRole;
   name: string;
   email: string;
@@ -248,10 +253,20 @@ export function averageProgress(person: Person): number {
   return Math.round(sum / person.enrollments.length);
 }
 
+/**
+ * Le compte s'est-il manifesté récemment ?
+ *
+ * La dernière connexion compte autant que l'activité dans un cours. Le
+ * calcul portait auparavant sur `last_active`, que le serveur remplissait
+ * avec la date de création faute de mieux : un compte jamais ouvert était
+ * donc affiché « actif ».
+ */
 export function isActive(person: Person, days = 7): boolean {
-  return person.enrollments.some(
-    (e) => Date.now() - new Date(e.last_active).getTime() < days * 86400_000
-  );
+  const limite = Date.now() - days * 86400_000;
+  const recent = (iso?: string | null) =>
+    !!iso && Number.isFinite(new Date(iso).getTime()) && new Date(iso).getTime() > limite;
+
+  return recent(person.last_login_at) || person.enrollments.some((e) => recent(e.last_active));
 }
 
 /** Série d'inscriptions cumulées par semaine, pour les courbes. */

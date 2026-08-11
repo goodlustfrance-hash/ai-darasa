@@ -133,6 +133,28 @@ export default function BuilderPage() {
     setSources((s) => s.filter((x) => x.id !== id));
   }
 
+  /**
+   * Lit une réponse d'API sans supposer qu'elle est du JSON.
+   *
+   * Quand une fonction serverless dépasse sa durée maximale, Vercel renvoie
+   * une page HTML d'erreur : `res.json()` échouait alors sur
+   * « Unexpected token 'A' », message qui ne disait rien de ce qui s'était
+   * réellement passé.
+   */
+  async function lireReponse<T>(res: Response): Promise<T & { error?: string }> {
+    const brut = await res.text();
+    try {
+      return JSON.parse(brut) as T & { error?: string };
+    } catch {
+      const delaiDepasse = res.status === 504 || /timeout|FUNCTION_INVOCATION/i.test(brut);
+      return {
+        error: delaiDepasse
+          ? "Le fournisseur a mis trop de temps à répondre (limite de 60 s). Essayez un modèle plus rapide — mistral-small-latest, gemini-flash-latest — ou réduisez le nombre de leçons demandées."
+          : `Réponse inattendue du serveur (HTTP ${res.status}). ${brut.slice(0, 120)}`,
+      } as T & { error?: string };
+    }
+  }
+
   async function generate() {
     setError(null);
     setResult(null);
@@ -191,7 +213,7 @@ export default function BuilderPage() {
             body: JSON.stringify({ kind: src.kind, url: src.url, text: src.text }),
           });
         }
-        const data = await res.json() as { text?: string; error?: string };
+        const data = await lireReponse<{ text?: string }>(res);
         if (!res.ok || data.error || !data.text) {
           throw new Error(data.error ?? `Impossible de lire « ${src.label} »`);
         }
@@ -217,7 +239,7 @@ export default function BuilderPage() {
           model: keys.gemini_model,
         }),
       });
-      const outlineData = await outlineRes.json() as {
+      const outlineData = await lireReponse<{
         outline?: {
           title: string;
           description: string;
@@ -226,8 +248,7 @@ export default function BuilderPage() {
           modules: { title: string; lessons: { title: string; media_ids?: string[] }[] }[];
         };
         source?: string;
-        error?: string;
-      };
+      }>(outlineRes);
       if (!outlineRes.ok || outlineData.error || !outlineData.outline) {
         throw new Error(outlineData.error ?? `Erreur ${outlineRes.status}`);
       }
@@ -275,7 +296,7 @@ export default function BuilderPage() {
                 model: keys.gemini_model,
               }),
             });
-            const data = await res.json() as { lesson?: Record<string, unknown>; error?: string };
+            const data = await lireReponse<{ lesson?: Record<string, unknown> }>(res);
 
             if (res.ok && data.lesson) {
               lesson = data.lesson;

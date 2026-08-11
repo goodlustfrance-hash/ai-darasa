@@ -227,6 +227,12 @@ export interface GenerateOptions {
   maxTokens?: number;
 }
 
+/**
+ * Marge sous la limite de 60 s des fonctions Vercel : le fournisseur doit
+ * rendre la main assez tôt pour qu'une erreur JSON lisible parte encore.
+ */
+const PROVIDER_TIMEOUT_MS = 50_000;
+
 export async function generateText(
   key: ResolvedKey,
   options: GenerateOptions
@@ -297,7 +303,7 @@ async function generateWithOpenAI(
   { system, prompt, maxTokens = 16000 }: GenerateOptions
 ): Promise<string> {
   const { default: OpenAI } = await import("openai");
-  const client = new OpenAI({ apiKey });
+  const client = new OpenAI({ apiKey, timeout: PROVIDER_TIMEOUT_MS, maxRetries: 0 });
 
   const completion = await client.chat.completions.create({
     model,
@@ -357,11 +363,22 @@ async function generateWithOpenAICompat(
   defaultHeaders?: Record<string, string>
 ): Promise<string> {
   const { default: OpenAI } = await import("openai");
-  const client = new OpenAI({ apiKey, baseURL, defaultHeaders });
+  const client = new OpenAI({
+    apiKey,
+    baseURL,
+    defaultHeaders,
+    // Abandonner AVANT que la plateforme ne tue la fonction : sinon Vercel
+    // remplace la réponse par sa page HTML d'erreur, et le navigateur
+    // butait sur « Unexpected token 'A' » au lieu d'un message utile.
+    timeout: PROVIDER_TIMEOUT_MS,
+    maxRetries: 0,
+  });
 
   const completion = await client.chat.completions.create({
     model,
-    max_completion_tokens: maxTokens,
+    // `max_tokens` et non `max_completion_tokens` : ce dernier est propre à
+    // OpenAI, les passerelles compatibles ne le comprennent pas toutes.
+    max_tokens: maxTokens,
     response_format: { type: "json_object" },
     messages: [
       { role: "system", content: system },

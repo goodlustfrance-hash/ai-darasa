@@ -124,11 +124,26 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
 }
 
 async function genererAvec<T>(key: ResolvedKey, params: GenerateJsonParams): Promise<T> {
-  const brut = await generateText(key, {
-    system: SYSTEM_JSON,
-    prompt: params.prompt,
-    maxTokens: params.maxTokens,
-  });
+  let brut: string;
+  try {
+    brut = await generateText(key, {
+      system: SYSTEM_JSON,
+      prompt: params.prompt,
+      maxTokens: params.maxTokens,
+    });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    // Le délai est dépassé : inutile d'essayer un autre fournisseur, il ne
+    // resterait pas assez de temps avant que la plateforme n'interrompe la
+    // fonction. On nomme le coupable et on propose un modèle plus rapide.
+    if (/timeout|timed out|aborted|ETIMEDOUT/i.test(message)) {
+      const modele = key.model || DEFAULT_MODELS[key.provider];
+      throw new Error(
+        `${PROVIDER_LABELS[key.provider]} (${modele}) n'a pas répondu en moins de 50 s. Choisissez un modèle plus rapide dans Clés API — par exemple mistral-small-latest, llama-3.3-70b-versatile ou gemini-flash-latest.`
+      );
+    }
+    throw e;
+  }
   if (!brut.trim()) {
     throw new Error(`Réponse vide de ${PROVIDER_LABELS[key.provider]}`);
   }

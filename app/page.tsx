@@ -402,12 +402,27 @@ export default function LandingPage() {
         {hp.heroImage && (
           <>
             <div
-              className="absolute inset-0 bg-cover bg-center"
-              style={{ backgroundImage: `url(${JSON.stringify(hp.heroImage)})` }}
+              className="absolute inset-0 bg-cover"
+              style={{
+                backgroundImage: `url(${JSON.stringify(hp.heroImage)})`,
+                // Cadrage réglable : sur mobile la colonne est étroite et le
+                // sujet de la photo sortait du champ sans moyen de le ramener.
+                backgroundPosition: `${hp.heroPosX ?? 50}% ${hp.heroPosY ?? 50}%`,
+              }}
+              aria-hidden
+            />
+            {/* Voile plus dense en bas sur mobile, où le texte couvre toute la
+                largeur ; en dégradé latéral sur grand écran, pour laisser
+                l'image respirer à droite. */}
+            <div
+              className="absolute inset-0 md:hidden"
+              style={{
+                background: `linear-gradient(180deg, rgba(8,14,32,${Math.min(1, (hp.heroOverlay ?? 55) / 100 + 0.15)}) 0%, rgba(8,14,32,${Math.min(1, (hp.heroOverlay ?? 55) / 100 + 0.3)}) 100%)`,
+              }}
               aria-hidden
             />
             <div
-              className="absolute inset-0"
+              className="absolute inset-0 hidden md:block"
               style={{
                 background: `linear-gradient(100deg, rgba(8,14,32,${(hp.heroOverlay ?? 55) / 100}) 0%, rgba(8,14,32,${Math.max(0, (hp.heroOverlay ?? 55) - 25) / 100}) 100%)`,
               }}

@@ -11,6 +11,10 @@ export interface HomepageSettings {
   heroImage?:   string;
   /** Opacité du voile sombre posé sur l'image, 0 à 100 (lisibilité du texte) */
   heroOverlay?: number;
+  /** Cadrage horizontal de l'image, 0 (gauche) à 100 (droite) */
+  heroPosX?: number;
+  /** Cadrage vertical de l'image, 0 (haut) à 100 (bas) */
+  heroPosY?: number;
   sections: {
     features:     boolean;
     courses:      boolean;
@@ -28,6 +32,8 @@ export const DEFAULT_SETTINGS: HomepageSettings = {
   buttonShape:  "pill",
   heroImage:    "",
   heroOverlay:  55,
+  heroPosX:     50,
+  heroPosY:     50,
   sections: {
     features:     true,
     courses:      true,

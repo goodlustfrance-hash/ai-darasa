@@ -36,6 +36,7 @@ export async function fetchStudents(): Promise<Person[]> {
 interface ApiStudent {
   id: string;
   org_id: string | null;
+  org_name?: string | null;
   email: string;
   name: string;
   status: string;
@@ -56,6 +57,8 @@ function toPersonShape(s: ApiStudent): Person {
   return {
     id: s.id,
     org_id: s.org_id,
+    org_name: s.org_name ?? null,
+    last_login_at: s.last_login_at,
     role: "STUDENT" as UserRole,
     name: s.name,
     email: s.email,
@@ -66,7 +69,7 @@ function toPersonShape(s: ApiStudent): Person {
       course_id: e.course_id,
       progress: e.progress,
       completed: e.completed,
-      last_active: e.last_active ?? s.created_at,
+      last_active: e.last_active ?? null,
       quiz_score: e.quiz_score,
       status: e.status,
     })),

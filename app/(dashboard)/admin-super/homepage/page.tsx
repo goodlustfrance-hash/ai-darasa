@@ -333,21 +333,81 @@ export default function HomepageCustomizePage() {
                   </p>
                 </div>
 
-                <div
-                  className="relative flex h-40 items-center overflow-hidden rounded-xl bg-cover bg-center px-6"
-                  style={{
-                    backgroundImage: `url(${JSON.stringify(settings.heroImage)})`,
-                  }}
-                >
-                  <div
-                    className="absolute inset-0"
-                    style={{
-                      background: `linear-gradient(100deg, rgba(8,14,32,${(settings.heroOverlay ?? 55) / 100}) 0%, rgba(8,14,32,${Math.max(0, (settings.heroOverlay ?? 55) - 25) / 100}) 100%)`,
-                    }}
-                  />
-                  <p className="relative text-2xl font-extrabold text-white drop-shadow">
-                    Aperçu du titre
-                  </p>
+                {/* Cadrage : une photo cadrée pour le grand écran perd son
+                    sujet dans la colonne étroite du mobile. */}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-gray-600">
+                      Position horizontale — {settings.heroPosX ?? 50} %
+                    </p>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={settings.heroPosX ?? 50}
+                      onChange={(e) => update("heroPosX", Number(e.target.value))}
+                      className="w-full"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-gray-600">
+                      Position verticale — {settings.heroPosY ?? 50} %
+                    </p>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={settings.heroPosY ?? 50}
+                      onChange={(e) => update("heroPosY", Number(e.target.value))}
+                      className="w-full"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
+                  <div>
+                    <p className="mb-1 text-[11px] font-medium text-gray-500">Ordinateur</p>
+                    <div
+                      className="relative flex h-40 items-center overflow-hidden rounded-xl bg-cover px-6"
+                      style={{
+                        backgroundImage: `url(${JSON.stringify(settings.heroImage)})`,
+                        backgroundPosition: `${settings.heroPosX ?? 50}% ${settings.heroPosY ?? 50}%`,
+                      }}
+                    >
+                      <div
+                        className="absolute inset-0"
+                        style={{
+                          background: `linear-gradient(100deg, rgba(8,14,32,${(settings.heroOverlay ?? 55) / 100}) 0%, rgba(8,14,32,${Math.max(0, (settings.heroOverlay ?? 55) - 25) / 100}) 100%)`,
+                        }}
+                      />
+                      <p className="relative text-2xl font-extrabold text-white drop-shadow">
+                        Aperçu du titre
+                      </p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="mb-1 text-[11px] font-medium text-gray-500">Mobile</p>
+                    <div
+                      className="relative flex h-40 items-end overflow-hidden rounded-xl bg-cover px-3 pb-3"
+                      style={{
+                        backgroundImage: `url(${JSON.stringify(settings.heroImage)})`,
+                        backgroundPosition: `${settings.heroPosX ?? 50}% ${settings.heroPosY ?? 50}%`,
+                      }}
+                    >
+                      <div
+                        className="absolute inset-0"
+                        style={{
+                          background: `linear-gradient(180deg, rgba(8,14,32,${Math.min(1, (settings.heroOverlay ?? 55) / 100 + 0.15)}) 0%, rgba(8,14,32,${Math.min(1, (settings.heroOverlay ?? 55) / 100 + 0.3)}) 100%)`,
+                        }}
+                      />
+                      <p className="relative text-sm font-extrabold text-white drop-shadow">
+                        Aperçu du titre
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </>
             )}
