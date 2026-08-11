@@ -186,6 +186,78 @@ export async function POST(req: NextRequest) {
   }
 }
 
+// ============================================================
+// PATCH /api/admin/api-keys — change le MODÈLE, sans toucher à la clé.
+//
+// L'enregistrement exigeait une clé : la laisser vide valait suppression.
+// Changer de modèle imposait donc de retrouver la clé d'origine et de la
+// ressaisir en entier — or elle n'est jamais réaffichée, par construction.
+// ============================================================
+
+export async function PATCH(req: NextRequest) {
+  if (!isDbConfigured()) {
+    return NextResponse.json({ error: "Base de données non configurée." }, { status: 503 });
+  }
+  const db = getDb()!;
+
+  try {
+    const me = await requireProAdmin();
+    const body = await req.json();
+    const provider = String(body.provider ?? "");
+    const model = String(body.model ?? "").trim() || null;
+    const scope = body.scope === "platform" ? "platform" : "organization";
+
+    if (!ALL_PROVIDERS.includes(provider)) {
+      return NextResponse.json({ error: "Fournisseur inconnu." }, { status: 400 });
+    }
+    if (scope === "platform" && me.role !== "SUPER_ADMIN") {
+      return NextResponse.json({ error: "Réservé au Super Admin." }, { status: 403 });
+    }
+    if (
+      scope === "organization" &&
+      me.role === "PRO_ADMIN" &&
+      !me.permissions.includes("apikeys:write")
+    ) {
+      return NextResponse.json(
+        { error: "Le Super Admin ne vous a pas accordé la gestion des clés API." },
+        { status: 403 }
+      );
+    }
+
+    const orgId = scope === "platform" ? null : me.orgId;
+    if (scope === "organization" && !orgId) {
+      return NextResponse.json({ error: "Aucune organisation associée." }, { status: 400 });
+    }
+
+    const [existing] = await db
+      .select({ id: schema.apiKeys.id })
+      .from(schema.apiKeys)
+      .where(
+        and(
+          orgId ? eq(schema.apiKeys.orgId, orgId) : isNull(schema.apiKeys.orgId),
+          eq(schema.apiKeys.provider, provider)
+        )
+      )
+      .limit(1);
+
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Enregistrez d'abord une clé pour ce fournisseur." },
+        { status: 404 }
+      );
+    }
+
+    await db.update(schema.apiKeys).set({ model }).where(eq(schema.apiKeys.id, existing.id));
+    await audit(me.id, "apikey.model", "api_key", provider, { scope, model });
+
+    return NextResponse.json({ ok: true, model });
+  } catch (e) {
+    if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
+    console.error("api-keys PATCH error:", e);
+    return NextResponse.json({ error: "Erreur serveur." }, { status: 500 });
+  }
+}
+
 function catalog() {
   return [
     {

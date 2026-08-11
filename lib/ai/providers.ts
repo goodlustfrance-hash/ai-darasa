@@ -247,7 +247,11 @@ async function generateWithOpenAI(
     ],
   });
 
-  return completion.choices[0]?.message?.content ?? "";
+  const contenu = completion?.choices?.[0]?.message?.content;
+  if (typeof contenu === "string" && contenu.trim()) return contenu;
+  throw new Error(
+    `Le modèle « ${model} » n'a rien renvoyé. Vérifiez son identifiant et le quota de la clé.`
+  );
 }
 
 async function generateWithGemini(
@@ -286,7 +290,25 @@ async function generateWithGemini(
   throw lastError instanceof Error ? lastError : new Error("Gemini indisponible");
 }
 
-/** Génération via API compatible OpenAI (Groq, Mistral, DeepSeek…). */
+/**
+ * Réponse d'une passerelle qui a échoué sans le dire par un code HTTP.
+ *
+ * OpenRouter, et plusieurs services compatibles, répondent parfois 200 en
+ * glissant l'erreur dans le corps — modèle inconnu, quota du palier gratuit
+ * épuisé, fournisseur en amont indisponible. `choices` est alors absent.
+ */
+interface ReponsePasserelle {
+  choices?: { message?: { content?: string | null } }[];
+  error?: { message?: string; code?: string | number };
+}
+
+/** Le refus porte-t-il sur le mode JSON plutôt que sur la requête elle-même ? */
+function refuseLeModeJson(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : String(e);
+  return /response_format|json_object|json mode|not supported|unsupported/i.test(msg);
+}
+
+/** Génération via API compatible OpenAI (Groq, Mistral, DeepSeek, OpenRouter…). */
 async function generateWithOpenAICompat(
   apiKey: string,
   model: string,
@@ -306,19 +328,42 @@ async function generateWithOpenAICompat(
     maxRetries: 0,
   });
 
-  const completion = await client.chat.completions.create({
+  const corps = (modeJson: boolean) => ({
     model,
     // `max_tokens` et non `max_completion_tokens` : ce dernier est propre à
     // OpenAI, les passerelles compatibles ne le comprennent pas toutes.
     max_tokens: maxTokens,
-    response_format: { type: "json_object" },
+    ...(modeJson ? { response_format: { type: "json_object" as const } } : {}),
     messages: [
-      { role: "system", content: system },
-      { role: "user", content: prompt },
+      { role: "system" as const, content: system },
+      { role: "user" as const, content: prompt },
     ],
   });
 
-  return completion.choices[0]?.message?.content ?? "";
+  let completion: ReponsePasserelle;
+  try {
+    completion = (await client.chat.completions.create(corps(true))) as ReponsePasserelle;
+  } catch (e) {
+    // Beaucoup de modèles ouverts, sur OpenRouter notamment, ignorent le mode
+    // JSON — et certains rejettent la requête ENTIÈRE à cause de ce seul
+    // paramètre. On retente sans, quitte à s'appuyer sur l'extraction
+    // tolérante de `parseJsonResponse`.
+    if (!refuseLeModeJson(e)) throw e;
+    completion = (await client.chat.completions.create(corps(false))) as ReponsePasserelle;
+  }
+
+  const contenu = completion?.choices?.[0]?.message?.content;
+  if (typeof contenu === "string" && contenu.trim()) return contenu;
+
+  // Sans cette garde, l'absence de `choices` produisait « Cannot read
+  // properties of undefined (reading '0') » — un message qui ne disait rien
+  // de la cause réelle, laissant croire à un défaut de la plateforme.
+  const detail = completion?.error?.message;
+  throw new Error(
+    detail
+      ? `Modèle « ${model} » : ${detail}`
+      : `Le modèle « ${model} » n'a rien renvoyé. Vérifiez son identifiant exact dans le catalogue du fournisseur, et qu'il reste du quota sur la clé.`
+  );
 }
 
 /** Extrait un objet JSON d'une réponse de modèle, tolérant aux enrobages. */

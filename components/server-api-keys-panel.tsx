@@ -8,6 +8,7 @@ import {
   EyeOff,
   KeyRound,
   Loader2,
+  PlugZap,
   ShieldCheck,
   Trash2,
 } from "lucide-react";
@@ -63,6 +64,13 @@ export function ServerApiKeysPanel({
   const [visible, setVisible] = React.useState<Record<string, boolean>>({});
   const [saving, setSaving] = React.useState<string | null>(null);
   const [saved, setSaved] = React.useState<string | null>(null);
+  // Modèle enregistré, pour savoir ce qui a été modifié sans être encore soumis
+  const [modelsEnBase, setModelsEnBase] = React.useState<Record<string, string>>({});
+  const [modelSaved, setModelSaved] = React.useState<string | null>(null);
+  // Résultat du dernier essai réel, par fournisseur
+  const [essai, setEssai] = React.useState<
+    Record<string, { ok: boolean; message: string } | "loading">
+  >({});
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -78,6 +86,7 @@ export function ServerApiKeysPanel({
       const m: Record<string, string> = {};
       for (const k of data.keys ?? []) if (k.model) m[k.provider] = k.model;
       setModels(m);
+      setModelsEnBase(m);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur inattendue.");
     } finally {
@@ -113,6 +122,61 @@ export function ServerApiKeysPanel({
       setError(e instanceof Error ? e.message : "Erreur inattendue.");
     } finally {
       setSaving(null);
+    }
+  }
+
+  /** Enregistre le seul modèle — la clé en base n'est pas touchée. */
+  async function enregistrerModele(provider: string) {
+    setSaving(provider);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/api-keys", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scope, provider, model: models[provider] ?? "" }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Enregistrement impossible.");
+      setModelSaved(provider);
+      setTimeout(() => setModelSaved(null), 2000);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erreur inattendue.");
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  /** Essaie pour de bon la clé et le modèle, par une génération minuscule. */
+  async function tester(provider: string) {
+    setEssai((e) => ({ ...e, [provider]: "loading" }));
+    try {
+      const res = await fetch("/api/admin/api-keys/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scope, provider, model: models[provider] ?? "" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setEssai((e) => ({ ...e, [provider]: { ok: false, message: data.error ?? "Échec." } }));
+        return;
+      }
+      setEssai((e) => ({
+        ...e,
+        [provider]: data.ok
+          ? {
+              ok: true,
+              message: `${data.model} répond en ${(data.duree_ms / 1000).toFixed(1)} s${
+                data.json ? "" : " — mais pas en JSON valide, la génération risque d'échouer"
+              }`,
+            }
+          : { ok: false, message: data.error ?? "Échec." },
+      }));
+    } catch (e) {
+      setEssai((es) => ({
+        ...es,
+        [provider]: { ok: false, message: e instanceof Error ? e.message : "Erreur inattendue." },
+      }));
     }
   }
 
@@ -294,7 +358,61 @@ export function ServerApiKeysPanel({
                     <span className="text-[10px] text-muted-foreground">
                       (vide = {entry.default_model})
                     </span>
+
+                    {/* Changer de modèle imposait de ressaisir la clé — qui
+                        n'est jamais réaffichée. Ces deux boutons agissent sur
+                        le seul modèle, et l'essaient pour de bon. */}
+                    {existing && (
+                      <>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-[11px]"
+                          disabled={
+                            saving === entry.provider ||
+                            (models[entry.provider] ?? "") === (modelsEnBase[entry.provider] ?? "")
+                          }
+                          onClick={() => enregistrerModele(entry.provider)}
+                        >
+                          {modelSaved === entry.provider ? (
+                            <Check className="h-3 w-3 text-emerald-500" />
+                          ) : null}
+                          {modelSaved === entry.provider ? "Modèle enregistré" : "Enregistrer le modèle"}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 text-[11px]"
+                          disabled={essai[entry.provider] === "loading"}
+                          onClick={() => tester(entry.provider)}
+                        >
+                          {essai[entry.provider] === "loading" ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <PlugZap className="h-3 w-3" />
+                          )}
+                          Tester
+                        </Button>
+                      </>
+                    )}
                   </div>
+
+                  {(() => {
+                    const resultat = essai[entry.provider];
+                    if (!resultat || resultat === "loading") return null;
+                    return (
+                      <p
+                        className={
+                          resultat.ok
+                            ? "rounded-md border border-emerald-500/30 bg-emerald-500/5 px-2 py-1.5 text-[11px] text-emerald-600"
+                            : "rounded-md border border-destructive/30 bg-destructive/5 px-2 py-1.5 text-[11px] text-destructive"
+                        }
+                      >
+                        {resultat.ok ? "✓ " : "✗ "}
+                        {resultat.message}
+                      </p>
+                    );
+                  })()}
 
                   {/* « Comment ajouter un modèle ? » — la reponse tenait dans
                       un champ libre sans exemple. Un clic remplit le champ ;
