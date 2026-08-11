@@ -8,7 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { formaterMontant, montant, planParId, type Devise, type Periode, type Plan } from "@/lib/plans";
+import {
+  CATALOGUE_DEFAUT, fetchCatalogue, formaterMontant, montant, planParId,
+  type Catalogue, type Devise, type Periode, type Plan,
+} from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 // ============================================================
@@ -59,6 +62,9 @@ export default function AbonnementPage() {
   const [historique, setHistorique] = React.useState<Abonnement[]>([]);
   const [chargement, setChargement] = React.useState(true);
   const [erreur, setErreur] = React.useState<string | null>(null);
+  // Les noms des formules viennent du catalogue publié, pas du code : le
+  // Super Admin les renomme et en ajoute.
+  const [catalogue, setCatalogue] = React.useState<Catalogue>(CATALOGUE_DEFAUT);
 
   // Formule retenue, en attente de confirmation du moyen de paiement
   const [choix, setChoix] = React.useState<{ plan: Plan; periode: Periode; devise: Devise } | null>(null);
@@ -85,6 +91,7 @@ export default function AbonnementPage() {
 
   React.useEffect(() => {
     charger();
+    fetchCatalogue().then(setCatalogue).catch(() => {});
   }, [charger]);
 
   async function souscrire() {
@@ -149,7 +156,7 @@ export default function AbonnementPage() {
           <CardHeader className="pb-3">
             <div className="flex flex-wrap items-center gap-3">
               <CardTitle className="text-lg">
-                {actif ? planParId(actif.plan)?.nom ?? actif.plan : "Demande en cours"}
+                {actif ? planParId(actif.plan, catalogue.plans)?.nom ?? actif.plan : "Demande en cours"}
               </CardTitle>
               <Badge variant={STATUTS[(actif ?? attente)!.status].variant}>
                 {STATUTS[(actif ?? attente)!.status].label}
@@ -201,7 +208,10 @@ export default function AbonnementPage() {
             <CardDescription>
               Montant à régler :{" "}
               <strong>
-                {formaterMontant(montant(choix.plan, choix.periode, choix.devise), choix.devise)}
+                {formaterMontant(
+                  montant(choix.plan, choix.periode, choix.devise, catalogue.lifetime.prix),
+                  choix.devise
+                )}
               </strong>
               {choix.periode === "lifetime" && " — paiement unique, aucune échéance"}
             </CardDescription>
@@ -285,7 +295,7 @@ export default function AbonnementPage() {
             <div className="divide-y">
               {historique.map((h) => (
                 <div key={h.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
-                  <span className="font-medium">{planParId(h.plan)?.nom ?? h.plan}</span>
+                  <span className="font-medium">{planParId(h.plan, catalogue.plans)?.nom ?? h.plan}</span>
                   <span className="text-muted-foreground">
                     {h.period === "lifetime" ? "à vie" : h.period === "yearly" ? "annuel" : "mensuel"}
                   </span>

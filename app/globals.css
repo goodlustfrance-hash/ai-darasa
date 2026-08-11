@@ -142,4 +142,32 @@
   .perspective-1000 {
     perspective: 1000px;
   }
+
+  /*
+   * Éditeur de cours au doigt.
+   *
+   * L'éditeur compte plus d'une centaine de commandes hautes de 24 à 28 px :
+   * confortables à la souris, intouchables au pouce. Plutôt que de reprendre
+   * chaque bouton un par un, on relève le plancher sous 768 px — 40 px, la
+   * taille au-dessous de laquelle une cible devient difficile à viser.
+   *
+   * Les curseurs et les sélecteurs de couleur sont exclus : leur hauteur
+   * fait partie de leur fonctionnement.
+   */
+  @media (max-width: 767px) {
+    .builder-tactile button,
+    .builder-tactile select,
+    .builder-tactile [role="button"],
+    .builder-tactile input:not([type="range"]):not([type="color"]):not([type="checkbox"]) {
+      min-height: 40px;
+    }
+    .builder-tactile button[aria-label],
+    .builder-tactile button:has(> svg:only-child) {
+      min-width: 40px;
+    }
+    /* Les barres d'outils débordaient : elles passent à la ligne. */
+    .builder-tactile .flex:not(.flex-col) {
+      flex-wrap: wrap;
+    }
+  }
 }

@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { BrandingProvider } from "@/components/branding-provider";
 import { LangProvider } from "@/lib/i18n";
+import { AutoTranslate } from "@/lib/auto-translate";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
@@ -40,6 +41,9 @@ export default function RootLayout({
       <body className={`${inter.variable} font-sans`}>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           <LangProvider>
+            {/* Traduit l'interface affichée dès qu'une autre langue est
+                choisie. Inerte en français : aucun coût, aucun effet. */}
+            <AutoTranslate />
             <BrandingProvider>{children}</BrandingProvider>
           </LangProvider>
         </ThemeProvider>

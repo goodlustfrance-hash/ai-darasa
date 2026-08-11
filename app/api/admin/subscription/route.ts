@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, requireProAdmin } from "@/lib/auth";
-import { PLANS, montant, planParId, type Devise, type Periode } from "@/lib/plans";
+import { montant, planParId, type Devise, type Periode } from "@/lib/plans";
+import { catalogueServeur } from "@/lib/plans-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -61,7 +62,10 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const plan = planParId(String(body.plan ?? ""));
+    // Le catalogue publié fait foi : les formules sont modifiables, un
+    // identifiant créé par le Super Admin n'existe pas dans le code.
+    const catalogue = await catalogueServeur();
+    const plan = planParId(String(body.plan ?? ""), catalogue.plans);
     const periode = String(body.period ?? "") as Periode;
     const devise = String(body.currency ?? "EUR") as Devise;
     const moyen = String(body.method ?? "transfer");
@@ -76,10 +80,9 @@ export async function POST(req: NextRequest) {
     if (!MOYENS.includes(moyen)) {
       return NextResponse.json({ error: "Moyen de paiement inconnu." }, { status: 400 });
     }
-    // La licence à vie ne se décline pas sur les formules d'entrée de gamme.
-    if (periode === "lifetime" && plan.id !== "illimite") {
+    if (periode === "lifetime" && !catalogue.lifetime.actif) {
       return NextResponse.json(
-        { error: "La licence à vie ne concerne que l'offre Illimité." },
+        { error: "La licence à vie n'est pas proposée actuellement." },
         { status: 400 }
       );
     }
@@ -107,7 +110,7 @@ export async function POST(req: NextRequest) {
 
     // Le montant vient du catalogue serveur : un prix envoyé par le
     // navigateur se négocierait tout seul.
-    const prix = montant(plan, periode, devise);
+    const prix = montant(plan, periode, devise, catalogue.lifetime.prix);
 
     const ligneId = crypto.randomUUID();
     await db.insert(schema.subscriptions).values({

@@ -6,7 +6,10 @@ import { PageTransition } from "@/components/animations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formaterMontant, planParId, type Devise } from "@/lib/plans";
+import {
+  CATALOGUE_DEFAUT, fetchCatalogue, formaterMontant, planParId,
+  type Catalogue, type Devise,
+} from "@/lib/plans";
 
 // Validation des abonnements : tant que les passerelles de paiement ne sont
 // pas branchées, c'est ici que l'encaissement est constaté.
@@ -52,6 +55,7 @@ export default function SubscriptionsPage() {
   const [chargement, setChargement] = React.useState(true);
   const [erreur, setErreur] = React.useState<string | null>(null);
   const [enCours, setEnCours] = React.useState<string | null>(null);
+  const [catalogue, setCatalogue] = React.useState<Catalogue>(CATALOGUE_DEFAUT);
 
   const charger = React.useCallback(async () => {
     setChargement(true);
@@ -70,6 +74,7 @@ export default function SubscriptionsPage() {
 
   React.useEffect(() => {
     charger();
+    fetchCatalogue().then(setCatalogue).catch(() => {});
   }, [charger]);
 
   async function agir(id: string, action: "activate" | "cancel") {
@@ -156,7 +161,7 @@ export default function SubscriptionsPage() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{l.org_name ?? "Organisation supprimée"}</p>
                     <p className="text-xs text-muted-foreground">
-                      {planParId(l.plan)?.nom ?? l.plan} ·{" "}
+                      {planParId(l.plan, catalogue.plans)?.nom ?? l.plan} ·{" "}
                       {l.period === "lifetime" ? "à vie" : l.period === "yearly" ? "annuel" : "mensuel"} ·{" "}
                       {MOYENS[l.method] ?? l.method} · demandé le {date(l.created_at)}
                     </p>
@@ -205,7 +210,7 @@ export default function SubscriptionsPage() {
                     {l.org_name ?? "Organisation supprimée"}
                   </span>
                   <span className="text-muted-foreground">
-                    {planParId(l.plan)?.nom ?? l.plan}
+                    {planParId(l.plan, catalogue.plans)?.nom ?? l.plan}
                   </span>
                   <span className="text-muted-foreground">
                     {formaterMontant(l.amount, l.currency)}

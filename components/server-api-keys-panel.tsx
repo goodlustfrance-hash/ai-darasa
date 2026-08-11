@@ -199,7 +199,12 @@ export function ServerApiKeysPanel({
           const existing = stored.find((k) => k.provider === entry.provider);
           const draft = drafts[entry.provider] ?? "";
           const show = visible[entry.provider];
-          const isTextProvider = ["anthropic", "openai", "gemini", "groq", "mistral", "deepseek"].includes(entry.provider);
+          // OpenRouter manquait à l'appel : son champ « Modèle » n'était donc
+          // jamais rendu, alors que c'est le seul fournisseur pour lequel il
+          // est indispensable — sans identifiant, aucun modèle n'est désigné.
+          const isTextProvider = [
+            "anthropic", "openai", "gemini", "openrouter", "groq", "mistral", "deepseek",
+          ].includes(entry.provider);
 
           return (
             <div key={entry.provider} className="space-y-2 rounded-lg border p-4">

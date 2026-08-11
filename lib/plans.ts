@@ -9,7 +9,8 @@
 // Trois formules mensuelles ou annuelles, plus une licence à vie.
 // ============================================================
 
-export type PlanId = "essentiel" | "pro" | "illimite";
+/** Libre : le Super Admin crée ses propres formules. */
+export type PlanId = string;
 export type Periode = "monthly" | "yearly" | "lifetime";
 export type Devise = "EUR" | "USD" | "XOF";
 
@@ -20,7 +21,7 @@ export const DEVISES: Record<Devise, { symbole: string; label: string }> = {
 };
 
 /** Montants par devise. `lifetime` n'existe que sur l'offre la plus haute. */
-type Grille = Record<Devise, number>;
+export type Grille = Record<Devise, number>;
 
 export interface Plan {
   id: PlanId;
@@ -111,13 +112,126 @@ export const LIFETIME = {
   ],
 };
 
-export function planParId(id: string): Plan | undefined {
-  return PLANS.find((p) => p.id === id);
+// ============================================================
+// Catalogue modifiable.
+//
+// Les valeurs ci-dessus ne sont que le point de départ : le Super Admin
+// ajoute, retire et renomme les formules, change les prix et les libellés
+// des boutons. Le catalogue publié vit dans `platform_settings`, comme
+// l'habillage de la page d'accueil.
+// ============================================================
+
+export interface Catalogue {
+  plans: Plan[];
+  lifetime: {
+    actif: boolean;
+    nom: string;
+    accroche: string;
+    prix: Grille;
+    avantages: string[];
+  };
+  textes: {
+    titre: string;
+    sousTitre: string;
+    mensuel: string;
+    annuel: string;
+    economie: string;
+    bouton: string;
+    vedette: string;
+    paiementUnique: string;
+  };
+  faq: { q: string; r: string }[];
 }
 
-/** Montant à payer pour une formule et une période données. */
-export function montant(plan: Plan, periode: Periode, devise: Devise): number {
-  if (periode === "lifetime") return LIFETIME.prix[devise];
+export const CATALOGUE_DEFAUT: Catalogue = {
+  plans: PLANS,
+  lifetime: {
+    actif: true,
+    nom: LIFETIME.nom,
+    accroche: LIFETIME.accroche,
+    prix: LIFETIME.prix,
+    avantages: [...LIFETIME.avantages],
+  },
+  textes: {
+    titre: "Tarifs",
+    sousTitre:
+      "Une formule par taille d'organisme. Vos formations, votre marque, vos étudiants — et vos propres clés d'IA.",
+    mensuel: "Mensuel",
+    annuel: "Annuel",
+    economie: "Deux mois offerts sur chaque formule payée à l'année.",
+    bouton: "Choisir cette formule",
+    vedette: "Le plus choisi",
+    paiementUnique: "paiement unique",
+  },
+  faq: [
+    {
+      q: "Les frais d'IA sont-ils compris ?",
+      r: "Non, et c'est volontaire : chaque organisation branche ses propres clés (Gemini, OpenAI, Mistral, OpenRouter…) et paie sa consommation directement au fournisseur, au prix coûtant. Vous ne payez ici que la plateforme.",
+    },
+    {
+      q: "Puis-je faire payer mes formations à mes étudiants ?",
+      r: "Oui. Chaque formation a son prix et sa devise, ou reste gratuite. L'argent va à votre organisation.",
+    },
+    {
+      q: "Que se passe-t-il si je dépasse les limites de ma formule ?",
+      r: "Rien ne s'efface. Vous êtes prévenu et vous pouvez passer à la formule supérieure ; le reliquat de la période en cours est déduit.",
+    },
+    {
+      q: "La licence à vie est-elle vraiment sans échéance ?",
+      r: "Oui. Un paiement unique, aucun renouvellement, et toutes les évolutions futures comprises.",
+    },
+  ],
+};
+
+/** Complète un catalogue partiel : une clé absente reprend le défaut. */
+export function normaliserCatalogue(brut: unknown): Catalogue {
+  const c = (brut ?? {}) as Partial<Catalogue>;
+  const plans = Array.isArray(c.plans) && c.plans.length ? c.plans : CATALOGUE_DEFAUT.plans;
+  return {
+    plans,
+    lifetime: { ...CATALOGUE_DEFAUT.lifetime, ...(c.lifetime ?? {}) },
+    textes: { ...CATALOGUE_DEFAUT.textes, ...(c.textes ?? {}) },
+    faq: Array.isArray(c.faq) ? c.faq : CATALOGUE_DEFAUT.faq,
+  };
+}
+
+export async function fetchCatalogue(): Promise<Catalogue> {
+  try {
+    const res = await fetch("/api/public/plans", { cache: "no-store" });
+    const data = await res.json();
+    return normaliserCatalogue(data?.catalogue);
+  } catch {
+    return CATALOGUE_DEFAUT;
+  }
+}
+
+export async function publishCatalogue(c: Catalogue): Promise<void> {
+  const res = await fetch("/api/public/plans", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(c),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error ?? "Publication impossible.");
+  }
+}
+
+export function planParId(id: string, plans: Plan[] = PLANS): Plan | undefined {
+  return plans.find((p) => p.id === id);
+}
+
+/**
+ * Montant à payer. Le prix de la licence à vie ne dépend pas de la formule :
+ * il est passé à part, car il vient du catalogue publié.
+ */
+export function montant(
+  plan: Plan,
+  periode: Periode,
+  devise: Devise,
+  prixAVie?: Grille
+): number {
+  if (periode === "lifetime") return (prixAVie ?? LIFETIME.prix)[devise];
   return periode === "yearly" ? plan.annuel[devise] : plan.mensuel[devise];
 }
 

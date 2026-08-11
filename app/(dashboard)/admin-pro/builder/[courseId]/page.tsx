@@ -262,7 +262,9 @@ export default function CourseEditorPage() {
   }
 
   return (
-    <PageTransition className="mx-auto max-w-7xl space-y-6">
+    // `builder-tactile` relève la taille des commandes sous 768 px : l'éditeur
+    // en aligne plus d'une centaine, trop petites pour être visées au pouce.
+    <PageTransition className="builder-tactile mx-auto max-w-7xl space-y-6">
       {/* Barre d'actions */}
       <div className="glass sticky top-4 z-30 space-y-2 rounded-xl border p-3">
         {/* Ligne 1 : navigation + titre + enregistrer */}
