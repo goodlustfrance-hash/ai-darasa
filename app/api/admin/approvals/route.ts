@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, requireUser } from "@/lib/auth";
 import { PRO_PERMISSIONS, isValidPermission } from "@/lib/permissions";
@@ -311,39 +311,77 @@ export async function POST(req: NextRequest) {
 
     // Accorder les formations sélectionnées à l'étudiant
     const titresAccordes: string[] = [];
+    const titresEnAttentePaiement: string[] = [];
     if (target.role === "STUDENT" && courseIds.length > 0 && target.orgId) {
       const orgCourses = await db
-        .select({ id: schema.courses.id, title: schema.courses.title })
+        .select({
+          id: schema.courses.id,
+          title: schema.courses.title,
+          content: schema.courses.contentJson,
+        })
         .from(schema.courses)
         .where(eq(schema.courses.orgId, target.orgId));
-      const allowedIds = new Set(orgCourses.map((c) => c.id));
-      const titres = new Map(orgCourses.map((c) => [c.id, c.title]));
+      const parId = new Map(orgCourses.map((c) => [c.id, c]));
 
-      const values = courseIds
-        .filter((id) => allowedIds.has(id))
-        .map((id) => {
-          titresAccordes.push(titres.get(id) ?? "");
-          return id;
-        })
-        .map((courseId) => ({
-          userId,
-          courseId,
-          status: "APPROVED" as const,
-          grantedBy: me.id,
-          grantedAt: new Date(),
-        }));
+      // Valider le compte ouvrait toutes les formations cochées, y compris
+      // les payantes : l'étudiant suivait un cours à 99 € sans qu'un centime
+      // ait été constaté. Une formation payante reste donc en attente, dans
+      // la file « Demandes d'accès », jusqu'au constat du règlement.
+      const gratuites: { userId: string; courseId: string }[] = [];
+      const payantes: {
+        userId: string;
+        courseId: string;
+        amount: number;
+        currency: string;
+      }[] = [];
 
-      if (values.length > 0) {
-        // L'étudiant a souvent déjà une inscription PENDING (demande faite
-        // depuis le catalogue ou à l'inscription). Sans mise à jour du statut,
-        // la ligne restait PENDING malgré la validation et la formation
-        // affichait « Vous n'avez pas accès à cette formation ».
+      for (const id of courseIds) {
+        const cours = parId.get(id);
+        if (!cours) continue;
+        const prix = Number((cours.content?.price as number | undefined) ?? 0);
+        const devise = String((cours.content?.currency as string | undefined) ?? "EUR").slice(0, 8);
+        if (Number.isFinite(prix) && prix > 0) {
+          payantes.push({ userId, courseId: id, amount: Math.round(prix), currency: devise });
+          titresEnAttentePaiement.push(cours.title);
+        } else {
+          gratuites.push({ userId, courseId: id });
+          titresAccordes.push(cours.title);
+        }
+      }
+
+      // L'étudiant a souvent déjà une inscription PENDING (demande faite
+      // depuis le catalogue ou à l'inscription). Sans mise à jour du statut,
+      // la ligne restait PENDING malgré la validation et la formation
+      // affichait « Vous n'avez pas accès à cette formation ».
+      if (gratuites.length > 0) {
         await db
           .insert(schema.enrollments)
-          .values(values)
+          .values(
+            gratuites.map((g) => ({
+              ...g,
+              status: "APPROVED" as const,
+              grantedBy: me.id,
+              grantedAt: new Date(),
+            }))
+          )
           .onDuplicateKeyUpdate({
             set: { status: "APPROVED", grantedBy: me.id, grantedAt: new Date() },
           });
+      }
+
+      if (payantes.length > 0) {
+        // `onDuplicateKeyUpdate` ne touche ni au statut ni au règlement déjà
+        // déclaré : un étudiant qui a annoncé son virement ne doit pas voir
+        // sa déclaration effacée par la validation de son compte.
+        await db
+          .insert(schema.enrollments)
+          .values(
+            payantes.map((p) => ({
+              ...p,
+              status: "PENDING" as const,
+            }))
+          )
+          .onDuplicateKeyUpdate({ set: { amount: sql`amount` } });
       }
     }
 
@@ -363,7 +401,13 @@ export async function POST(req: NextRequest) {
       console.error("[EMAIL] Échec email compte validé pour", target.email, err);
     });
 
-    return NextResponse.json({ ok: true, status: "ACTIVE" });
+    return NextResponse.json({
+      ok: true,
+      status: "ACTIVE",
+      // L'écran doit pouvoir dire pourquoi une formation cochée n'est pas
+      // ouverte : sans cela, l'administrateur croirait à un bug.
+      awaiting_payment: titresEnAttentePaiement,
+    });
   } catch (e) {
     if (e instanceof AuthError) {
       return NextResponse.json({ error: e.message }, { status: 401 });

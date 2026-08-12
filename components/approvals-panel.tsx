@@ -82,6 +82,8 @@ export function ApprovalsPanel() {
   const [busy, setBusy] = React.useState<string | null>(null);
   const [rejecting, setRejecting] = React.useState<string | null>(null);
   const [reason, setReason] = React.useState("");
+  // Information, pas erreur : ce que la validation n'a délibérément pas fait.
+  const [avis, setAvis] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -152,6 +154,16 @@ export function ApprovalsPanel() {
       setPending((prev) => prev.filter((p) => p.id !== userId));
       setRejecting(null);
       setReason("");
+      // Une formation payante cochée n'est PAS ouverte par la validation du
+      // compte : sans ce message, l'administrateur croirait à une panne.
+      const enAttente: string[] = data.awaiting_payment ?? [];
+      if (enAttente.length > 0) {
+        setAvis(
+          `Compte validé. ${enAttente.length > 1 ? "Ces formations payantes attendent" : "Cette formation payante attend"} le constat du règlement : ${enAttente.join(", ")}. Ouvrez-${enAttente.length > 1 ? "les" : "la"} depuis « Demandes d'accès » ci-dessous.`
+        );
+      }
+      // La file des demandes d'accès vient de changer : on la relit.
+      load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur inattendue.");
     } finally {
@@ -215,6 +227,22 @@ export function ApprovalsPanel() {
       {error && (
         <Card className="border-destructive/40 bg-destructive/5">
           <CardContent className="p-4 text-sm text-destructive">{error}</CardContent>
+        </Card>
+      )}
+
+      {avis && (
+        <Card className="border-amber-500/40 bg-amber-500/10">
+          <CardContent className="flex items-start gap-3 p-4 text-sm">
+            <span className="flex-1 text-amber-800 dark:text-amber-200">{avis}</span>
+            <button
+              type="button"
+              onClick={() => setAvis(null)}
+              className="shrink-0 text-amber-700 hover:opacity-70 dark:text-amber-300"
+              aria-label="Fermer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </CardContent>
         </Card>
       )}
 

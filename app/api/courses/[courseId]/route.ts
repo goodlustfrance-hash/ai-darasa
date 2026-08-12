@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, getCurrentUser, requireUser } from "@/lib/auth";
 import type { Course } from "@/lib/types";
+import { reglementEnRegle } from "@/lib/paiement-formation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -73,7 +74,11 @@ export async function GET(
 
     // Étudiant : seulement si son formateur a approuvé son inscription
     const [grant] = await db
-      .select({ id: schema.enrollments.id, status: schema.enrollments.status })
+      .select({
+        id: schema.enrollments.id,
+        status: schema.enrollments.status,
+        paymentConfirmedAt: schema.enrollments.paymentConfirmedAt,
+      })
       .from(schema.enrollments)
       .where(
         and(
@@ -86,6 +91,21 @@ export async function GET(
       return NextResponse.json(
         { error: "Vous n'avez pas accès à cette formation." },
         { status: 403 }
+      );
+    }
+
+    // Dernier verrou, et le seul qui compte vraiment : le prix est relu sur la
+    // formation, pas sur l'inscription. Une ligne APPROVED créée avant cette
+    // règle, ou par une validation de compte, n'ouvre donc rien tant que le
+    // règlement n'est pas constaté.
+    if (!reglementEnRegle(row.contentJson, grant.paymentConfirmedAt)) {
+      return NextResponse.json(
+        {
+          error:
+            "Cette formation est payante : votre accès s'ouvre dès que votre organisme constate le règlement.",
+          awaiting_payment: true,
+        },
+        { status: 402 }
       );
     }
     return NextResponse.json({ course: toCourse(row) });

@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, requireUser } from "@/lib/auth";
 import { emailDemandeFormation } from "@/lib/email";
+import { prixFormation } from "@/lib/paiement-formation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,18 +21,6 @@ export const dynamic = "force-dynamic";
 // ============================================================
 
 const MOYENS = ["transfer", "mobile_money", "card", "paypal", "cash"];
-
-/** Prix affiché d'une formation, tel qu'enregistré par son organisme. */
-function tarif(content: Record<string, unknown> | null): {
-  montant: number;
-  devise: string;
-} {
-  const brut = Number((content?.price as number | undefined) ?? 0);
-  return {
-    montant: Number.isFinite(brut) && brut > 0 ? Math.round(brut) : 0,
-    devise: String((content?.currency as string | undefined) ?? "EUR").slice(0, 8),
-  };
-}
 
 export async function POST(req: NextRequest) {
   if (!isDbConfigured()) {
@@ -87,7 +76,7 @@ export async function POST(req: NextRequest) {
     // Formation payante : le règlement se déclare avec la demande. Sans ce
     // contrôle, une formation à 250 € s'obtenait d'un clic, et le formateur
     // validait sans savoir si quoi que ce soit avait été versé.
-    const prix = tarif(course.content);
+    const prix = prixFormation(course.content);
     const moyen = String(body.payment_method ?? "").trim();
     const reference = String(body.payment_reference ?? "").trim().slice(0, 200);
 

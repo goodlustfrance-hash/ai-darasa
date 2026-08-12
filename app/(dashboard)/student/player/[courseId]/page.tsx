@@ -30,7 +30,12 @@ export default function PlayerPage() {
       <div className="mx-auto max-w-lg py-20 text-center">
         <p className="text-lg font-medium">{error ?? "Cours introuvable."}</p>
         <p className="mt-2 text-sm text-muted-foreground">
-          Votre formateur doit vous donner accès à cette formation.
+          {/* Le message du serveur dit déjà ce qui manque. Répéter « votre
+              formateur doit vous donner accès » sur une formation payante
+              laisserait croire à un oubli, alors qu'il attend un règlement. */}
+          {error && /payante/i.test(error)
+            ? "Votre organisme ouvre l'accès dès qu'il a constaté votre paiement."
+            : "Votre formateur doit vous donner accès à cette formation."}
         </p>
         <Button variant="outline" className="mt-6" asChild>
           <Link href="/student"><ArrowLeft className="h-4 w-4" /> Mes cours</Link>

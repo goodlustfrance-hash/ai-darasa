@@ -3,6 +3,7 @@ import { desc, eq, inArray } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, requireUser } from "@/lib/auth";
 import type { Course } from "@/lib/types";
+import { reglementEnRegle } from "@/lib/paiement-formation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -76,6 +77,7 @@ export async function GET() {
       .select({
         courseId: schema.enrollments.courseId,
         status: schema.enrollments.status,
+        paymentConfirmedAt: schema.enrollments.paymentConfirmedAt,
       })
       .from(schema.enrollments)
       .where(eq(schema.enrollments.userId, me.id));
@@ -91,9 +93,20 @@ export async function GET() {
       .select()
       .from(schema.courses)
       .where(inArray(schema.courses.id, approuves));
+
+    // Une formation payante non réglée n'a rien à faire dans « Mes cours » :
+    // elle rejoint les demandes en attente, ce qu'elle est réellement.
+    const constatePar = new Map(grants.map((g) => [g.courseId, g.paymentConfirmedAt]));
+    const accessibles = rows.filter(
+      (r) => r.isPublished && reglementEnRegle(r.contentJson, constatePar.get(r.id))
+    );
+    const bloquesParPaiement = rows
+      .filter((r) => !accessibles.includes(r))
+      .map((r) => r.id);
+
     return NextResponse.json({
-      courses: rows.filter((r) => r.isPublished).map(toCourse),
-      pending_ids: enAttente,
+      courses: accessibles.map(toCourse),
+      pending_ids: [...enAttente, ...bloquesParPaiement],
     });
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
