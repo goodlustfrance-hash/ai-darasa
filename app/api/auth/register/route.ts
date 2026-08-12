@@ -3,7 +3,11 @@ import { and, eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { audit, hashPassword, validatePassword } from "@/lib/auth";
 import { slugify } from "@/lib/utils";
-import { emailCompteEnAttente, emailNouvelleInscription } from "@/lib/email";
+import {
+  emailCompteEnAttente,
+  emailDemandeAbonnement,
+  emailNouvelleInscription,
+} from "@/lib/email";
 import { getIp, rateLimit } from "@/lib/rate-limit";
 import { formaterMontant, montant, planParId, type Devise, type Periode } from "@/lib/plans";
 import { catalogueServeur } from "@/lib/plans-server";
@@ -18,6 +22,12 @@ export const runtime = "nodejs";
 // encaissé, le Super Admin l'active à réception du paiement.
 // ---------------------------------------------------------------
 
+const LIBELLE_PERIODE: Record<Periode, string> = {
+  monthly: "Mensuel",
+  yearly: "Annuel",
+  lifetime: "Licence à vie",
+};
+
 interface FormuleEnregistree {
   nom: string;
   montant: number;
@@ -27,7 +37,15 @@ interface FormuleEnregistree {
 
 async function enregistrerFormule(
   db: NonNullable<ReturnType<typeof getDb>>,
-  opts: { orgId: string; userId: string; plan: string; period: string; currency: string }
+  opts: {
+    orgId: string;
+    userId: string;
+    plan: string;
+    period: string;
+    currency: string;
+    orgName: string;
+    demandeur: string;
+  }
 ): Promise<FormuleEnregistree | null> {
   const periode = opts.period as Periode;
   const devise = opts.currency as Devise;
@@ -53,6 +71,19 @@ async function enregistrerFormule(
       method: "transfer",
       createdBy: opts.userId,
     });
+
+    // La plateforme est prévenue tout de suite : sans cet envoi, la demande
+    // dormait en base jusqu'à ce que quelqu'un pense à ouvrir « Abonnements ».
+    await emailDemandeAbonnement({
+      orgName: opts.orgName,
+      plan: periode === "lifetime" ? catalogue.lifetime.nom : plan.nom,
+      periode: LIBELLE_PERIODE[periode],
+      montant: formaterMontant(prix, devise),
+      moyen: "transfer",
+      demandeur: opts.demandeur,
+      aLInscription: true,
+    }).catch((e) => console.error("[REGISTER] Email abonnement", e));
+
     return {
       nom: periode === "lifetime" ? catalogue.lifetime.nom : plan.nom,
       montant: prix,
@@ -249,6 +280,8 @@ export async function POST(req: NextRequest) {
         plan: String(body.plan ?? ""),
         period: String(body.period ?? ""),
         currency: String(body.currency ?? "EUR"),
+        orgName: requestedOrgName,
+        demandeur: email,
       });
     }
 

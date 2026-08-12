@@ -2,8 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, requireProAdmin } from "@/lib/auth";
-import { montant, planParId, type Devise, type Periode } from "@/lib/plans";
+import { formaterMontant, montant, planParId, type Devise, type Periode } from "@/lib/plans";
 import { catalogueServeur } from "@/lib/plans-server";
+import { emailAbonnementRecu, emailDemandeAbonnement } from "@/lib/email";
+import { destinatairesOrg } from "@/lib/org-contacts";
+
+const LIBELLE_PERIODE: Record<Periode, string> = {
+  monthly: "Mensuel",
+  yearly: "Annuel",
+  lifetime: "Licence à vie",
+};
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -190,6 +198,29 @@ export async function POST(req: NextRequest) {
       currency: devise,
       method: moyen,
     });
+
+    // Les e-mails partent AVANT la réponse : sur Vercel, une promesse laissée
+    // en suspens est coupée dès que la fonction rend la main.
+    const nomFormule = periode === "lifetime" ? catalogue.lifetime.nom : plan.nom;
+    const contacts = await destinatairesOrg(db, me.orgId);
+    await Promise.allSettled([
+      emailDemandeAbonnement({
+        orgName: contacts.nom,
+        plan: nomFormule,
+        periode: LIBELLE_PERIODE[periode],
+        montant: formaterMontant(prix, devise),
+        moyen,
+        reference: typeof body.reference === "string" ? body.reference : null,
+        demandeur: me.email,
+      }),
+      emailAbonnementRecu({
+        to: contacts.emails,
+        orgName: contacts.nom,
+        plan: nomFormule,
+        montant: formaterMontant(prix, devise),
+        moyen,
+      }),
+    ]);
 
     return NextResponse.json({ ok: true, amount: prix, currency: devise });
   } catch (e) {

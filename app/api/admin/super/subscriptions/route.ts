@@ -2,6 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, requireSuperAdmin } from "@/lib/auth";
+import { emailAbonnementActif } from "@/lib/email";
+import { destinatairesOrg } from "@/lib/org-contacts";
+
+const LIBELLE_PERIODE: Record<string, string> = {
+  monthly: "Mensuel",
+  yearly: "Annuel",
+  lifetime: "Licence à vie",
+};
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -91,6 +99,18 @@ export async function PATCH(req: NextRequest) {
         plan: ligne.plan,
         period: ligne.period,
       });
+
+      // L'organisation attendait un signal : sans e-mail, elle devait deviner
+      // que ses outils venaient de s'ouvrir en réessayant de se connecter.
+      const contacts = await destinatairesOrg(db, ligne.orgId);
+      await emailAbonnementActif({
+        to: contacts.emails,
+        orgName: contacts.nom,
+        plan: ligne.plan,
+        periode: LIBELLE_PERIODE[ligne.period] ?? ligne.period,
+        echeance: fin ? fin.toLocaleDateString("fr-FR", { dateStyle: "long" }) : null,
+      }).catch((e) => console.error("[SUBSCRIPTION] Email activation", e));
+
       return NextResponse.json({ ok: true });
     }
 

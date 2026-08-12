@@ -446,6 +446,167 @@ export async function emailAccesFormation(opts: {
   await send(opts.to, subject, html);
 }
 
+// ─── Abonnements ──────────────────────────────────────────────────────────────
+
+const MOYENS_LABEL: Record<string, string> = {
+  transfer: "Virement bancaire",
+  mobile_money: "Mobile money",
+  card: "Carte bancaire",
+  paypal: "PayPal",
+};
+
+/**
+ * Envoyé à la plateforme dès qu'une organisation demande un abonnement.
+ *
+ * Rien ne partait : la demande naissait en base et attendait que quelqu'un
+ * ouvre l'écran « Abonnements ». Une organisation pouvait donc régler un
+ * virement sans que personne ne sache qu'il fallait activer son accès.
+ */
+export async function emailDemandeAbonnement(opts: {
+  orgName: string;
+  plan: string;
+  periode: string;
+  montant: string;
+  moyen: string;
+  reference?: string | null;
+  demandeur?: string;
+  /** La demande accompagne une inscription pas encore validée */
+  aLInscription?: boolean;
+}) {
+  const subject = `💳 Demande d'abonnement — ${opts.orgName} (${opts.plan})`;
+
+  const contexte = opts.aLInscription
+    ? `<div style="background:#eff6ff;border-left:4px solid #3b82f6;border-radius:0 8px 8px 0;padding:16px 20px;margin:0 0 24px;">
+        <p style="margin:0;color:#1e40af;font-size:13px;font-weight:700;">Demande jointe à une inscription</p>
+        <p style="margin:6px 0 0;color:#1d4ed8;font-size:13px;line-height:1.6;">
+          Le compte administrateur de cette organisation attend encore votre
+          validation. Validez-le d'abord, puis activez l'abonnement.
+        </p>
+      </div>`
+    : "";
+
+  const body = `
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
+      Une organisation vient de choisir une formule.
+    </p>
+
+    ${contexte}
+
+    <table cellpadding="0" cellspacing="0" style="width:100%;background:#f8fafc;border-radius:10px;padding:16px;margin:0 0 28px;">
+      <tbody>
+        ${row("Organisation", opts.orgName)}
+        ${row("Formule", opts.plan)}
+        ${row("Périodicité", opts.periode)}
+        ${row("Montant", opts.montant)}
+        ${row("Règlement", MOYENS_LABEL[opts.moyen] ?? opts.moyen)}
+        ${opts.reference ? row("Référence", opts.reference) : ""}
+        ${opts.demandeur ? row("Demandé par", opts.demandeur) : ""}
+        ${row("Date", new Date().toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" }))}
+      </tbody>
+    </table>
+
+    <p style="color:#374151;font-size:14px;margin:0 0 4px;">
+      L'accès aux outils reste fermé tant que l'abonnement n'est pas activé.
+    </p>`;
+
+  const html = tpl("Nouvelle demande d'abonnement", body, {
+    label: "Me connecter pour activer →",
+    href: lienConnexion("/admin-super/subscriptions"),
+  });
+
+  await send(ADMIN_NOTIFY, subject, html);
+}
+
+/** Accusé de réception envoyé à l'organisation qui vient de souscrire. */
+export async function emailAbonnementRecu(opts: {
+  to: string[];
+  orgName: string;
+  plan: string;
+  montant: string;
+  moyen: string;
+}) {
+  const destinataires = opts.to.filter(Boolean);
+  if (destinataires.length === 0) return;
+
+  const subject = `Votre demande d'abonnement — ${opts.plan}`;
+
+  const body = `
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
+      Bonjour,
+    </p>
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 24px;">
+      Nous avons bien reçu la demande d'abonnement de
+      <strong>${esc(opts.orgName)}</strong>.
+    </p>
+
+    <table cellpadding="0" cellspacing="0" style="width:100%;background:#f8fafc;border-radius:10px;padding:16px;margin:0 0 24px;">
+      <tbody>
+        ${row("Formule", opts.plan)}
+        ${row("Montant", opts.montant)}
+        ${row("Règlement choisi", MOYENS_LABEL[opts.moyen] ?? opts.moyen)}
+      </tbody>
+    </table>
+
+    <div style="background:#fff7ed;border-left:4px solid #f97316;border-radius:0 8px 8px 0;padding:16px 20px;margin:0 0 24px;">
+      <p style="margin:0;color:#92400e;font-size:14px;font-weight:600;">⏳ Prochaine étape</p>
+      <p style="margin:6px 0 0;color:#b45309;font-size:13px;line-height:1.6;">
+        Nous revenons vers vous avec les modalités de règlement. Vos outils
+        s'ouvrent dès que le paiement est constaté ; vos formations et vos
+        étudiants déjà enregistrés restent intacts d'ici là.
+      </p>
+    </div>`;
+
+  const html = tpl("Demande d'abonnement reçue", body, {
+    label: "Voir ma demande →",
+    href: lienConnexion("/admin-pro/abonnement"),
+  });
+
+  await send(destinataires, subject, html);
+}
+
+/** Envoyé à l'organisation quand le Super Admin active son abonnement. */
+export async function emailAbonnementActif(opts: {
+  to: string[];
+  orgName: string;
+  plan: string;
+  periode: string;
+  echeance?: string | null;
+}) {
+  const destinataires = opts.to.filter(Boolean);
+  if (destinataires.length === 0) return;
+
+  const subject = `✅ Abonnement actif — ${opts.plan}`;
+
+  const body = `
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
+      Bonjour,
+    </p>
+
+    <div style="background:#f0fdf4;border-left:4px solid #22c55e;border-radius:0 8px 8px 0;padding:16px 20px;margin:0 0 24px;">
+      <p style="margin:0;color:#15803d;font-size:14px;font-weight:700;">🎉 Vos outils sont ouverts</p>
+      <p style="margin:6px 0 0;color:#166534;font-size:13px;line-height:1.6;">
+        L'abonnement de <strong>${esc(opts.orgName)}</strong> est activé. Le
+        Course Builder, la marque blanche, les analyses et les exports vous
+        sont accessibles.
+      </p>
+    </div>
+
+    <table cellpadding="0" cellspacing="0" style="width:100%;background:#f8fafc;border-radius:10px;padding:16px;margin:0 0 24px;">
+      <tbody>
+        ${row("Formule", opts.plan)}
+        ${row("Périodicité", opts.periode)}
+        ${row("Échéance", opts.echeance ?? "aucune — licence à vie")}
+      </tbody>
+    </table>`;
+
+  const html = tpl("Abonnement activé", body, {
+    label: "Me connecter à mon espace →",
+    href: lienConnexion("/admin-pro"),
+  });
+
+  await send(destinataires, subject, html);
+}
+
 /** Envoyé à l'utilisateur quand son compte est refusé */
 export async function emailCompteRefuse(opts: {
   to: string;
