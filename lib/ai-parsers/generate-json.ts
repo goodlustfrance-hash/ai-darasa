@@ -1,13 +1,11 @@
 import "server-only";
 import { callGeminiJsonWithKeys } from "./gemini-edge";
 import {
-  DEFAULT_MODELS,
-  PROVIDER_LABELS,
   generateText,
   parseJsonResponse,
-  resolveAllKeys,
-  type ResolvedKey,
+  type Provider,
 } from "@/lib/ai/providers";
+import { clesPour, itineraire, type CleRoutee } from "@/lib/ai/router";
 
 // ============================================================
 // Point d'entrée unique de la génération de cours.
@@ -34,7 +32,7 @@ const SYSTEM_JSON =
 const RECUPERABLE =
   /quota|rate.?limit|429|401|403|invalid.*key|api.?key|unauthenticated|permission denied|503|unavailable|overloaded|insufficient|credit|billing/i;
 
-const SOURCE_LABELS: Record<ResolvedKey["source"], string> = {
+const SOURCE_LABELS: Record<CleRoutee["source"], string> = {
   organization: "votre organisation",
   platform: "la plateforme",
   environment: "le serveur",
@@ -75,13 +73,15 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
     }
   }
 
-  // ── 2. Clés enregistrées. Une organisation qui a les siennes ne reçoit
-  // QUE les siennes : pas de report silencieux sur celles de la plateforme.
-  const cles = await resolveAllKeys(params.orgId);
+  // ── 2. Clés enregistrées, classées par le routeur : clé principale
+  // d'abord, puis priorité imposée, puis qualité du catalogue. Une
+  // organisation qui a les siennes ne reçoit QUE les siennes — pas de report
+  // silencieux sur celles de la plateforme.
+  const cles = await clesPour("texte", params.orgId);
   const cloisonne = cles.length > 0 && cles.every((c) => c.source === "organization");
 
   for (const cle of cles) {
-    const nom = `${PROVIDER_LABELS[cle.provider]} / ${SOURCE_LABELS[cle.source]}`;
+    const nom = `${cle.label} / ${SOURCE_LABELS[cle.source]}`;
     try {
       if (cle.provider === "gemini") {
         return await callGeminiJsonWithKeys<T>(
@@ -133,38 +133,41 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
   );
 }
 
-async function genererAvec<T>(key: ResolvedKey, params: GenerateJsonParams): Promise<T> {
+async function genererAvec<T>(cle: CleRoutee, params: GenerateJsonParams): Promise<T> {
   let brut: string;
   try {
-    brut = await generateText(key, {
-      system: SYSTEM_JSON,
-      prompt: params.prompt,
-      maxTokens: params.maxTokens,
-    });
+    brut = await generateText(
+      {
+        provider: cle.provider as Provider,
+        apiKey: cle.apiKey,
+        model: cle.model,
+        source: cle.source,
+      },
+      {
+        system: SYSTEM_JSON,
+        prompt: params.prompt,
+        maxTokens: params.maxTokens,
+      }
+    );
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     // Le délai est dépassé : inutile d'essayer un autre fournisseur, il ne
     // resterait pas assez de temps avant que la plateforme n'interrompe la
     // fonction. On nomme le coupable et on propose un modèle plus rapide.
     if (/timeout|timed out|aborted|ETIMEDOUT/i.test(message)) {
-      const modele = key.model || DEFAULT_MODELS[key.provider];
       throw new Error(
-        `${PROVIDER_LABELS[key.provider]} (${modele}) n'a pas répondu en moins de 50 s. Choisissez un modèle plus rapide dans Clés API — par exemple mistral-small-latest, llama-3.3-70b-versatile ou gemini-flash-latest.`
+        `${cle.label} (${cle.model}) n'a pas répondu en moins de 50 s. Choisissez un modèle plus rapide dans Clés API — par exemple mistral-small-latest, llama-3.3-70b-versatile ou gemini-flash-latest.`
       );
     }
     throw e;
   }
   if (!brut.trim()) {
-    throw new Error(`Réponse vide de ${PROVIDER_LABELS[key.provider]}`);
+    throw new Error(`Réponse vide de ${cle.label}`);
   }
   return parseJsonResponse<T>(brut);
 }
 
-/** Liste lisible des clés utilisables, pour le panneau Clés API. */
+/** Liste lisible des clés de TEXTE utilisables, pour le panneau Clés API. */
 export async function fournisseursDisponibles(orgId: string | null): Promise<string[]> {
-  const keys = await resolveAllKeys(orgId);
-  return keys.map(
-    (k) =>
-      `${PROVIDER_LABELS[k.provider]} — ${k.model || DEFAULT_MODELS[k.provider]} (${SOURCE_LABELS[k.source]})`
-  );
+  return (await itineraire(orgId)).texte;
 }

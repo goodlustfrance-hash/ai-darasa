@@ -204,6 +204,12 @@ export const apiKeys = mysqlTable(
     keyPreview:   text("key_preview").notNull(),
     model:        text("model"),
     isActive:     boolean("is_active").notNull().default(true),
+    // Clé principale du portefeuille : elle passe devant le classement de
+    // qualité pour les modalités qu'elle sait servir. Une seule par
+    // portefeuille — l'écriture démarque les autres.
+    isPrimary:    boolean("is_primary").notNull().default(false),
+    /** Rang imposé par l'administrateur ; 0 = laisser le routeur décider */
+    priority:     int("priority").notNull().default(0),
     createdBy:    fk("created_by"),
     createdAt:    timestamp("created_at").notNull().defaultNow(),
   },

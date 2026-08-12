@@ -10,6 +10,7 @@ import {
   Loader2,
   PlugZap,
   ShieldCheck,
+  Star,
   Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -25,12 +26,38 @@ import { Label } from "@/components/ui/label";
 // conservé dans le navigateur.
 // ============================================================
 
+type Modalite = "texte" | "image" | "video" | "voix";
+
+const MODALITE_LABELS: Record<Modalite, string> = {
+  texte: "Texte et structure du cours",
+  image: "Illustrations",
+  video: "Vidéos et avatars",
+  voix: "Voix off",
+};
+
+const MODALITE_PASTILLE: Record<Modalite, string> = {
+  texte: "Texte",
+  image: "Images",
+  video: "Vidéo",
+  voix: "Voix",
+};
+
+const ORDRE_MODALITES: Modalite[] = ["texte", "image", "video", "voix"];
+
 interface CatalogEntry {
   provider: string;
   label: string;
   purpose: string;
   default_model: string;
   console: string;
+  /** Modalités servies par ce fournisseur */
+  modalites: Modalite[];
+  /** Celles dont la génération est réellement branchée aujourd'hui */
+  modalites_operationnelles: Modalite[];
+  /** Le champ « modèle » attend-il un identifiant à copier ? */
+  modele_libre: boolean;
+  /** Forme attendue de la clé, pour l'aide à la saisie */
+  format_attendu: string | null;
   /** Identifiants de modèles proposés en un clic */
   model_examples?: string[];
   /** Catalogue complet du fournisseur */
@@ -42,6 +69,7 @@ interface StoredKey {
   preview: string;
   model: string | null;
   is_active: boolean;
+  is_primary: boolean;
 }
 
 export function ServerApiKeysPanel({
@@ -57,7 +85,7 @@ export function ServerApiKeysPanel({
   const [error, setError] = React.useState<string | null>(null);
   const [catalog, setCatalog] = React.useState<CatalogEntry[]>([]);
   const [stored, setStored] = React.useState<StoredKey[]>([]);
-  const [ordre, setOrdre] = React.useState<string[]>([]);
+  const [routage, setRoutage] = React.useState<Record<string, string[]> | null>(null);
   const [portefeuille, setPortefeuille] = React.useState("");
   const [drafts, setDrafts] = React.useState<Record<string, string>>({});
   const [models, setModels] = React.useState<Record<string, string>>({});
@@ -81,7 +109,7 @@ export function ServerApiKeysPanel({
       if (!res.ok) throw new Error(data.error ?? "Chargement impossible.");
       setCatalog(data.catalog ?? []);
       setStored(data.keys ?? []);
-      setOrdre(data.generation_order ?? []);
+      setRoutage(data.routage ?? null);
       setPortefeuille(data.generation_scope ?? "");
       const m: Record<string, string> = {};
       for (const k of data.keys ?? []) if (k.model) m[k.provider] = k.model;
@@ -117,6 +145,26 @@ export function ServerApiKeysPanel({
       setDrafts((d) => ({ ...d, [provider]: "" }));
       setSaved(provider);
       setTimeout(() => setSaved(null), 2000);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erreur inattendue.");
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  /** Désigne la clé principale du portefeuille — une seule à la fois. */
+  async function definirPrincipale(provider: string) {
+    setSaving(provider);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/api-keys", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scope, provider, is_primary: true }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Enregistrement impossible.");
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur inattendue.");
@@ -230,23 +278,49 @@ export function ServerApiKeysPanel({
           </span>
         </p>
 
-        {/* Répond noir sur blanc à « ma clé sert-elle vraiment ? » */}
-        {ordre.length > 0 && (
+        {/* Répond noir sur blanc à « ma clé sert-elle vraiment, et à quoi ? ».
+            Le routeur choisit un fournisseur PAR MODALITÉ : une seule liste
+            laissait croire que la clé du haut servait à tout. */}
+        {routage && (
           <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
             <p className="text-xs font-semibold">
-              Clés utilisées pour générer, dans cet ordre
-              {portefeuille ? ` — facturées à ${portefeuille}` : ""}
+              Ce que le routeur choisira, modalité par modalité
+              {portefeuille ? ` — facturé à ${portefeuille}` : ""}
             </p>
-            <ol className="mt-1.5 list-decimal space-y-0.5 pl-4 text-[11px] text-muted-foreground">
-              {ordre.map((ligne, i) => (
-                <li key={i} className={i === 0 ? "font-medium text-foreground" : undefined}>
-                  {ligne}
-                </li>
-              ))}
-            </ol>
-            <p className="mt-1.5 text-[11px] text-muted-foreground">
-              La suivante n&apos;est essayée que si la précédente échoue (quota atteint,
-              clé révoquée, service indisponible).
+
+            <div className="mt-2 space-y-2.5">
+              {ORDRE_MODALITES.map((m) => {
+                const file = routage[m] ?? [];
+                return (
+                  <div key={m}>
+                    <p className="text-[11px] font-medium">{MODALITE_LABELS[m]}</p>
+                    {file.length === 0 ? (
+                      <p className="pl-4 text-[11px] text-muted-foreground">
+                        {m === "voix"
+                          ? "Aucune clé — Edge-TTS (gratuit) prend le relais."
+                          : "Aucune clé enregistrée pour cette modalité."}
+                      </p>
+                    ) : (
+                      <ol className="mt-0.5 list-decimal space-y-0.5 pl-4 text-[11px] text-muted-foreground">
+                        {file.map((ligne, i) => (
+                          <li
+                            key={i}
+                            className={i === 0 ? "font-medium text-foreground" : undefined}
+                          >
+                            {ligne}
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <p className="mt-2.5 text-[11px] text-muted-foreground">
+              Dans chaque file, la suivante n&apos;est essayée que si la précédente
+              échoue (quota atteint, clé révoquée, service indisponible). L&apos;ordre
+              suit votre clé principale, puis la qualité connue de chaque service.
               {scope === "organization" && (
                 <>
                   {" "}
@@ -265,17 +339,23 @@ export function ServerApiKeysPanel({
           const existing = stored.find((k) => k.provider === entry.provider);
           const draft = drafts[entry.provider] ?? "";
           const show = visible[entry.provider];
-          // OpenRouter manquait à l'appel : son champ « Modèle » n'était donc
-          // jamais rendu, alors que c'est le seul fournisseur pour lequel il
-          // est indispensable — sans identifiant, aucun modèle n'est désigné.
-          const isTextProvider = [
-            "anthropic", "openai", "gemini", "openrouter", "groq", "mistral", "deepseek",
-          ].includes(entry.provider);
+          // Le champ « modèle » n'a de sens que si le fournisseur en accepte
+          // un. Cette liste vivait en dur ici et oubliait OpenRouter ; elle
+          // vient désormais du catalogue serveur.
+          const isTextProvider = entry.modalites.length > 0 && entry.default_model !== "";
+          const nonBranchees = entry.modalites.filter(
+            (m) => !entry.modalites_operationnelles.includes(m)
+          );
 
           return (
             <div key={entry.provider} className="space-y-2 rounded-lg border p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <Label className="flex-1 text-sm font-medium">{entry.label}</Label>
+                {existing?.is_primary && (
+                  <Badge className="gap-1 text-[10px]">
+                    <Star className="h-2.5 w-2.5" /> Principale
+                  </Badge>
+                )}
                 {existing ? (
                   <Badge variant="success" className="font-mono text-[10px]">
                     {existing.preview}
@@ -295,7 +375,39 @@ export function ServerApiKeysPanel({
                 </a>
               </div>
 
+              {/* À quoi cette clé sert-elle ? La question restait sans réponse :
+                  rien ne distinguait un générateur d'images d'un moteur de
+                  texte, et l'ordre de la liste ne le disait pas non plus. */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {entry.modalites.map((m) => (
+                  <span
+                    key={m}
+                    className={
+                      entry.modalites_operationnelles.includes(m)
+                        ? "rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary"
+                        : "rounded-full border border-dashed px-2 py-0.5 text-[10px] text-muted-foreground"
+                    }
+                    title={
+                      entry.modalites_operationnelles.includes(m)
+                        ? "Génération branchée"
+                        : "Clé enregistrable et testable, génération pas encore branchée"
+                    }
+                  >
+                    {MODALITE_PASTILLE[m]}
+                  </span>
+                ))}
+              </div>
+
               <p className="text-[11px] text-muted-foreground">{entry.purpose}</p>
+
+              {nonBranchees.length > 0 && (
+                <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                  {nonBranchees.map((m) => MODALITE_PASTILLE[m]).join(" et ")} :
+                  la clé se conserve et se vérifie, mais la génération
+                  correspondante n&apos;est pas encore branchée dans le Course
+                  Builder.
+                </p>
+              )}
 
               <div className="flex flex-wrap gap-2">
                 <Input
@@ -422,20 +534,38 @@ export function ServerApiKeysPanel({
                   le compte — l'appel le moins cher qui prouve que la clé passe. */}
               {existing && (
                 <div className="space-y-1.5">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 text-[11px]"
-                    disabled={essai[entry.provider] === "loading"}
-                    onClick={() => tester(entry.provider)}
-                  >
-                    {essai[entry.provider] === "loading" ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : (
-                      <PlugZap className="h-3 w-3" />
+                  <div className="flex flex-wrap gap-1.5">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-[11px]"
+                      disabled={essai[entry.provider] === "loading"}
+                      onClick={() => tester(entry.provider)}
+                    >
+                      {essai[entry.provider] === "loading" ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <PlugZap className="h-3 w-3" />
+                      )}
+                      {isTextProvider ? "Tester la clé et le modèle" : "Tester la clé"}
+                    </Button>
+
+                    {/* La clé principale passe devant le classement de qualité
+                        pour les modalités qu'elle sait servir : c'est le seul
+                        moyen d'imposer un fournisseur au routeur. */}
+                    {!existing.is_primary && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 text-[11px]"
+                        disabled={saving === entry.provider}
+                        onClick={() => definirPrincipale(entry.provider)}
+                      >
+                        <Star className="h-3 w-3" />
+                        En faire ma clé principale
+                      </Button>
                     )}
-                    {isTextProvider ? "Tester la clé et le modèle" : "Tester la clé"}
-                  </Button>
+                  </div>
 
                   {(() => {
                     const resultat = essai[entry.provider];

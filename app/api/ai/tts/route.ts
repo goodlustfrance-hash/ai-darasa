@@ -30,9 +30,41 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
-  "Access-Control-Expose-Headers": "x-subtitles-vtt",
+  "Access-Control-Expose-Headers": "x-subtitles-vtt, x-voice-provider",
   "Access-Control-Max-Age": "86400",
 };
+
+/**
+ * Voix premium quand l'appelant est identifié ET qu'une clé est enregistrée.
+ *
+ * Rend `null` dans tous les autres cas, y compris en cas d'échec du
+ * fournisseur : Edge-TTS prend alors le relais. Une leçon muette parce
+ * qu'ElevenLabs a un quota épuisé serait une régression, pas une panne.
+ */
+async function voixPremium(
+  texte: string,
+  langue: string,
+  voixId?: string
+): Promise<{ mp3: Buffer; fournisseur: string } | null> {
+  try {
+    const { getCurrentUser } = await import("@/lib/auth");
+    const me = await getCurrentUser();
+    if (!me) return null;
+
+    const { clesPour, executerAvecReplis } = await import("@/lib/ai/router");
+    const cles = await clesPour("voix", me.role === "SUPER_ADMIN" ? null : me.orgId);
+    if (cles.length === 0) return null;
+
+    const { genererVoix } = await import("@/lib/ai/voix");
+    const { resultat } = await executerAvecReplis("voix", cles, (c) =>
+      genererVoix(c, { texte, langue, voixId })
+    );
+    return resultat;
+  } catch (e) {
+    console.error("[TTS] Voix premium indisponible, repli sur Edge-TTS :", e);
+    return null;
+  }
+}
 
 /** Requête préalable envoyée par le navigateur avant le POST inter-origine. */
 export async function OPTIONS() {
@@ -54,6 +86,27 @@ export async function POST(req: NextRequest) {
 
     const voice = voice_id || FALLBACK_VOICES[lang] || FALLBACK_VOICES.fr;
     const cleanText = text.slice(0, 5000); // limite raisonnable par leçon
+    const vttEstime = buildEstimatedVtt(cleanText);
+
+    // ── Voix premium, si une clé est enregistrée ──────────────────────────
+    //
+    // Réservée aux requêtes AUTHENTIFIÉES. Cette route est publique — les
+    // cours exportés (paquet SCORM, HTML autonome) l'appellent depuis un
+    // autre domaine, parfois depuis file://. Router ces appels anonymes vers
+    // ElevenLabs laisserait n'importe qui consommer les crédits d'une
+    // organisation. Eux gardent Edge-TTS, gratuit.
+    const premium = await voixPremium(cleanText, lang, voice_id);
+    if (premium) {
+      return new NextResponse(new Uint8Array(premium.mp3), {
+        headers: {
+          ...CORS_HEADERS,
+          "Content-Type": "audio/mpeg",
+          "x-subtitles-vtt": encodeURIComponent(vttEstime).slice(0, 30_000),
+          "x-voice-provider": premium.fournisseur,
+          "Cache-Control": "no-store",
+        },
+      });
+    }
 
     const { MsEdgeTTS, OUTPUT_FORMAT } = await import("msedge-tts");
     const tts = new MsEdgeTTS();
@@ -69,7 +122,7 @@ export async function POST(req: NextRequest) {
         ? (resolved as { audioStream: NodeJS.ReadableStream }).audioStream
         : (resolved as NodeJS.ReadableStream);
 
-    const vtt = buildEstimatedVtt(cleanText);
+    const vtt = vttEstime;
 
     // Diffusion au fil de l'eau : le navigateur commence à jouer dès les
     // premiers octets. Auparavant tout l'audio était accumulé en mémoire

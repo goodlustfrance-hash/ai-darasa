@@ -9,6 +9,7 @@ import {
   parseJsonResponse,
   type Provider,
 } from "@/lib/ai/providers";
+import { estFournisseurConnu } from "@/lib/ai/catalogue";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ export const maxDuration = 60;
 // On découvrait donc qu'un modèle n'existait pas au bout d'un cours entier.
 // ============================================================
 
+/** Fournisseurs dont on peut éprouver la clé par une vraie génération. */
 const PROVIDERS: Provider[] = [
   "anthropic",
   "openai",
@@ -59,6 +61,24 @@ const COMPTES_MEDIA: Record<
     url: "https://api.kie.ai/api/v1/chat/credit",
     entetes: (cle) => ({ Authorization: `Bearer ${cle}` }),
     quoi: "images et vidéos",
+  },
+  stability: {
+    url: "https://api.stability.ai/v1/user/account",
+    entetes: (cle) => ({ Authorization: `Bearer ${cle}` }),
+    quoi: "illustrations",
+  },
+  runway: {
+    url: "https://api.dev.runwayml.com/v1/organization",
+    entetes: (cle) => ({
+      Authorization: `Bearer ${cle}`,
+      "X-Runway-Version": "2024-11-06",
+    }),
+    quoi: "vidéos génératives",
+  },
+  heygen: {
+    url: "https://api.heygen.com/v2/user/remaining_quota",
+    entetes: (cle) => ({ "X-Api-Key": cle }),
+    quoi: "avatars parlants",
   },
 };
 
@@ -121,7 +141,17 @@ export async function POST(req: NextRequest) {
 
     const estMedia = provider in COMPTES_MEDIA;
     if (!PROVIDERS.includes(provider) && !estMedia) {
-      return NextResponse.json({ error: "Fournisseur inconnu." }, { status: 400 });
+      // Le fournisseur peut être connu du catalogue sans que son compte soit
+      // interrogeable : le dire vaut mieux que « fournisseur inconnu », qui
+      // laisserait croire à une faute de saisie.
+      return NextResponse.json(
+        {
+          error: estFournisseurConnu(provider)
+            ? `La clé ${provider} ne peut pas être éprouvée automatiquement : ce service n'expose pas d'appel de vérification gratuit. Elle sera essayée à la première génération.`
+            : "Fournisseur inconnu.",
+        },
+        { status: 400 }
+      );
     }
     if (scope === "platform" && me.role !== "SUPER_ADMIN") {
       return NextResponse.json({ error: "Réservé au Super Admin." }, { status: 403 });

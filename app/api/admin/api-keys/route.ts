@@ -3,8 +3,14 @@ import { and, eq, isNull } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, requireProAdmin } from "@/lib/auth";
 import { encryptSecret, previewKey } from "@/lib/crypto";
-import { DEFAULT_MODELS, PROVIDER_LABELS, type Provider } from "@/lib/ai/providers";
-import { fournisseursDisponibles } from "@/lib/ai-parsers/generate-json";
+import {
+  FOURNISSEURS,
+  MODALITES,
+  estFournisseurConnu,
+  estOperationnel,
+  validerFormatCle,
+} from "@/lib/ai/catalogue";
+import { itineraire } from "@/lib/ai/router";
 import { contexteDeGeneration } from "@/lib/ai-parsers/org-session";
 
 export const runtime = "nodejs";
@@ -18,17 +24,31 @@ export const dynamic = "force-dynamic";
 // JAMAIS renvoyées en clair — seul un aperçu masqué est exposé.
 // ============================================================
 
-const PROVIDERS: Provider[] = [
-  "anthropic",
-  "openai",
-  "gemini",
-  "openrouter",
-  "groq",
-  "mistral",
-  "deepseek",
-];
-const EXTRA_PROVIDERS = ["elevenlabs", "kie", "replicate"];
-const ALL_PROVIDERS = [...PROVIDERS, ...EXTRA_PROVIDERS];
+/**
+ * Le catalogue fait foi : ajouter un fournisseur là-bas suffit à le rendre
+ * saisissable, testable et routable ici. Les trois listes en dur qui
+ * coexistaient finissaient toujours par diverger.
+ */
+function catalog() {
+  return FOURNISSEURS.map((f) => ({
+    provider: f.id,
+    label: f.label,
+    purpose: f.purpose,
+    console: f.console,
+    // Le champ « modèle » ne vaut que pour les fournisseurs qui en acceptent
+    // un : proposer un modèle à HeyGen n'aurait aucun sens.
+    default_model: MODALITES.map((m) => f.aptitudes[m]?.modeleDefaut).find(Boolean) ?? "",
+    modeles_par_modalite: Object.fromEntries(
+      MODALITES.filter((m) => f.aptitudes[m]).map((m) => [m, f.aptitudes[m]!.modeleDefaut])
+    ),
+    modalites: MODALITES.filter((m) => f.aptitudes[m]),
+    modalites_operationnelles: MODALITES.filter((m) => f.aptitudes[m] && estOperationnel(f.id, m)),
+    modele_libre: Boolean(f.modeleLibre),
+    format_attendu: f.formatCle?.attendu ?? null,
+    model_examples: f.model_examples,
+    models_url: f.models_url,
+  }));
+}
 
 export async function GET(req: NextRequest) {
   if (!isDbConfigured()) {
@@ -48,12 +68,15 @@ export async function GET(req: NextRequest) {
     // réponse doit venir du MÊME calcul que le générateur, sinon le panneau
     // annonce une chose et la génération en fait une autre.
     const contexte = await contexteDeGeneration();
-    let ordre: string[] = [];
+    let routage: Awaited<ReturnType<typeof itineraire>> | null = null;
     try {
-      ordre = await fournisseursDisponibles(contexte.orgId);
+      routage = await itineraire(contexte.orgId);
     } catch (e) {
-      console.error("api-keys: ordre des fournisseurs indisponible", e);
+      console.error("api-keys: itinéraire indisponible", e);
     }
+    // `generation_order` reste rendu pour ne pas casser l'affichage existant :
+    // c'est la file du texte, la seule que le panneau montrait jusqu'ici.
+    const ordre = routage?.texte ?? [];
 
     if (scope === "organization" && !me.orgId) {
       return NextResponse.json({
@@ -61,6 +84,7 @@ export async function GET(req: NextRequest) {
         keys: [],
         catalog: catalog(),
         generation_order: ordre,
+        routage,
         generation_scope: contexte.libelle,
       });
     }
@@ -78,12 +102,15 @@ export async function GET(req: NextRequest) {
       scope,
       catalog: catalog(),
       generation_order: ordre,
+      routage,
       generation_scope: contexte.libelle,
       keys: rows.map((k) => ({
         provider: k.provider,
         preview: k.keyPreview,
         model: k.model,
         is_active: k.isActive,
+        is_primary: k.isPrimary,
+        priority: k.priority,
         created_at: k.createdAt,
       })),
     });
@@ -108,7 +135,7 @@ export async function POST(req: NextRequest) {
     const model = String(body.model ?? "").trim() || null;
     const scope = body.scope === "platform" ? "platform" : "organization";
 
-    if (!ALL_PROVIDERS.includes(provider)) {
+    if (!estFournisseurConnu(provider)) {
       return NextResponse.json({ error: "Fournisseur inconnu." }, { status: 400 });
     }
     if (scope === "platform" && me.role !== "SUPER_ADMIN") {
@@ -142,6 +169,14 @@ export async function POST(req: NextRequest) {
         );
       await audit(me.id, "apikey.deleted", "api_key", provider, { scope });
       return NextResponse.json({ ok: true, deleted: true });
+    }
+
+    // Une clé tronquée au copier-coller ne se découvrait qu'à la première
+    // génération, plusieurs minutes plus tard, sur un message venu du
+    // fournisseur. Le contrôle de forme la refuse tout de suite.
+    const defautDeForme = validerFormatCle(provider, apiKey);
+    if (defautDeForme) {
+      return NextResponse.json({ error: defautDeForme }, { status: 400 });
     }
 
     const encrypted = encryptSecret(apiKey);
@@ -187,7 +222,8 @@ export async function POST(req: NextRequest) {
 }
 
 // ============================================================
-// PATCH /api/admin/api-keys — change le MODÈLE, sans toucher à la clé.
+// PATCH /api/admin/api-keys — change le MODÈLE ou désigne la clé
+// PRINCIPALE, sans toucher au secret.
 //
 // L'enregistrement exigeait une clé : la laisser vide valait suppression.
 // Changer de modèle imposait donc de retrouver la clé d'origine et de la
@@ -204,10 +240,14 @@ export async function PATCH(req: NextRequest) {
     const me = await requireProAdmin();
     const body = await req.json();
     const provider = String(body.provider ?? "");
-    const model = String(body.model ?? "").trim() || null;
     const scope = body.scope === "platform" ? "platform" : "organization";
+    // `model` absent = on ne touche pas au modèle ; chaîne vide = on le
+    // remet au défaut. Les deux cas ne se confondent pas.
+    const changeModele = body.model !== undefined;
+    const model = changeModele ? String(body.model ?? "").trim() || null : null;
+    const principale = body.is_primary === true;
 
-    if (!ALL_PROVIDERS.includes(provider)) {
+    if (!estFournisseurConnu(provider)) {
       return NextResponse.json({ error: "Fournisseur inconnu." }, { status: 400 });
     }
     if (scope === "platform" && me.role !== "SUPER_ADMIN") {
@@ -247,10 +287,31 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    await db.update(schema.apiKeys).set({ model }).where(eq(schema.apiKeys.id, existing.id));
-    await audit(me.id, "apikey.model", "api_key", provider, { scope, model });
+    // Une seule clé principale par portefeuille : désigner celle-ci démarque
+    // les autres. Deux « principales » ne voudraient rien dire pour le
+    // routeur, qui n'a qu'une première place à donner.
+    if (principale) {
+      await db
+        .update(schema.apiKeys)
+        .set({ isPrimary: false })
+        .where(orgId ? eq(schema.apiKeys.orgId, orgId) : isNull(schema.apiKeys.orgId));
+    }
 
-    return NextResponse.json({ ok: true, model });
+    await db
+      .update(schema.apiKeys)
+      .set({
+        ...(changeModele ? { model } : {}),
+        ...(body.is_primary !== undefined ? { isPrimary: principale } : {}),
+      })
+      .where(eq(schema.apiKeys.id, existing.id));
+
+    await audit(me.id, "apikey.model", "api_key", provider, {
+      scope,
+      ...(changeModele ? { model } : {}),
+      ...(body.is_primary !== undefined ? { principale } : {}),
+    });
+
+    return NextResponse.json({ ok: true, model, is_primary: principale });
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
     console.error("api-keys PATCH error:", e);
@@ -258,89 +319,3 @@ export async function PATCH(req: NextRequest) {
   }
 }
 
-function catalog() {
-  return [
-    {
-      provider: "anthropic",
-      label: PROVIDER_LABELS.anthropic,
-      purpose: "Génération de cours — qualité rédactionnelle maximale",
-      default_model: DEFAULT_MODELS.anthropic,
-      console: "https://console.anthropic.com/settings/keys",
-    },
-    {
-      provider: "openai",
-      label: PROVIDER_LABELS.openai,
-      purpose: "Génération de cours — GPT-4o",
-      default_model: DEFAULT_MODELS.openai,
-      console: "https://platform.openai.com/api-keys",
-    },
-    {
-      provider: "gemini",
-      label: PROVIDER_LABELS.gemini,
-      purpose: "Génération de cours — offre gratuite généreuse",
-      default_model: DEFAULT_MODELS.gemini,
-      console: "https://aistudio.google.com/apikey",
-    },
-    {
-      provider: "openrouter",
-      label: PROVIDER_LABELS.openrouter,
-      purpose:
-        "Une seule clé pour des centaines de modèles (Claude, GPT, Llama, Mistral…). Le modèle s'écrit « fournisseur/modèle » — copiez l'identifiant exact depuis le catalogue OpenRouter, il ne s'invente pas.",
-      default_model: DEFAULT_MODELS.openrouter,
-      console: "https://openrouter.ai/keys",
-      model_examples: [
-        "openai/gpt-4o-mini",
-        "anthropic/claude-3.5-haiku",
-        "google/gemini-flash-1.5",
-        "mistralai/mistral-small",
-        "meta-llama/llama-3.3-70b-instruct",
-      ],
-      models_url: "https://openrouter.ai/models",
-    },
-    {
-      provider: "groq",
-      label: PROVIDER_LABELS.groq,
-      purpose: "Génération de cours — Llama 3.3 70B, inférence ultra-rapide, gratuit",
-      default_model: DEFAULT_MODELS.groq,
-      console: "https://console.groq.com/keys",
-    },
-    {
-      provider: "mistral",
-      label: PROVIDER_LABELS.mistral,
-      purpose:
-        "Génération de cours. Préférez un modèle « small » : les gros modèles dépassent souvent la limite de 60 s d'une leçon.",
-      default_model: DEFAULT_MODELS.mistral,
-      console: "https://console.mistral.ai/api-keys/",
-      model_examples: ["mistral-small-latest", "open-mistral-nemo", "mistral-large-latest"],
-      models_url: "https://docs.mistral.ai/getting-started/models/models_overview/",
-    },
-    {
-      provider: "deepseek",
-      label: PROVIDER_LABELS.deepseek,
-      purpose: "Génération de cours — très performant et peu coûteux",
-      default_model: DEFAULT_MODELS.deepseek,
-      console: "https://platform.deepseek.com/api_keys",
-    },
-    {
-      provider: "elevenlabs",
-      label: "ElevenLabs",
-      purpose: "Voix off ultra-réalistes (sinon Edge-TTS gratuit)",
-      default_model: "",
-      console: "https://elevenlabs.io/app/settings/api-keys",
-    },
-    {
-      provider: "replicate",
-      label: "Replicate",
-      purpose: "Génération d'images et de vidéos premium",
-      default_model: "",
-      console: "https://replicate.com/account/api-tokens",
-    },
-    {
-      provider: "kie",
-      label: "kie.ai",
-      purpose: "Images et vidéos IA premium (Flux, Veo)",
-      default_model: "",
-      console: "https://kie.ai/api-key",
-    },
-  ];
-}
