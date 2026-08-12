@@ -222,7 +222,21 @@ export const COVER_GRADIENTS = [
   { label: "Prune",           value: "from-purple-700 to-fuchsia-500" },
   { label: "Ardoise",         value: "from-slate-700 to-slate-400" },
   { label: "Or",              value: "from-yellow-500 to-amber-300" },
+  // Une vignette n'appelle pas toujours la couleur : un logo sur fond blanc
+  // s'y noyait, et « transparent » laisse la carte transparaître.
+  { label: "Blanc",           value: "from-white to-white" },
+  { label: "Transparent",     value: "from-transparent to-transparent" },
 ] as const;
+
+/**
+ * Ces deux fonds n'ont pas de couleur propre : sans contour, leur pastille
+ * de choix serait invisible sur la carte, et la vignette sans bord.
+ */
+export function fondSansCouleur(value?: string): "blanc" | "transparent" | null {
+  if (value === "from-white to-white") return "blanc";
+  if (value === "from-transparent to-transparent") return "transparent";
+  return null;
+}
 
 export interface Course {
   id: string;

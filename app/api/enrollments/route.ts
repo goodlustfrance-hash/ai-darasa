@@ -11,7 +11,27 @@ export const dynamic = "force-dynamic";
 // POST /api/enrollments
 // L'étudiant connecté demande l'accès à un cours.
 // Crée une inscription en statut PENDING — l'Admin PRO doit valider.
+//
+// Formation payante : l'étudiant déclare comment il a réglé. Rien n'est
+// encaissé ici — la plateforme ne touche pas l'argent, qui va directement à
+// l'organisme. C'est le formateur (ou le Super Admin) qui constate le
+// paiement et ouvre l'accès. Le montant est lu sur la formation, jamais reçu
+// du navigateur : un prix envoyé par le client se négocierait tout seul.
 // ============================================================
+
+const MOYENS = ["transfer", "mobile_money", "card", "paypal", "cash"];
+
+/** Prix affiché d'une formation, tel qu'enregistré par son organisme. */
+function tarif(content: Record<string, unknown> | null): {
+  montant: number;
+  devise: string;
+} {
+  const brut = Number((content?.price as number | undefined) ?? 0);
+  return {
+    montant: Number.isFinite(brut) && brut > 0 ? Math.round(brut) : 0,
+    devise: String((content?.currency as string | undefined) ?? "EUR").slice(0, 8),
+  };
+}
 
 export async function POST(req: NextRequest) {
   if (!isDbConfigured()) {
@@ -39,6 +59,7 @@ export async function POST(req: NextRequest) {
         orgId: schema.courses.orgId,
         title: schema.courses.title,
         isPublished: schema.courses.isPublished,
+        content: schema.courses.contentJson,
       })
       .from(schema.courses)
       .where(eq(schema.courses.id, courseId))
@@ -63,6 +84,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, status: existing.status, message: `Vous êtes ${label} à ce cours.` });
     }
 
+    // Formation payante : le règlement se déclare avec la demande. Sans ce
+    // contrôle, une formation à 250 € s'obtenait d'un clic, et le formateur
+    // validait sans savoir si quoi que ce soit avait été versé.
+    const prix = tarif(course.content);
+    const moyen = String(body.payment_method ?? "").trim();
+    const reference = String(body.payment_reference ?? "").trim().slice(0, 200);
+
+    if (prix.montant > 0 && !MOYENS.includes(moyen)) {
+      return NextResponse.json(
+        {
+          error: "Cette formation est payante : indiquez comment vous l'avez réglée.",
+          payment_required: true,
+          amount: prix.montant,
+          currency: prix.devise,
+        },
+        { status: 402 }
+      );
+    }
+
     // Créer l'inscription en PENDING
     const enrollmentId = crypto.randomUUID();
     await db.insert(schema.enrollments).values({
@@ -72,6 +112,11 @@ export async function POST(req: NextRequest) {
       status: "PENDING",
       progressPercentage: 0,
       completed: false,
+      amount: prix.montant > 0 ? prix.montant : null,
+      currency: prix.montant > 0 ? prix.devise : null,
+      paymentMethod: prix.montant > 0 ? moyen : null,
+      paymentReference: prix.montant > 0 && reference ? reference : null,
+      paymentDeclaredAt: prix.montant > 0 ? new Date() : null,
     });
 
     // Prévenir les formateurs de l'organisation propriétaire du cours.
@@ -110,6 +155,10 @@ export async function POST(req: NextRequest) {
         studentEmail: me.email,
         courseTitle: course.title,
         orgName: me.organization?.name ?? undefined,
+        paiement:
+          prix.montant > 0
+            ? { montant: prix.montant, devise: prix.devise, moyen, reference: reference || null }
+            : null,
       });
     } catch (err) {
       console.error("[EMAIL] Échec de la notification de demande de formation", err);
@@ -119,7 +168,10 @@ export async function POST(req: NextRequest) {
       ok: true,
       enrollmentId,
       status: "PENDING",
-      message: "Demande d'inscription envoyée. Votre formateur doit valider l'accès.",
+      message:
+        prix.montant > 0
+          ? "Demande envoyée avec votre règlement. L'accès s'ouvre dès que le paiement est constaté."
+          : "Demande d'inscription envoyée. Votre formateur doit valider l'accès.",
     });
   } catch (e) {
     if (e instanceof AuthError) {

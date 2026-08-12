@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, CheckCircle2, ChevronDown, ChevronRight, Loader2, Search, Trash2, UserPlus, X, XCircle } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, ChevronRight, Loader2, LogIn, Search, Trash2, UserPlus, X, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -63,6 +63,7 @@ export function PeopleTable({
   defaultOrgId = null,
   allowRoleChange = false,
   dbMode = false,
+  allowImpersonate = false,
   onRefresh,
 }: {
   people: Person[];
@@ -73,6 +74,8 @@ export function PeopleTable({
   allowRoleChange?: boolean;
   /** Base configurée : création et suppression passent par l'API */
   dbMode?: boolean;
+  /** Le Super Admin peut ouvrir le compte pour voir ce que la personne voit */
+  allowImpersonate?: boolean;
   onRefresh: () => void;
 }) {
   const [query, setQuery] = React.useState("");
@@ -89,6 +92,41 @@ export function PeopleTable({
   const [enrollAction, setEnrollAction] = React.useState<Record<string, "idle" | "loading" | "approved" | "rejected">>({});
   // userId → "idle"|"loading"|"activated"
   const [activateAction, setActivateAction] = React.useState<Record<string, "idle" | "loading" | "activated">>({});
+  // Compte en cours d'ouverture par le Super Admin
+  const [ouverture, setOuverture] = React.useState<string | null>(null);
+
+  /**
+   * Ouvre le compte d'un formateur ou d'un étudiant.
+   *
+   * Répondre à « pourquoi ne voit-il pas sa formation ? » demandait jusqu'ici
+   * de croire l'intéressé sur parole : rien ne permettait de regarder son
+   * écran. La session du Super Admin est mise de côté, pas fermée.
+   */
+  async function ouvrirCompte(p: Person) {
+    if (
+      !confirm(
+        `Ouvrir le compte de ${p.name || p.email} ?\n\nVous verrez exactement ses écrans. Un bandeau vous permettra de revenir au vôtre.`
+      )
+    ) {
+      return;
+    }
+    setOuverture(p.id);
+    setErreur(null);
+    try {
+      const res = await fetch("/api/admin/super/impersonate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: p.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Ouverture impossible.");
+      // Rechargement complet : les écrans mémorisent le rôle côté navigateur.
+      window.location.href = data.redirect ?? "/";
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Erreur inattendue.");
+      setOuverture(null);
+    }
+  }
 
   async function approveEnrollment(enrollmentId: string, action: "APPROVED" | "REVOKED") {
     setEnrollAction((prev) => ({ ...prev, [enrollmentId]: "loading" }));
@@ -472,6 +510,23 @@ export function PeopleTable({
                       </td>
                       <td className="p-4">
                         <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+                          {allowImpersonate && p.account_status !== "PENDING" && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 gap-1 px-2 text-xs"
+                              title="Voir la plateforme avec ses yeux"
+                              disabled={ouverture === p.id}
+                              onClick={() => ouvrirCompte(p)}
+                            >
+                              {ouverture === p.id ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <LogIn className="h-3 w-3" />
+                              )}
+                              Ouvrir
+                            </Button>
+                          )}
                           <Button
                             variant="ghost"
                             size="sm"

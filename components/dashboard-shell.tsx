@@ -10,6 +10,7 @@ import { NAV, estActif, sectionPour } from "@/lib/nav";
 import { clearLocalSession, useRole } from "@/lib/role";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { ConsultationBanner } from "@/components/consultation-banner";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -126,6 +127,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             : "pt-14 px-3 pb-8 md:pt-0 md:ml-64 md:px-8 md:py-10"
         )}
       >
+        {/* Rappel permanent : sans lui, le Super Admin ne saurait plus de
+            quel compte il agit, ni comment revenir au sien. */}
+        <ConsultationBanner />
         {children}
       </main>
     </>

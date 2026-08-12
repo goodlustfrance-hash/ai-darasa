@@ -92,12 +92,74 @@ export function documentDepuisCours(c: Course): DocumentCourse {
   };
 }
 
+/**
+ * Un module replié, leçons cachées.
+ *
+ * Sur une formation de cinq modules et quinze leçons, la liste dépliée
+ * occupait deux écrans de téléphone avant le bouton d'inscription : le
+ * visiteur faisait défiler un sommaire au lieu de choisir.
+ */
+function ModuleRepliable({
+  index,
+  titre,
+  ouvertParDefaut,
+  teinte,
+  children,
+  compteur,
+}: {
+  index: number;
+  titre: string;
+  ouvertParDefaut: boolean;
+  teinte?: string;
+  children: React.ReactNode;
+  compteur: string;
+}) {
+  const [ouvert, setOuvert] = React.useState(ouvertParDefaut);
+
+  return (
+    <div className="overflow-hidden rounded-lg border">
+      <button
+        type="button"
+        onClick={() => setOuvert((v) => !v)}
+        aria-expanded={ouvert}
+        className="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-muted/50"
+      >
+        <span
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+          style={{ backgroundColor: teinte ?? "#0f1f3d" }}
+        >
+          {index + 1}
+        </span>
+        {/* `min-w-0` + `break-words` : sans eux, un titre long ne se coupait
+            pas et écrasait la colonne jusqu'à un mot par ligne sur mobile. */}
+        <span className="min-w-0 flex-1 break-words text-sm font-semibold sm:text-base">
+          {titre}
+        </span>
+        <span className="shrink-0 text-[10px] text-muted-foreground">{compteur}</span>
+        <svg
+          viewBox="0 0 24 24"
+          className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${
+            ouvert ? "rotate-90" : ""
+          }`}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {ouvert && <div className="border-t bg-muted/20 px-4 py-3">{children}</div>}
+    </div>
+  );
+}
+
 export function CourseDocument({
   course,
   brand,
   accent,
   action,
   labels,
+  pliable = false,
 }: {
   course: DocumentCourse;
   /** Absent : la pastille « Cours généré » du formateur */
@@ -107,6 +169,8 @@ export function CourseDocument({
   /** Bouton affiché en haut à droite */
   action?: React.ReactNode;
   labels?: { generated?: string; objectives?: string; modules?: string; lessons?: string; quiz?: string };
+  /** Modules repliés en accordéon — la fiche publique, où la place manque */
+  pliable?: boolean;
 }) {
   const l = {
     generated: labels?.generated ?? "Cours généré ✨",
@@ -120,7 +184,10 @@ export function CourseDocument({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      {/* Sur mobile, le bouton restait sur la même ligne et laissait au titre
+          une colonne d'une centaine de pixels : chaque mot tombait sur sa
+          propre ligne. Les deux blocs s'empilent désormais sous 640 px. */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           {brand ? (
             // La formation appartient à l'organisation : c'est sa marque, et
@@ -146,9 +213,11 @@ export function CourseDocument({
             <Badge className="mb-2">{l.generated}</Badge>
           )}
 
-          <h2 className="text-2xl font-bold leading-snug">{course.title}</h2>
+          <h2 className="break-words text-xl font-bold leading-snug sm:text-2xl">
+            {course.title}
+          </h2>
           {course.description && (
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-2 break-words text-sm leading-relaxed text-muted-foreground">
               {course.description}
             </p>
           )}
@@ -181,28 +250,56 @@ export function CourseDocument({
           {course.modules.length > 1 ? "s" : ""} · {totalLecons} {l.lessons}
           {totalLecons > 1 ? "s" : ""}
         </h3>
-        {course.modules.map((mod, mi) => (
-          <div key={mi} className="rounded-lg border p-4">
-            <p className="font-semibold">
-              Module {mi + 1} — {mod.title}
-            </p>
-            <ul className="mt-2 space-y-1">
+        {course.modules.map((mod, mi) => {
+          const lecons = (
+            <ul className="space-y-1.5">
               {mod.lessons.map((lesson, li) => (
-                <li key={li} className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <span className="text-xs text-primary" style={teinte ? { color: teinte } : undefined}>
+                <li
+                  key={li}
+                  className="flex items-start gap-2 text-sm text-muted-foreground"
+                >
+                  <span
+                    className="shrink-0 text-xs text-primary"
+                    style={teinte ? { color: teinte } : undefined}
+                  >
                     {mi + 1}.{li + 1}
                   </span>
-                  {lesson.title}
+                  <span className="min-w-0 flex-1 break-words">{lesson.title}</span>
                   {lesson.quiz > 0 && (
-                    <Badge variant="secondary" className="ml-auto shrink-0 text-[10px]">
+                    <Badge variant="secondary" className="shrink-0 text-[10px]">
                       {lesson.quiz} {l.quiz}
                     </Badge>
                   )}
                 </li>
               ))}
             </ul>
-          </div>
-        ))}
+          );
+
+          if (!pliable) {
+            return (
+              <div key={mi} className="rounded-lg border p-4">
+                <p className="break-words font-semibold">
+                  Module {mi + 1} — {mod.title}
+                </p>
+                <div className="mt-2">{lecons}</div>
+              </div>
+            );
+          }
+
+          return (
+            <ModuleRepliable
+              key={mi}
+              index={mi}
+              titre={mod.title}
+              // Le premier module ouvert donne le ton sans dérouler le reste.
+              ouvertParDefaut={mi === 0}
+              teinte={teinte}
+              compteur={`${mod.lessons.length} ${l.lessons}${mod.lessons.length > 1 ? "s" : ""}`}
+            >
+              {lecons}
+            </ModuleRepliable>
+          );
+        })}
       </div>
     </div>
   );

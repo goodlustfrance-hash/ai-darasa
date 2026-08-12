@@ -25,7 +25,7 @@ import {
 import { FONTS, FONT_CATEGORIES } from "@/lib/fonts";
 import { DEFAULT_VOICE_SETTINGS } from "@/lib/speech";
 import { DEFAULT_VOICE_ID, voicesForLang } from "@/lib/voices";
-import { COURSE_CATEGORIES, COVER_GRADIENTS } from "@/lib/types";
+import { COURSE_CATEGORIES, COVER_GRADIENTS, fondSansCouleur } from "@/lib/types";
 import type { Course, CourseTheme, CourseVoiceSettings } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -140,7 +140,10 @@ export function CourseAppearance({
         <div
           className={cn(
             "relative flex aspect-video items-end overflow-hidden rounded-lg bg-gradient-to-br p-2",
-            course.cover_gradient ?? COVER_GRADIENTS[0].value
+            course.cover_gradient ?? COVER_GRADIENTS[0].value,
+            // Sans bord, une vignette blanche ou transparente se confond avec
+            // le panneau : on ne verrait plus où commence la formation.
+            fondSansCouleur(course.cover_gradient) && "border"
           )}
         >
           {course.cover_image && (
@@ -163,21 +166,28 @@ export function CourseAppearance({
           Dégradé — visible autour de l&apos;image, et à sa place si aucune couverture
         </p>
         <div className="flex flex-wrap gap-1.5">
-          {COVER_GRADIENTS.map((g) => (
-            <button
-              key={g.value}
-              type="button"
-              title={g.label}
-              onClick={() => onCoverChange?.({ cover_gradient: g.value })}
-              className={cn(
-                "h-7 w-7 rounded-md bg-gradient-to-br ring-offset-1 transition-all",
-                g.value,
-                (course.cover_gradient ?? COVER_GRADIENTS[0].value) === g.value
-                  ? "ring-2 ring-primary"
-                  : "hover:scale-110"
-              )}
-            />
-          ))}
+          {COVER_GRADIENTS.map((g) => {
+            const neutre = fondSansCouleur(g.value);
+            return (
+              <button
+                key={g.value}
+                type="button"
+                title={g.label}
+                onClick={() => onCoverChange?.({ cover_gradient: g.value })}
+                className={cn(
+                  "h-7 w-7 rounded-md bg-gradient-to-br ring-offset-1 transition-all",
+                  g.value,
+                  // Une pastille blanche sur fond blanc ne se voit pas :
+                  // le contour est ici ce qui la rend cliquable à l'œil.
+                  neutre === "blanc" && "border border-gray-300",
+                  neutre === "transparent" && "border border-dashed border-gray-400",
+                  (course.cover_gradient ?? COVER_GRADIENTS[0].value) === g.value
+                    ? "ring-2 ring-primary"
+                    : "hover:scale-110"
+                )}
+              />
+            );
+          })}
         </div>
 
         <p className="pt-1 text-[11px] text-muted-foreground">Couleur de la pastille</p>

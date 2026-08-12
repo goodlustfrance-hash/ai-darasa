@@ -124,6 +124,7 @@ export default function AllUsersPage() {
         orgs={orgs}
         showOrg
         allowRoleChange
+        allowImpersonate={dbMode}
         dbMode={dbMode}
         onRefresh={refresh}
       />

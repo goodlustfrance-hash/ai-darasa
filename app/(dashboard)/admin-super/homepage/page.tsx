@@ -26,6 +26,7 @@ import {
   type FeaturedCourse,
 } from "@/lib/featured-courses";
 import { Input } from "@/components/ui/input";
+import { fondSansCouleur } from "@/lib/types";
 import { cn } from "@/lib/utils";
 // ── Icônes des sections ───────────────────────────────────────────────────────
 const SECTION_ICONS: Record<keyof HomepageSettings["sections"], React.ElementType> = {
@@ -787,6 +788,10 @@ export default function HomepageCustomizePage() {
                           className={cn(
                             "h-7 w-14 rounded border-2 transition-transform hover:scale-105 bg-gradient-to-br",
                             g.value,
+                            // Blanc et transparent n'ont pas de couleur : sans
+                            // trait, leur pastille serait introuvable.
+                            fondSansCouleur(g.value) === "blanc" && "outline outline-1 outline-gray-300",
+                            fondSansCouleur(g.value) === "transparent" && "outline outline-1 outline-dashed outline-gray-400",
                             f.cover_gradient === g.value ? "border-[#0f1f3d] scale-105" : "border-transparent"
                           )} />
                       ))}

@@ -42,7 +42,22 @@ interface PendingEnrollment {
   student_email: string;
   course_title: string;
   created_at: string;
+  /** Organisme propriétaire — renseigné côté Super Admin uniquement */
+  organization?: string | null;
+  /** Formation payante : montant figé au moment de la demande */
+  amount?: number | null;
+  currency?: string | null;
+  payment_method?: string | null;
+  payment_reference?: string | null;
 }
+
+const MOYENS_LABEL: Record<string, string> = {
+  transfer: "Virement bancaire",
+  mobile_money: "Mobile money",
+  card: "Carte bancaire",
+  paypal: "PayPal",
+  cash: "Espèces, en main propre",
+};
 
 interface CourseRef {
   id: string;
@@ -389,7 +404,7 @@ export function ApprovalsPanel() {
       </Card>
 
       {/* Demandes d'accès à une formation (étudiants déjà validés) */}
-      {scope === "organization" && demandes.length > 0 && (
+      {demandes.length > 0 && (
         <Card className="glass border-0">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -419,7 +434,33 @@ export function ApprovalsPanel() {
                     <p className="mt-0.5 text-xs">
                       <span className="text-muted-foreground">Formation demandée : </span>
                       <span className="font-medium">{d.course_title}</span>
+                      {d.organization && (
+                        <span className="text-muted-foreground"> · {d.organization}</span>
+                      )}
                     </p>
+
+                    {/* Accorder l'accès à une formation payante sans voir le
+                        règlement annoncé revenait à l'offrir : le montant, le
+                        moyen et la référence sont ici, sous les yeux. */}
+                    {d.amount != null && d.amount > 0 && (
+                      <div className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px]">
+                        <p className="font-semibold text-amber-700 dark:text-amber-300">
+                          Règlement déclaré : {d.amount} {d.currency ?? "EUR"}
+                          {d.payment_method
+                            ? ` — ${MOYENS_LABEL[d.payment_method] ?? d.payment_method}`
+                            : ""}
+                        </p>
+                        {d.payment_reference && (
+                          <p className="mt-0.5 text-muted-foreground">
+                            Référence : <span className="font-mono">{d.payment_reference}</span>
+                          </p>
+                        )}
+                        <p className="mt-0.5 text-muted-foreground">
+                          Vérifiez la réception sur votre compte avant d&apos;accorder
+                          l&apos;accès — la plateforme n&apos;encaisse rien.
+                        </p>
+                      </div>
+                    )}
                   </div>
                   <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Clock className="h-3.5 w-3.5" />

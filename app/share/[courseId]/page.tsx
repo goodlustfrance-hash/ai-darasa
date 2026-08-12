@@ -7,13 +7,11 @@ import {
   BookOpen,
   Building2,
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
   Copy,
   Download,
   GraduationCap,
   Layers,
-  Lock,
 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -59,48 +57,6 @@ interface CoursPublic {
   price?: number;
   currency?: string;
   modules: ModulePublic[];
-}
-
-function ModuleAccordionPublic({ mod, index }: { mod: ModulePublic; index: number }) {
-  const [open, setOpen] = React.useState(index === 0);
-  return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left hover:bg-gray-50"
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0f1f3d] text-xs font-bold text-white">
-            {index + 1}
-          </span>
-          <span className="font-semibold text-gray-900 truncate">{mod.title}</span>
-          <Badge variant="secondary" className="shrink-0 text-[10px]">
-            {mod.lessons?.length ?? 0} leçon{(mod.lessons?.length ?? 0) > 1 ? "s" : ""}
-          </Badge>
-        </div>
-        {open ? (
-          <ChevronDown className="h-4 w-4 shrink-0 text-gray-400" />
-        ) : (
-          <ChevronRight className="h-4 w-4 shrink-0 text-gray-400" />
-        )}
-      </button>
-
-      {open && (
-        <ul className="divide-y border-t bg-gray-50/50">
-          {(mod.lessons ?? []).map((lesson, li) => (
-            <li key={lesson.id ?? li} className="flex items-center gap-3 px-5 py-3">
-              <Lock className="h-3.5 w-3.5 shrink-0 text-gray-300" />
-              <span className="flex-1 truncate text-sm text-gray-700">{lesson.title}</span>
-              {(lesson.blocks_count ?? 0) > 0 && (
-                <span className="text-[10px] text-gray-400">{lesson.blocks_count} blocs</span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
 }
 
 /**
@@ -165,6 +121,10 @@ export default function SharePage() {
     "idle" | "loading" | "sent" | "approved" | "error"
   >("idle");
   const [messageDemande, setMessageDemande] = React.useState<string | null>(null);
+  // Règlement déclaré sur une formation payante. La plateforme n'encaisse
+  // rien : l'étudiant paie l'organisme, puis dit ici comment il l'a fait.
+  const [moyen, setMoyen] = React.useState("");
+  const [reference, setReference] = React.useState("");
 
   React.useEffect(() => {
     fetch(`/api/share/${courseId}`)
@@ -188,7 +148,13 @@ export default function SharePage() {
       const res = await fetch("/api/enrollments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ courseId }),
+        body: JSON.stringify({
+          courseId,
+          // Formation gratuite : ces deux champs restent vides et le serveur
+          // les ignore. C'est lui qui décide si un règlement est exigé.
+          payment_method: moyen,
+          payment_reference: reference,
+        }),
       });
       if (res.status === 401) {
         window.location.href = `/login?next=${encodeURIComponent(`/share/${courseId}`)}`;
@@ -208,6 +174,8 @@ export default function SharePage() {
   // le visiteur consulte, pas celle de la plateforme.
   const couleurPrimaire = brand?.primaryColor || "#0f1f3d";
   const couleurSecondaire = brand?.secondaryColor || "#f97316";
+
+  const estPayant = Boolean(course && course.price && course.price > 0);
 
   // Le code de l'organisme accompagne le lien d'inscription : le formulaire
   // le pré-remplit, et le visiteur n'a plus à deviner quel organisme choisir.
@@ -340,14 +308,22 @@ export default function SharePage() {
         </span>
       );
     }
+    // Formation payante : tant que le règlement n'est pas déclaré, le bouton
+    // reste fermé. L'accorder sans cette information reviendrait à l'offrir.
+    const bloqueParPaiement = estPayant && !moyen;
     return (
       <Button
         className={classes}
         style={{ backgroundColor: couleurSecondaire }}
-        disabled={demande === "loading"}
+        disabled={demande === "loading" || bloqueParPaiement}
+        title={bloqueParPaiement ? "Indiquez d'abord comment vous avez réglé" : undefined}
         onClick={demanderAcces}
       >
-        {demande === "loading" ? "Envoi…" : "Demander l'accès"}
+        {demande === "loading"
+          ? "Envoi…"
+          : estPayant
+            ? "Envoyer ma demande"
+            : "Demander l'accès"}
         <ChevronRight className="h-4 w-4" />
       </Button>
     );
@@ -429,7 +405,11 @@ export default function SharePage() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
           <div className="absolute bottom-5 left-6 right-6">
             <p className="mb-2 text-xs font-medium uppercase tracking-wider text-white/70">Formation</p>
-            <h1 className="text-2xl font-bold leading-snug text-white drop-shadow">{course.title}</h1>
+            {/* `break-words` : un titre à rallonge débordait de la vignette
+                sur un écran étroit au lieu de se couper. */}
+            <h1 className="break-words text-lg font-bold leading-snug text-white drop-shadow sm:text-2xl">
+              {course.title}
+            </h1>
           </div>
           {!course.is_published && (
             <Badge variant="warning" className="absolute right-4 top-4">Brouillon</Badge>
@@ -470,6 +450,7 @@ export default function SharePage() {
             brand={{ name: brand?.name ?? "AI Darasa", logoUrl: brand?.logoUrl ?? null }}
             accent={couleurPrimaire}
             action={cta("S'inscrire", "rounded-full px-5 text-white hover:opacity-90")}
+            pliable
           />
         </div>
 
@@ -491,18 +472,9 @@ export default function SharePage() {
           </div>
         )}
 
-        {course.modules.length > 0 && (
-          <section>
-            <h2 className="mb-4 text-lg font-bold" style={{ color: couleurPrimaire }}>
-              Programme détaillé
-            </h2>
-            <div className="space-y-3">
-              {course.modules.map((mod, i) => (
-                <ModuleAccordionPublic key={mod.id} mod={mod} index={i} />
-              ))}
-            </div>
-          </section>
-        )}
+        {/* « Programme détaillé » répétait, en accordéon, la liste que le
+            document affichait déjà juste au-dessus : le visiteur lisait deux
+            fois le même sommaire. Le document porte désormais l'accordéon. */}
 
         <div
           className="rounded-2xl p-8 text-center text-white"
@@ -514,6 +486,50 @@ export default function SharePage() {
               ? `Accès à toutes les leçons pour ${course.price} ${course.currency ?? "€"}.`
               : "Inscrivez-vous gratuitement et accédez à toutes les leçons."}
           </p>
+          {/* Déclaration du règlement : la plateforme n'encaisse rien, elle
+              transmet. L'étudiant paie l'organisme par ses moyens habituels,
+              indique ici comment, et l'organisme constate avant d'ouvrir. */}
+          {etudiant && estPayant && demande !== "approved" && demande !== "sent" && (
+            <div className="mx-auto mb-5 max-w-md space-y-3 rounded-xl bg-white/10 p-4 text-left">
+              <p className="text-xs font-semibold text-white">
+                Comment avez-vous réglé cette formation ?
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: "transfer", label: "Virement" },
+                  { id: "mobile_money", label: "Mobile money" },
+                  { id: "card", label: "Carte bancaire" },
+                  { id: "paypal", label: "PayPal" },
+                  { id: "cash", label: "Espèces" },
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setMoyen(m.id)}
+                    className={`rounded-full px-3 py-1 text-xs transition-colors ${
+                      moyen === m.id
+                        ? "bg-white font-semibold text-gray-900"
+                        : "border border-white/30 text-white/80 hover:bg-white/10"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+              <input
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+                placeholder="Référence du paiement (facultatif)"
+                className="w-full rounded-lg border border-white/25 bg-white/10 px-3 py-2 text-xs text-white placeholder:text-white/50 focus:outline-none focus:ring-1 focus:ring-white/50"
+              />
+              <p className="text-[11px] leading-relaxed text-white/60">
+                Le paiement se fait auprès de {brand?.name ?? "l'organisme"}, jamais
+                sur cette page. Votre accès s&apos;ouvre dès qu&apos;il constate la
+                réception.
+              </p>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-center gap-3">
             {cta("S'inscrire gratuitement", "rounded-full px-6 text-white hover:opacity-90")}
             {!etudiant && (

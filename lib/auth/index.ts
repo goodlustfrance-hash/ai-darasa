@@ -12,6 +12,8 @@ import type { DbOrganization, DbUser } from "@/lib/db/schema";
 // ============================================================
 
 const COOKIE = "aidarasa_session";
+// Session réelle du Super Admin, mise de côté le temps d'une consultation.
+const COOKIE_REEL = "aidarasa_session_reelle";
 const SESSION_DAYS = 7;
 const BCRYPT_ROUNDS = 12;
 const MAX_FAILED_LOGINS = 5;
@@ -71,6 +73,70 @@ export async function createSession(userId: string): Promise<void> {
   });
 }
 
+// ---------------------------------------------------------------
+// Consultation d'un compte par le Super Admin.
+//
+// Il ne peut ni lire les mots de passe ni s'inventer un accès : la seule
+// manière honnête d'aller voir ce que voit un formateur ou un étudiant est
+// d'ouvrir une session à son nom, en mettant la sienne de côté. Chaque
+// bascule est tracée dans le journal d'audit, et le retour est immédiat.
+// ---------------------------------------------------------------
+
+/** Ouvre une session au nom d'un autre compte, en gardant la sienne. */
+export async function debuterConsultation(cibleId: string): Promise<void> {
+  const jetonReel = cookies().get(COOKIE)?.value;
+  if (!jetonReel) throw new Error("Session absente.");
+
+  const expire = new Date(Date.now() + SESSION_DAYS * 86400_000);
+  cookies().set(COOKIE_REEL, jetonReel, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    expires: expire,
+  });
+
+  // La session du Super Admin n'est pas révoquée : elle attend le retour.
+  await createSession(cibleId);
+}
+
+/** Referme la consultation et rend la main au Super Admin. */
+export async function finirConsultation(): Promise<boolean> {
+  const jetonReel = cookies().get(COOKIE_REEL)?.value;
+  if (!jetonReel) return false;
+
+  const db = getDb();
+  const jetonEmprunte = cookies().get(COOKIE)?.value;
+  if (db && jetonEmprunte) {
+    await db
+      .update(schema.sessions)
+      .set({ revokedAt: new Date() })
+      .where(eq(schema.sessions.tokenHash, sha256(jetonEmprunte)));
+  }
+
+  cookies().set(COOKIE, jetonReel, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    expires: new Date(Date.now() + SESSION_DAYS * 86400_000),
+  });
+  cookies().delete(COOKIE_REEL);
+  return true;
+}
+
+/** Le compte affiché est-il consulté par un Super Admin ? */
+export function enConsultation(): boolean {
+  return Boolean(cookies().get(COOKIE_REEL)?.value);
+}
+
+/** Le Super Admin derrière une consultation, ou null. */
+export async function superAdminEnConsultation(): Promise<SessionUser | null> {
+  const jeton = cookies().get(COOKIE_REEL)?.value;
+  if (!jeton) return null;
+  return utilisateurParJeton(jeton);
+}
+
 /** Utilisateur courant, ou null. Ne lève jamais. */
 export async function getCurrentUser(): Promise<SessionUser | null> {
   const db = getDb();
@@ -78,6 +144,13 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
 
   const token = cookies().get(COOKIE)?.value;
   if (!token) return null;
+  return utilisateurParJeton(token);
+}
+
+/** Résout un jeton de session en utilisateur. Ne lève jamais. */
+async function utilisateurParJeton(token: string): Promise<SessionUser | null> {
+  const db = getDb();
+  if (!db) return null;
 
   try {
     const rows = await db
@@ -122,6 +195,9 @@ export async function destroySession(): Promise<void> {
       .set({ revokedAt: new Date() })
       .where(eq(schema.sessions.tokenHash, sha256(token)));
   }
+  // Se déconnecter depuis un compte consulté doit tout fermer : laisser la
+  // session du Super Admin en réserve rouvrirait son accès au coup suivant.
+  cookies().delete(COOKIE_REEL);
   cookies().delete(COOKIE);
 }
 

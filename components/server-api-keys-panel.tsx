@@ -166,9 +166,11 @@ export function ServerApiKeysPanel({
         [provider]: data.ok
           ? {
               ok: true,
-              message: `${data.model} répond en ${(data.duree_ms / 1000).toFixed(1)} s${
-                data.json ? "" : " — mais pas en JSON valide, la génération risque d'échouer"
-              }`,
+              message: data.model
+                ? `${data.model} répond en ${(data.duree_ms / 1000).toFixed(1)} s${
+                    data.json ? "" : " — mais pas en JSON valide, la génération risque d'échouer"
+                  }`
+                : `Clé acceptée en ${(data.duree_ms / 1000).toFixed(1)} s`,
             }
           : { ok: false, message: data.error ?? "Échec." },
       }));
@@ -360,59 +362,26 @@ export function ServerApiKeysPanel({
                     </span>
 
                     {/* Changer de modèle imposait de ressaisir la clé — qui
-                        n'est jamais réaffichée. Ces deux boutons agissent sur
-                        le seul modèle, et l'essaient pour de bon. */}
+                        n'est jamais réaffichée. Ce bouton agit sur le seul
+                        modèle. */}
                     {existing && (
-                      <>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-7 text-[11px]"
-                          disabled={
-                            saving === entry.provider ||
-                            (models[entry.provider] ?? "") === (modelsEnBase[entry.provider] ?? "")
-                          }
-                          onClick={() => enregistrerModele(entry.provider)}
-                        >
-                          {modelSaved === entry.provider ? (
-                            <Check className="h-3 w-3 text-emerald-500" />
-                          ) : null}
-                          {modelSaved === entry.provider ? "Modèle enregistré" : "Enregistrer le modèle"}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 text-[11px]"
-                          disabled={essai[entry.provider] === "loading"}
-                          onClick={() => tester(entry.provider)}
-                        >
-                          {essai[entry.provider] === "loading" ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                          ) : (
-                            <PlugZap className="h-3 w-3" />
-                          )}
-                          Tester
-                        </Button>
-                      </>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-7 text-[11px]"
+                        disabled={
+                          saving === entry.provider ||
+                          (models[entry.provider] ?? "") === (modelsEnBase[entry.provider] ?? "")
+                        }
+                        onClick={() => enregistrerModele(entry.provider)}
+                      >
+                        {modelSaved === entry.provider ? (
+                          <Check className="h-3 w-3 text-emerald-500" />
+                        ) : null}
+                        {modelSaved === entry.provider ? "Modèle enregistré" : "Enregistrer le modèle"}
+                      </Button>
                     )}
                   </div>
-
-                  {(() => {
-                    const resultat = essai[entry.provider];
-                    if (!resultat || resultat === "loading") return null;
-                    return (
-                      <p
-                        className={
-                          resultat.ok
-                            ? "rounded-md border border-emerald-500/30 bg-emerald-500/5 px-2 py-1.5 text-[11px] text-emerald-600"
-                            : "rounded-md border border-destructive/30 bg-destructive/5 px-2 py-1.5 text-[11px] text-destructive"
-                        }
-                      >
-                        {resultat.ok ? "✓ " : "✗ "}
-                        {resultat.message}
-                      </p>
-                    );
-                  })()}
 
                   {/* « Comment ajouter un modèle ? » — la reponse tenait dans
                       un champ libre sans exemple. Un clic remplit le champ ;
@@ -444,6 +413,46 @@ export function ServerApiKeysPanel({
                       )}
                     </div>
                   )}
+                </div>
+              )}
+
+              {/* L'essai valait pour les seuls fournisseurs de texte : une clé
+                  ElevenLabs ou Replicate ne se vérifiait qu'en tentant une
+                  voix off ou une image, donc trop tard. Pour eux, on interroge
+                  le compte — l'appel le moins cher qui prouve que la clé passe. */}
+              {existing && (
+                <div className="space-y-1.5">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-[11px]"
+                    disabled={essai[entry.provider] === "loading"}
+                    onClick={() => tester(entry.provider)}
+                  >
+                    {essai[entry.provider] === "loading" ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <PlugZap className="h-3 w-3" />
+                    )}
+                    {isTextProvider ? "Tester la clé et le modèle" : "Tester la clé"}
+                  </Button>
+
+                  {(() => {
+                    const resultat = essai[entry.provider];
+                    if (!resultat || resultat === "loading") return null;
+                    return (
+                      <p
+                        className={
+                          resultat.ok
+                            ? "rounded-md border border-emerald-500/30 bg-emerald-500/5 px-2 py-1.5 text-[11px] text-emerald-600"
+                            : "rounded-md border border-destructive/30 bg-destructive/5 px-2 py-1.5 text-[11px] text-destructive"
+                        }
+                      >
+                        {resultat.ok ? "✓ " : "✗ "}
+                        {resultat.message}
+                      </p>
+                    );
+                  })()}
                 </div>
               )}
             </div>

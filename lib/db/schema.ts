@@ -155,6 +155,17 @@ export const enrollments = mysqlTable(
     grantedBy:           fk("granted_by"),
     grantedAt:           timestamp("granted_at"),
     lastActiveAt:        timestamp("last_active_at"),
+    // ---- Règlement d'une formation payante ----
+    // Le prix est figé au moment de la demande : le formateur reste libre de
+    // changer son tarif sans rendre incompréhensibles les demandes en cours.
+    amount:              int("amount"),
+    currency:            varchar("currency", { length: 8 }),
+    paymentMethod:       varchar("payment_method", { length: 30 }),
+    paymentReference:    varchar("payment_reference", { length: 200 }),
+    /** L'étudiant déclare avoir payé */
+    paymentDeclaredAt:   timestamp("payment_declared_at"),
+    /** Le formateur ou le Super Admin constate le règlement */
+    paymentConfirmedAt:  timestamp("payment_confirmed_at"),
     createdAt:           timestamp("created_at").notNull().defaultNow(),
   },
   (t) => ({

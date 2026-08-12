@@ -378,6 +378,13 @@ export async function emailDemandeFormation(opts: {
   studentEmail: string;
   courseTitle: string;
   orgName?: string;
+  /** Règlement déclaré par l'étudiant sur une formation payante */
+  paiement?: {
+    montant: number;
+    devise: string;
+    moyen: string;
+    reference?: string | null;
+  } | null;
 }) {
   const destinataires = opts.approvers.filter(Boolean);
   if (destinataires.length === 0) {
@@ -385,12 +392,30 @@ export async function emailDemandeFormation(opts: {
     return;
   }
 
-  const subject = `📚 Demande d'accès — ${opts.studentName} · ${opts.courseTitle}`;
+  const p = opts.paiement;
+  const subject = p
+    ? `💰 Paiement déclaré — ${opts.studentName} · ${opts.courseTitle}`
+    : `📚 Demande d'accès — ${opts.studentName} · ${opts.courseTitle}`;
+
+  // Sans ce rappel, le formateur ouvrait l'accès sans savoir qu'un règlement
+  // était annoncé — ni lequel vérifier sur son relevé.
+  const encartPaiement = p
+    ? `<div style="background:#fff7ed;border-left:4px solid #f97316;border-radius:0 8px 8px 0;padding:16px 20px;margin:0 0 24px;">
+        <p style="margin:0;color:#92400e;font-size:14px;font-weight:700;">Formation payante — règlement à vérifier</p>
+        <p style="margin:6px 0 0;color:#b45309;font-size:13px;line-height:1.6;">
+          L'étudiant déclare avoir réglé <strong>${p.montant} ${esc(p.devise)}</strong>.
+          Vérifiez la réception sur votre compte avant d'ouvrir l'accès : la
+          plateforme n'encaisse rien et ne peut rien constater à votre place.
+        </p>
+      </div>`
+    : "";
 
   const body = `
     <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
       Un de vos étudiants demande l'accès à une formation de votre catalogue.
     </p>
+
+    ${encartPaiement}
 
     <table cellpadding="0" cellspacing="0" style="width:100%;background:#f8fafc;border-radius:10px;padding:16px;margin:0 0 28px;">
       <tbody>
@@ -398,6 +423,9 @@ export async function emailDemandeFormation(opts: {
         ${row("Email", opts.studentEmail)}
         ${row("Formation", opts.courseTitle)}
         ${opts.orgName ? row("Organisation", opts.orgName) : ""}
+        ${p ? row("Montant annoncé", `${p.montant} ${p.devise}`) : ""}
+        ${p ? row("Moyen de règlement", MOYENS_LABEL[p.moyen] ?? p.moyen) : ""}
+        ${p?.reference ? row("Référence", p.reference) : ""}
         ${row("Date", new Date().toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" }))}
       </tbody>
     </table>
@@ -453,6 +481,7 @@ const MOYENS_LABEL: Record<string, string> = {
   mobile_money: "Mobile money",
   card: "Carte bancaire",
   paypal: "PayPal",
+  cash: "Espèces, en main propre",
 };
 
 /**

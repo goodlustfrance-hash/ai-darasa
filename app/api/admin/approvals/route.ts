@@ -58,9 +58,46 @@ export async function GET() {
           )
         );
 
+      // Le Super Admin valide aussi les formations payantes : il est le
+      // recours quand l'organisme tarde, et l'utilisateur l'a demandé
+      // explicitement. Toutes organisations confondues, donc.
+      const demandesPayantes = await db
+        .select({
+          id: schema.enrollments.id,
+          createdAt: schema.enrollments.createdAt,
+          amount: schema.enrollments.amount,
+          currency: schema.enrollments.currency,
+          paymentMethod: schema.enrollments.paymentMethod,
+          paymentReference: schema.enrollments.paymentReference,
+          studentName: schema.users.name,
+          studentEmail: schema.users.email,
+          studentStatus: schema.users.status,
+          courseTitle: schema.courses.title,
+          orgName: schema.organizations.name,
+        })
+        .from(schema.enrollments)
+        .innerJoin(schema.users, eq(schema.users.id, schema.enrollments.userId))
+        .innerJoin(schema.courses, eq(schema.courses.id, schema.enrollments.courseId))
+        .leftJoin(schema.organizations, eq(schema.organizations.id, schema.courses.orgId))
+        .where(eq(schema.enrollments.status, "PENDING"));
+
       return NextResponse.json({
         scope: "platform",
         permissions: PRO_PERMISSIONS,
+        pending_enrollments: demandesPayantes
+          .filter((d) => d.studentStatus === "ACTIVE")
+          .map((d) => ({
+            id: d.id,
+            student_name: d.studentName,
+            student_email: d.studentEmail,
+            course_title: d.courseTitle,
+            organization: d.orgName,
+            created_at: d.createdAt,
+            amount: d.amount,
+            currency: d.currency,
+            payment_method: d.paymentMethod,
+            payment_reference: d.paymentReference,
+          })),
         pending: rows.map((r) => ({
           id: r.user.id,
           name: r.user.name,
@@ -106,6 +143,10 @@ export async function GET() {
           userId: schema.enrollments.userId,
           courseId: schema.enrollments.courseId,
           createdAt: schema.enrollments.createdAt,
+          amount: schema.enrollments.amount,
+          currency: schema.enrollments.currency,
+          paymentMethod: schema.enrollments.paymentMethod,
+          paymentReference: schema.enrollments.paymentReference,
           studentName: schema.users.name,
           studentEmail: schema.users.email,
           studentStatus: schema.users.status,
@@ -148,6 +189,10 @@ export async function GET() {
           student_email: d.studentEmail,
           course_title: d.courseTitle,
           created_at: d.createdAt,
+          amount: d.amount,
+          currency: d.currency,
+          payment_method: d.paymentMethod,
+          payment_reference: d.paymentReference,
         })),
     });
   } catch (e) {

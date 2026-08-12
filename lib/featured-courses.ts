@@ -28,6 +28,10 @@ export const GRADIENT_OPTIONS = [
   { label: "Rouge → Rose",   value: "from-red-500 to-pink-500"     },
   { label: "Indigo → Bleu",  value: "from-indigo-600 to-blue-500"  },
   { label: "Teal → Vert",    value: "from-teal-500 to-green-400"   },
+  // Mêmes fonds neutres que dans le Course Builder : un visuel sur fond
+  // blanc n'a pas à être noyé sous un dégradé.
+  { label: "Blanc",          value: "from-white to-white"           },
+  { label: "Transparent",    value: "from-transparent to-transparent" },
 ];
 
 const KEY = "ai-darasa-featured-courses";

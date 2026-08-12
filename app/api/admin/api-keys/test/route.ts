@@ -35,6 +35,78 @@ const PROVIDERS: Provider[] = [
   "deepseek",
 ];
 
+// ---------------------------------------------------------------
+// Fournisseurs de médias : ils ne rédigent pas, on ne peut donc rien leur
+// faire générer pour trois fois rien. On interroge le compte lui-même —
+// l'appel le moins cher qui prouve que la clé est acceptée.
+// ---------------------------------------------------------------
+
+const COMPTES_MEDIA: Record<
+  string,
+  { url: string; entetes: (cle: string) => Record<string, string>; quoi: string }
+> = {
+  elevenlabs: {
+    url: "https://api.elevenlabs.io/v1/user",
+    entetes: (cle) => ({ "xi-api-key": cle }),
+    quoi: "voix off",
+  },
+  replicate: {
+    url: "https://api.replicate.com/v1/account",
+    entetes: (cle) => ({ Authorization: `Bearer ${cle}` }),
+    quoi: "images et vidéos",
+  },
+  kie: {
+    url: "https://api.kie.ai/api/v1/chat/credit",
+    entetes: (cle) => ({ Authorization: `Bearer ${cle}` }),
+    quoi: "images et vidéos",
+  },
+};
+
+/** Vérifie qu'une clé média est acceptée par son fournisseur. */
+async function verifierMedia(provider: string, cle: string) {
+  const cible = COMPTES_MEDIA[provider];
+  const debut = Date.now();
+  const controle = new AbortController();
+  const minuteur = setTimeout(() => controle.abort(), 15_000);
+  try {
+    const res = await fetch(cible.url, {
+      headers: cible.entetes(cle),
+      signal: controle.signal,
+    });
+    const texte = (await res.text()).slice(0, 200);
+    if (!res.ok) {
+      return NextResponse.json({
+        ok: false,
+        error:
+          res.status === 401 || res.status === 403
+            ? "Clé refusée par le fournisseur (401/403). Vérifiez qu'elle est active et non révoquée."
+            : `Le fournisseur répond ${res.status}. ${texte}`,
+      });
+    }
+    return NextResponse.json({
+      ok: true,
+      // Pas de modèle à annoncer : le fournisseur n'en expose pas ici.
+      model: null,
+      usage: cible.quoi,
+      json: true,
+      duree_ms: Date.now() - debut,
+      apercu: texte,
+    });
+  } catch (e) {
+    return NextResponse.json({
+      ok: false,
+      error:
+        e instanceof Error && e.name === "AbortError"
+          ? "Le fournisseur n'a pas répondu en 15 s."
+          : e instanceof Error
+            ? e.message.slice(0, 200)
+            : "Échec inconnu.",
+    });
+  } finally {
+    clearTimeout(minuteur);
+  }
+}
+
 export async function POST(req: NextRequest) {
   if (!isDbConfigured()) {
     return NextResponse.json({ error: "Base de données non configurée." }, { status: 503 });
@@ -47,11 +119,9 @@ export async function POST(req: NextRequest) {
     const provider = String(body.provider ?? "") as Provider;
     const scope = body.scope === "platform" ? "platform" : "organization";
 
-    if (!PROVIDERS.includes(provider)) {
-      return NextResponse.json(
-        { error: "Ce fournisseur ne génère pas de texte." },
-        { status: 400 }
-      );
+    const estMedia = provider in COMPTES_MEDIA;
+    if (!PROVIDERS.includes(provider) && !estMedia) {
+      return NextResponse.json({ error: "Fournisseur inconnu." }, { status: 400 });
     }
     if (scope === "platform" && me.role !== "SUPER_ADMIN") {
       return NextResponse.json({ error: "Réservé au Super Admin." }, { status: 403 });
@@ -90,6 +160,8 @@ export async function POST(req: NextRequest) {
           "Clé indéchiffrable — la variable ENCRYPTION_KEY a changé depuis son enregistrement. Ressaisissez la clé.",
       });
     }
+
+    if (estMedia) return verifierMedia(provider, apiKey);
 
     // Le modèle envoyé prime : on veut pouvoir essayer un identifiant AVANT
     // de l'enregistrer, plutôt que de le découvrir invalide en génération.

@@ -42,6 +42,7 @@ export async function PUT(
         courseTitle: schema.courses.title,
         studentEmail: schema.users.email,
         studentName: schema.users.name,
+        amount: schema.enrollments.amount,
       })
       .from(schema.enrollments)
       .innerJoin(schema.courses, eq(schema.courses.id, schema.enrollments.courseId))
@@ -60,7 +61,16 @@ export async function PUT(
       .update(schema.enrollments)
       .set(
         newStatus === "APPROVED"
-          ? { status: newStatus, grantedBy: me.id, grantedAt: new Date() }
+          ? {
+              status: newStatus,
+              grantedBy: me.id,
+              grantedAt: new Date(),
+              // Ouvrir une formation payante vaut constat du règlement :
+              // c'est la trace qui manquait pour justifier l'accès plus tard.
+              ...(existing.amount && existing.amount > 0
+                ? { paymentConfirmedAt: new Date() }
+                : {}),
+            }
           : { status: newStatus }
       )
       .where(eq(schema.enrollments.id, params.id));
