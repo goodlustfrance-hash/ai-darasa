@@ -20,7 +20,24 @@ import { useLang } from "@/lib/i18n";
 // pédagogique, et tout élément marqué `data-no-translate`.
 // ============================================================
 
-const CACHE_PREFIX = "ai-darasa-i18n-";
+// La version est dans le nom : les caches constitués avant la correction du
+// mélange de langues contiennent des traductions espagnoles enregistrées sous
+// la clé de l'anglais. Ils sont inutilisables et doivent être abandonnés, pas
+// réparés — on ne peut pas savoir après coup quelle entrée vient d'où.
+const CACHE_PREFIX = "ai-darasa-i18n-v2-";
+/** Ancien nommage, purgé au premier passage. */
+const CACHE_OBSOLETE = /^ai-darasa-i18n-[a-z]{2}$/;
+
+function purgerAncienCache() {
+  try {
+    const aJeter: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const cle = localStorage.key(i);
+      if (cle && CACHE_OBSOLETE.test(cle)) aJeter.push(cle);
+    }
+    for (const cle of aJeter) localStorage.removeItem(cle);
+  } catch {}
+}
 
 /** Balises dont le contenu ne doit pas être touché. */
 const BALISES_EXCLUES = new Set([
@@ -126,6 +143,11 @@ export function AutoTranslate() {
         const trad = dico.current[cle];
         if (!trad) {
           manquantes.current.add(cle);
+          // Le nœud est remis en français. Sans cela il gardait ce qu'il
+          // affichait — c'est-à-dire la traduction de la langue PRÉCÉDENTE :
+          // en passant de l'espagnol à l'anglais, toute phrase absente du
+          // dictionnaire anglais restait en espagnol, indéfiniment.
+          if (noeud.nodeValue !== brut) noeud.nodeValue = brut;
           continue;
         }
         // L'espacement d'origine est conservé : le retirer collerait les
@@ -156,6 +178,17 @@ export function AutoTranslate() {
     // Le déjà-signalé vaut pour UNE langue : le conserver en changeant de
     // langue ferait taire des phrases jamais déposées pour la nouvelle.
     signalees.current = new Set();
+
+    // ⚠️ Le dictionnaire aussi appartient à UNE langue.
+    //
+    // Il n'était pas vidé en changeant de langue. En passant de l'espagnol à
+    // l'anglais, la page était donc d'abord repeinte en espagnol, puis le
+    // dictionnaire anglais venait se FUSIONNER par-dessus : toute phrase
+    // absente de l'anglais gardait sa traduction espagnole. Le mélange était
+    // ensuite enregistré sous la clé de l'anglais — d'où des restes qui ne
+    // partaient plus, même en rechargeant.
+    dico.current = {};
+    purgerAncienCache();
 
     (async () => {
       // Cache local d'abord : la traduction doit être instantanée à la
