@@ -1,0 +1,5 @@
+# Les scripts destines au serveur Linux doivent garder des fins de ligne LF.
+# Sous Windows, git convertit par defaut en CRLF : bash refuse alors le script
+# avec une erreur trompeuse du genre « \r : commande introuvable ».
+*.sh text eol=lf
+*.conf text eol=lf
