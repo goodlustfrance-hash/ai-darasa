@@ -127,18 +127,28 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, traduites: 0, restantes: 0, total: Object.keys(dico).length });
     }
 
+    // Les phrases sont désignées par leur RANG, jamais réécrites par le modèle.
+    //
+    // Elles servaient auparavant de clés JSON : il suffisait qu'une seule
+    // contienne un guillemet pour que la réponse soit un JSON invalide, et le
+    // lot entier de 60 phrases était perdu. Constaté en production sur une
+    // phrase se terminant par un guillemet — la traduction restait bloquée,
+    // sans moyen de passer outre. Un indice numérique n'a rien à échapper.
     const prompt = `Tu traduis l'interface d'une plateforme de formation en ligne, du français vers ${nom}.
 
 Règles :
-- Traduis chaque valeur, garde les clés EXACTEMENT identiques.
 - Ton neutre et professionnel, vocabulaire de l'e-learning.
 - Conserve la ponctuation, les emoji et les symboles (✦, €, %, …).
 - Ne traduis PAS les noms propres : AI Darasa, Gemini, OpenAI, Mistral, OpenRouter, Groq, DeepSeek, SCORM, PDF, HTML.
+- Un nom de domaine ou une adresse email se recopie tel quel.
 - Les libellés courts de boutons restent courts.
 
-Réponds UNIQUEMENT avec un objet JSON { "phrase française": "traduction" } contenant les ${aFaire.length} entrées.
+Voici les ${aFaire.length} phrases source, dans un tableau JSON :
+${JSON.stringify(aFaire)}
 
-${JSON.stringify(Object.fromEntries(aFaire.map((s) => [s, ""])), null, 0)}`;
+Réponds UNIQUEMENT avec un objet JSON dont les CLÉS sont les indices du
+tableau écrits en chaîne ("0", "1", … "${aFaire.length - 1}") et les VALEURS
+les traductions. N'utilise jamais la phrase française comme clé.`;
 
     // La plateforme paie : le Super Admin traduit son propre site.
     const traduit = await generateCourseJson<Record<string, string>>({
@@ -148,13 +158,15 @@ ${JSON.stringify(Object.fromEntries(aFaire.map((s) => [s, ""])), null, 0)}`;
     });
 
     let ajoutees = 0;
-    for (const source of aFaire) {
-      const valeur = traduit?.[source];
+    aFaire.forEach((source, rang) => {
+      // Le modèle peut rendre un indice numérique ou textuel selon le
+      // fournisseur : les deux sont acceptés plutôt que d'en perdre la moitié.
+      const valeur = traduit?.[String(rang)] ?? traduit?.[rang as unknown as string];
       if (typeof valeur === "string" && valeur.trim()) {
         dico[source] = valeur.trim();
         ajoutees += 1;
       }
-    }
+    });
 
     if (row) {
       await db

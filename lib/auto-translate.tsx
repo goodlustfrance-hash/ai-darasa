@@ -35,6 +35,11 @@ function traduisible(texte: string): boolean {
   if (!/[a-zà-ÿ]{2}/i.test(t)) return false;
   if (/^[\d\s.,:%€$/-]+$/.test(t)) return false;
   if (/^https?:\/\//i.test(t)) return false;
+  // Adresse email et nom de domaine : rien à traduire, et ils encombraient la
+  // file d'attente — « novatech.io » y figurait, renvoyé identique à chaque
+  // fois par le modèle.
+  if (/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(t)) return false;
+  if (/^[\w-]+(\.[\w-]+)+$/.test(t)) return false;
   return true;
 }
 
