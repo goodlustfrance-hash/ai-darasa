@@ -66,6 +66,31 @@ function aiImageUrl(prompt: string, width = 1280, height = 720): string {
   return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=${width}&height=${height}&nologo=true`;
 }
 
+type LeconIA = AIGeneratedCourse["modules"][number]["lessons"][number];
+
+/**
+ * L'illustration a-t-elle sa place dans cette leçon ?
+ *
+ * `besoin_image` est le jugement de l'IA. Il est absent des cours générés
+ * avant cette règle : on retombe alors sur l'ancien critère — un prompt
+ * fourni valait demande — pour ne pas dépouiller un cours déjà produit.
+ */
+function veutImage(lesson: LeconIA): boolean {
+  if (lesson.image_url) return true;
+  if (typeof lesson.besoin_image === "boolean") {
+    return lesson.besoin_image && Boolean(lesson.image_prompt);
+  }
+  return Boolean(lesson.image_prompt);
+}
+
+/** Même raisonnement pour la vidéo. */
+function veutVideo(lesson: LeconIA): boolean {
+  if (typeof lesson.besoin_video === "boolean") {
+    return lesson.besoin_video && Boolean(lesson.video_search);
+  }
+  return Boolean(lesson.video_search);
+}
+
 /** Lecteur YouTube intégré affichant les résultats d'une recherche. */
 function youtubeSearchEmbed(query: string): string {
   return `https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(query)}`;
@@ -104,9 +129,11 @@ export function aiCourseToEntity(
     objectives: ai.objectives,
     cover_gradient: gradients[pick],
     // Couverture générée par IA si Gemini a fourni un prompt, sinon photo par défaut
-    cover_image: ai.cover_image_prompt
-      ? aiImageUrl(ai.cover_image_prompt, 1200, 640)
-      : covers[pick],
+    // La couverture produite par le routeur prime ; sans clé d'images, le
+    // service gratuit prend le relais, et à défaut une photo de la banque.
+    cover_image:
+      ai.cover_image_url ||
+      (ai.cover_image_prompt ? aiImageUrl(ai.cover_image_prompt, 1200, 640) : covers[pick]),
     is_published: false,
     created_at: new Date().toISOString(),
     modules: ai.modules.map((mod, mi) => {
@@ -139,12 +166,17 @@ export function aiCourseToEntity(
             }
           }
 
-          // 2) Illustration IA seulement si aucune image du formateur
-          if (!hasUserImage && lesson.image_prompt) {
+          // 2) Illustration IA seulement si aucune image du formateur ET si
+          // l'IA a jugé qu'elle servait. Une image était ajoutée à CHAQUE
+          // leçon : un cours de quinze leçons repartait avec quinze
+          // infographies décoratives, dont la plupart n'apprenaient rien.
+          if (!hasUserImage && veutImage(lesson)) {
             blocks.push({
               id: uid("blk"),
               type: "image",
-              url: aiImageUrl(lesson.image_prompt),
+              // L'illustration produite par le routeur prime ; sans clé
+              // d'images, on retombe sur le service gratuit.
+              url: lesson.image_url || aiImageUrl(lesson.image_prompt ?? lesson.title),
               caption: lesson.image_caption ?? "",
             });
           }
@@ -162,12 +194,13 @@ export function aiCourseToEntity(
               });
             }
           }
-          if (!hasUserVideo && lesson.video_search) {
+          if (!hasUserVideo && veutVideo(lesson)) {
             blocks.push({
               id: uid("blk"),
               type: "video",
-              url: youtubeSearchEmbed(lesson.video_search),
-              title: `Vidéo — ${lesson.video_search}`,
+              // `veutVideo` a déjà vérifié la présence de la requête.
+              url: youtubeSearchEmbed(lesson.video_search ?? lesson.title),
+              title: `Vidéo — ${lesson.video_search ?? lesson.title}`,
             });
           }
 

@@ -28,6 +28,7 @@ import { effectiveKeys } from "@/lib/api-keys-store";
 import { getActiveOrg, setActiveOrg, useRole } from "@/lib/role";
 import { loadOrgs } from "@/lib/org-store";
 import { aiCourseToEntity } from "@/lib/course-store";
+import { illustrer } from "@/lib/ai-parsers/illustrer";
 import { createCourse } from "@/lib/course-service";
 import type { AIGeneratedCourse, Organization, UserMedia } from "@/lib/types";
 
@@ -353,8 +354,10 @@ export default function BuilderPage() {
             return {
               title: les.title,
               text_content: String(content.text_content ?? ""),
+              besoin_image: content.besoin_image as boolean | undefined,
               image_prompt: content.image_prompt as string | undefined,
               image_caption: content.image_caption as string | undefined,
+              besoin_video: content.besoin_video as boolean | undefined,
               video_search: content.video_search as string | undefined,
               exercise: content.exercise as string | undefined,
               media_ids: les.media_ids,
@@ -363,6 +366,9 @@ export default function BuilderPage() {
           }),
         })),
       };
+
+      // Étape 3 — illustrations réelles, uniquement là où l'IA en a demandé.
+      await illustrer(course, setProgress);
 
       setResult(course);
       setIsDemoResult(false);

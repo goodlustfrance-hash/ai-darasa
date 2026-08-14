@@ -177,6 +177,21 @@ export default function SharePage() {
 
   const estPayant = Boolean(course && course.price && course.price > 0);
 
+  // Le formulaire de règlement vit en bas de page : depuis le bouton du haut,
+  // il faut y conduire, et le signaler assez pour qu'on le voie arriver.
+  const blocReglement = React.useRef<HTMLDivElement | null>(null);
+  const [reglementSignale, setReglementSignale] = React.useState(false);
+
+  function allerAuReglement() {
+    // Sans `behavior: "smooth"` : mesuré, le défilement animé ne se déclenche
+    // pas partout — et il vaut mieux un saut net qu'un bouton qui ne fait
+    // visiblement rien. Le navigateur applique de toute façon le
+    // `scroll-behavior` de la feuille de style s'il y en a un.
+    blocReglement.current?.scrollIntoView({ block: "center" });
+    setReglementSignale(true);
+    window.setTimeout(() => setReglementSignale(false), 2000);
+  }
+
   // Le code de l'organisme accompagne le lien d'inscription : le formulaire
   // le pré-remplit, et le visiteur n'a plus à deviner quel organisme choisir.
   const lienInscription = `/register?course=${courseId}${
@@ -308,22 +323,26 @@ export default function SharePage() {
         </span>
       );
     }
-    // Formation payante : tant que le règlement n'est pas déclaré, le bouton
-    // reste fermé. L'accorder sans cette information reviendrait à l'offrir.
-    const bloqueParPaiement = estPayant && !moyen;
+    // Formation payante : le règlement doit être déclaré avant l'envoi.
+    //
+    // Ce bouton était simplement grisé — or le formulaire de règlement est en
+    // bas de page : on voyait un bouton mort sans savoir ce qui manquait.
+    // Il conduit maintenant au formulaire au lieu de ne rien faire.
+    const manqueReglement = estPayant && !moyen;
     return (
       <Button
         className={classes}
         style={{ backgroundColor: couleurSecondaire }}
-        disabled={demande === "loading" || bloqueParPaiement}
-        title={bloqueParPaiement ? "Indiquez d'abord comment vous avez réglé" : undefined}
-        onClick={demanderAcces}
+        disabled={demande === "loading"}
+        onClick={manqueReglement ? allerAuReglement : demanderAcces}
       >
         {demande === "loading"
           ? "Envoi…"
-          : estPayant
-            ? "Envoyer ma demande"
-            : "Demander l'accès"}
+          : manqueReglement
+            ? "Indiquer mon règlement"
+            : estPayant
+              ? "Envoyer ma demande"
+              : "Demander l'accès"}
         <ChevronRight className="h-4 w-4" />
       </Button>
     );
@@ -490,7 +509,12 @@ export default function SharePage() {
               transmet. L'étudiant paie l'organisme par ses moyens habituels,
               indique ici comment, et l'organisme constate avant d'ouvrir. */}
           {etudiant && estPayant && demande !== "approved" && demande !== "sent" && (
-            <div className="mx-auto mb-5 max-w-md space-y-3 rounded-xl bg-white/10 p-4 text-left">
+            <div
+              ref={blocReglement}
+              className={`mx-auto mb-5 max-w-md space-y-3 rounded-xl bg-white/10 p-4 text-left transition-all ${
+                reglementSignale ? "ring-2 ring-white ring-offset-2 ring-offset-transparent" : ""
+              }`}
+            >
               <p className="text-xs font-semibold text-white">
                 Comment avez-vous réglé cette formation ?
               </p>

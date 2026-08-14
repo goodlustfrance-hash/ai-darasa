@@ -21,9 +21,11 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans backticks, sans markdown) re
         {
           "title": "Titre de la leçon",
           "text_content": "Cours COMPLET et APPROFONDI de la leçon : 500 à 800 mots minimum, avec introduction, développement en plusieurs parties, exemples concrets chiffrés, cas pratiques du monde réel et conclusion. Paragraphes séparés par \\n\\n.",
-          "image_prompt": "English prompt for an educational illustration or infographic visualizing THIS lesson's key concept (style: clean infographic, modern flat design, professional)",
-          "image_caption": "Légende française de l'illustration (1 phrase)",
-          "video_search": "requête de recherche YouTube précise pour trouver une vidéo pédagogique sur ce sujet",
+          "besoin_image": true ou false — cette leçon gagne-t-elle à être illustrée ?,
+          "image_prompt": "English prompt for an educational illustration or infographic visualizing THIS lesson's key concept (style: clean infographic, modern flat design, professional) — UNIQUEMENT si besoin_image vaut true",
+          "image_caption": "Légende française de l'illustration (1 phrase) — vide si besoin_image vaut false",
+          "besoin_video": true ou false — cette leçon gagne-t-elle à être montrée en vidéo ?,
+          "video_search": "requête de recherche YouTube précise — UNIQUEMENT si besoin_video vaut true",
           "exercise": "Exercice pratique concret et détaillé à réaliser, avec les étapes attendues",
           "quiz": [
             {
@@ -42,9 +44,16 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans backticks, sans markdown) re
 Règles STRICTES :
 - 3 à 6 modules, 2 à 4 leçons par module (minimum 8 leçons au total pour un cours substantiel).
 - text_content : 500 à 800 mots PAR LEÇON. Jamais un simple résumé : explications complètes, exemples concrets, chiffres, anecdotes, cas d'usage professionnels.
-- CHAQUE leçon doit avoir image_prompt, image_caption, video_search et exercise renseignés.
+- CHAQUE leçon doit avoir exercise renseigné.
 - Chaque leçon contient 2 à 3 questions de quiz avec 4 options et une explication détaillée.
 - image_prompt et cover_image_prompt sont EN ANGLAIS ; tout le reste en FRANÇAIS.
+
+CHOIX DES MÉDIAS — sois exigeant, un média inutile dessert la leçon :
+- besoin_image = true seulement si le propos est SPATIAL, VISUEL ou PROCÉDURAL : un schéma d'organisation, un plan de zones, une pièce d'équipement, une posture, un enchaînement d'étapes, une comparaison chiffrée qui gagne à être vue.
+- besoin_image = false pour une leçon de définitions, de cadre réglementaire, d'énumération d'organismes ou de vocabulaire : une illustration n'y serait que décorative.
+- besoin_video = true seulement si un GESTE, une MANŒUVRE ou une SITUATION RÉELLE doit être vue en mouvement pour être comprise.
+- besoin_video = false partout ailleurs. Une vidéo qui répète le texte fait perdre du temps à l'apprenant.
+- Sur un cours entier, il est NORMAL que la moitié des leçons environ n'aient ni image ni vidéo.
 - Reste fidèle au contenu source, complète avec tes connaissances d'expert si nécessaire.`;
 
 export interface GenerationOptions {

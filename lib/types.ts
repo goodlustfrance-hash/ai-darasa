@@ -292,15 +292,28 @@ export interface AIGeneratedCourse {
   objectives: string[];
   /** Prompt anglais pour générer l'image de couverture du cours */
   cover_image_prompt?: string;
+  /** Couverture réellement produite (data:URL) */
+  cover_image_url?: string;
   modules: {
     title: string;
     lessons: {
       title: string;
       text_content: string;
+      /**
+       * L'IA a jugé qu'une illustration sert CETTE leçon.
+       *
+       * Absent sur les cours générés avant cette règle : on retombe alors
+       * sur la présence d'un prompt, comme avant.
+       */
+      besoin_image?: boolean;
       /** Prompt anglais pour générer l'illustration de la leçon */
       image_prompt?: string;
+      /** Illustration réellement produite (data:URL) */
+      image_url?: string;
       /** Légende française de l'illustration */
       image_caption?: string;
+      /** L'IA a jugé qu'une démonstration filmée sert cette leçon */
+      besoin_video?: boolean;
       /** Requête de recherche YouTube pour une vidéo pertinente */
       video_search?: string;
       /** Ids des médias fournis par le formateur à placer dans cette leçon */

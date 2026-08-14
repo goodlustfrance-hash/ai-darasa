@@ -11,9 +11,15 @@ export const maxDuration = 60;
 
 export interface LessonContent {
   text_content: string;
+  /** L'IA juge qu'une illustration apporte quelque chose à CETTE leçon */
+  besoin_image?: boolean;
   image_prompt?: string;
   image_caption?: string;
+  /** L'IA juge qu'une démonstration filmée apporte quelque chose */
+  besoin_video?: boolean;
   video_search?: string;
+  /** Illustration réellement produite (data:URL), remplie après coup */
+  image_url?: string;
   exercise?: string;
   quiz?: { question: string; options: string[]; correct_index: number; explanation: string }[];
 }
@@ -39,14 +45,42 @@ export async function POST(req: Request) {
 
     const fields = [
       `"text_content": "Cours COMPLET de la leçon : 400 à 600 mots, avec introduction, développement structuré, exemples concrets et chiffrés, cas pratiques réels, conclusion. Paragraphes séparés par \\n\\n."`,
+      hasImage ? null : `"besoin_image": true ou false — cette leçon gagne-t-elle à être illustrée ?`,
       hasImage
         ? null
-        : `"image_prompt": "English prompt for an educational illustration visualizing THIS lesson's key concept (clean infographic, modern flat design, professional)"`,
-      hasImage ? null : `"image_caption": "Légende française de l'illustration (1 phrase)"`,
-      hasVideo ? null : `"video_search": "requête de recherche YouTube précise pour une vidéo pédagogique sur ce sujet"`,
+        : `"image_prompt": "English prompt for an educational illustration visualizing THIS lesson's key concept (clean infographic, modern flat design, professional) — UNIQUEMENT si besoin_image vaut true, sinon chaîne vide"`,
+      hasImage ? null : `"image_caption": "Légende française de l'illustration (1 phrase) — vide si besoin_image vaut false"`,
+      hasVideo ? null : `"besoin_video": true ou false — cette leçon gagne-t-elle à être montrée en vidéo ?`,
+      hasVideo
+        ? null
+        : `"video_search": "requête de recherche YouTube précise — UNIQUEMENT si besoin_video vaut true, sinon chaîne vide"`,
       `"exercise": "Exercice pratique concret et détaillé, avec les étapes attendues"`,
       `"quiz": [{ "question": "Question à choix multiples", "options": ["A", "B", "C", "D"], "correct_index": 0, "explanation": "Explication détaillée de la bonne réponse" }]`,
     ].filter(Boolean);
+
+    // Une image et une vidéo étaient ajoutées à CHAQUE leçon, sans se
+    // demander si elles servaient : un cours de quinze leçons se retrouvait
+    // avec quinze infographies décoratives et quinze recherches YouTube, dont
+    // la plupart n'apprenaient rien. C'est au rédacteur de juger, leçon par
+    // leçon — et il ne peut juger que si on lui dit sur quoi.
+    const critereMedias =
+      hasImage && hasVideo
+        ? ""
+        : `
+CHOIX DES MÉDIAS — sois exigeant, un média inutile dessert la leçon :
+${
+  hasImage
+    ? ""
+    : `- besoin_image = true seulement si le propos est SPATIAL, VISUEL ou PROCÉDURAL : un schéma d'organisation, un plan de zones, une pièce d'équipement, une posture, un enchaînement d'étapes, une comparaison chiffrée qui gagne à être vue.
+- besoin_image = false pour une leçon de définitions, de cadre réglementaire, d'énumération d'organismes ou de vocabulaire : une illustration n'y serait que décorative.
+`
+}${
+  hasVideo
+    ? ""
+    : `- besoin_video = true seulement si un GESTE, une MANŒUVRE ou une SITUATION RÉELLE doit être vue en mouvement pour être comprise.
+- besoin_video = false partout ailleurs. Une vidéo qui répète le texte fait perdre du temps à l'apprenant.
+`
+}- Sur un cours entier, il est NORMAL que la moitié des leçons environ n'aient ni image ni vidéo.`;
 
     const prompt = `Tu es un ingénieur pédagogique expert. Rédige UNE SEULE leçon complète EN FRANÇAIS.
 
@@ -63,6 +97,7 @@ Règles :
 - text_content : 400 à 600 mots. Jamais un résumé : explications complètes, exemples concrets, chiffres, cas d'usage professionnels.
 - 2 questions de quiz avec 4 options chacune et une explication détaillée.
 - Reste STRICTEMENT dans le périmètre de cette leçon, sans empiéter sur les autres.
+${critereMedias}
 ${hasImage ? "- Le formateur fournit déjà une image : ne renseigne PAS image_prompt.\n" : ""}${hasVideo ? "- Le formateur fournit déjà une vidéo : ne renseigne PAS video_search.\n" : ""}- Les prompts d'image sont EN ANGLAIS ; tout le reste en FRANÇAIS.
 
 --- CONTENU SOURCE DU COURS ---
