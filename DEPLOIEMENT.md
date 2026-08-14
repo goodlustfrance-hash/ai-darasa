@@ -20,12 +20,20 @@ Les étapes 2 à 7 sont regroupées dans un script relançable sans risque, qui
 vérifie chaque point avant d'agir et s'arrête aux deux seuls moments où il ne
 peut pas décider à votre place : vos identifiants GitHub, et vos secrets.
 
-Après l'**étape 1** (créer l'utilisateur `darasa`), en tant que cet
-utilisateur :
+Faites d'abord l'**étape 1** ci-dessous — se connecter au VPS et y créer
+l'utilisateur `darasa` — puis, **connecté en tant que `darasa` sur le VPS** :
+
+```bash
+sudo mkdir -p /var/www && sudo chown darasa:darasa /var/www
+```
 
 ```bash
 git clone https://github.com/goodlustfrance-hash/ai-darasa.git /var/www/aidarasa
 ```
+
+Le dépôt est privé : git demandera votre identifiant GitHub, puis un mot de
+passe. **Ce mot de passe est un jeton d'accès personnel**, pas celui de votre
+compte — voir l'étape 4 pour l'obtenir.
 
 ```bash
 sudo bash /var/www/aidarasa/deploy/installer.sh
@@ -48,19 +56,56 @@ ou si vous préférez comprendre ce qui se passe avant de le lancer.
 
 ## Étape 1 — Se connecter et créer un utilisateur de travail
 
-Depuis l'espace Hostinger, relevez l'**adresse IP** du VPS et le mot de passe
-`root`. Connectez-vous (Terminal ou PowerShell sur votre machine) :
+### 1a. Trouver l'adresse du VPS
+
+Dans **hPanel** (l'espace client Hostinger) → **VPS** → votre serveur. La page
+d'aperçu affiche l'**adresse IP**, quatre nombres séparés par des points. Si
+vous n'avez plus le mot de passe `root`, la section **Accès SSH** de la même
+page permet d'en définir un nouveau.
+
+### 1b. Ouvrir une session sur le VPS
+
+Deux façons, au choix — le résultat est identique :
+
+**Depuis votre PC.** Ouvrez **PowerShell** (touche Windows, tapez
+`powershell`) et lancez, en remplaçant par votre IP :
 
 ```bash
 ssh root@VOTRE_IP
 ```
 
+À la toute première connexion, une question sur l'empreinte du serveur
+apparaît : répondez `yes`. Le mot de passe se tape ensuite **à l'aveugle** —
+aucun caractère, aucune étoile ne s'affiche pendant la frappe. C'est normal,
+tapez et validez.
+
+**Ou sans rien installer.** hPanel → VPS → bouton **Terminal du navigateur** :
+la même invite de commande s'ouvre dans un onglet, déjà connectée.
+
+Vous savez que vous êtes sur le VPS quand l'invite affiche
+`root@srv1234:~#` — un nom de machine qui n'est pas le vôtre.
+
+### 1c. Créer l'utilisateur
+
+**Toutes les commandes qui suivent, dans ce guide, se tapent dans cette
+fenêtre-là** — celle connectée au VPS. Plus rien ne se passe sur votre PC
+avant la mise en ligne des modifications.
+
 Travailler en permanence en `root` fait qu'une faute de frappe devient une
-panne. On crée un utilisateur dédié :
+panne : une commande mal placée peut effacer le système entier sans rien
+demander. On se crée donc un compte de travail :
 
 ```bash
 adduser darasa
 ```
+
+La commande demande un **mot de passe, deux fois** — invisible à la frappe,
+là encore. Notez-le : c'est lui que `sudo` réclamera à chaque commande
+d'administration. Viennent ensuite quelques questions (nom complet, numéro de
+téléphone…) : **laissez tout vide en appuyant sur Entrée**, elles ne servent à
+rien ici. Terminez par `Y`.
+
+On lui donne le droit d'administrer la machine :
 
 ```bash
 usermod -aG sudo darasa
@@ -73,11 +118,25 @@ la règle SSH vous vous fermez la porte :
 ufw allow OpenSSH && ufw allow 'Nginx Full' && ufw --force enable
 ```
 
-Reconnectez-vous ensuite avec le nouveau compte :
+### 1d. Repasser sur le nouveau compte
+
+```bash
+exit
+```
 
 ```bash
 ssh darasa@VOTRE_IP
 ```
+
+L'invite affiche maintenant `darasa@srv1234:~$` — le `$` au lieu du `#`
+signale que vous n'êtes plus root. C'est ici que commence la voie express.
+
+> **Si vous passez par le terminal du navigateur**, qui vous reconnecte
+> toujours en `root`, basculez plutôt avec :
+>
+> ```bash
+> su - darasa
+> ```
 
 ---
 
