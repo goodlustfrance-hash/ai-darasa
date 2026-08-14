@@ -172,12 +172,17 @@ export function PricingPlans({
 
       {/* Licence à vie */}
       {cat.lifetime.actif && (
-        <div className="rounded-2xl border-2 border-dashed border-[#0f1f3d]/30 bg-gradient-to-br from-[#0f1f3d] to-[#1a3875] p-8 text-white">
-          <div className="flex flex-wrap items-start justify-between gap-6">
+        <div className="rounded-2xl border-2 border-dashed border-[#0f1f3d]/30 bg-gradient-to-br from-[#0f1f3d] to-[#1a3875] p-6 text-white sm:p-8">
+          {/* `flex-wrap` ne suffisait pas : avec `flex-1 min-w-0`, la colonne
+              de gauche se comprimait à une centaine de pixels au lieu de
+              passer à la ligne — « À vie » tombait un mot par ligne et le
+              prix venait chevaucher le bouton. Les deux blocs s'empilent
+              donc franchement sous 640 px. */}
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <InfinityIcon className="h-5 w-5" />
-                <h3 className="text-xl font-extrabold">{cat.lifetime.nom}</h3>
+                <InfinityIcon className="h-5 w-5 shrink-0" />
+                <h3 className="break-words text-xl font-extrabold">{cat.lifetime.nom}</h3>
                 <Badge className="bg-amber-400 text-[#0f1f3d]">
                   <Sparkles className="h-3 w-3" /> {cat.textes.paiementUnique}
                 </Badge>
@@ -193,13 +198,13 @@ export function PricingPlans({
               </ul>
             </div>
 
-            <div className="shrink-0 text-right">
+            <div className="shrink-0 text-left sm:text-right">
               <p className="text-3xl font-extrabold">
                 {formaterMontant(cat.lifetime.prix[devise], devise)}
               </p>
               <p className="text-xs text-blue-200/70">{cat.textes.paiementUnique}</p>
               <Button
-                className="mt-4 rounded-full bg-amber-400 px-6 text-[#0f1f3d] hover:bg-amber-300"
+                className="mt-4 w-full rounded-full bg-amber-400 px-6 text-[#0f1f3d] hover:bg-amber-300 sm:w-auto"
                 disabled={occupe}
                 onClick={
                   onChoisir

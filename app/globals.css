@@ -81,6 +81,19 @@
   .dark .bg-white {
     background-color: hsl(var(--card));
   }
+  /* Les en-têtes collants sont posés en `bg-white/95` — une CLASSE
+     DIFFÉRENTE, que la règle ci-dessus ne touchait pas. Leur fond restait
+     donc blanc pendant que leur texte passait au clair : « Accueil » se
+     retrouvait à 1,15:1, illisible (mesuré sur la page des tarifs).
+     Seules les opacités élevées sont reprises — ce sont des surfaces qui
+     font office de carte. `bg-white/10` et consorts habillent des fonds
+     colorés et doivent rester translucides. */
+  .dark .bg-white\/95,
+  .dark .bg-white\/90,
+  .dark .bg-white\/80,
+  .dark .bg-white\/70 {
+    background-color: hsl(var(--card) / 0.95);
+  }
   .dark .bg-gray-50 {
     background-color: hsl(var(--background));
   }
@@ -93,11 +106,15 @@
     background-color: hsl(var(--secondary));
   }
 
+  /* Le bleu nuit de la marque sert AUSSI d'encre sur les fonds ambre —
+     bouton « Choisir cette formule », pastille « paiement unique ». Ces
+     fonds-là ne changent pas avec le thème : y éclaircir le texte donnait
+     du clair sur clair, à 1,45:1. Ces éléments sont donc exclus. */
   .dark .text-gray-900,
   .dark .text-gray-800,
   .dark .text-gray-700,
   .dark .hover\:text-gray-900:hover,
-  .dark .text-\[\#0f1f3d\] {
+  .dark .text-\[\#0f1f3d\]:not([class*="bg-amber"]):not([class*="bg-yellow"]):not([class*="bg-orange"]) {
     color: hsl(var(--foreground));
   }
   .dark .text-gray-600,

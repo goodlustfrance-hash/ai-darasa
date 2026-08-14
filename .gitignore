@@ -8,3 +8,6 @@ build/
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
+
+# Jetons de session ecrits lors de verifications ponctuelles — jamais versionnes
+_token.txt

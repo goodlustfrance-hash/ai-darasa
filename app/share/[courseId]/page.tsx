@@ -17,7 +17,9 @@ import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CourseDocument, documentDepuisSommaire } from "@/components/course-document";
+import { encreSur, lisibleSur } from "@/lib/couleurs";
 import { cn } from "@/lib/utils";
+import { useTheme } from "next-themes";
 
 function totalLessons(course: CoursPublic) {
   return course.modules.reduce((a, m) => a + (m.lessons?.length ?? 0), 0);
@@ -102,6 +104,7 @@ async function loadLogo(
 
 export default function SharePage() {
   const { courseId } = useParams<{ courseId: string }>();
+  const { resolvedTheme } = useTheme();
   const [course, setCourse] = React.useState<CoursPublic | null | undefined>(undefined);
   const [copied, setCopied] = React.useState(false);
   // Marque de l'organisation propriétaire du cours (logo de l'Admin PRO)
@@ -172,8 +175,22 @@ export default function SharePage() {
 
   // Les couleurs de l'organisme habillent la fiche : c'est SA formation que
   // le visiteur consulte, pas celle de la plateforme.
+  //
+  // Elles sont posées en style en ligne — aucune feuille de style ne peut les
+  // corriger. Choisies pour du texte sombre sur fond clair, elles tombaient à
+  // 1,88:1 en mode sombre, illisibles. On les éclaircit juste assez, la
+  // teinte de l'organisation reste reconnaissable.
+  //
+  // Deux usages, deux couleurs : la même teinte sert d'ENCRE sur la carte et
+  // de FOND sous du texte blanc. Éclaircir les deux ferait du blanc sur
+  // clair. Le fond garde donc la couleur d'origine, seule l'encre est
+  // corrigée — et uniquement quand elle en a besoin.
+  const sombre = resolvedTheme === "dark";
+  const FOND_CARTE = sombre ? "#121216" : "#ffffff";
   const couleurPrimaire = brand?.primaryColor || "#0f1f3d";
+  const encrePrimaire = lisibleSur(couleurPrimaire, FOND_CARTE, 4.8);
   const couleurSecondaire = brand?.secondaryColor || "#f97316";
+  const encreSecondaire = encreSur(couleurSecondaire);
 
   const estPayant = Boolean(course && course.price && course.price > 0);
 
@@ -300,7 +317,7 @@ export default function SharePage() {
   function cta(libelleVisiteur: string, classes: string) {
     if (!etudiant) {
       return (
-        <Button asChild className={classes} style={{ backgroundColor: couleurSecondaire }}>
+        <Button asChild className={classes} style={{ backgroundColor: couleurSecondaire, color: encreSecondaire }}>
           <Link href={lienInscription}>
             {libelleVisiteur} <ChevronRight className="h-4 w-4" />
           </Link>
@@ -309,7 +326,7 @@ export default function SharePage() {
     }
     if (demande === "approved") {
       return (
-        <Button asChild className={classes} style={{ backgroundColor: couleurSecondaire }}>
+        <Button asChild className={classes} style={{ backgroundColor: couleurSecondaire, color: encreSecondaire }}>
           <Link href={`/student/player/${courseId}`}>
             Ouvrir la formation <ChevronRight className="h-4 w-4" />
           </Link>
@@ -332,7 +349,7 @@ export default function SharePage() {
     return (
       <Button
         className={classes}
-        style={{ backgroundColor: couleurSecondaire }}
+        style={{ backgroundColor: couleurSecondaire, color: encreSecondaire }}
         disabled={demande === "loading"}
         onClick={manqueReglement ? allerAuReglement : demanderAcces}
       >
@@ -437,7 +454,7 @@ export default function SharePage() {
 
         <div className="grid gap-4 sm:grid-cols-3">
           {[
-            { icon: Layers, value: course.modules.length, label: "Module", teinte: couleurPrimaire },
+            { icon: Layers, value: course.modules.length, label: "Module", teinte: encrePrimaire },
             { icon: BookOpen, value: totalLessons(course), label: "Leçon", teinte: couleurSecondaire },
             { icon: GraduationCap, value: "PDF", label: "Téléchargeable", teinte: "#16a34a" },
           ].map(({ icon: Icon, value, label, teinte }) => (
@@ -449,7 +466,7 @@ export default function SharePage() {
                 <Icon className="h-5 w-5" style={{ color: teinte }} />
               </span>
               <div>
-                <p className="text-xl font-bold" style={{ color: couleurPrimaire }}>
+                <p className="text-xl font-bold" style={{ color: encrePrimaire }}>
                   {typeof value === "number" ? value : value}
                 </p>
                 <p className="text-xs text-gray-500">
@@ -467,7 +484,7 @@ export default function SharePage() {
           <CourseDocument
             course={documentDepuisSommaire(course)}
             brand={{ name: brand?.name ?? "AI Darasa", logoUrl: brand?.logoUrl ?? null }}
-            accent={couleurPrimaire}
+            accent={encrePrimaire}
             action={cta("S'inscrire", "rounded-full px-5 text-white hover:opacity-90")}
             pliable
           />
@@ -478,7 +495,7 @@ export default function SharePage() {
             donc affichés ici, et transmis dans le lien. */}
         {brand?.slug && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-gray-200 bg-white p-4 text-sm">
-            <Building2 className="h-4 w-4 shrink-0" style={{ color: couleurPrimaire }} />
+            <Building2 className="h-4 w-4 shrink-0" style={{ color: encrePrimaire }} />
             <span className="text-gray-600">Formation dispensée par</span>
             <span className="font-semibold text-gray-900">{brand.name}</span>
             <span className="w-full text-xs text-gray-500 sm:w-auto">
