@@ -264,6 +264,40 @@ sudo mkdir -p /var/log/aidarasa && sudo chown darasa:darasa /var/log/aidarasa
 C'est le seul fichier qui ne vient pas de GitHub, et c'est voulu : il contient
 vos secrets.
 
+> **Deux machines à partir d'ici.** Les commandes de ce guide se tapent sur le
+> VPS, sauf celle du transfert ci-dessous. L'invite en début de ligne dit où
+> vous êtes : `PS C:\Users\...>` c'est votre PC, `darasa@srv1234:~$` c'est le
+> VPS. Un outil comme `sed`, `nano` ou `pm2` lancé sur le PC répondra
+> « n'est pas reconnu » — c'est le signe que vous êtes dans la mauvaise
+> fenêtre.
+
+### 5a. Transférer le fichier existant (le plus simple)
+
+Si votre `.env` de développement est déjà rempli, envoyez-le tel quel plutôt
+que de le retaper : une chaîne de connexion recopiée à la main se trompe d'un
+caractère une fois sur deux.
+
+**Sur votre PC**, dans PowerShell :
+
+```bash
+scp "C:\chemin\vers\AI Darasa\.env" darasa@VOTRE_IP:/var/www/aidarasa/.env
+```
+
+**Puis sur le VPS**, corrigez l'unique ligne qui diffère entre les deux
+environnements — l'URL publique, qui vaut `localhost` en développement :
+
+```bash
+sed -i 's#^NEXT_PUBLIC_APP_URL=.*#NEXT_PUBLIC_APP_URL=https://aidarasa.com#' /var/www/aidarasa/.env
+```
+
+```bash
+grep NEXT_PUBLIC_APP_URL /var/www/aidarasa/.env
+```
+
+Passez alors à l'étape 6.
+
+### 5b. Ou le remplir à la main
+
 ```bash
 cd /var/www/aidarasa && cp .env.example .env && nano .env
 ```
