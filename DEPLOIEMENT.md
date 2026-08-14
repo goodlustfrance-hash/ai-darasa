@@ -111,11 +111,21 @@ On lui donne le droit d'administrer la machine :
 usermod -aG sudo darasa
 ```
 
-Ouvrez le pare-feu **avant** de couper quoi que ce soit — l'ordre compte, sans
-la règle SSH vous vous fermez la porte :
+Ouvrez le pare-feu. L'ordre compte : sans la règle SSH posée **avant**
+l'activation, vous vous fermez la porte de votre propre serveur.
 
 ```bash
-ufw allow OpenSSH && ufw allow 'Nginx Full' && ufw --force enable
+ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443/tcp && ufw --force enable
+```
+
+Les ports sont désignés par leur numéro et non par le profil `Nginx Full` :
+ce profil n'existe qu'une fois Nginx installé, ce qui n'est pas encore le cas
+à ce stade. Une commande qui échoue ici empêcherait l'activation du pare-feu.
+
+Contrôlez le résultat — vous devez lire `Status: active` et trois règles :
+
+```bash
+ufw status
 ```
 
 ### 1d. Repasser sur le nouveau compte

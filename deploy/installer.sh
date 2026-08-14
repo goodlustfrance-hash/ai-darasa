@@ -82,12 +82,17 @@ vert "PM2 $(pm2 -v) en place."
 
 # ── Pare-feu ────────────────────────────────────────────────────────────────
 # L'ordre compte : sans la règle SSH, activer ufw vous ferme la porte.
+#
+# Les ports sont désignés par leur numéro plutôt que par le profil applicatif
+# « Nginx Full » : ce profil n'existe que si Nginx est installé, et une règle
+# refusée ferait échouer l'activation — pare-feu inactif sans qu'on le voie.
 etape "Pare-feu"
 if command -v ufw >/dev/null 2>&1; then
   ufw allow OpenSSH >/dev/null
-  ufw allow 'Nginx Full' >/dev/null
+  ufw allow 80/tcp  >/dev/null
+  ufw allow 443/tcp >/dev/null
   ufw --force enable >/dev/null
-  vert "SSH et HTTP/HTTPS ouverts, le reste fermé."
+  vert "SSH, HTTP et HTTPS ouverts, le reste fermé."
 else
   jaune "ufw absent — pare-feu non configuré."
 fi
