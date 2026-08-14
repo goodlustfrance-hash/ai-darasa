@@ -164,6 +164,24 @@ if [ -n "$manquantes" ]; then
   echo "Complétez-les puis relancez."
   exit 1
 fi
+
+# Le cas du .env recopié depuis le poste de développement. NEXT_PUBLIC_APP_URL
+# y vaut « http://localhost:3000 » : le server_name de Nginx en serait déduit
+# comme « localhost », le site deviendrait injoignable, et les codes
+# d'intégration iframe pointeraient chez le visiteur. Cette valeur étant figée
+# à la compilation, l'erreur ne se rattrape pas d'un simple redémarrage.
+if grep -qE '^NEXT_PUBLIC_APP_URL=.*(localhost|127\.0\.0\.1)' "$APP/.env"; then
+  rouge "NEXT_PUBLIC_APP_URL pointe encore sur localhost."
+  echo
+  echo "C'est la valeur du poste de développement. Sur le serveur elle doit"
+  echo "porter le domaine public, sans quoi Nginx écoutera « localhost » et"
+  echo "les codes d'intégration renverront les visiteurs chez eux."
+  echo
+  echo "    sed -i 's#^NEXT_PUBLIC_APP_URL=.*#NEXT_PUBLIC_APP_URL=https://VOTRE-DOMAINE#' $APP/.env"
+  echo
+  echo "Puis relancez ce script."
+  exit 1
+fi
 vert "Les variables obligatoires sont renseignées."
 
 # ── Compilation ─────────────────────────────────────────────────────────────
