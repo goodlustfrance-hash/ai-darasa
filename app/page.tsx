@@ -25,6 +25,8 @@ import { loadPage } from "@/lib/site-pages";
 import { clearLocalSession } from "@/lib/role";
 import { BlockRenderer } from "@/components/block-renderer";
 import { cn } from "@/lib/utils";
+import { encreSur, lisibleSur } from "@/lib/couleurs";
+import { useModeSombre } from "@/lib/use-mode-sombre";
 import type { PageBlock } from "@/lib/site-pages";
 
 // ── Illustration héros ────────────────────────────────────────────────────────
@@ -187,6 +189,7 @@ function BlockZone({ blocks }: { blocks: PageBlock[] }) {
 export default function LandingPage() {
   const t = useT();
   const router = useRouter();
+  const sombre = useModeSombre();
 
   const [orgs, setOrgs]           = React.useState<PublicOrg[]>([]);
   const [session, setSession]     = React.useState<SessionState>(null);
@@ -298,6 +301,14 @@ export default function LandingPage() {
 
   // Raccourcis personnalisation
   const accent    = hp.accentColor;
+  // Les couleurs de marque sont posées en style en ligne : aucune feuille de
+  // style ne peut les corriger. Mesuré en mode sombre : le prix d'un cours à
+  // 1,88:1, « Gratuit » en noir sur noir à 1,12:1. On distingue donc l'ENCRE
+  // (corrigée pour rester lisible) du FOND (inchangé, sinon le texte blanc
+  // des boutons casserait à son tour).
+  const FOND_CARTE = sombre ? "#121216" : "#ffffff";
+  const encreAccent = lisibleSur(accent, FOND_CARTE);
+  const encreSurAccent = encreSur(accent);
   const br        = btnRadius(hp.buttonShape);
   const heroBg    = HERO_GRADIENTS[hp.heroGradient].bg;
   const sec       = hp.sections;
@@ -309,7 +320,7 @@ export default function LandingPage() {
 
   // Style bouton principal (accent + forme)
   const primaryBtn = (extra = "") =>
-    cn(br, "px-5 text-white transition-opacity hover:opacity-90", extra);
+    cn(br, "px-5 transition-opacity hover:opacity-90", extra);
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-white text-gray-900">
@@ -339,7 +350,7 @@ export default function LandingPage() {
             <LanguageToggle />
             <ThemeToggle />
             {session ? (
-              <Button asChild className={primaryBtn("px-5")} style={{ backgroundColor: accent }}>
+              <Button asChild className={primaryBtn("px-5")} style={{ backgroundColor: accent, color: encreSurAccent }}>
                 <Link href={session.dashboardHref}>
                   <LayoutDashboard className="h-4 w-4" /> {t.nav.dashboard}
                 </Link>
@@ -349,7 +360,7 @@ export default function LandingPage() {
                 <Button variant="ghost" asChild className="font-medium text-gray-700">
                   <Link href="/login">{t.nav.login}</Link>
                 </Button>
-                <Button asChild className={primaryBtn("px-5")} style={{ backgroundColor: accent }}>
+                <Button asChild className={primaryBtn("px-5")} style={{ backgroundColor: accent, color: encreSurAccent }}>
                   <Link href="/register">{t.nav.register}</Link>
                 </Button>
               </>
@@ -382,7 +393,7 @@ export default function LandingPage() {
             <div className="mt-3 flex flex-col gap-2">
               {session ? (
                 <>
-                  <Button asChild className={cn(primaryBtn("w-full"))} style={{ backgroundColor: accent }} onClick={() => setMenuOpen(false)}>
+                  <Button asChild className={cn(primaryBtn("w-full"))} style={{ backgroundColor: accent, color: encreSurAccent }} onClick={() => setMenuOpen(false)}>
                     <Link href={session.dashboardHref}><LayoutDashboard className="h-4 w-4" /> {t.nav.dashboard}</Link>
                   </Button>
                   <Button variant="outline" className="w-full gap-2 border-red-200 text-red-600 hover:bg-red-50" onClick={handleLogout}>
@@ -394,7 +405,7 @@ export default function LandingPage() {
                   <Button variant="outline" asChild className="w-full" onClick={() => setMenuOpen(false)}>
                     <Link href="/login">{t.nav.login}</Link>
                   </Button>
-                  <Button asChild className={cn(primaryBtn("w-full"))} style={{ backgroundColor: accent }} onClick={() => setMenuOpen(false)}>
+                  <Button asChild className={cn(primaryBtn("w-full"))} style={{ backgroundColor: accent, color: encreSurAccent }} onClick={() => setMenuOpen(false)}>
                     <Link href="/register">{t.nav.register}</Link>
                   </Button>
                 </>
@@ -463,7 +474,7 @@ export default function LandingPage() {
                   clair ? "border-white/20 bg-white/15" : "border-gray-900/10 bg-white/70",
                   !skin.blocs.badge && "hidden"
                 )}
-                style={{ color: accent }}
+                style={{ color: encreAccent }}
               >
                 {t.hero.badge}
               </Badge>
@@ -482,7 +493,7 @@ export default function LandingPage() {
                   }}
                 >
                   {t.hero.line1}<br />{t.hero.line2}<br />
-                  <span style={{ color: accent }}>{t.hero.line3}</span>
+                  <span style={{ color: encreAccent }}>{t.hero.line3}</span>
               </h1>
 
               <p className={cn(
@@ -520,14 +531,14 @@ export default function LandingPage() {
 
               <div className={cn("mt-6 flex flex-wrap gap-3", !skin.blocs.buttons && "hidden")}>
                   {session ? (
-                    <Button asChild size="lg" className={primaryBtn("px-7")} style={{ backgroundColor: accent }}>
+                    <Button asChild size="lg" className={primaryBtn("px-7")} style={{ backgroundColor: accent, color: encreSurAccent }}>
                       <Link href={session.dashboardHref}>
                         <LayoutDashboard className="h-4 w-4" /> {t.hero.ctaDashboard}
                       </Link>
                     </Button>
                   ) : (
                     <>
-                      <Button asChild size="lg" className={primaryBtn("px-7")} style={{ backgroundColor: accent }}>
+                      <Button asChild size="lg" className={primaryBtn("px-7")} style={{ backgroundColor: accent, color: encreSurAccent }}>
                         <Link href="/register">{t.hero.ctaMain} <ArrowRight className="h-4 w-4" /></Link>
                       </Button>
                       <Button asChild size="lg" variant="outline" className={cn(
@@ -594,7 +605,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-7xl px-4">
             <FadeIn className="mb-10 text-center">
               <h2 className="text-3xl font-extrabold tracking-tight text-[#0f1f3d] md:text-4xl">
-                {t.courses.title} <span style={{ color: accent }}>{t.courses.titleAccent}</span>
+                {t.courses.title} <span style={{ color: encreAccent }}>{t.courses.titleAccent}</span>
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-gray-500">{t.courses.subtitle}</p>
               {isDemo && <Badge variant="secondary" className="mt-3">{t.courses.demo}</Badge>}
@@ -633,7 +644,7 @@ export default function LandingPage() {
                           {category && (
                             <span
                               className="absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white"
-                              style={{ backgroundColor: (course as { badge_color?: string }).badge_color || orgColor }}
+                              style={{ backgroundColor: (course as { badge_color?: string }).badge_color || orgColor, color: encreSur((course as { badge_color?: string }).badge_color || orgColor) }}
                             >
                               {category}
                             </span>
@@ -677,7 +688,7 @@ export default function LandingPage() {
                               const price    = (course as { price?: number }).price;
                               const currency = (course as { currency?: string }).currency ?? "€";
                               return (
-                                <span className="text-base font-extrabold" style={{ color: orgColor }}>
+                                <span className="text-base font-extrabold" style={{ color: lisibleSur(orgColor, FOND_CARTE) }}>
                                   {price && price > 0 ? `${price} ${currency}` : t.courses.free}
                                 </span>
                               );
@@ -686,7 +697,7 @@ export default function LandingPage() {
                               asChild
                               size="sm"
                               className={cn(br, "text-white hover:opacity-90")}
-                              style={{ backgroundColor: orgColor }}
+                              style={{ backgroundColor: orgColor, color: encreSur(orgColor) }}
                             >
                               {/* Le visiteur lit d'abord la fiche — résumé,
                                   objectifs, programme — puis s'inscrit depuis
@@ -755,7 +766,7 @@ export default function LandingPage() {
                     <div className="flex-1 p-4">
                       <div className="mb-3 flex items-center justify-between gap-2">
                         <div className="h-3 w-1/2 rounded-full bg-gray-200" />
-                        <div className="flex h-6 items-center rounded-full px-3 text-[8px] font-bold text-white" style={{ backgroundColor: accent }}>Publier</div>
+                        <div className="flex h-6 items-center rounded-full px-3 text-[8px] font-bold text-white" style={{ backgroundColor: accent, color: encreSurAccent }}>Publier</div>
                       </div>
                       <div className="mb-3 flex h-24 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 shadow-md">
                         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/25 backdrop-blur">
@@ -768,9 +779,9 @@ export default function LandingPage() {
                         <div className="h-2 w-3/5 rounded-full bg-gray-100" />
                       </div>
                       <div className="flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2">
-                        <Sparkles className="h-3.5 w-3.5" style={{ color: accent }} />
+                        <Sparkles className="h-3.5 w-3.5" style={{ color: encreAccent }} />
                         <span className="flex-1 text-[9px] text-gray-400">Générer le contenu avec l&apos;IA…</span>
-                        <div className="flex h-5 w-5 items-center justify-center rounded-full" style={{ backgroundColor: accent }}>
+                        <div className="flex h-5 w-5 items-center justify-center rounded-full" style={{ backgroundColor: accent, color: encreSurAccent }}>
                           <ArrowRight className="h-3 w-3 text-white" />
                         </div>
                       </div>
@@ -778,7 +789,7 @@ export default function LandingPage() {
                   </div>
                 </div>
                 <motion.div initial={{ opacity: 0, scale: 0.8 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: 0.4 }}
-                  className="absolute -right-3 -top-4 flex items-center gap-2 rounded-full px-4 py-2 shadow-lg" style={{ backgroundColor: accent }}>
+                  className="absolute -right-3 -top-4 flex items-center gap-2 rounded-full px-4 py-2 shadow-lg" style={{ backgroundColor: accent, color: encreSurAccent }}>
                   <Wand2 className="h-3.5 w-3.5 text-white" />
                   <span className="text-xs font-bold text-white">Cours généré en 30 s</span>
                 </motion.div>
@@ -797,7 +808,7 @@ export default function LandingPage() {
               <motion.div initial={{ opacity: 0, x: 30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="space-y-6">
                 <Badge className="rounded-full border-white/20 px-4 py-1.5 text-sm font-semibold" style={{ color: accent, backgroundColor: `${accent}18` }}>{t.builder.badge}</Badge>
                 <h2 className="text-3xl font-extrabold tracking-tight text-[#0f1f3d] md:text-4xl">
-                  {t.builder.title} <span style={{ color: accent }}>{t.builder.titleAccent}</span>
+                  {t.builder.title} <span style={{ color: encreAccent }}>{t.builder.titleAccent}</span>
                 </h2>
                 <p className="leading-relaxed text-gray-500">{t.builder.desc}</p>
                 <ul className="space-y-3">
@@ -838,7 +849,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-7xl px-4">
             <FadeIn className="mb-12 text-center">
               <h2 className="text-3xl font-extrabold tracking-tight text-[#0f1f3d] md:text-4xl">
-                {t.how.title} <span style={{ color: accent }}>{t.how.titleAccent}</span>
+                {t.how.title} <span style={{ color: encreAccent }}>{t.how.titleAccent}</span>
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-gray-500">{t.how.subtitle}</p>
             </FadeIn>
@@ -869,11 +880,11 @@ export default function LandingPage() {
         <section id="testimonials" className="overflow-hidden py-20 text-white" style={{ background: heroBg }}>
           <div className="mx-auto max-w-7xl px-4">
             <FadeIn className="mb-14 text-center">
-              <Badge className="mb-4 rounded-full border-white/20 bg-white/15 px-4 py-1.5 text-sm font-semibold" style={{ color: accent }}>
+              <Badge className="mb-4 rounded-full border-white/20 bg-white/15 px-4 py-1.5 text-sm font-semibold" style={{ color: encreAccent }}>
                 {t.testimonials.badge}
               </Badge>
               <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">
-                {t.testimonials.title} <span style={{ color: accent }}>{t.testimonials.titleAccent}</span>
+                {t.testimonials.title} <span style={{ color: encreAccent }}>{t.testimonials.titleAccent}</span>
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-blue-200/70">{t.testimonials.subtitle}</p>
             </FadeIn>
@@ -894,7 +905,7 @@ export default function LandingPage() {
                       <p className="font-bold">{item.name}</p>
                       <p className="text-xs text-blue-300/70">{item.role}</p>
                       <div className="mt-1 flex gap-0.5">
-                        {[1,2,3,4,5].map(s => <div key={s} className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: accent }} />)}
+                        {[1,2,3,4,5].map(s => <div key={s} className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: accent, color: encreSurAccent }} />)}
                       </div>
                     </div>
                   </div>
@@ -940,7 +951,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-7xl px-4">
             <FadeIn className="mb-10 text-center">
               <h2 className="text-3xl font-extrabold tracking-tight text-[#0f1f3d] md:text-4xl">
-                {t.profiles.title} <span style={{ color: accent }}>{t.profiles.titleAccent}</span>
+                {t.profiles.title} <span style={{ color: encreAccent }}>{t.profiles.titleAccent}</span>
               </h2>
             </FadeIn>
             <div className="grid gap-6 md:grid-cols-2">
@@ -981,7 +992,7 @@ export default function LandingPage() {
                   <ul className="flex-1 space-y-3 text-sm text-gray-600">
                     {t.profiles.student.features.map(item => (
                       <li key={item} className="flex items-start gap-2.5">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: accent }} />{item}
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: encreAccent }} />{item}
                       </li>
                     ))}
                   </ul>
@@ -1001,7 +1012,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-4xl px-4 text-center">
             <FadeIn>
               <div className="rounded-3xl px-8 py-14 shadow-2xl text-white" style={{ background: heroBg }}>
-                <Badge className="mb-5 rounded-full border-white/20 bg-white/15 px-4 py-1.5 text-sm font-semibold" style={{ color: accent }}>
+                <Badge className="mb-5 rounded-full border-white/20 bg-white/15 px-4 py-1.5 text-sm font-semibold" style={{ color: encreAccent }}>
                   {t.cta.badge}
                 </Badge>
                 <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">
@@ -1009,7 +1020,7 @@ export default function LandingPage() {
                 </h2>
                 <p className="mx-auto mt-4 max-w-md text-blue-200/80">{t.cta.desc}</p>
                 <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-                  <Button asChild size="lg" className={primaryBtn("px-8")} style={{ backgroundColor: accent }}>
+                  <Button asChild size="lg" className={primaryBtn("px-8")} style={{ backgroundColor: accent, color: encreSurAccent }}>
                     <Link href="/register">{t.cta.main} <ArrowRight className="h-4 w-4" /></Link>
                   </Button>
                   <Button asChild size="lg" variant="outline" className={cn(br, "border-white/30 bg-white/10 px-8 text-white backdrop-blur hover:bg-white/20")}>

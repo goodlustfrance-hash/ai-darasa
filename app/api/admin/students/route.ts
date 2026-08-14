@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, requireUser } from "@/lib/auth";
 
@@ -31,10 +31,15 @@ export async function GET() {
     // ils encombraient la liste du formateur et réapparaissaient à côté du
     // nouveau compte quand la personne se réinscrivait.
     const pasSupprime = ne(schema.users.status, "SUSPENDED");
+    // Le Super Admin voyait les seuls étudiants : les comptes des formateurs
+    // n'apparaissaient nulle part, et le bouton « Ouvrir » — qui permet
+    // d'aller voir leur espace — n'avait donc aucune ligne où se poser.
+    // Un Admin PRO, lui, ne voit que ses étudiants : les autres
+    // administrateurs ne le regardent pas.
     const whereClause =
       me.role === "PRO_ADMIN" && me.orgId
         ? and(eq(schema.users.role, "STUDENT"), eq(schema.users.orgId, me.orgId), pasSupprime)
-        : and(eq(schema.users.role, "STUDENT"), pasSupprime);
+        : and(inArray(schema.users.role, ["STUDENT", "PRO_ADMIN"]), pasSupprime);
 
     const [students, enrollmentRows] = await Promise.all([
       // Le nom de l'organisation est joint ici : la colonne « Organisation »
@@ -48,6 +53,7 @@ export async function GET() {
           email: schema.users.email,
           name: schema.users.name,
           status: schema.users.status,
+          role: schema.users.role,
           createdAt: schema.users.createdAt,
           lastLoginAt: schema.users.lastLoginAt,
         })
@@ -83,6 +89,7 @@ export async function GET() {
       email: s.email,
       name: s.name,
       status: s.status,
+      role: s.role,
       created_at: s.createdAt,
       last_login_at: s.lastLoginAt,
       enrollments: (enrollByUser.get(s.id) ?? []).map((e) => ({

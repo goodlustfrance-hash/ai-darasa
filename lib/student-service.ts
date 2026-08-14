@@ -40,6 +40,8 @@ interface ApiStudent {
   email: string;
   name: string;
   status: string;
+  /** Le Super Admin reçoit aussi les Admin PRO : le rôle vient du serveur */
+  role?: string;
   created_at: string;
   last_login_at: string | null;
   enrollments: {
@@ -59,7 +61,12 @@ function toPersonShape(s: ApiStudent): Person {
     org_id: s.org_id,
     org_name: s.org_name ?? null,
     last_login_at: s.last_login_at,
-    role: "STUDENT" as UserRole,
+    // Le rôle était figé à STUDENT : un Admin PRO renvoyé par le serveur
+    // s'affichait comme étudiant, avec une colonne de progression qui n'a
+    // aucun sens pour lui.
+    role: (s.role === "PRO_ADMIN" || s.role === "SUPER_ADMIN"
+      ? s.role
+      : "STUDENT") as UserRole,
     name: s.name,
     email: s.email,
     created_at: s.created_at,

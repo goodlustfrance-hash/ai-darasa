@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { CourseDocument, documentDepuisSommaire } from "@/components/course-document";
 import { encreSur, lisibleSur } from "@/lib/couleurs";
 import { cn } from "@/lib/utils";
-import { useTheme } from "next-themes";
+import { useModeSombre } from "@/lib/use-mode-sombre";
 
 function totalLessons(course: CoursPublic) {
   return course.modules.reduce((a, m) => a + (m.lessons?.length ?? 0), 0);
@@ -104,7 +104,7 @@ async function loadLogo(
 
 export default function SharePage() {
   const { courseId } = useParams<{ courseId: string }>();
-  const { resolvedTheme } = useTheme();
+  const sombre = useModeSombre();
   const [course, setCourse] = React.useState<CoursPublic | null | undefined>(undefined);
   const [copied, setCopied] = React.useState(false);
   // Marque de l'organisation propriétaire du cours (logo de l'Admin PRO)
@@ -185,7 +185,6 @@ export default function SharePage() {
   // de FOND sous du texte blanc. Éclaircir les deux ferait du blanc sur
   // clair. Le fond garde donc la couleur d'origine, seule l'encre est
   // corrigée — et uniquement quand elle en a besoin.
-  const sombre = resolvedTheme === "dark";
   const FOND_CARTE = sombre ? "#121216" : "#ffffff";
   const couleurPrimaire = brand?.primaryColor || "#0f1f3d";
   const encrePrimaire = lisibleSur(couleurPrimaire, FOND_CARTE, 4.8);
