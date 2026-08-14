@@ -16,15 +16,18 @@ import { LANGUES_TRADUISIBLES } from "@/lib/ui-translations-key";
 // cette page les fait traduire par l'IA configurée, puis les enregistre pour
 // tous les visiteurs. Chaque phrase n'est traduite qu'une fois.
 //
-// Le repérage se fait EN NAVIGUANT : une page jamais ouverte n'a jamais
-// livré ses phrases. C'est dit clairement ci-dessous, sinon on croit que
-// l'outil est incomplet.
+// Le repérage se fait EN NAVIGUANT. Il ne vivait auparavant que dans
+// l'onglet ouvert : une page jamais consultée dans la langue voulue ne
+// livrait jamais ses phrases, et cette page en traduisait une part sans le
+// dire — d'où des écrans restés en français malgré un dictionnaire réputé
+// complet. Le relevé est désormais déposé au fil de la navigation, celle de
+// l'administrateur comme celle des visiteurs, et il survit à l'onglet.
 // ============================================================
 
 interface Etat {
   lang: string;
   total: number;
-  manquantes: number;
+  enAttente: number;
 }
 
 export default function LanguesPage() {
@@ -43,15 +46,16 @@ export default function LanguesPage() {
     const suite: Record<string, Etat> = {};
     for (const code of Object.keys(LANGUES_TRADUISIBLES)) {
       try {
-        const res = await fetch(`/api/public/ui-translations?lang=${code}`, { cache: "no-store" });
+        // Le dictionnaire ET la file d'attente accumulée par la navigation.
+        const res = await fetch(`/api/admin/super/translate?lang=${code}`, { cache: "no-store" });
         const data = await res.json();
         suite[code] = {
           lang: code,
-          total: Object.keys(data?.dictionary ?? {}).length,
-          manquantes: 0,
+          total: data?.total ?? 0,
+          enAttente: data?.enAttente ?? 0,
         };
       } catch {
-        suite[code] = { lang: code, total: 0, manquantes: 0 };
+        suite[code] = { lang: code, total: 0, enAttente: 0 };
       }
     }
     setEtats(suite);
@@ -69,12 +73,14 @@ export default function LanguesPage() {
     setErreur(null);
     setMessage(null);
     try {
-      // On envoie ce que le navigateur a relevé — ce qui a été RÉELLEMENT
-      // affiché depuis l'ouverture de la session.
+      // Ce que cet onglet vient de relever. Le serveur y ajoute la file
+      // d'attente accumulée par la navigation : l'absence de relevé local
+      // n'est plus un motif de refus, il reste presque toujours du travail
+      // déposé par les écrans déjà parcourus.
       const phrases = (window as unknown as { __i18nManquantes?: string[] }).__i18nManquantes ?? [];
-      if (!phrases.length) {
+      if (!phrases.length && !(etats[lang]?.enAttente ?? 0)) {
         setErreur(
-          "Aucune phrase relevée. Passez le site dans la langue voulue, parcourez les écrans à traduire, puis revenez ici."
+          "Rien à traduire pour cette langue. Passez le site dans la langue voulue, parcourez les écrans concernés, puis revenez ici."
         );
         return;
       }
@@ -116,17 +122,24 @@ export default function LanguesPage() {
           <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">
             <li>Choisissez la langue voulue dans le sélecteur, en haut du site.</li>
             <li>
-              Parcourez les écrans à traduire : le navigateur relève au passage les
-              phrases qu&apos;il ne connaît pas encore.
+              Parcourez les écrans à traduire : chaque page affichée dépose les
+              phrases qu&apos;elle ne sait pas encore traduire.
             </li>
             <li>Revenez ici et lancez la traduction de la langue.</li>
           </ol>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Le relevé est conservé : il continue de se compléter à mesure que vos
+            visiteurs consultent le site dans cette langue. Un écran que personne
+            n&apos;a encore ouvert dans la langue voulue reste, lui, en français —
+            c&apos;est la seule façon d&apos;expliquer une page non traduite alors
+            que le dictionnaire semble complet.
+          </p>
           <p className="mt-3 flex items-center gap-2 text-sm">
             <Badge variant={relevees.length ? "success" : "secondary"}>
               {relevees.length}
             </Badge>
-            phrase{relevees.length > 1 ? "s" : ""} relevée{relevees.length > 1 ? "s" : ""} depuis
-            l&apos;ouverture de cet onglet
+            phrase{relevees.length > 1 ? "s" : ""} relevée{relevees.length > 1 ? "s" : ""} dans cet
+            onglet
             <Button variant="ghost" size="sm" onClick={relever} className="h-7">
               <RefreshCw className="h-3 w-3" /> Actualiser
             </Button>
@@ -159,7 +172,14 @@ export default function LanguesPage() {
                     {l.label}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {etat ? `${etat.total} phrase${etat.total > 1 ? "s" : ""} au dictionnaire` : "…"}
+                    {etat
+                      ? `${etat.total} phrase${etat.total > 1 ? "s" : ""} au dictionnaire`
+                      : "…"}
+                    {etat && etat.enAttente > 0 && (
+                      <span className="ml-1 font-medium text-amber-600 dark:text-amber-400">
+                        · {etat.enAttente} en attente
+                      </span>
+                    )}
                   </p>
                 </div>
                 <Button
@@ -172,7 +192,7 @@ export default function LanguesPage() {
                   ) : (
                     <Languages className="h-3.5 w-3.5" />
                   )}
-                  {enCours === l.code ? "Traduction…" : "Traduire les phrases relevées"}
+                  {enCours === l.code ? "Traduction…" : "Traduire les phrases en attente"}
                 </Button>
               </CardContent>
             </Card>

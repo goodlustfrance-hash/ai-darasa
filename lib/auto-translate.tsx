@@ -70,9 +70,44 @@ export function AutoTranslate() {
   // Les originaux, pour pouvoir revenir au français sans recharger la page
   const originaux = React.useRef(new WeakMap<Text, string>());
   const manquantes = React.useRef(new Set<string>());
+  // Ce qui a déjà été déposé sur le serveur : on ne renvoie pas deux fois la
+  // même phrase, la navigation en produirait un flot inutile.
+  const signalees = React.useRef(new Set<string>());
 
   React.useEffect(() => {
     let annule = false;
+    let minuteurSignal: ReturnType<typeof setTimeout> | null = null;
+
+    /**
+     * Dépose les phrases inconnues côté serveur.
+     *
+     * Sans cela, le relevé ne vivait que dans l'onglet ouvert : une page
+     * jamais consultée dans la langue voulue ne livrait jamais ses phrases, et
+     * le panneau d'administration en traduisait une part sans le dire. Ici,
+     * chaque écran affiché par n'importe quel visiteur complète la liste.
+     */
+    function signaler() {
+      const aEnvoyer = Array.from(manquantes.current).filter(
+        (p) => !signalees.current.has(p)
+      );
+      if (!aEnvoyer.length) return;
+      for (const p of aEnvoyer) signalees.current.add(p);
+      // Un échec est sans conséquence : la phrase reviendra au prochain
+      // affichage. Rien ne doit remonter jusqu'à l'utilisateur.
+      fetch("/api/public/ui-translations/manquantes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lang, phrases: aEnvoyer.slice(0, 300) }),
+        keepalive: true,
+      }).catch(() => {});
+    }
+
+    function planifierSignal() {
+      if (minuteurSignal) clearTimeout(minuteurSignal);
+      // Bien plus lâche que l'application des traductions : on attend que la
+      // page se soit stabilisée plutôt que d'écrire à chaque rendu.
+      minuteurSignal = setTimeout(signaler, 3000);
+    }
 
     function appliquer() {
       for (const { noeud } of collecter(document.body)) {
@@ -97,6 +132,7 @@ export function AutoTranslate() {
       // d'administration, qui les fera traduire en une fois.
       (window as unknown as { __i18nManquantes?: string[] }).__i18nManquantes =
         Array.from(manquantes.current);
+      planifierSignal();
     }
 
     function restaurer() {
@@ -112,6 +148,9 @@ export function AutoTranslate() {
     }
 
     manquantes.current = new Set();
+    // Le déjà-signalé vaut pour UNE langue : le conserver en changeant de
+    // langue ferait taire des phrases jamais déposées pour la nouvelle.
+    signalees.current = new Set();
 
     (async () => {
       // Cache local d'abord : la traduction doit être instantanée à la
@@ -158,6 +197,12 @@ export function AutoTranslate() {
     return () => {
       annule = true;
       if (minuteur) clearTimeout(minuteur);
+      // Le relevé en attente part avant de quitter l'écran : sans cela, une
+      // page traversée en moins de trois secondes n'aurait rien livré.
+      if (minuteurSignal) {
+        clearTimeout(minuteurSignal);
+        signaler();
+      }
       obs.disconnect();
     };
   }, [lang]);
