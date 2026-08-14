@@ -179,11 +179,14 @@ indispensable.
 
 ## Étape 3 — Installer Node.js, Nginx et PM2
 
-Next.js 14 demande Node 18.17 minimum ; on installe la version 20, maintenue
-à long terme :
+Next.js 14 se contente de Node 18.17, mais deux dépendances du projet —
+`openai` et `@supabase/*` — déclarent exiger Node 22. Sur une version
+inférieure, npm se contente d'un avertissement et la compilation aboutit :
+la panne n'apparaîtrait qu'à l'exécution, sur une fonctionnalité précise.
+On installe donc la 22, maintenue à long terme :
 
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 ```
 
 ```bash
@@ -194,7 +197,7 @@ sudo apt-get install -y nodejs git nginx
 sudo npm install -g pm2
 ```
 
-Contrôle rapide — vous devez lire `v20.x` :
+Contrôle rapide — vous devez lire `v22.x` :
 
 ```bash
 node -v

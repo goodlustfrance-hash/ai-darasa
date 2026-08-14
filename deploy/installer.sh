@@ -63,14 +63,23 @@ fi
 
 # ── Paquets système ─────────────────────────────────────────────────────────
 etape "Node.js, Nginx, git"
+# Next.js 14 se contente de Node 18.17, mais deux dépendances installées ici
+# — `openai` et `@supabase/*` — déclarent exiger Node 22. Sur une version
+# inférieure, npm se contente d'un avertissement et la compilation passe :
+# la panne n'apparaîtrait qu'à l'exécution, sur une fonctionnalité précise.
+# On installe donc la version qu'elles réclament.
 VERSION_NODE=0
 command -v node >/dev/null 2>&1 && VERSION_NODE=$(node -v | sed 's/^v//' | cut -d. -f1)
-if [ "$VERSION_NODE" -ge 18 ] 2>/dev/null; then
+if [ "$VERSION_NODE" -ge 22 ] 2>/dev/null; then
   vert "Node $(node -v) déjà installé."
 else
-  echo "Installation de Node.js 20 (Next.js 14 exige 18.17 au minimum)."
-  curl -fsSL https://deb.nodesource.com/setup_20.x | bash - >/dev/null
+  [ "$VERSION_NODE" -gt 0 ] 2>/dev/null \
+    && echo "Node v$VERSION_NODE présent — mise à niveau vers la 22." \
+    || echo "Installation de Node.js 22."
+  curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null
   apt-get install -y nodejs >/dev/null
+  # Les modules natifs compilés pour l'ancienne version ne sont plus valides.
+  [ -d "$APP/node_modules" ] && rm -rf "$APP/node_modules"
   vert "Node $(node -v) installé."
 fi
 
