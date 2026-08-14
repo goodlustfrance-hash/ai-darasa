@@ -27,13 +27,12 @@ l'utilisateur `darasa` — puis, **connecté en tant que `darasa` sur le VPS** :
 sudo mkdir -p /var/www && sudo chown darasa:darasa /var/www
 ```
 
-```bash
-git clone https://github.com/goodlustfrance-hash/ai-darasa.git /var/www/aidarasa
-```
+Le dépôt est privé : il faut d'abord donner à la machine le droit de le lire.
+C'est l'objet de l'**étape 4** — comptez deux minutes. Puis :
 
-Le dépôt est privé : git demandera votre identifiant GitHub, puis un mot de
-passe. **Ce mot de passe est un jeton d'accès personnel**, pas celui de votre
-compte — voir l'étape 4 pour l'obtenir.
+```bash
+git clone git@github.com:goodlustfrance-hash/ai-darasa.git /var/www/aidarasa
+```
 
 ```bash
 sudo bash /var/www/aidarasa/deploy/installer.sh
@@ -209,14 +208,48 @@ node -v
 sudo mkdir -p /var/www && sudo chown darasa:darasa /var/www
 ```
 
+### 4a. Donner à la machine le droit de lire le dépôt
+
+Le dépôt est privé. Deux méthodes existent ; celle-ci est la bonne pour un
+serveur.
+
+Une **clé de déploiement** est une clé dont la moitié secrète est générée sur
+le VPS et n'en sort jamais. Vous ne collez sur GitHub que la moitié publique,
+qui ne permet rien à elle seule. Elle est **limitée à ce seul dépôt** et
+**en lecture seule** — un jeton d'accès personnel, lui, ouvre l'ensemble de
+votre compte, et il faudrait le ressaisir à chaque déploiement.
+
+Si vous vous connectez à GitHub via Google, vous n'avez de toute façon pas de
+mot de passe à donner à git : c'est le chemin à prendre.
+
+Générez la clé sur le VPS, en tant que `darasa` :
+
 ```bash
-git clone https://github.com/VOTRE-COMPTE/ai-darasa.git /var/www/aidarasa
+ssh-keygen -t ed25519 -C "vps-aidarasa" -f ~/.ssh/id_ed25519 -N ""
 ```
 
-Le dépôt étant privé, GitHub demandera vos identifiants. Utilisez un **jeton
-d'accès personnel** (github.com → Settings → Developer settings → Personal
-access tokens) en guise de mot de passe : le mot de passe du compte n'est plus
-accepté par git.
+Affichez la moitié **publique** — une seule ligne commençant par `ssh-ed25519` :
+
+```bash
+cat ~/.ssh/id_ed25519.pub
+```
+
+Copiez cette ligne entière. Sur GitHub : dépôt **ai-darasa** → **Settings** →
+**Deploy keys** → **Add deploy key**. Collez-la, titre « VPS Hostinger », et
+**laissez « Allow write access » décoché** — le serveur n'a aucune raison
+d'écrire dans votre dépôt.
+
+> ⚠️ Ne copiez jamais `id_ed25519` (sans `.pub`) : c'est la moitié secrète,
+> elle doit rester sur la machine.
+
+### 4b. Récupérer le code
+
+```bash
+git clone git@github.com:VOTRE-COMPTE/ai-darasa.git /var/www/aidarasa
+```
+
+À la première connexion, git demande de confirmer l'empreinte de github.com :
+répondez `yes`. Aucun identifiant ne sera demandé, ni maintenant ni plus tard.
 
 Créez le dossier des journaux :
 

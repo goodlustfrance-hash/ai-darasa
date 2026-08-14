@@ -21,7 +21,7 @@ set -euo pipefail
 
 APP="/var/www/aidarasa"
 UTILISATEUR="${SUDO_USER:-$(id -un)}"
-DEPOT="https://github.com/goodlustfrance-hash/ai-darasa.git"
+DEPOT="git@github.com:goodlustfrance-hash/ai-darasa.git"
 
 vert()  { printf '\033[32m%s\033[0m\n' "$*"; }
 jaune() { printf '\033[33m%s\033[0m\n' "$*"; }
@@ -107,11 +107,26 @@ chown "$UTILISATEUR:$UTILISATEUR" /var/log/aidarasa
 if [ ! -d "$APP/.git" ]; then
   rouge "Le code n'est pas encore sur la machine."
   echo
-  echo "Le dépôt est privé : il demande VOS identifiants, je ne peux pas les"
-  echo "deviner. Lancez ceci en votre nom (pas en root), avec un jeton d'accès"
-  echo "personnel GitHub en guise de mot de passe :"
+  echo "Le dépôt est privé. La façon propre de le récupérer sur un serveur est"
+  echo "une CLÉ DE DÉPLOIEMENT : une clé en lecture seule, propre à ce dépôt,"
+  echo "dont la moitié secrète ne quitte jamais cette machine. Contrairement à"
+  echo "un jeton d'accès, elle n'ouvre rien d'autre que ce dépôt, et elle évite"
+  echo "toute ressaisie aux déploiements suivants."
   echo
-  echo "    git clone $DEPOT $APP"
+  echo "En votre nom (pas en root) :"
+  echo
+  echo "  1. Générer la clé :"
+  echo "         ssh-keygen -t ed25519 -C 'vps-aidarasa' -f ~/.ssh/id_ed25519 -N ''"
+  echo
+  echo "  2. Afficher la moitié PUBLIQUE — c'est la seule qui se copie :"
+  echo "         cat ~/.ssh/id_ed25519.pub"
+  echo
+  echo "  3. Sur GitHub : dépôt ai-darasa → Settings → Deploy keys →"
+  echo "     Add deploy key. Collez la ligne, titre « VPS Hostinger »,"
+  echo "     LAISSEZ « Allow write access » DÉCOCHÉ."
+  echo
+  echo "  4. Récupérer le code :"
+  echo "         git clone $DEPOT $APP"
   echo
   echo "Puis relancez ce script."
   exit 1
