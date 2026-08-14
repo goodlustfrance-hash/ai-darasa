@@ -14,6 +14,38 @@ commande d'un VPS Hostinger. Toutes les commandes ci-dessous se lancent
 
 ---
 
+## Voie express — trois commandes
+
+Les étapes 2 à 7 sont regroupées dans un script relançable sans risque, qui
+vérifie chaque point avant d'agir et s'arrête aux deux seuls moments où il ne
+peut pas décider à votre place : vos identifiants GitHub, et vos secrets.
+
+Après l'**étape 1** (créer l'utilisateur `darasa`), en tant que cet
+utilisateur :
+
+```bash
+git clone https://github.com/goodlustfrance-hash/ai-darasa.git /var/www/aidarasa
+```
+
+```bash
+sudo bash /var/www/aidarasa/deploy/installer.sh
+```
+
+Le script s'interrompt en vous demandant de remplir `.env`. Faites-le, puis
+relancez exactement la même commande — il reprend où il en était :
+
+```bash
+sudo bash /var/www/aidarasa/deploy/installer.sh
+```
+
+Il vous rend la main sur l'étape 8 (DNS et certificat HTTPS), qui exige que le
+domaine pointe déjà sur la machine.
+
+Le détail de chaque étape reste ci-dessous : lisez-le si le script s'arrête,
+ou si vous préférez comprendre ce qui se passe avant de le lancer.
+
+---
+
 ## Étape 1 — Se connecter et créer un utilisateur de travail
 
 Depuis l'espace Hostinger, relevez l'**adresse IP** du VPS et le mot de passe
@@ -326,6 +358,18 @@ npm run db:generate
 ---
 
 ## Dépannage
+
+Avant de chercher, demandez son état à la machine :
+
+```bash
+bash /var/www/aidarasa/deploy/diagnostic.sh
+```
+
+Une page qui rassemble la version déployée, l'état du serveur et de Nginx, la
+présence du certificat, la joignabilité de la base et les 30 dernières
+erreurs. **Elle n'affiche aucun secret** — les variables d'environnement y
+figurent par leur nom et par « rempli / vide » seulement, jamais par leur
+valeur. Vous pouvez donc la coller telle quelle dans une demande d'aide.
 
 | Symptôme | Cause la plus fréquente |
 |---|---|
