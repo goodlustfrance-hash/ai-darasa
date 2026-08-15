@@ -4,6 +4,7 @@ import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, getCurrentUser, requireUser } from "@/lib/auth";
 import type { Course } from "@/lib/types";
 import { reglementEnRegle } from "@/lib/paiement-formation";
+import { normaliserModules } from "@/lib/normaliser-blocs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ function toCourse(row: typeof schema.courses.$inferSelect): Course {
     currency: (content.currency as string) ?? undefined,
     is_published: row.isPublished,
     created_at: row.createdAt.toISOString(),
-    modules: (content.modules as Course["modules"]) ?? [],
+    modules: normaliserModules((content.modules as Course["modules"]) ?? []),
   };
 }
 

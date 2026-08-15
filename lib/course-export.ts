@@ -1,6 +1,7 @@
 "use client";
 
 import { blockStyleToInline } from "./block-style";
+import { enTexte } from "./normaliser-blocs";
 import { sanitizeHtml } from "./sanitize";
 import { DEFAULT_VOICE_SETTINGS } from "./speech";
 import type { Course, LessonBlock } from "./types";
@@ -30,15 +31,19 @@ function renderBlock(block: LessonBlock): string {
       return `<h${block.level} class="blk h${block.level}"${styleAttr}${voiceAttr} data-speech="${esc(block.content)}">${
         block.html ? sanitizeHtml(block.html) : esc(block.content)
       }</h${block.level}>`;
-    case "text":
-      return `<div class="blk txt"${styleAttr}${voiceAttr} data-speech="${esc(block.content)}">${
+    case "text": {
+      // Même précaution qu'à l'affichage : un `content` structuré par le
+      // modèle plutôt que rédigé en texte ferait échouer l'export entier.
+      const texte = enTexte(block.content);
+      return `<div class="blk txt"${styleAttr}${voiceAttr} data-speech="${esc(texte)}">${
         block.html
           ? sanitizeHtml(block.html)
-          : block.content
+          : texte
               .split("\n\n")
               .map((p) => `<p>${esc(p)}</p>`)
               .join("")
       }</div>`;
+    }
     case "image":
       return `<figure class="blk"${block.style?.align ? ` style="text-align:${block.style.align}"` : ""}${voiceAttr} data-speech="${esc(block.caption ?? "")}">
         <img src="${esc(block.url)}" alt="${esc(block.caption ?? "")}" />

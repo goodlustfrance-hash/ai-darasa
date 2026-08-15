@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { enTexte } from "@/lib/normaliser-blocs";
 import { CheckCircle2, FileText, Pause, Play, XCircle } from "lucide-react";
 // AnimatePresence/motion used by QuizView
 import { Button } from "@/components/ui/button";
@@ -142,7 +143,7 @@ function BlockView({
             />
           ) : (
             <div style={style} className="space-y-4 leading-relaxed text-foreground/90">
-              {block.content.split("\n\n").map((para, i) => (
+              {enTexte(block.content).split("\n\n").map((para, i) => (
                 <p key={i}>{para}</p>
               ))}
             </div>

@@ -1,5 +1,6 @@
 import { generateCourseJson } from "@/lib/ai-parsers/generate-json";
 import { orgDeLaSession } from "@/lib/ai-parsers/org-session";
+import { enTexte } from "@/lib/normaliser-blocs";
 
 // Runtime Node : voir la note dans course-outline (clé chiffrée en base,
 // indispensable sur mobile). Un appel de leçon dure ~15 s.
@@ -121,6 +122,27 @@ ${source.slice(0, 9_000)}`;
       // du premier coup : le modèle s'arrête de lui-même bien avant.
       maxTokens: 5000,
     });
+
+    // Remise à plat avant que le navigateur n'en compose des blocs.
+    //
+    // Le contrat demande du texte ; sur une leçon contenant un cas pratique,
+    // Mistral rend à la place un objet { title, description, steps… }. Le
+    // bloc enregistré n'était alors pas une chaîne, et l'éditeur tombait sur
+    // « a.split is not a function » — cours généré, mais inaccessible.
+    // La lecture rattrape les cours déjà en base ; ici on évite d'en créer.
+    if (lesson) {
+      for (const champ of ["text_content", "exercise", "image_caption"] as const) {
+        const v = lesson[champ];
+        if (v != null && typeof v !== "string") lesson[champ] = enTexte(v);
+      }
+      if (Array.isArray(lesson.quiz)) {
+        lesson.quiz = lesson.quiz.map((q) => ({
+          ...q,
+          question: enTexte(q?.question),
+          explanation: enTexte(q?.explanation),
+        }));
+      }
+    }
 
     return Response.json({ lesson });
   } catch (e) {

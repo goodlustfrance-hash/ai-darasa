@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { enTexte } from "@/lib/normaliser-blocs";
 import {
   Bold,
   Highlighter,
@@ -53,7 +54,12 @@ export function RichTextEditor({
   // Contenu initial : HTML enrichi si présent, sinon texte brut converti
   const initialHtml = React.useMemo(() => {
     if (html) return html;
-    return plainText
+    // `plainText` peut ne pas être une chaîne : un modèle rend parfois un
+    // objet structuré là où le contrat demande du texte. La lecture le remet
+    // à plat, mais un cours enregistré avant cette correction rendait la page
+    // entière inaccessible sur « a.split is not a function ». Un composant
+    // d'affichage ne doit pas pouvoir faire tomber l'éditeur.
+    return enTexte(plainText)
       .split("\n\n")
       .map((p) => `<p>${escapeHtml(p)}</p>`)
       .join("");
