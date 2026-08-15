@@ -237,15 +237,28 @@ async function generateWithOpenAI(
   const { default: OpenAI } = await import("openai");
   const client = new OpenAI({ apiKey, timeout: PROVIDER_TIMEOUT_MS, maxRetries: 0 });
 
-  const completion = await client.chat.completions.create({
-    model,
-    max_completion_tokens: maxTokens,
-    response_format: { type: "json_object" },
-    messages: [
-      { role: "system", content: system },
-      { role: "user", content: prompt },
-    ],
-  });
+  const appeler = (budget: number) =>
+    client.chat.completions.create({
+      model,
+      max_completion_tokens: budget,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: prompt },
+      ],
+    });
+
+  // Même rattrapage que sur les passerelles : une réponse coupée au plafond
+  // de jetons produit un JSON jamais refermé, donc illisible.
+  let completion = await appeler(maxTokens);
+  if (completion?.choices?.[0]?.finish_reason === "length") {
+    completion = await appeler(maxTokens * 2);
+  }
+  if (completion?.choices?.[0]?.finish_reason === "length") {
+    throw new Error(
+      `Le modèle « ${model} » a atteint sa limite de longueur, même avec un budget doublé : sa réponse est coupée en cours de route. Demandez une leçon plus courte, ou choisissez un modèle capable de réponses plus longues.`
+    );
+  }
 
   const contenu = completion?.choices?.[0]?.message?.content;
   if (typeof contenu === "string" && contenu.trim()) return contenu;
@@ -298,8 +311,13 @@ async function generateWithGemini(
  * épuisé, fournisseur en amont indisponible. `choices` est alors absent.
  */
 interface ReponsePasserelle {
-  choices?: { message?: { content?: string | null } }[];
+  choices?: { message?: { content?: string | null }; finish_reason?: string | null }[];
   error?: { message?: string; code?: string | number };
+}
+
+/** Le modèle s'est-il arrêté parce qu'il a épuisé son budget de jetons ? */
+function tronquee(r: ReponsePasserelle): boolean {
+  return r?.choices?.[0]?.finish_reason === "length";
 }
 
 /** Le refus porte-t-il sur le mode JSON plutôt que sur la requête elle-même ? */
@@ -328,11 +346,11 @@ async function generateWithOpenAICompat(
     maxRetries: 0,
   });
 
-  const corps = (modeJson: boolean) => ({
+  const corps = (modeJson: boolean, budget: number) => ({
     model,
     // `max_tokens` et non `max_completion_tokens` : ce dernier est propre à
     // OpenAI, les passerelles compatibles ne le comprennent pas toutes.
-    max_tokens: maxTokens,
+    max_tokens: budget,
     ...(modeJson ? { response_format: { type: "json_object" as const } } : {}),
     messages: [
       { role: "system" as const, content: system },
@@ -340,16 +358,37 @@ async function generateWithOpenAICompat(
     ],
   });
 
+  const appeler = async (modeJson: boolean, budget: number) =>
+    (await client.chat.completions.create(corps(modeJson, budget))) as ReponsePasserelle;
+
+  let modeJson = true;
   let completion: ReponsePasserelle;
   try {
-    completion = (await client.chat.completions.create(corps(true))) as ReponsePasserelle;
+    completion = await appeler(true, maxTokens);
   } catch (e) {
     // Beaucoup de modèles ouverts, sur OpenRouter notamment, ignorent le mode
     // JSON — et certains rejettent la requête ENTIÈRE à cause de ce seul
     // paramètre. On retente sans, quitte à s'appuyer sur l'extraction
     // tolérante de `parseJsonResponse`.
     if (!refuseLeModeJson(e)) throw e;
-    completion = (await client.chat.completions.create(corps(false))) as ReponsePasserelle;
+    modeJson = false;
+    completion = await appeler(false, maxTokens);
+  }
+
+  // Réponse coupée au plafond de jetons.
+  //
+  // Le JSON s'arrête alors au milieu d'une chaîne et devient illisible : le
+  // formateur ne voyait qu'un « Réponse du modèle illisible (JSON invalide) »
+  // qui accusait le modèle à tort. Reproduit avec mistral-large-latest sur
+  // une leçon — `finish_reason: "length"`, 2600 jetons pile, objet jamais
+  // refermé. Gemini disposait déjà de ce rattrapage, pas les passerelles.
+  if (tronquee(completion)) {
+    completion = await appeler(modeJson, maxTokens * 2);
+  }
+  if (tronquee(completion)) {
+    throw new Error(
+      `Le modèle « ${model} » a atteint sa limite de longueur, même avec un budget doublé : sa réponse est coupée en cours de route. Demandez une leçon plus courte, ou choisissez un modèle capable de réponses plus longues.`
+    );
   }
 
   const contenu = completion?.choices?.[0]?.message?.content;
@@ -379,7 +418,22 @@ export function parseJsonResponse<T>(raw: string): T {
     const start = cleaned.indexOf("{");
     const end = cleaned.lastIndexOf("}");
     if (start >= 0 && end > start) {
-      return JSON.parse(cleaned.slice(start, end + 1)) as T;
+      try {
+        return JSON.parse(cleaned.slice(start, end + 1)) as T;
+      } catch {
+        /* diagnostic ci-dessous */
+      }
+    }
+    // Une réponse coupée au plafond de jetons s'arrête au milieu d'une chaîne :
+    // il manque des accolades fermantes. Le message générique « JSON invalide »
+    // accusait le modèle d'être défaillant alors qu'il avait simplement
+    // manqué de place — deux causes qui n'appellent pas le même geste.
+    const ouvertes = (cleaned.match(/\{/g) ?? []).length;
+    const fermees = (cleaned.match(/\}/g) ?? []).length;
+    if (ouvertes > fermees) {
+      throw new Error(
+        "Réponse du modèle coupée avant la fin : il a épuisé son budget de longueur. Demandez un contenu plus court, ou choisissez un modèle capable de réponses plus longues."
+      );
     }
     throw new Error("Réponse du modèle illisible (JSON invalide).");
   }
