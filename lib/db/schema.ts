@@ -84,6 +84,14 @@ export const users = mysqlTable(
     lastLoginAt:      timestamp("last_login_at"),
     failedLoginCount: int("failed_login_count").notNull().default(0),
     lockedUntil:      timestamp("locked_until"),
+    // Vérification de l'adresse email. Tant que `emailVerifiedAt` est nul, la
+    // connexion est refusée : sans cette preuve, n'importe qui pouvait ouvrir
+    // un compte au nom d'une adresse qui ne lui appartient pas, et le
+    // formateur validait de bonne foi une identité jamais confirmée.
+    // Le jeton est stocké HACHÉ, comme celui des sessions.
+    emailVerifiedAt:  timestamp("email_verified_at"),
+    emailVerificationToken:   varchar("email_verification_token", { length: 64 }),
+    emailVerificationExpires: timestamp("email_verification_expires"),
     createdAt:        timestamp("created_at").notNull().defaultNow(),
   },
   (t) => ({

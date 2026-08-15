@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ingestSource } from "@/lib/ai-parsers/ingest";
+import { AuthError, requireProAdmin } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -14,6 +15,12 @@ export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   try {
+    // Aucune session n'était exigée. Or cette route accepte un fichier
+    // arbitraire à analyser et va CHERCHER une URL fournie par l'appelant :
+    // ouverte à tous, elle offrait à la fois un service de conversion gratuit
+    // et un relais pour sonder des adresses depuis le serveur.
+    await requireProAdmin();
+
     const contentType = req.headers.get("content-type") ?? "";
 
     if (contentType.includes("multipart/form-data")) {
@@ -63,6 +70,9 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ text });
   } catch (e) {
+    if (e instanceof AuthError) {
+      return NextResponse.json({ error: e.message }, { status: 401 });
+    }
     const message = e instanceof Error ? e.message : "Erreur de lecture de la ressource";
     return NextResponse.json({ error: message }, { status: 500 });
   }

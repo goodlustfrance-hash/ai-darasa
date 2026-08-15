@@ -7,6 +7,7 @@ import {
 } from "@/lib/ai-parsers/gemini";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { decryptSecret } from "@/lib/crypto";
+import { AuthError, requireProAdmin } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -35,6 +36,13 @@ async function getPlatformGeminiKey(): Promise<string | null> {
 
 export async function POST(req: NextRequest) {
   try {
+    // Cette route consomme la clé Gemini DE LA PLATEFORME. Sans contrôle,
+    // n'importe qui sur Internet pouvait la faire travailler à vos frais :
+    // aucune session n'était exigée, alors que toutes les autres routes de
+    // génération en demandent une. Une facture d'API n'est pas un incident
+    // que l'on remarque le jour même.
+    await requireProAdmin();
+
     let sourceContent = "";
     const options: GenerationOptions = {};
     const contentType = req.headers.get("content-type") ?? "";
@@ -83,6 +91,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ course, demo });
   } catch (e) {
+    if (e instanceof AuthError) {
+      return NextResponse.json({ error: e.message }, { status: 401 });
+    }
     const message = e instanceof Error ? e.message : "Erreur de génération";
     return NextResponse.json({ error: message }, { status: 500 });
   }

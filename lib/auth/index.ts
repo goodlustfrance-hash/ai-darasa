@@ -27,12 +27,35 @@ export async function verifyPassword(plain: string, hash: string): Promise<boole
   return bcrypt.compare(plain, hash);
 }
 
-/** Règles minimales de robustesse du mot de passe. */
-export function validatePassword(password: string): string | null {
+/**
+ * Règles minimales de robustesse du mot de passe.
+ *
+ * Vérification purement locale, donc toujours disponible. Le contrôle des
+ * fuites connues, qui dépend d'un service tiers, est traité séparément par
+ * `motDePasseCompromis` — un service injoignable ne doit pas empêcher une
+ * inscription, une règle de longueur si.
+ *
+ * `contexte` reçoit l'email et le nom : un mot de passe qui contient l'un ou
+ * l'autre est le premier essai de qui connaît la personne, et il passait
+ * jusqu'ici toutes les règles de complexité.
+ */
+export function validatePassword(password: string, contexte?: string[]): string | null {
   if (password.length < 10) return "Le mot de passe doit contenir au moins 10 caractères.";
+  if (password.length > 200) return "Le mot de passe ne doit pas dépasser 200 caractères.";
   if (!/[a-z]/.test(password)) return "Ajoutez au moins une minuscule.";
   if (!/[A-Z]/.test(password)) return "Ajoutez au moins une majuscule.";
   if (!/[0-9]/.test(password)) return "Ajoutez au moins un chiffre.";
+
+  const minuscule = password.toLowerCase();
+  for (const brut of contexte ?? []) {
+    // On ne retient que des fragments significatifs : « ai » ou « le »
+    // apparaissent partout et rejetteraient des mots de passe corrects.
+    for (const fragment of String(brut).toLowerCase().split(/[^a-z0-9]+/)) {
+      if (fragment.length >= 4 && minuscule.includes(fragment)) {
+        return "Le mot de passe ne doit pas reprendre votre nom ni votre adresse email.";
+      }
+    }
+  }
   return null;
 }
 

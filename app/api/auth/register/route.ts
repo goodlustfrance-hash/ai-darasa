@@ -2,12 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { audit, hashPassword, validatePassword } from "@/lib/auth";
+import { motDePasseCompromis } from "@/lib/motdepasse-compromis";
 import { slugify } from "@/lib/utils";
 import {
   emailCompteEnAttente,
   emailDemandeAbonnement,
   emailNouvelleInscription,
+  emailVerificationAdresse,
 } from "@/lib/email";
+import { preparerVerification } from "@/lib/verification-email";
 import { getIp, rateLimit } from "@/lib/rate-limit";
 import { formaterMontant, montant, planParId, type Devise, type Periode } from "@/lib/plans";
 import { catalogueServeur } from "@/lib/plans-server";
@@ -146,8 +149,22 @@ export async function POST(req: NextRequest) {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
       return NextResponse.json({ error: "Adresse email invalide." }, { status: 400 });
     }
-    const pwdError = validatePassword(password);
+    const pwdError = validatePassword(password, [email, name]);
     if (pwdError) return NextResponse.json({ error: pwdError }, { status: 400 });
+
+    // Un mot de passe conforme aux règles peut figurer dans des milliards de
+    // comptes déjà compromis — c'est de ces listes que partent les attaques
+    // par dictionnaire. Le mot de passe n'est jamais transmis : seuls les
+    // cinq premiers caractères de son empreinte le sont.
+    if (await motDePasseCompromis(password)) {
+      return NextResponse.json(
+        {
+          error:
+            "Ce mot de passe figure dans des fuites de données connues. Il est peut-être solide en apparence, mais il est déjà dans les dictionnaires d'attaque. Choisissez-en un autre.",
+        },
+        { status: 400 }
+      );
+    }
 
     // L'organisation d'un étudiant est FACULTATIVE.
     //
@@ -365,7 +382,15 @@ export async function POST(req: NextRequest) {
         }
       }
 
+      // Confirmation de l'adresse : c'est ce qui empêche de s'inscrire au nom
+      // de quelqu'un d'autre. Le jeton en clair ne vit que le temps de cet
+      // envoi ; seule son empreinte est conservée en base.
+      const jetonVerif = await preparerVerification(created.id);
+
       const emailResults = await Promise.allSettled([
+        jetonVerif
+          ? emailVerificationAdresse({ to: email, name, token: jetonVerif })
+          : Promise.resolve(),
         emailCompteEnAttente({
           to: email,
           name,

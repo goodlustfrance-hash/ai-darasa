@@ -671,3 +671,40 @@ export async function emailCompteRefuse(opts: {
   const html = tpl("Demande d'inscription non retenue", body);
   await send(opts.to, subject, html);
 }
+
+/**
+ * Confirmation de l'adresse email, envoyée à l'inscription.
+ *
+ * Ce message part AVANT toute validation humaine : il ne prouve pas que le
+ * compte sera accepté, seulement que l'adresse existe et appartient bien à
+ * la personne qui s'inscrit. Le lien ne passe pas par `lienConnexion` — on
+ * ne peut pas demander de se connecter à quelqu'un dont le compte est encore
+ * fermé.
+ */
+export async function emailVerificationAdresse(opts: {
+  to: string;
+  name: string;
+  token: string;
+}) {
+  const lien = `${EMAIL_BASE_URL}/verify-email?token=${encodeURIComponent(opts.token)}`;
+  const body = `
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
+      Bonjour <strong>${esc(opts.name)}</strong>,
+    </p>
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
+      Confirmez cette adresse email pour poursuivre votre inscription sur
+      AI Darasa. Ce lien est valable <strong>48 heures</strong>.
+    </p>
+    <div style="background:#f8fafc;border-left:4px solid #94a3b8;border-radius:0 8px 8px 0;padding:14px 18px;margin:0 0 24px;">
+      <p style="margin:0;color:#475569;font-size:13px;line-height:1.6;">
+        Si vous n'êtes pas à l'origine de cette inscription, ignorez ce message :
+        sans confirmation, le compte ne sera jamais activé.
+      </p>
+    </div>`;
+
+  const html = tpl("Confirmez votre adresse email", body, {
+    label: "Confirmer mon adresse →",
+    href: lien,
+  });
+  await send(opts.to, "Confirmez votre adresse email — AI Darasa", html);
+}

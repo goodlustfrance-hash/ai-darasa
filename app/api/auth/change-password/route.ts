@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, hashPassword, requireUser, validatePassword, verifyPassword } from "@/lib/auth";
+import { motDePasseCompromis } from "@/lib/motdepasse-compromis";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,9 +28,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Les deux champs sont requis." }, { status: 400 });
     }
 
-    const validationError = validatePassword(newPwd);
+    const validationError = validatePassword(newPwd, [me.email, me.name]);
     if (validationError) {
       return NextResponse.json({ error: validationError }, { status: 400 });
+    }
+
+    // Même exigence qu'à l'inscription : changer de mot de passe pour un
+    // autre déjà présent dans les fuites n'améliore rien.
+    if (await motDePasseCompromis(newPwd)) {
+      return NextResponse.json(
+        {
+          error:
+            "Ce mot de passe figure dans des fuites de données connues. Choisissez-en un autre.",
+        },
+        { status: 400 }
+      );
     }
 
     const [user] = await db
