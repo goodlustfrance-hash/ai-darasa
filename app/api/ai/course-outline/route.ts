@@ -1,6 +1,7 @@
 import { ingestEdge } from "@/lib/ai-parsers/gemini-edge";
 import { generateCourseJson } from "@/lib/ai-parsers/generate-json";
 import { orgDeLaSession } from "@/lib/ai-parsers/org-session";
+import { normaliserSquelette } from "@/lib/normaliser-squelette";
 
 // Runtime Node (et non Edge) : la clé Gemini peut vivre chiffrée en base,
 // or mysql2 et node:crypto n'existent pas en Edge. Sans cet accès, un
@@ -93,7 +94,7 @@ export async function POST(req: Request) {
       : undefined;
     const model = typeof body.model === "string" && body.model ? body.model : undefined;
 
-    const outline = await generateCourseJson<CourseOutline>({
+    const outline = await generateCourseJson<CourseOutline>({
       orgId: await orgDeLaSession(),
       model,
       prompt: buildOutlinePrompt(source, instructions, media),
@@ -103,13 +104,28 @@ export async function POST(req: Request) {
       maxTokens: 4096,
     });
 
-    if (!outline?.modules?.length) {
-      return Response.json({ error: "Le modèle n'a produit aucun module — réessayez." }, { status: 502 });
+    // Remise au contrat avant de rendre la main.
+    //
+    // Le modèle rend parfois les leçons comme de simples chaînes, ou sous des
+    // clés françaises. `lessons.map(l => l.title)` ne plante pas sur une
+    // chaîne : il donne `undefined`, et la génération partait leçon par leçon
+    // avec un titre vide pour échouer sur « leçon "undefined" ». La forme est
+    // donc vérifiée ici, une fois, plutôt que supposée à chaque usage.
+    const modules = normaliserSquelette(outline);
+
+    if (!modules.length) {
+      return Response.json(
+        {
+          error:
+            "Le modèle n'a produit aucun module exploitable — réessayez, ou choisissez un autre modèle dans Clés API.",
+        },
+        { status: 502 }
+      );
     }
 
     // Le client renvoie `source` à chaque appel de leçon : on le retourne
     // tronqué pour éviter de refaire l'ingestion (fetch URL/YouTube) 8 fois.
-    return Response.json({ outline, source: source.slice(0, 15_000) });
+    return Response.json({ outline: { ...outline, modules }, source: source.slice(0, 15_000) });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Erreur de génération";
     return Response.json({ error: message }, { status: 500 });
