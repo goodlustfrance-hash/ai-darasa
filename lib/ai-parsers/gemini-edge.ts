@@ -11,8 +11,23 @@
 // largement sous les 30 s.
 // ============================================================
 
-/** Modèles essayés dans l'ordre. `gemini-2.5-flash` est retiré aux nouveaux comptes. */
-const FALLBACK_MODELS = ["gemini-flash-latest", "gemini-2.0-flash", "gemini-flash-lite-latest"];
+/**
+ * Modèles essayés dans l'ordre.
+ *
+ * Les alias « -latest » sont préférés aux versions figées : Google retire
+ * régulièrement les anciennes aux nouveaux comptes. `gemini-2.0-flash` et
+ * `gemini-2.5-flash` ont ainsi disparu — vérifié sur la clé réelle, ils
+ * répondent 404 « no longer available to new users ». Un modèle mort dans
+ * cette liste coûte un appel pour rien à chaque génération.
+ *
+ * Le repli sert aussi contre le quota : sur l'offre gratuite, il se compte
+ * PAR MODÈLE. Passer au suivant, c'est repartir sur un compteur neuf.
+ */
+const FALLBACK_MODELS = [
+  "gemini-flash-latest",
+  "gemini-flash-lite-latest",
+  "gemini-pro-latest",
+];
 
 const RETRYABLE = /quota|rate limit|429|503|unavailable|overloaded|high demand/i;
 const MODEL_GONE = /404|not found|no longer available|deprecated/i;
@@ -65,18 +80,40 @@ export async function callGeminiJson<T>(
         );
 
         const data = (await res.json()) as {
-          error?: { message?: string };
+          error?: { message?: string; status?: string };
           candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
         };
 
         if (!res.ok) {
           const msg = data.error?.message ?? `HTTP ${res.status}`;
-          if (/api key|API_KEY_INVALID|UNAUTHENTICATED|permission denied|401|403/i.test(msg)) {
+          const statut = data.error?.status ?? "";
+
+          // La nature de l'erreur se lit dans le CODE HTTP et le champ
+          // `status`, jamais dans le texte du message.
+          //
+          // Elle s'y lisait auparavant, avec « 401 » et « 403 » cherchés en
+          // sous-chaîne. Or Google termine ses réponses de quota par
+          // « Please retry in 406.867884ms. » : que ce délai commence par 401
+          // ou 403 — un cas sur cent environ — et un dépassement de quota
+          // était annoncé comme une clé refusée. D'où un message demandant de
+          // vérifier une clé parfaitement valide, de façon intermittente.
+          // Une clé franchement invalide, elle, revient en 400
+          // INVALID_ARGUMENT avec un motif explicite — et non par un numéro
+          // trouvé au hasard dans la phrase.
+          const cleRefusee =
+            res.status === 401 ||
+            res.status === 403 ||
+            statut === "UNAUTHENTICATED" ||
+            statut === "PERMISSION_DENIED" ||
+            /API_KEY_INVALID|api key not valid|invalid api key|api key expired/i.test(msg);
+          if (cleRefusee) {
             throw new InvalidKeyError(msg);
           }
+
           lastErr = msg;
-          if (MODEL_GONE.test(msg)) break;          // modèle mort → modèle suivant
-          if (RETRYABLE.test(msg)) {                 // quota → on patiente puis on retente
+          if (res.status === 404 || statut === "NOT_FOUND") break;  // modèle mort → suivant
+          if (res.status === 429 || res.status === 503 || statut === "RESOURCE_EXHAUSTED" ||
+              statut === "UNAVAILABLE") {
             await sleep(1500 * (attempt + 1));
             continue;
           }
@@ -126,8 +163,17 @@ export async function callGeminiJson<T>(
     }
   }
 
-  if (/quota|429/i.test(lastErr)) {
-    throw new Error("Quota Gemini gratuit dépassé — patientez une minute puis réessayez.");
+  if (/quota|429|RESOURCE_EXHAUSTED/i.test(lastErr)) {
+    // Le quota gratuit se compte aussi À LA JOURNÉE, et pas seulement à la
+    // minute : « patientez une minute » envoyait réessayer en boucle une
+    // opération qui ne repassera qu'au lendemain. Le message distingue les
+    // deux, et nomme les deux issues réelles.
+    const parJour = /per ?day|PerDay|free_tier_requests/i.test(lastErr);
+    throw new Error(
+      parJour
+        ? "Quota Gemini gratuit épuisé pour aujourd'hui (limite journalière atteinte, tous modèles de repli compris). Activez la facturation sur votre projet Google, ou enregistrez la clé d'un autre fournisseur dans Clés API — elle prendra le relais automatiquement."
+        : "Quota Gemini momentanément dépassé — patientez une minute puis réessayez."
+    );
   }
   throw new Error(`Aucun modèle Gemini disponible (${lastErr.slice(0, 150)})`);
 }
