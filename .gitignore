@@ -11,3 +11,7 @@ next-env.d.ts
 
 # Jetons de session ecrits lors de verifications ponctuelles — jamais versionnes
 _token.txt
+
+# Artefacts de compilation TypeScript ponctuelle a la racine
+/schema.js
+/index.js
