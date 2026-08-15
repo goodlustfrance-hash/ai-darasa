@@ -110,11 +110,16 @@ ${source.slice(0, 9_000)}`;
       orgId: await orgDeLaSession(),
       model,
       prompt,
-      // Une leçon de 600 mots, deux quiz et un exercice tiennent dans
-      // ~1 500 jetons. Le plafond etait a 8 192 : un modele qui divague
-      // pouvait donc ecrire quatre fois trop longtemps et depasser la limite
-      // de 60 s de la fonction. 2 600 laisse la marge sans laisser filer.
-      maxTokens: 2600,
+      // Mesuré sur mistral-large-latest, leçon « Définition et Enjeux de la
+      // Co-activité » : le modèle écrit 2 469 jetons quand on lui laisse la
+      // place. Le plafond de 2 600 était donc frôlé à chaque leçon un peu
+      // dense, et la coupure survenait en pleine chaîne JSON.
+      //
+      // Le rattrapage par budget doublé existe, mais il coûte un appel
+      // ENTIER — 42 s perdues avant de recommencer, d'où l'impression que la
+      // génération s'enlise sur la première leçon. Mieux vaut donner la place
+      // du premier coup : le modèle s'arrête de lui-même bien avant.
+      maxTokens: 5000,
     });
 
     return Response.json({ lesson });

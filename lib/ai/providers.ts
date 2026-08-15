@@ -160,10 +160,15 @@ export interface GenerateOptions {
 }
 
 /**
- * Marge sous la limite de 60 s des fonctions Vercel : le fournisseur doit
- * rendre la main assez tôt pour qu'une erreur JSON lisible parte encore.
+ * Délai laissé à un fournisseur pour répondre.
+ *
+ * Il valait 50 s, par marge sous la limite de 60 s des fonctions Vercel. La
+ * plateforme tourne maintenant sur un serveur qui n'impose plus cette durée —
+ * Nginx laisse 300 s — et un gros modèle a besoin de plus : mistral-large met
+ * 40 s pour une leçon dense. Rester à 50 s condamnait le rattrapage par
+ * budget doublé avant même qu'il ait servi.
  */
-const PROVIDER_TIMEOUT_MS = 50_000;
+const PROVIDER_TIMEOUT_MS = 120_000;
 
 export async function generateText(
   key: ResolvedKey,

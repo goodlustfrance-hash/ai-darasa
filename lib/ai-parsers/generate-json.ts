@@ -156,7 +156,7 @@ async function genererAvec<T>(cle: CleRoutee, params: GenerateJsonParams): Promi
     // fonction. On nomme le coupable et on propose un modèle plus rapide.
     if (/timeout|timed out|aborted|ETIMEDOUT/i.test(message)) {
       throw new Error(
-        `${cle.label} (${cle.model}) n'a pas répondu en moins de 50 s. Choisissez un modèle plus rapide dans Clés API — par exemple mistral-small-latest, llama-3.3-70b-versatile ou gemini-flash-latest.`
+        `${cle.label} (${cle.model}) n'a pas répondu en moins de 2 minutes. Choisissez un modèle plus rapide dans Clés API — par exemple mistral-small-latest, llama-3.3-70b-versatile ou gemini-flash-latest.`
       );
     }
     throw e;
