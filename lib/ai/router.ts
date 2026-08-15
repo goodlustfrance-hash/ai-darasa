@@ -41,6 +41,8 @@ export interface CleRoutee {
   model: string;
   source: "organization" | "platform" | "environment";
   estPrincipale: boolean;
+  /** Rang choisi pour CETTE modalité ; 0 = pas d avis */
+  rangModalite: number;
   /** Rang imposé par l'administrateur ; 0 = laisser le catalogue décider */
   priorite: number;
   /** Le libellé lisible, pour les messages d'erreur */
@@ -129,6 +131,7 @@ export async function clesPour(
         source: propreALOrg ? "organization" : "platform",
         estPrincipale: ligne.isPrimary,
         priorite: ligne.priority,
+        rangModalite: Number(ligne.modalityRanks?.[modalite] ?? 0) || 0,
         label: f.label,
       };
       (propreALOrg ? organisation : plateforme).push(cle);
@@ -157,6 +160,7 @@ export async function clesPour(
       source: "environment",
       estPrincipale: false,
       priorite: 0,
+      rangModalite: 0,
       label: f.label,
     });
   }
@@ -180,17 +184,29 @@ function modeleUtile(
 
 function trier(cles: CleRoutee[], modalite: Modalite): CleRoutee[] {
   return [...cles].sort((a, b) => {
-    // 1. Le choix explicite de l'administrateur.
+    // 1. Le rang choisi POUR CETTE MODALITÉ — le plus précis l'emporte.
+    //
+    // Il passe devant la clé principale, qui vaut pour tout le portefeuille :
+    // un fournisseur excellent en rédaction peut être médiocre en
+    // illustration, et l'inverse. Dire « celui-ci d'abord, pour les images »
+    // doit primer sur « celui-là d'abord, en général ».
+    if (a.rangModalite !== b.rangModalite) {
+      if (a.rangModalite === 0) return 1;
+      if (b.rangModalite === 0) return -1;
+      return a.rangModalite - b.rangModalite;
+    }
+
+    // 2. Le choix explicite de l'administrateur.
     if (a.estPrincipale !== b.estPrincipale) return a.estPrincipale ? -1 : 1;
 
-    // 2. La priorité qu'il a imposée (0 = pas d'avis, donc en dernier).
+    // 3. La priorité qu'il a imposée (0 = pas d'avis, donc en dernier).
     if (a.priorite !== b.priorite) {
       if (a.priorite === 0) return 1;
       if (b.priorite === 0) return -1;
       return a.priorite - b.priorite;
     }
 
-    // 3. Le classement de qualité du catalogue.
+    // 4. Le classement de qualité du catalogue.
     const ra = fournisseur(a.provider)?.aptitudes[modalite]?.rang ?? 99;
     const rb = fournisseur(b.provider)?.aptitudes[modalite]?.rang ?? 99;
     return ra - rb;

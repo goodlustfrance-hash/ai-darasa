@@ -218,6 +218,16 @@ export const apiKeys = mysqlTable(
     isPrimary:    boolean("is_primary").notNull().default(false),
     /** Rang imposé par l'administrateur ; 0 = laisser le routeur décider */
     priority:     int("priority").notNull().default(0),
+    /**
+     * Rang imposé MODALITÉ PAR MODALITÉ : { "texte": 1, "image": 2 }.
+     *
+     * `isPrimary` et `priority` valent pour tout le portefeuille : une clé
+     * mise en tête l'était pour le texte comme pour les images, alors qu'un
+     * fournisseur excellent en rédaction peut être médiocre en illustration.
+     * Ce champ permet de choisir séparément. 1 = servie en premier, absente
+     * ou 0 = le routeur décide.
+     */
+    modalityRanks: json("modality_ranks").$type<Record<string, number>>(),
     createdBy:    fk("created_by"),
     createdAt:    timestamp("created_at").notNull().defaultNow(),
   },

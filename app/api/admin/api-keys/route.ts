@@ -6,6 +6,7 @@ import { encryptSecret, previewKey } from "@/lib/crypto";
 import {
   FOURNISSEURS,
   MODALITES,
+  type Modalite,
   estFournisseurConnu,
   estOperationnel,
   validerFormatCle,
@@ -111,6 +112,7 @@ export async function GET(req: NextRequest) {
         is_active: k.isActive,
         is_primary: k.isPrimary,
         priority: k.priority,
+        modality_ranks: k.modalityRanks ?? null,
         created_at: k.createdAt,
       })),
     });
@@ -247,6 +249,21 @@ export async function PATCH(req: NextRequest) {
     const model = changeModele ? String(body.model ?? "").trim() || null : null;
     const principale = body.is_primary === true;
 
+    // Rangs par modalité : { "texte": 1, "image": 2 }. Un rang à 0 ou absent
+    // rend la décision au routeur. Les valeurs sont bornées — un rang négatif
+    // ou fantaisiste fausserait le tri sans que personne ne comprenne pourquoi.
+    const changeRangs = body.modality_ranks !== undefined;
+    let rangs: Record<string, number> | null = null;
+    if (changeRangs && body.modality_ranks && typeof body.modality_ranks === "object") {
+      const propres: Record<string, number> = {};
+      for (const [m, v] of Object.entries(body.modality_ranks as Record<string, unknown>)) {
+        if (!MODALITES.includes(m as Modalite)) continue;
+        const n = Math.trunc(Number(v));
+        if (Number.isFinite(n) && n >= 1 && n <= 20) propres[m] = n;
+      }
+      rangs = Object.keys(propres).length ? propres : null;
+    }
+
     if (!estFournisseurConnu(provider)) {
       return NextResponse.json({ error: "Fournisseur inconnu." }, { status: 400 });
     }
@@ -302,6 +319,7 @@ export async function PATCH(req: NextRequest) {
       .set({
         ...(changeModele ? { model } : {}),
         ...(body.is_primary !== undefined ? { isPrimary: principale } : {}),
+        ...(changeRangs ? { modalityRanks: rangs } : {}),
       })
       .where(eq(schema.apiKeys.id, existing.id));
 
@@ -309,9 +327,10 @@ export async function PATCH(req: NextRequest) {
       scope,
       ...(changeModele ? { model } : {}),
       ...(body.is_primary !== undefined ? { principale } : {}),
+      ...(changeRangs ? { rangs } : {}),
     });
 
-    return NextResponse.json({ ok: true, model, is_primary: principale });
+    return NextResponse.json({ ok: true, model, is_primary: principale, modality_ranks: rangs });
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
     console.error("api-keys PATCH error:", e);

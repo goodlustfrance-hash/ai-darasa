@@ -70,6 +70,8 @@ interface StoredKey {
   model: string | null;
   is_active: boolean;
   is_primary: boolean;
+  /** Rang choisi par modalité : { texte: 1, image: 2 }. Absent = automatique. */
+  modality_ranks: Record<string, number> | null;
 }
 
 export function ServerApiKeysPanel({
@@ -148,6 +150,38 @@ export function ServerApiKeysPanel({
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur inattendue.");
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  /**
+   * Fixe le rang de CETTE clé pour UNE modalité.
+   *
+   * Le rang par modalité prime sur la clé principale, qui vaut pour tout le
+   * portefeuille : un service excellent en rédaction peut être médiocre en
+   * illustration. On envoie la table complète des rangs de la clé — le
+   * serveur remplace, il ne fusionne pas.
+   */
+  async function definirRang(provider: string, modalite: string, rang: number) {
+    setSaving(provider);
+    setError(null);
+    try {
+      const actuel = stored.find((k) => k.provider === provider)?.modality_ranks ?? {};
+      const suite: Record<string, number> = { ...actuel };
+      if (rang > 0) suite[modalite] = rang;
+      else delete suite[modalite];
+
+      const res = await fetch('/api/admin/api-keys', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scope, provider, modality_ranks: suite }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'Enregistrement impossible.');
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erreur inattendue.');
     } finally {
       setSaving(null);
     }
@@ -566,6 +600,55 @@ export function ServerApiKeysPanel({
                       </Button>
                     )}
                   </div>
+
+                  {/* Rang par modalité.
+                      Une clé peut être excellente en rédaction et médiocre en
+                      illustration : « principale » ne permettait de le dire
+                      qu'en bloc. Ici, chaque usage se règle séparément, et
+                      « Auto » rend la décision au classement du catalogue. */}
+                  {entry.modalites.length > 0 && (
+                    <div className="mt-3 rounded-lg border border-border/60 bg-muted/30 p-3">
+                      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        Ordre d&apos;utilisation, usage par usage
+                      </p>
+                      <div className="flex flex-wrap gap-3">
+                        {entry.modalites.map((m) => {
+                          const rang = existing.modality_ranks?.[m] ?? 0;
+                          const branchee = entry.modalites_operationnelles.includes(m);
+                          return (
+                            <label key={m} className="flex items-center gap-1.5 text-xs">
+                              <span
+                                className={branchee ? "text-foreground" : "text-muted-foreground line-through"}
+                                title={branchee ? undefined : "Modalité déclarée mais pas encore branchée"}
+                              >
+                                {MODALITE_LABELS[m]}
+                              </span>
+                              <select
+                                value={rang}
+                                disabled={saving === entry.provider || !branchee}
+                                onChange={(e) =>
+                                  definirRang(entry.provider, m, Number(e.target.value))
+                                }
+                                className="rounded-md border border-input bg-background px-1.5 py-1 text-xs disabled:opacity-50"
+                              >
+                                <option value={0}>Auto</option>
+                                <option value={1}>1er</option>
+                                <option value={2}>2e</option>
+                                <option value={3}>3e</option>
+                                <option value={4}>4e</option>
+                                <option value={5}>5e</option>
+                              </select>
+                            </label>
+                          );
+                        })}
+                      </div>
+                      <p className="mt-2 text-[11px] text-muted-foreground">
+                        « 1er » impose cette clé en tête pour cet usage, avant la clé
+                        principale. « Auto » laisse le classement de qualité décider.
+                        Les suivantes restent en secours en cas d&apos;échec.
+                      </p>
+                    </div>
+                  )}
 
                   {(() => {
                     const resultat = essai[entry.provider];

@@ -78,6 +78,46 @@ export const NEURAL_VOICES: NeuralVoice[] = [
     accent: "Belgique",
     description: "Accent belge francophone",
   },
+  {
+    id: "fr-BE-GerardNeural",
+    label: "Gérard",
+    lang: "fr",
+    gender: "H",
+    accent: "Belgique",
+    description: "Accent belge francophone, voix masculine",
+  },
+  {
+    id: "fr-CA-ThierryNeural",
+    label: "Thierry",
+    lang: "fr",
+    gender: "H",
+    accent: "Canada",
+    description: "Accent québécois, ton posé",
+  },
+  {
+    id: "fr-CA-AntoineNeural",
+    label: "Antoine",
+    lang: "fr",
+    gender: "H",
+    accent: "Canada",
+    description: "Accent québécois, timbre chaleureux",
+  },
+  {
+    id: "fr-CA-JeanNeural",
+    label: "Jean",
+    lang: "fr",
+    gender: "H",
+    accent: "Canada",
+    description: "Accent québécois, diction nette",
+  },
+  {
+    id: "fr-CH-FabriceNeural",
+    label: "Fabrice",
+    lang: "fr",
+    gender: "H",
+    accent: "Suisse",
+    description: "Accent suisse romand, voix masculine",
+  },
 
   // --- Anglais ---
   {
@@ -128,6 +168,25 @@ export const NEURAL_VOICES: NeuralVoice[] = [
     accent: "Australie",
     description: "Australian accent, upbeat",
   },
+  // Génération « HD » : nettement plus naturelles que les précédentes.
+  { id: "en-US-AvaNeural",         label: "Ava",         lang: "en", gender: "F", accent: "US", description: "Newer generation — very natural, conversational" },
+  { id: "en-US-AndrewNeural",      label: "Andrew",      lang: "en", gender: "H", accent: "US", description: "Newer generation — warm, easy to follow" },
+  { id: "en-US-EmmaNeural",        label: "Emma",        lang: "en", gender: "F", accent: "US", description: "Newer generation — bright and friendly" },
+  { id: "en-US-BrianNeural",       label: "Brian",       lang: "en", gender: "H", accent: "US", description: "Newer generation — relaxed narration" },
+  { id: "en-US-ChristopherNeural", label: "Christopher", lang: "en", gender: "H", accent: "US", description: "Deep, authoritative" },
+  { id: "en-US-MichelleNeural",    label: "Michelle",    lang: "en", gender: "F", accent: "US", description: "Steady, corporate training tone" },
+  { id: "en-US-RogerNeural",       label: "Roger",       lang: "en", gender: "H", accent: "US", description: "Mature, documentary style" },
+  { id: "en-US-EricNeural",        label: "Eric",        lang: "en", gender: "H", accent: "US", description: "Crisp and neutral" },
+  { id: "en-GB-LibbyNeural",       label: "Libby",       lang: "en", gender: "F", accent: "UK", description: "British accent, youthful" },
+  { id: "en-GB-ThomasNeural",      label: "Thomas",      lang: "en", gender: "H", accent: "UK", description: "British accent, formal" },
+  { id: "en-GB-MaisieNeural",      label: "Maisie",      lang: "en", gender: "F", accent: "UK", description: "British accent, lighter register" },
+  { id: "en-CA-ClaraNeural",       label: "Clara",       lang: "en", gender: "F", accent: "Canada", description: "Canadian accent, clear" },
+  { id: "en-CA-LiamNeural",        label: "Liam",        lang: "en", gender: "H", accent: "Canada", description: "Canadian accent, even pace" },
+  { id: "en-IE-EmilyNeural",       label: "Emily",       lang: "en", gender: "F", accent: "Irlande", description: "Irish accent, warm" },
+  { id: "en-IE-ConnorNeural",      label: "Connor",      lang: "en", gender: "H", accent: "Irlande", description: "Irish accent, conversational" },
+  { id: "en-IN-NeerjaNeural",      label: "Neerja",      lang: "en", gender: "F", accent: "Inde", description: "Indian English, clear diction" },
+  { id: "en-IN-PrabhatNeural",     label: "Prabhat",     lang: "en", gender: "H", accent: "Inde", description: "Indian English, measured" },
+  { id: "en-AU-WilliamMultilingualNeural", label: "William", lang: "en", gender: "H", accent: "Australie", description: "Australian accent, multilingual engine" },
 ];
 
 export const DEFAULT_VOICE_ID = "fr-FR-DeniseNeural";
