@@ -43,11 +43,24 @@ export async function POST(req: NextRequest) {
       .limit(1);
 
     // Message identique compte inexistant / mot de passe faux : pas d'énumération
+    //
+    // Le journal, lui, distingue les deux : c'est ce qui permet de voir la
+    // différence entre une personne qui se trompe d'adresse et un balayage de
+    // comptes. Seul le succès était tracé jusqu'ici — une attaque par force
+    // brute ne laissait donc aucune trace, et seule sa réussite se voyait.
     if (!user) {
+      await audit(null, "user.login_failed", "user", undefined, {
+        email,
+        raison: "compte inconnu",
+      });
       return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
     }
 
     if (isLocked(user)) {
+      await audit(user.id, "user.login_blocked", "user", user.id, {
+        email,
+        raison: "compte verrouillé après échecs répétés",
+      });
       return NextResponse.json(
         { error: "Compte temporairement verrouillé après plusieurs échecs. Réessayez dans quelques minutes." },
         { status: 429 }
@@ -57,6 +70,10 @@ export async function POST(req: NextRequest) {
     const valid = await verifyPassword(password, user.passwordHash);
     if (!valid) {
       await registerFailedLogin(user);
+      await audit(user.id, "user.login_failed", "user", user.id, {
+        email,
+        raison: "mot de passe invalide",
+      });
       return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
     }
 
@@ -78,7 +95,14 @@ export async function POST(req: NextRequest) {
         { status: 403 }
       );
     }
+    // Mot de passe JUSTE sur un compte suspendu : c'est le signal le plus net
+    // qu'un identifiant en circulation a été repris. Il mérite une trace.
     if (user.status === "SUSPENDED") {
+      await audit(user.id, "user.login_refused", "user", user.id, {
+        email,
+        statut: "SUSPENDED",
+        note: "mot de passe correct sur un compte suspendu",
+      });
       return NextResponse.json({ error: "Ce compte est suspendu." }, { status: 403 });
     }
 

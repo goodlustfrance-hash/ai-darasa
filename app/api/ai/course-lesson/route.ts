@@ -107,7 +107,6 @@ ${source.slice(0, 9_000)}`;
 
     const model = typeof body.model === "string" && body.model ? body.model : undefined;
     const lesson = await generateCourseJson<LessonContent>({
-      clientKey: body.api_key,
       orgId: await orgDeLaSession(),
       model,
       prompt,

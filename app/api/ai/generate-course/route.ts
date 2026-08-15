@@ -66,7 +66,6 @@ export async function POST(req: NextRequest) {
       sourceContent = await ingestSource({ kind, text: body.text, url: body.url });
       if (typeof body.instructions === "string") options.instructions = body.instructions;
       if (Array.isArray(body.media)) options.media = body.media;
-      if (typeof body.api_key === "string" && body.api_key) options.apiKey = body.api_key;
       if (typeof body.model === "string" && body.model) options.model = body.model;
     }
 

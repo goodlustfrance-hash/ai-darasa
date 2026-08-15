@@ -93,8 +93,7 @@ export async function POST(req: Request) {
       : undefined;
     const model = typeof body.model === "string" && body.model ? body.model : undefined;
 
-    const outline = await generateCourseJson<CourseOutline>({
-      clientKey: body.api_key,
+    const outline = await generateCourseJson<CourseOutline>({
       orgId: await orgDeLaSession(),
       model,
       prompt: buildOutlinePrompt(source, instructions, media),

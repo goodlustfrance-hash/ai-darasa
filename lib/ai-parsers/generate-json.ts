@@ -11,10 +11,15 @@ import { clesPour, itineraire, type CleRoutee } from "@/lib/ai/router";
 // Point d'entrée unique de la génération de cours.
 //
 // Ordre d'essai :
-//   1. clé saisie dans le navigateur du formateur (BYOK)
-//   2. clés propres à SON organisation
-//   3. clés de la plateforme (Super Admin)
-//   4. variables d'environnement du serveur
+//   1. clés propres à SON organisation
+//   2. clés de la plateforme (Super Admin)
+//   3. variables d'environnement du serveur
+//
+// Aucune clé ne peut être imposée par l'appelant. Le navigateur pouvait en
+// joindre une à sa requête, et elle primait sur toutes les autres : une
+// valeur déposée dans le stockage local du poste suffisait donc à décider
+// avec quelle clé la plateforme allait générer. L'organisation vient de la
+// session, la clé de la base.
 //
 // Le classement par provenance compte autant que celui des fournisseurs :
 // une organisation ayant sa propre clé doit générer avec ELLE, et non
@@ -39,8 +44,6 @@ const SOURCE_LABELS: Record<CleRoutee["source"], string> = {
 };
 
 export interface GenerateJsonParams {
-  /** Clé transmise par le navigateur (BYOK), prioritaire si présente */
-  clientKey?: unknown;
   /** Organisation du formateur — déterminée par la SESSION, jamais par le client */
   orgId: string | null;
   /** Modèle Gemini demandé par le client */
@@ -52,28 +55,7 @@ export interface GenerateJsonParams {
 export async function generateCourseJson<T>(params: GenerateJsonParams): Promise<T> {
   const tentatives: string[] = [];
 
-  // ── 1. Clé saisie dans le navigateur (toujours Gemini)
-  const cleClient =
-    typeof params.clientKey === "string" && params.clientKey.trim()
-      ? params.clientKey.trim()
-      : null;
-
-  if (cleClient) {
-    try {
-      return await callGeminiJsonWithKeys<T>(
-        [{ source: "votre navigateur", key: cleClient }],
-        params.prompt,
-        params.maxTokens,
-        params.model
-      );
-    } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
-      tentatives.push(`Gemini / votre navigateur (${message.slice(0, 80)})`);
-      if (!RECUPERABLE.test(message)) throw e;
-    }
-  }
-
-  // ── 2. Clés enregistrées, classées par le routeur : clé principale
+  // ── Clés enregistrées, classées par le routeur : clé principale
   // d'abord, puis priorité imposée, puis qualité du catalogue. Une
   // organisation qui a les siennes ne reçoit QUE les siennes — pas de report
   // silencieux sur celles de la plateforme.

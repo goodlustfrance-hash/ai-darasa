@@ -24,7 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MediaLibrary } from "@/components/builder/media-library";
 import { CourseDocument, documentDepuisGeneration } from "@/components/course-document";
-import { effectiveKeys } from "@/lib/api-keys-store";
+import { purgerClesNavigateur } from "@/lib/api-keys-store";
 import { getActiveOrg, setActiveOrg, useRole } from "@/lib/role";
 import { loadOrgs } from "@/lib/org-store";
 import { aiCourseToEntity } from "@/lib/course-store";
@@ -107,6 +107,14 @@ export default function BuilderPage() {
       .catch(() => {});
   }, []);
 
+  // Les versions antérieures conservaient les clés API en clair dans ce
+  // navigateur. Elles n'y servent plus à rien, mais y dormiraient
+  // indéfiniment : on les efface au premier passage dans l'éditeur, l'écran
+  // que les formateurs concernés ouvrent forcément.
+  React.useEffect(() => {
+    purgerClesNavigateur();
+  }, []);
+
   // ── Gestion de la liste des sources ────────────────────────────────────
   const newSourceId = () => `src-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -176,8 +184,10 @@ export default function BuilderPage() {
         label: m.label || (m.kind === "image" ? "Image" : "Vidéo"),
       }));
 
-      // Clés apportées par l'organisation ou la plateforme
-      const keys = effectiveKeys(orgId);
+      // Aucune clé n'est jointe à la requête : le serveur choisit lui-même,
+      // à partir de la SESSION, la clé chiffrée de l'organisation. Les clés
+      // transitaient auparavant depuis le localStorage du navigateur — en
+      // clair, à chaque appel, et prioritaires sur toutes les autres.
 
       // Un cours complet en un seul appel Gemini prend ~50 s : au-delà de
       // toutes les limites Vercel. La génération est donc découpée en appels
@@ -239,12 +249,9 @@ export default function BuilderPage() {
           ...sourcePayload,
           instructions,
           media: mediaManifest,
-          // `api_key` peut être vide (mobile : localStorage vierge) — le
-          // serveur prend alors le relais via la clé chiffrée en base.
-          // Aucun `org_id` : le portefeuille de clés vient de la session.
-          // Le sélecteur ci-dessus ne décide que du PROPRIÉTAIRE du cours.
-          api_key: keys.gemini,
-          model: keys.gemini_model,
+          // Aucun `org_id` ni `api_key` : le portefeuille de clés vient de la
+          // session. Le sélecteur ci-dessus ne décide que du PROPRIÉTAIRE du
+          // cours.
         }),
       });
       const outlineData = await lireReponse<{
@@ -299,8 +306,6 @@ export default function BuilderPage() {
                 source,
                 has_image: mediaIds.some((id) => media.find((m) => m.id === id)?.kind === "image"),
                 has_video: mediaIds.some((id) => media.find((m) => m.id === id)?.kind === "video"),
-                api_key: keys.gemini,
-                model: keys.gemini_model,
               }),
             });
             const data = await lireReponse<{ lesson?: Record<string, unknown> }>(res);
