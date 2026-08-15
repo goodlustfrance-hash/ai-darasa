@@ -11,6 +11,8 @@
 // largement sous les 30 s.
 // ============================================================
 
+import { lireJsonDeModele } from "@/lib/ai/json-tolerant";
+
 /**
  * Modèles essayés dans l'ordre.
  *
@@ -144,12 +146,19 @@ export async function callGeminiJson<T>(
           continue;
         }
 
-        const cleaned = text.replace(/^```json?\s*/i, "").replace(/```\s*$/, "").trim();
-        try {
-          return JSON.parse(cleaned) as T;
-        } catch {
-          throw new Error(`Gemini n'a pas retourné un JSON valide. (Aperçu : ${cleaned.slice(0, 100)})`);
+        // Lecture tolérante : Gemini respecte le format demandé, mais un
+        // préambule ou une virgule de trop suffisaient à jeter une leçon
+        // entièrement rédigée. Le même lecteur sert à tous les fournisseurs.
+        const lu = lireJsonDeModele<T>(text);
+        if (lu.ok) return lu.valeur;
+        if (lu.motif === "coupee") {
+          lastErr = `Réponse tronquée (budget ${budget} tokens)`;
+          if (budget < 32_768) {
+            budget = Math.min(budget * 2, 32_768);
+            continue;
+          }
         }
+        throw new Error(`Gemini n'a pas retourné un JSON valide. (Aperçu : ${lu.extrait.slice(0, 100)})`);
       } catch (e) {
         // Clé refusée : inutile de retenter, l'appelant essaiera une autre source
         if (e instanceof InvalidKeyError) throw e;

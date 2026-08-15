@@ -2,6 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { decryptSecret } from "@/lib/crypto";
+import { lireJsonDeModele } from "@/lib/ai/json-tolerant";
 
 // ============================================================
 // Moteur de génération multi-fournisseurs.
@@ -260,8 +261,9 @@ async function generateWithOpenAI(
     completion = await appeler(maxTokens * 2);
   }
   if (completion?.choices?.[0]?.finish_reason === "length") {
-    throw new Error(
-      `Le modèle « ${model} » a atteint sa limite de longueur, même avec un budget doublé : sa réponse est coupée en cours de route. Demandez une leçon plus courte, ou choisissez un modèle capable de réponses plus longues.`
+    throw new ReponseInexploitableError(
+      `Le modèle « ${model} » a atteint sa limite de longueur, même avec un budget doublé : sa réponse est coupée en cours de route. Demandez une leçon plus courte, ou choisissez un modèle capable de réponses plus longues.`,
+      "coupee"
     );
   }
 
@@ -316,7 +318,18 @@ async function generateWithGemini(
  * épuisé, fournisseur en amont indisponible. `choices` est alors absent.
  */
 interface ReponsePasserelle {
-  choices?: { message?: { content?: string | null }; finish_reason?: string | null }[];
+  choices?: {
+    message?: {
+      content?: string | null;
+      /**
+       * Modèles à raisonnement visible : la réflexion part ici, et le
+       * `content` reste parfois VIDE quand le modèle a tout écrit dans son
+       * raisonnement. Sans ce champ, la réponse paraissait absente.
+       */
+      reasoning?: string | null;
+    };
+    finish_reason?: string | null;
+  }[];
   error?: { message?: string; code?: string | number };
 }
 
@@ -391,13 +404,22 @@ async function generateWithOpenAICompat(
     completion = await appeler(modeJson, maxTokens * 2);
   }
   if (tronquee(completion)) {
-    throw new Error(
-      `Le modèle « ${model} » a atteint sa limite de longueur, même avec un budget doublé : sa réponse est coupée en cours de route. Demandez une leçon plus courte, ou choisissez un modèle capable de réponses plus longues.`
+    throw new ReponseInexploitableError(
+      `Le modèle « ${model} » a atteint sa limite de longueur, même avec un budget doublé : sa réponse est coupée en cours de route. Demandez une leçon plus courte, ou choisissez un modèle capable de réponses plus longues.`,
+      "coupee"
     );
   }
 
-  const contenu = completion?.choices?.[0]?.message?.content;
+  const message = completion?.choices?.[0]?.message;
+  const contenu = message?.content;
   if (typeof contenu === "string" && contenu.trim()) return contenu;
+
+  // Repli sur le raisonnement : plusieurs modèles des paliers gratuits
+  // d'OpenRouter y déposent la totalité de leur réponse et laissent
+  // `content` vide. Le JSON s'y trouve, noyé dans la réflexion — la lecture
+  // tolérante saura l'en extraire.
+  const raisonnement = message?.reasoning;
+  if (typeof raisonnement === "string" && raisonnement.trim()) return raisonnement;
 
   // Sans cette garde, l'absence de `choices` produisait « Cannot read
   // properties of undefined (reading '0') » — un message qui ne disait rien
@@ -410,36 +432,50 @@ async function generateWithOpenAICompat(
   );
 }
 
-/** Extrait un objet JSON d'une réponse de modèle, tolérant aux enrobages. */
-export function parseJsonResponse<T>(raw: string): T {
-  const cleaned = raw
-    .replace(/^\s*```json?\s*/i, "")
-    .replace(/```\s*$/, "")
-    .trim();
-  try {
-    return JSON.parse(cleaned) as T;
-  } catch {
-    // Repli : isole le premier objet JSON complet
-    const start = cleaned.indexOf("{");
-    const end = cleaned.lastIndexOf("}");
-    if (start >= 0 && end > start) {
-      try {
-        return JSON.parse(cleaned.slice(start, end + 1)) as T;
-      } catch {
-        /* diagnostic ci-dessous */
-      }
-    }
-    // Une réponse coupée au plafond de jetons s'arrête au milieu d'une chaîne :
-    // il manque des accolades fermantes. Le message générique « JSON invalide »
-    // accusait le modèle d'être défaillant alors qu'il avait simplement
-    // manqué de place — deux causes qui n'appellent pas le même geste.
-    const ouvertes = (cleaned.match(/\{/g) ?? []).length;
-    const fermees = (cleaned.match(/\}/g) ?? []).length;
-    if (ouvertes > fermees) {
-      throw new Error(
-        "Réponse du modèle coupée avant la fin : il a épuisé son budget de longueur. Demandez un contenu plus court, ou choisissez un modèle capable de réponses plus longues."
-      );
-    }
-    throw new Error("Réponse du modèle illisible (JSON invalide).");
+/**
+ * Signale une réponse que le modèle a rendue, mais inexploitable.
+ *
+ * Distincte d'une erreur ordinaire : elle ne vient ni de la clé ni du
+ * réseau, mais du modèle lui-même. Le point d'entrée s'en sert pour décider
+ * s'il vaut la peine d'essayer un autre fournisseur — un modèle qui ne sait
+ * pas rendre du JSON ne le saura pas mieux au deuxième essai, mais son
+ * voisin, si.
+ */
+export class ReponseInexploitableError extends Error {
+  constructor(
+    message: string,
+    public motif: "coupee" | "illisible"
+  ) {
+    super(message);
+    this.name = "ReponseInexploitableError";
   }
+}
+
+/** Extrait un objet JSON d'une réponse de modèle, tolérant aux enrobages. */
+export function parseJsonResponse<T>(raw: string, modele?: string): T {
+  const lu = lireJsonDeModele<T>(raw);
+  if (lu.ok) return lu.valeur;
+
+  const nomme = modele ? `Le modèle « ${modele} »` : "Le modèle";
+
+  // Une réponse coupée au plafond de jetons s'arrête au milieu d'une chaîne.
+  // Le message générique « JSON invalide » accusait le modèle d'être
+  // défaillant alors qu'il avait simplement manqué de place — deux causes qui
+  // n'appellent pas le même geste.
+  if (lu.motif === "coupee") {
+    throw new ReponseInexploitableError(
+      `${nomme} s'est arrêté avant la fin de sa réponse : il a épuisé son budget de longueur. Demandez un contenu plus court, ou choisissez un modèle capable de réponses plus longues.`,
+      "coupee"
+    );
+  }
+
+  // Citer ce que le modèle a réellement dit évite le dialogue de sourds : un
+  // refus poli, une excuse ou un début de prose se reconnaissent d'un coup
+  // d'œil, là où « JSON invalide » ne laissait aucune piste.
+  throw new ReponseInexploitableError(
+    lu.extrait
+      ? `${nomme} n'a pas répondu en JSON. Il a écrit : « ${lu.extrait} »`
+      : `${nomme} a renvoyé une réponse vide.`,
+    "illisible"
+  );
 }

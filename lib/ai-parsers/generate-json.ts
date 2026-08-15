@@ -3,6 +3,7 @@ import { callGeminiJsonWithKeys } from "./gemini-edge";
 import {
   generateText,
   parseJsonResponse,
+  ReponseInexploitableError,
   type Provider,
 } from "@/lib/ai/providers";
 import { clesPour, itineraire, type CleRoutee } from "@/lib/ai/router";
@@ -62,6 +63,13 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
   const cles = await clesPour("texte", params.orgId);
   const cloisonne = cles.length > 0 && cles.every((c) => c.source === "organization");
 
+  // Une réponse mal formée n'est pas un défaut de clé, mais elle n'est pas
+  // pour autant sans recours : un modèle qui ne sait pas tenir le format
+  // JSON a un voisin qui le sait. On lui laisse UNE bascule — pas davantage,
+  // car si la cause tient au contenu source (une leçon trop longue pour tout
+  // le monde), s'acharner brûlerait chaque clé pour le même échec.
+  let replisFormat = 0;
+
   for (const cle of cles) {
     const nom = `${cle.label} / ${SOURCE_LABELS[cle.source]}`;
     try {
@@ -77,8 +85,19 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       tentatives.push(`${nom} (${message.slice(0, 80)})`);
-      // Une réponse illisible ou tronquée ne vient pas de la clé : changer de
-      // fournisseur n'y changerait rien et coûterait une requête payante.
+
+      if (e instanceof ReponseInexploitableError) {
+        // Le modèle a bien répondu : réessayer LE MÊME donnerait le même
+        // résultat. Un autre, en revanche, a de bonnes chances d'aboutir —
+        // c'est exactement le relais que l'écran de génération annonce.
+        if (replisFormat >= 1) throw e;
+        replisFormat++;
+        continue;
+      }
+
+      // Le reste — délai dépassé, réponse vide, erreur de la passerelle — ne
+      // vient pas de la clé : changer de fournisseur n'y changerait rien et
+      // coûterait une requête payante.
       if (!RECUPERABLE.test(message)) throw e;
     }
   }
@@ -102,6 +121,11 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
   } else if (/401|403|invalid|refus|unauthenticated|permission/i.test(tout)) {
     conseil =
       " → Clé refusée par le fournisseur. Vérifiez qu'elle est active et recopiée en entier dans Clés API.";
+  } else if (/pas répondu en JSON|budget doublé|avant la fin de sa réponse/i.test(tout)) {
+    // Les modèles des paliers gratuits tiennent mal le format demandé. Le
+    // dire évite de chercher la panne du côté de la clé, qui fonctionne.
+    conseil =
+      " → Le modèle répond, mais pas au format attendu. C'est courant sur les modèles gratuits : indiquez un modèle plus solide dans Clés API (par exemple openai/gpt-4o-mini ou mistralai/mistral-small sur OpenRouter), ou ajoutez une clé Gemini.";
   }
 
   // Sans cette précision, un Admin PRO attend un secours de la plateforme
@@ -146,7 +170,7 @@ async function genererAvec<T>(cle: CleRoutee, params: GenerateJsonParams): Promi
   if (!brut.trim()) {
     throw new Error(`Réponse vide de ${cle.label}`);
   }
-  return parseJsonResponse<T>(brut);
+  return parseJsonResponse<T>(brut, cle.model);
 }
 
 /** Liste lisible des clés de TEXTE utilisables, pour le panneau Clés API. */
