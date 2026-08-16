@@ -24,7 +24,14 @@ import {
 } from "@/lib/block-style";
 import { FONTS, FONT_CATEGORIES } from "@/lib/fonts";
 import { DEFAULT_VOICE_SETTINGS } from "@/lib/speech";
-import { DEFAULT_VOICE_ID, voicesForLang } from "@/lib/voices";
+import {
+  DEFAULT_VOICE_ID,
+  LANGUES_RTL,
+  PHRASE_APERCU,
+  VOICE_LANGS,
+  voicesForLang,
+  voixParDefaut,
+} from "@/lib/voices";
 import { COURSE_CATEGORIES, COVER_GRADIENTS, fondSansCouleur } from "@/lib/types";
 import type { Course, CourseTheme, CourseVoiceSettings } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -612,10 +619,10 @@ function VoicePicker({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          text:
-            voice.lang === "fr"
-              ? "Bonjour, voici un aperçu de la voix off de votre cours."
-              : "Hello, this is a preview of your course voice-over.",
+          // La phrase d'essai est dite DANS la langue de la voix : une voix
+          // arabe à qui l'on fait lire une phrase française prononce du
+          // charabia, et l'aperçu ne prouve plus rien.
+          text: PHRASE_APERCU[voice.lang] ?? PHRASE_APERCU.fr,
           lang: voice.lang,
           voice_id: voiceId,
           rate: voice.rate,
@@ -680,26 +687,28 @@ function VoicePicker({
             ))}
           </div>
 
-          {/* Langue */}
-          <div className="flex gap-1">
-            {(["fr", "en"] as const).map((l) => (
+          {/* Langue — cinq langues, donc une grille plutôt qu'une rangée :
+              cinq boutons côte à côte deviennent illisibles dans un panneau
+              latéral, a fortiori sur mobile. */}
+          <div className="grid grid-cols-3 gap-1">
+            {VOICE_LANGS.map((l) => (
               <button
-                key={l}
+                key={l.code}
                 type="button"
                 onClick={() =>
                   setVoice({
-                    lang: l,
-                    voice_id: voicesForLang(l)[0]?.id,
+                    lang: l.code,
+                    voice_id: voixParDefaut(l.code),
                   })
                 }
                 className={cn(
-                  "flex-1 rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors",
-                  voice.lang === l
+                  "rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors",
+                  voice.lang === l.code
                     ? "border-primary bg-primary/10 text-primary"
                     : "text-muted-foreground hover:bg-secondary"
                 )}
               >
-                {l === "fr" ? "🇫🇷 Français" : "🇬🇧 English"}
+                {l.flag} {l.label}
               </button>
             ))}
           </div>
@@ -737,7 +746,13 @@ function VoicePicker({
                             · {v.gender === "F" ? "♀" : "♂"} {v.accent}
                           </span>
                         </span>
-                        <span className="block text-[10px] leading-snug text-muted-foreground">
+                        {/* La description est écrite dans la langue de la
+                            voix : l'arabe doit s'afficher de droite à gauche,
+                            sinon la ponctuation atterrit du mauvais côté. */}
+                        <span
+                          dir={LANGUES_RTL.includes(v.lang) ? "rtl" : "ltr"}
+                          className="block text-[10px] leading-snug text-muted-foreground"
+                        >
                           {v.description}
                         </span>
                       </button>

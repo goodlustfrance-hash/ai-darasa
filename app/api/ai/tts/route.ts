@@ -4,15 +4,25 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 // ============================================================
-// POST /api/ai/tts — { text, lang: "fr" | "en" }
+// POST /api/ai/tts — { text, lang: "fr" | "en" | "es" | "pt" | "ar" }
 // Voix off via Edge-TTS (gratuit) + sous-titres WebVTT estimés
 // Retourne l'audio MP3 ; le VTT est passé dans l'en-tête
 // `x-subtitles-vtt` (URI-encodé).
 // ============================================================
 
+/**
+ * Voix retenue quand l'appelant n'en précise aucune.
+ *
+ * Un cours exporté avant l'ouverture aux autres langues peut n'envoyer que
+ * `lang` : sans entrée correspondante, il repartait en français, et une
+ * leçon espagnole était lue avec l'accent d'une voix française.
+ */
 const FALLBACK_VOICES: Record<string, string> = {
   fr: "fr-FR-DeniseNeural",
   en: "en-US-JennyNeural",
+  es: "es-ES-ElviraNeural",
+  pt: "pt-BR-FranciscaNeural",
+  ar: "ar-MA-MounaNeural",
 };
 
 /** Convertit un multiplicateur (1.15) en pourcentage SSML ("+15%"). */

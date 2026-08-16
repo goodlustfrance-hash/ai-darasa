@@ -2,6 +2,8 @@
 // AI Darasa — Modèle de données (aligné sur lib/db/schema.ts)
 // ============================================================
 
+import type { VoiceLang } from "./voices";
+
 export type UserRole = "SUPER_ADMIN" | "PRO_ADMIN" | "STUDENT";
 
 export interface Organization {
@@ -186,7 +188,11 @@ export interface CourseTheme {
 /** Réglages de la voix off, paramétrés par le créateur. */
 export interface CourseVoiceSettings {
   enabled: boolean;      // voix off proposée sur ce cours
-  lang: "fr" | "en";
+  /**
+   * Les cours enregistrés avant l'ouverture aux autres langues portent
+   * « fr » ou « en » : la valeur reste valide, aucune migration n'est due.
+   */
+  lang: VoiceLang;
   rate: number;          // vitesse 0.5 → 1.5
   pitch: number;         // hauteur 0.5 → 1.5
   autoplay: boolean;     // lecture automatique à l'ouverture de la leçon

@@ -5,6 +5,7 @@ import { enTexte } from "./normaliser-blocs";
 import { sanitizeHtml } from "./sanitize";
 import { DEFAULT_VOICE_SETTINGS } from "./speech";
 import type { Course, LessonBlock } from "./types";
+import { localeDeVoix } from "./voices";
 import { extractYoutubeId } from "./youtube";
 
 // ============================================================
@@ -305,6 +306,10 @@ export function buildStandaloneHtml(
 <script>
 (function(){
   var VOICE = ${JSON.stringify(voice)};
+  // Locale calculée à l'export : le paquet SCORM tourne parfois hors ligne,
+  // et le repli « français si ce n'est pas de l'anglais » faisait lire une
+  // leçon espagnole ou arabe par une voix française.
+  var VOICE_LOCALE = ${JSON.stringify(localeDeVoix(voice.voice_id, voice.lang))};
   var lessons = Array.prototype.slice.call(document.querySelectorAll('.lesson'));
   var tocItems = Array.prototype.slice.call(document.querySelectorAll('.toc-item'));
   var done = {};
@@ -439,9 +444,7 @@ export function buildStandaloneHtml(
 
   function browserSpeak(texts, index, el){
     if (!('speechSynthesis' in window)) return;
-    var voiceLocale = VOICE.voice_id
-      ? VOICE.voice_id.split('-').slice(0,2).join('-')
-      : (VOICE.lang === 'en' ? 'en-US' : 'fr-FR');
+    var voiceLocale = VOICE_LOCALE;
 
     function doSpeak(){
       var voice = pickBestVoice(voiceLocale);

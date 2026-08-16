@@ -2,6 +2,7 @@
 
 import { htmlToPlainText } from "./sanitize";
 import type { CourseVoiceSettings, LessonBlock } from "./types";
+import { localeDeVoix } from "./voices";
 
 // ============================================================
 // Voix off côté navigateur (Web Speech API) — gratuite, sans clé,
@@ -57,12 +58,24 @@ export function blockSpeechText(block: LessonBlock): string | null {
   }
 }
 
-function pickVoice(lang: "fr" | "en"): SpeechSynthesisVoice | null {
-  const prefix = lang === "fr" ? "fr" : "en";
+/**
+ * Meilleure voix installée sur le poste pour cette locale.
+ *
+ * La locale complète est privilégiée — « es-MX » avant « es » — pour que le
+ * repli navigateur garde l'accent choisi par le formateur quand le système
+ * le propose, sans renoncer à parler la bonne langue quand il ne l'a pas.
+ */
+function pickVoice(locale: string): SpeechSynthesisVoice | null {
+  const complet = locale.toLowerCase();
+  const langue = complet.split("-")[0];
   const voices = window.speechSynthesis.getVoices();
+  const correspond = (v: SpeechSynthesisVoice, p: string) =>
+    v.lang.toLowerCase().replace("_", "-").startsWith(p);
   return (
-    voices.find((v) => v.lang.toLowerCase().startsWith(prefix) && v.localService) ??
-    voices.find((v) => v.lang.toLowerCase().startsWith(prefix)) ??
+    voices.find((v) => correspond(v, complet) && v.localService) ??
+    voices.find((v) => correspond(v, complet)) ??
+    voices.find((v) => correspond(v, langue) && v.localService) ??
+    voices.find((v) => correspond(v, langue)) ??
     null
   );
 }
@@ -89,7 +102,8 @@ export function createSpeech(settings: CourseVoiceSettings): SpeechController {
     cancelled = false;
     window.speechSynthesis.cancel();
 
-    const voice = pickVoice(settings.lang);
+    const locale = localeDeVoix(settings.voice_id, settings.lang);
+    const voice = pickVoice(locale);
     let i = 0;
 
     const next = () => {
@@ -98,7 +112,7 @@ export function createSpeech(settings: CourseVoiceSettings): SpeechController {
         return;
       }
       const utter = new SpeechSynthesisUtterance(texts[i]);
-      utter.lang = settings.lang === "fr" ? "fr-FR" : "en-US";
+      utter.lang = locale;
       if (voice) utter.voice = voice;
       utter.rate = settings.rate;
       utter.pitch = settings.pitch;
