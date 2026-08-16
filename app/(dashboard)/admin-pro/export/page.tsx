@@ -29,8 +29,11 @@ export default function ExportPage() {
     secondaryColor: branding.secondaryColor,
   };
 
-  const suivreVoix = (a: { faites: number; total: number }) =>
-    setVoixEnCours(`Voix off ${a.faites}/${a.total}…`);
+  const suivreVoix = (a: { faites: number; total: number; octets: number }) =>
+    setVoixEnCours(
+      `Voix off ${a.faites}/${a.total}` +
+        (a.octets > 0 ? ` · ${(a.octets / 1024 / 1024).toFixed(1)} Mo` : "…")
+    );
 
   async function exporter(quoi: "html" | "scorm") {
     const course = await fetchCourse(courseId);

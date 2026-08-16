@@ -312,8 +312,17 @@ export function buildStandaloneHtml(
   footer{text-align:center;padding:2rem 1rem;color:var(--muted);font-size:.8rem;border-top:1px solid var(--border);position:relative;z-index:1}
   .txt ul,.txt ol{margin:0 0 1rem 1.5rem}
   .txt a{color:var(--primary)}
-  .brand-logo{height:28px;width:auto;max-width:120px;object-fit:contain;flex:0 0 auto}
-  .footer-logo{height:34px;width:auto;max-width:150px;object-fit:contain;display:block;margin:0 auto .6rem}
+  /* Le logo de l'organisme faisait 28 px de haut : illisible, alors que
+     c'est SA marque que porte le support diffusé. Il double, tout en
+     restant borné en largeur pour ne pas repousser le titre du cours hors
+     de la barre sur un logo très allongé. Il rétrécit sur petit écran,
+     où la barre doit d'abord servir au titre et à la progression. */
+  .brand-logo{height:56px;width:auto;max-width:230px;object-fit:contain;flex:0 0 auto}
+  .footer-logo{height:72px;width:auto;max-width:280px;object-fit:contain;display:block;margin:0 auto .8rem}
+  @media(max-width:640px){
+    .brand-logo{height:40px;max-width:130px}
+    .footer-logo{height:56px;max-width:200px}
+  }
   ${sidebarCss}
 </style>
 </head>

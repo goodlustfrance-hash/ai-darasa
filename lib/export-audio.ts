@@ -32,6 +32,15 @@ export interface AvancementAudio {
   total: number;
   /** Renseigné dès qu'au moins une piste a échoué. */
   echecs: number;
+  /**
+   * Poids cumulé de l'audio, en octets.
+   *
+   * Affiché pendant la fabrication : une minute de parole pèse environ
+   * 350 ko, et un cours dense produit vite un fichier de plusieurs dizaines
+   * de mégaoctets. Mieux vaut le voir monter que le découvrir au moment de
+   * l'envoyer par email.
+   */
+  octets: number;
 }
 
 /** Blocs qui parlent, dans l'ordre exact où le lecteur les enchaîne. */
@@ -92,7 +101,8 @@ export async function genererAudioExport(
   const pistes: Record<string, string> = {};
   let faites = 0;
   let echecs = 0;
-  onAvancement?.({ faites, total, echecs });
+  let octets = 0;
+  onAvancement?.({ faites, total, echecs, octets });
 
   for (const { cle, texte } of blocs) {
     try {
@@ -109,13 +119,15 @@ export async function genererAudioExport(
       });
       if (!res.ok) throw new Error(String(res.status));
       const buffer = await res.arrayBuffer();
-      if (buffer.byteLength > 0) pistes[cle] = versBase64(buffer);
-      else echecs++;
+      if (buffer.byteLength > 0) {
+        pistes[cle] = versBase64(buffer);
+        octets += buffer.byteLength;
+      } else echecs++;
     } catch {
       echecs++;
     }
     faites++;
-    onAvancement?.({ faites, total, echecs });
+    onAvancement?.({ faites, total, echecs, octets });
   }
 
   return pistes;
