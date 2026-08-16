@@ -88,11 +88,15 @@ export interface SitePage {
 
 export const PREDEFINED_PAGES: SitePage[] = [
   // ── Zones de la page d'accueil ──────────────────────────────────────────
-  { slug: "homepage-before-hero",   title: "Accueil — Avant le héro",       description: "Blocs affichés entre la barre de navigation et la section héros", blocks: [] },
-  { slug: "homepage-top",           title: "Accueil — Après héro",          description: "Blocs affichés juste après la section héro",                blocks: [] },
-  { slug: "homepage-after-courses", title: "Accueil — Après formations",    description: "Blocs affichés après la section Formations populaires",     blocks: [] },
-  { slug: "homepage-after-builder", title: "Accueil — Après fonctionnalités", description: "Blocs affichés après la section Fonctionnalités IA builder", blocks: [] },
-  { slug: "homepage",               title: "Accueil — Bas de page",         description: "Blocs affichés en bas, juste avant le pied de page",       blocks: [] },
+  // Les cinq emplacements de la page d'accueil, dans l'ordre où ils
+  // apparaissent. Les libellés suivent les sections réelles : deux d'entre
+  // eux nommaient encore « Formations populaires » et « IA builder »,
+  // sections qui n'existent plus depuis la refonte.
+  { slug: "homepage-before-hero",   title: "Accueil — Avant le héros",      description: "Entre la barre de navigation et le héros",           blocks: [] },
+  { slug: "homepage-top",           title: "Accueil — Après le héros",      description: "Juste sous le héros, avant les fonctions",           blocks: [] },
+  { slug: "homepage-after-courses", title: "Accueil — Après les fonctions", description: "Entre la grille des fonctions et les tarifs",        blocks: [] },
+  { slug: "homepage-after-builder", title: "Accueil — Après les tarifs",    description: "Entre les tarifs et l'appel à l'action final",       blocks: [] },
+  { slug: "homepage",               title: "Accueil — Bas de page",         description: "Tout en bas, juste avant le pied de page",           blocks: [] },
   // ── Pages statiques ─────────────────────────────────────────────────────
   { slug: "about",    title: "À propos",           description: "Présentation de la plateforme AI Darasa",    blocks: [] },
   { slug: "faq",      title: "FAQ",                description: "Questions fréquemment posées",               blocks: [] },
@@ -121,6 +125,51 @@ export function savePage(page: SitePage): void {
     localStorage.setItem(KEY(page.slug), JSON.stringify({ ...page, updatedAt: new Date().toISOString() }));
     window.dispatchEvent(new CustomEvent("site-page-saved", { detail: page.slug }));
   } catch {}
+}
+
+// ============================================================
+// Publication.
+//
+// `savePage` n'écrit que dans le navigateur du rédacteur. C'est utile comme
+// brouillon, mais aucun visiteur ne voyait jamais un bloc ajouté : le
+// stockage local ne quitte pas la machine. Les deux fonctions ci-dessous
+// font le trajet manquant.
+// ============================================================
+
+/** Envoie la page au serveur. Elle devient alors visible de tous. */
+export async function publishPage(page: SitePage): Promise<void> {
+  const res = await fetch("/api/public/pages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...page, updatedAt: new Date().toISOString() }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error ?? "Publication impossible.");
+  }
+}
+
+/**
+ * Page publiée, avec repli sur le brouillon local puis sur la page vide.
+ *
+ * L'ordre compte : le serveur fait autorité, mais un réseau capricieux ne
+ * doit pas faire disparaître le contenu que le rédacteur vient de saisir.
+ */
+export async function fetchPage(slug: string): Promise<SitePage> {
+  try {
+    const res = await fetch("/api/public/pages", { cache: "no-store" });
+    const data = await res.json();
+    const page = data?.pages?.[slug];
+    if (page && Array.isArray(page.blocks)) {
+      // On rafraîchit le cache local : la prochaine ouverture affiche le bon
+      // contenu sans attendre le réseau.
+      try {
+        localStorage.setItem(KEY(slug), JSON.stringify(page));
+      } catch {}
+      return page as SitePage;
+    }
+  } catch {}
+  return loadPage(slug);
 }
 
 export function newBlock(type: PageBlockType): PageBlock {

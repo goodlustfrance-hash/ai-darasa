@@ -29,7 +29,7 @@ export interface Plan {
   accroche: string;
   mensuel: Grille;
   annuel: Grille;
-  /** Nombre maximal de formations publiées, null = sans limite */
+  /** Formations publiables PAR MOIS ; null = sans limite */
   formations: number | null;
   /** Nombre maximal d'étudiants inscrits, null = sans limite */
   etudiants: number | null;
@@ -51,7 +51,7 @@ export const PLANS: Plan[] = [
     etudiants: 100,
     admins: 1,
     avantages: [
-      "5 formations publiées",
+      "5 formations publiées par mois",
       "Jusqu'à 100 étudiants",
       "Génération IA avec vos propres clés",
       "Voix off neurale et quiz",
@@ -69,7 +69,7 @@ export const PLANS: Plan[] = [
     etudiants: 1000,
     admins: 5,
     avantages: [
-      "30 formations publiées",
+      "30 formations publiées par mois",
       "Jusqu'à 1 000 étudiants",
       "5 comptes administrateurs",
       "Exports PDF, HTML et SCORM",
@@ -89,7 +89,7 @@ export const PLANS: Plan[] = [
     etudiants: null,
     admins: 20,
     avantages: [
-      "Formations et étudiants sans limite",
+      "Formations sans limite, chaque mois",
       "20 comptes administrateurs",
       "Sous-domaine personnalisé",
       "Accès anticipé aux nouveautés",

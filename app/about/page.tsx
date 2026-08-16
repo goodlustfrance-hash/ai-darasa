@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BlockRenderer } from "@/components/block-renderer";
-import { loadPage } from "@/lib/site-pages";
+import { fetchPage, loadPage } from "@/lib/site-pages";
 import type { SitePage } from "@/lib/site-pages";
 
 const DEFAULT_CONTENT = [
@@ -20,8 +20,10 @@ export default function AboutPage() {
   const [page, setPage] = React.useState<SitePage | null>(null);
 
   React.useEffect(() => {
-    const p = loadPage("about");
-    setPage(p);
+    setPage(loadPage("about"));
+    // Puis la version publiee par le Super Admin, qui fait autorite :
+    // sans elle, seuls les blocs saisis sur CE navigateur apparaissaient.
+    fetchPage("about").then(setPage).catch(() => {});
   }, []);
 
   const blocks = page?.blocks.length ? page.blocks : DEFAULT_CONTENT;

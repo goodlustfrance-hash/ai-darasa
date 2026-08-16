@@ -21,7 +21,7 @@ import { BoutonMagnetique, Reveal, TitreRevele } from "./primitives";
 // d'un score Lighthouse — reste nul.
 // ============================================================
 
-const SceneVerre = dynamic(() => import("./scene-verre"), {
+const Scene3D = dynamic(() => import("./scene-3d"), {
   ssr: false,
   loading: () => <SubstitutSphere />,
 });
@@ -134,7 +134,7 @@ export function Hero({
             restait alors figée à la taille par défaut d'un canevas —
             300 × 150 pixels dans un cadre de 559. */}
         <div className="relative mx-auto h-[20rem] w-full max-w-[34rem] sm:h-[28rem] lg:h-[34rem] lg:max-w-none">
-          {scenePrete ? <SceneVerre /> : <SubstitutSphere />}
+          {scenePrete ? <Scene3D /> : <SubstitutSphere />}
         </div>
       </div>
     </section>

@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge }    from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  loadPage, savePage, newBlock, PREDEFINED_PAGES, CODE_LANGUAGES,
+  loadPage, savePage, publishPage, fetchPage, newBlock, PREDEFINED_PAGES, CODE_LANGUAGES,
   type FaqItem, type PageBlock, type PageBlockType, type SitePage,
 } from "@/lib/site-pages";
 import { FONTS } from "@/lib/fonts";
@@ -807,9 +807,15 @@ export default function PageEditorPage() {
   const router    = useRouter();
   const [page, setPage]         = React.useState<SitePage | null>(null);
   const [saved, setSaved]       = React.useState(false);
+  const [pubErreur, setPubErreur] = React.useState<string | null>(null);
   const [pickerAt, setPickerAt] = React.useState<number | null | undefined>(undefined); // undefined=hidden, null=append, number=insert after index
 
-  React.useEffect(() => { setPage(loadPage(slug)); }, [slug]);
+  React.useEffect(() => {
+    // Le brouillon local s'affiche tout de suite ; la version publiée, qui
+    // fait autorité, le remplace dès qu'elle arrive.
+    setPage(loadPage(slug));
+    fetchPage(slug).then(setPage).catch(() => {});
+  }, [slug]);
 
   if (!page) return null;
 
@@ -847,11 +853,20 @@ export default function PageEditorPage() {
     setPickerAt(undefined);
   }
 
-  function handleSave() {
+  async function handleSave() {
     if (!page) return;
+    // Le brouillon local d'abord : si le réseau tombe, la saisie est
+    // conservée et l'auteur ne perd pas son travail.
     savePage(page);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    setPubErreur(null);
+    try {
+      // Puis la publication, sans laquelle personne d'autre ne verrait rien.
+      await publishPage(page);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (e) {
+      setPubErreur(e instanceof Error ? e.message : "Publication impossible.");
+    }
   }
 
   const info       = PREDEFINED_PAGES.find(p => p.slug === slug);
@@ -892,10 +907,19 @@ export default function PageEditorPage() {
             </Button>
             <Button size="sm" onClick={handleSave} className="gap-1.5 bg-[#0f1f3d] text-white hover:bg-[#1a3060]">
               {saved ? <Check className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
-              {saved ? "Enregistré !" : "Enregistrer"}
+              {saved ? "Publié !" : "Enregistrer et publier"}
             </Button>
           </div>
         </div>
+
+        {/* Un échec de publication doit se voir : sans ce message, le
+            brouillon local était enregistré, le bouton affichait « Publié »,
+            et personne d'autre ne voyait jamais le contenu. */}
+        {pubErreur && (
+          <p className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-600">
+            Enregistré sur cet ordinateur, mais NON publié : {pubErreur}
+          </p>
+        )}
 
         {/* Liste des blocs */}
         <div className="space-y-0">

@@ -56,6 +56,12 @@ export const organizations = mysqlTable(
     country:        varchar("country", { length: 80 }),
     phone:          varchar("phone", { length: 40 }),
     contactEmail:   varchar("contact_email", { length: 255 }),
+    /**
+     * Plafond de formations par mois imposé à la main par le Super Admin.
+     * `null` = on suit la formule souscrite. Il l'emporte toujours, dans les
+     * deux sens : pour restreindre comme pour ouvrir en grand.
+     */
+    coursesLimit:   int("courses_limit"),
     status:         mysqlEnum("status", ["PENDING", "ACTIVE", "REJECTED", "SUSPENDED"]).notNull().default("PENDING"),
     createdAt:      timestamp("created_at").notNull().defaultNow(),
   },

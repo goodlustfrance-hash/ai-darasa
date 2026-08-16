@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { deleteOrg, loadOrgs, newOrg, saveOrg } from "@/lib/org-store";
 import type { Organization } from "@/lib/types";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 
 // Org enrichie (DB mode) avec admins et nb de cours
 interface DbOrg {
@@ -25,6 +25,7 @@ interface DbOrg {
   country: string | null;
   phone: string | null;
   contact_email: string | null;
+  courses_limit: number | null;
   created_at: string | Date;
   course_count: number;
   admins: { id: string; name: string; email: string; status: string }[];
@@ -383,6 +384,7 @@ export default function ClientsPage() {
                   <th className="p-4 font-medium">Admin PRO</th>
                   <th className="p-4 font-medium">Étudiants</th>
                   <th className="p-4 font-medium">Cours</th>
+                  <th className="p-4 font-medium">Plafond / mois</th>
                   <th className="p-4 font-medium">Créé le</th>
                   <th className="p-4 font-medium">Statut</th>
                 </tr>
@@ -487,6 +489,9 @@ export default function ClientsPage() {
                       )}
                     </td>
                     <td className="p-4 font-medium">{org.course_count}</td>
+                    <td className="p-4">
+                      <PlafondFormations org={org} />
+                    </td>
                     <td className="p-4 text-muted-foreground">{formatDate(String(org.created_at))}</td>
                     <td className="p-4">
                       <Badge variant={org.status === "ACTIVE" ? "success" : "secondary"}>
@@ -497,7 +502,7 @@ export default function ClientsPage() {
                 ))}
                 {dbOrgs!.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-muted-foreground">
+                    <td colSpan={7} className="p-8 text-center text-muted-foreground">
                       Aucune organisation enregistrée.
                     </td>
                   </tr>
@@ -569,5 +574,68 @@ export default function ClientsPage() {
         </Card>
       )}
     </PageTransition>
+  );
+}
+
+// ============================================================
+// Plafond de formations d'une organisation.
+//
+// Vide = l'organisation suit sa formule. Un nombre l'emporte sur elle, dans
+// les deux sens : pour restreindre un client qui déborde, ou pour ouvrir en
+// grand à un partenaire — sans avoir à inventer une formule sur mesure.
+//
+// L'enregistrement part à la sortie du champ plutôt qu'à chaque frappe :
+// taper « 30 » aurait sinon écrit un plafond de 3 en passant.
+// ============================================================
+function PlafondFormations({ org }: { org: DbOrg }) {
+  const [valeur, setValeur] = React.useState(
+    org.courses_limit === null ? "" : String(org.courses_limit)
+  );
+  const [etat, setEtat] = React.useState<"repos" | "envoi" | "ok" | "erreur">("repos");
+
+  async function enregistrer() {
+    const initial = org.courses_limit === null ? "" : String(org.courses_limit);
+    if (valeur.trim() === initial) return;
+
+    setEtat("envoi");
+    try {
+      const res = await fetch("/api/admin/super/orgs", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          org_id: org.id,
+          courses_limit: valeur.trim() === "" ? null : valeur.trim(),
+        }),
+      });
+      if (!res.ok) throw new Error();
+      org.courses_limit = valeur.trim() === "" ? null : Number(valeur.trim());
+      setEtat("ok");
+      setTimeout(() => setEtat("repos"), 1600);
+    } catch {
+      setEtat("erreur");
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        type="number"
+        min={0}
+        value={valeur}
+        onChange={(e) => setValeur(e.target.value)}
+        onBlur={enregistrer}
+        placeholder="Formule"
+        aria-label={`Plafond de formations par mois pour ${org.name}`}
+        className={cn(
+          "h-8 w-24 rounded-md border bg-transparent px-2 text-sm",
+          etat === "erreur" ? "border-destructive" : "border-input"
+        )}
+      />
+      {etat === "envoi" && <span className="text-[11px] text-muted-foreground">…</span>}
+      {etat === "ok" && <Check className="h-3.5 w-3.5 text-emerald-500" />}
+      {etat === "erreur" && (
+        <span className="text-[11px] text-destructive">échec</span>
+      )}
+    </div>
   );
 }

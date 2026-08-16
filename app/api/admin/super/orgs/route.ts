@@ -35,6 +35,7 @@ export async function GET() {
           country: schema.organizations.country,
           phone: schema.organizations.phone,
           contactEmail: schema.organizations.contactEmail,
+          coursesLimit: schema.organizations.coursesLimit,
           createdAt: schema.organizations.createdAt,
         })
         .from(schema.organizations)
@@ -130,6 +131,7 @@ export async function GET() {
         country: org.country ?? null,
         phone: org.phone ?? null,
         contact_email: org.contactEmail ?? null,
+        courses_limit: org.coursesLimit ?? null,
         created_at: org.createdAt,
         course_count: countByOrg.get(org.id) ?? 0,
         admins: (adminsByOrg.get(org.id) ?? []).map((a) => ({
@@ -152,6 +154,7 @@ export async function GET() {
         country: null,
         phone: null,
         contact_email: null,
+        courses_limit: null,
         created_at: a.createdAt,
         course_count: 0,
         admins: [{ id: a.id, name: a.name ?? "", email: a.email, status: a.status }],
@@ -248,5 +251,50 @@ export async function POST(req: NextRequest) {
     }
     console.error("super/orgs POST error:", e);
     return NextResponse.json({ error: "Création impossible." }, { status: 500 });
+  }
+}
+
+// ============================================================
+// PATCH — plafond de formations d'une organisation.
+//
+// Réservé au Super Admin. Une valeur nulle rend l'organisation à sa
+// formule ; un nombre l'emporte sur elle, dans les deux sens.
+//
+// Le geste est tracé : relever le plafond d'un client a une valeur
+// commerciale, et il faut pouvoir dire plus tard qui l'a décidé.
+// ============================================================
+export async function PATCH(req: NextRequest) {
+  if (!isDbConfigured()) {
+    return NextResponse.json({ error: 'Base de données non configurée.' }, { status: 503 });
+  }
+  try {
+    const me = await requireSuperAdmin();
+    const db = getDb()!;
+    const body = (await req.json()) as { org_id?: unknown; courses_limit?: unknown };
+
+    const orgId = typeof body.org_id === 'string' ? body.org_id : '';
+    if (!orgId) return NextResponse.json({ error: 'Organisation manquante.' }, { status: 400 });
+
+    let limite: number | null = null;
+    if (body.courses_limit !== null && body.courses_limit !== undefined && body.courses_limit !== '') {
+      const n = Math.trunc(Number(body.courses_limit));
+      if (!Number.isFinite(n) || n < 0 || n > 100000) {
+        return NextResponse.json({ error: 'Plafond invalide (0 à 100 000).' }, { status: 400 });
+      }
+      limite = n;
+    }
+
+    await db
+      .update(schema.organizations)
+      .set({ coursesLimit: limite })
+      .where(eq(schema.organizations.id, orgId));
+
+    await audit(me.id, 'organization.courses_limit', 'organization', orgId, { limite });
+
+    return NextResponse.json({ ok: true, courses_limit: limite });
+  } catch (e) {
+    if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
+    console.error('super/orgs PATCH error:', e);
+    return NextResponse.json({ error: 'Modification impossible.' }, { status: 500 });
   }
 }

@@ -203,14 +203,24 @@ function CartePlan({
                 padding: 1,
               }}
             />
+          </>
+        )}
+
+        {/* La pastille est DANS le flux, au-dessus du nom, et non posée en
+            absolu dans le coin : là, elle recouvrait la fin de l'accroche —
+            « Pour un organisme qui forme au quotidien » se lisait tronqué.
+            Une réserve de hauteur équivalente garde les trois cartes
+            alignées sur la même ligne de titre. */}
+        <div className="mb-3 h-[22px]">
+          {plan.vedette && (
             <span
-              className="absolute right-5 top-5 rounded-full px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-white"
+              className="inline-block rounded-full px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-white"
               style={{ background: `color-mix(in srgb, ${accent} 35%, transparent)` }}
             >
               {vedetteLabel}
             </span>
-          </>
-        )}
+          )}
+        </div>
 
         <h3 className="text-lg font-semibold text-white">{plan.nom}</h3>
         <p className="mt-1 text-[13px] text-white/45">{plan.accroche}</p>

@@ -5,6 +5,7 @@ import { AuthError, audit, requireUser } from "@/lib/auth";
 import type { Course } from "@/lib/types";
 import { reglementEnRegle } from "@/lib/paiement-formation";
 import { normaliserModules } from "@/lib/normaliser-blocs";
+import { messageQuotaAtteint, quotaFormations } from "@/lib/quota-formations";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -147,6 +148,22 @@ export async function POST(req: NextRequest) {
         { error: "Aucune organisation cible pour ce cours." },
         { status: 400 }
       );
+    }
+
+    // ── Plafond mensuel de la formule ───────────────────────────────────
+    //
+    // Contrôlé ICI, côté serveur, et non dans l'interface : un plafond
+    // vérifié seulement par le navigateur se contourne avec deux lignes
+    // dans la console. Le Super Admin en est dispensé — il intervient chez
+    // ses clients, et sa main ne doit pas être arrêtée par leur formule.
+    if (me.role !== "SUPER_ADMIN") {
+      const quota = await quotaFormations(orgId);
+      if (quota.reste !== null && quota.reste <= 0) {
+        return NextResponse.json(
+          { error: messageQuotaAtteint(quota), quota },
+          { status: 402 }
+        );
+      }
     }
 
     const courseId = crypto.randomUUID();

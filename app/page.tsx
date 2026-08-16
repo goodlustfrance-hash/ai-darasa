@@ -3,6 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { BlockRenderer } from "@/components/block-renderer";
+import type { PageBlock } from "@/lib/site-pages";
 import { LanguageToggle } from "@/components/language-toggle";
 import { Bento } from "@/components/landing/bento";
 import { CtaFinal } from "@/components/landing/cta-final";
@@ -34,7 +36,39 @@ import {
 const LIENS = [
   { href: "#fonctions", label: "Fonctions" },
   { href: "#tarifs", label: "Tarifs" },
+  { href: "/contact", label: "Contact" },
 ];
+
+/**
+ * Les cinq emplacements où le Super Admin peut poser ses propres blocs,
+ * dans l'ordre de la page. Ils ne s'affichent que s'ils contiennent quelque
+ * chose : une zone vide ne doit pas creuser un trou dans la mise en page.
+ */
+const ZONES = [
+  "homepage-before-hero",
+  "homepage-top",
+  "homepage-after-courses",
+  "homepage-after-builder",
+  "homepage",
+] as const;
+
+type Zone = (typeof ZONES)[number];
+
+const LIEN_NAV = "text-[13.5px] text-white/55 transition-colors hover:text-white";
+
+function ZoneBlocs({ blocs }: { blocs: PageBlock[] }) {
+  if (!blocs.length) return null;
+  return (
+    <section className="bg-black py-14">
+      {/* `prose-invert` : les blocs sont composés pour un fond clair — c'est
+          la seule partie de la page dont le contenu n'est pas de moi. Sans
+          cette inversion, un texte noir sur fond noir. */}
+      <div className="prose prose-invert mx-auto max-w-3xl px-6">
+        <BlockRenderer blocks={blocs} />
+      </div>
+    </section>
+  );
+}
 
 export default function Accueil() {
   const [reglages, setReglages] = React.useState<HomepageSettings>(DEFAULT_SETTINGS);
@@ -66,20 +100,51 @@ export default function Accueil() {
   const accent = reglages.accentColor || DEFAULT_SETTINGS.accentColor;
   const sections = reglages.sections ?? DEFAULT_SETTINGS.sections;
 
+  // Blocs libres des cinq zones. Un seul appel réseau les rapporte tous —
+  // cinq requêtes pour cinq emplacements dont la plupart sont vides serait
+  // du gaspillage sur la page la plus visitée du site.
+  const [blocs, setBlocs] = React.useState<Partial<Record<Zone, PageBlock[]>>>({});
+
+  React.useEffect(() => {
+    let vivant = true;
+    fetch("/api/public/pages", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!vivant) return;
+        const pages = (data?.pages ?? {}) as Record<string, { blocks?: PageBlock[] }>;
+        const trouves: Partial<Record<Zone, PageBlock[]>> = {};
+        for (const zone of ZONES) {
+          const b = pages[zone]?.blocks;
+          if (Array.isArray(b) && b.length) trouves[zone] = b;
+        }
+        setBlocs(trouves);
+      })
+      .catch(() => {});
+    return () => {
+      vivant = false;
+    };
+  }, []);
+
   return (
     <div className="min-h-screen bg-black text-white antialiased">
       <EnTete accent={accent} />
 
       <main>
+        <ZoneBlocs blocs={blocs["homepage-before-hero"] ?? []} />
+
         <Hero
           accent={accent}
           titre="Transformez n'importe quel document en formation complète."
           description="AI Darasa rédige le cours, le met en voix, écrit les quiz et délivre les certificats. Vous gardez la main sur le fond, la marque et les tarifs."
         />
 
+        <ZoneBlocs blocs={blocs["homepage-top"] ?? []} />
         {sections.features && <Bento />}
+        <ZoneBlocs blocs={blocs["homepage-after-courses"] ?? []} />
         <Tarifs accent={accent} />
+        <ZoneBlocs blocs={blocs["homepage-after-builder"] ?? []} />
         {sections.cta && <CtaFinal />}
+        <ZoneBlocs blocs={blocs["homepage"] ?? []} />
       </main>
 
       <PiedDePage />
@@ -105,23 +170,32 @@ function EnTete({ accent }: { accent: string }) {
         defile ? "border-b border-white/[0.08] bg-black/70 backdrop-blur-xl" : "border-b border-transparent"
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-        <Link href="/" className="flex items-center gap-2.5">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
+        <Link href="/" className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" className="h-8 w-auto object-contain" />
-          <span className="text-[15px] font-semibold tracking-[-0.01em]">AI Darasa</span>
+          <img src="/logo.png" alt="" className="h-11 w-auto object-contain sm:h-12" />
+          <span className="flex flex-col leading-none">
+            <span className="text-[17px] font-semibold tracking-[-0.01em]">AI Darasa</span>
+            {/* La signature disparaît sous 400 px : à cette largeur elle
+                pousse les boutons de droite hors de l'écran. */}
+            <span className="mt-1 hidden text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/40 min-[400px]:block">
+              Intelligent Learning Platform
+            </span>
+          </span>
         </Link>
 
         <nav className="hidden items-center gap-7 md:flex">
-          {LIENS.map((l) => (
-            <a
-              key={l.href}
-              href={l.href}
-              className="text-[13.5px] text-white/55 transition-colors hover:text-white"
-            >
-              {l.label}
-            </a>
-          ))}
+          {LIENS.map((l) =>
+            l.href.startsWith("#") ? (
+              <a key={l.href} href={l.href} className={LIEN_NAV}>
+                {l.label}
+              </a>
+            ) : (
+              <Link key={l.href} href={l.href} className={LIEN_NAV}>
+                {l.label}
+              </Link>
+            )
+          )}
         </nav>
 
         <div className="flex items-center gap-2">
@@ -150,10 +224,15 @@ function PiedDePage() {
   return (
     <footer className="border-t border-white/[0.08] bg-black py-12">
       <div className="mx-auto flex max-w-7xl flex-col items-center gap-6 px-6 text-[13px] text-white/40 md:flex-row md:justify-between">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" className="h-7 w-auto object-contain opacity-80" />
-          <span className="font-medium text-white/70">AI Darasa</span>
+          <img src="/logo.png" alt="" className="h-10 w-auto object-contain opacity-80" />
+          <span className="flex flex-col leading-none">
+            <span className="font-medium text-white/70">AI Darasa</span>
+            <span className="mt-1 text-[10px] uppercase tracking-[0.14em] text-white/30">
+              Intelligent Learning Platform
+            </span>
+          </span>
         </div>
 
         <nav className="flex flex-wrap items-center justify-center gap-6">
