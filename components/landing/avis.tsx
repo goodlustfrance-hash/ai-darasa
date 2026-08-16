@@ -8,9 +8,10 @@ import type { Avis as AvisItem } from "@/lib/homepage-settings";
 // ============================================================
 // Bandeau d'avis défilant en continu.
 //
-// Deux pistes de défilement à contresens, l'une plus lente que l'autre :
-// une seule ligne se lit comme un bandeau d'aéroport, deux à vitesses
-// différentes donnent l'impression d'un mur qui respire.
+// Une seule piste, et c'est un choix révisé : deux lignes à contresens
+// donnaient un mur, mais un mur qu'on ne lit pas — l'œil ne sait pas
+// laquelle suivre, et les deux se disputent l'attention juste avant les
+// tarifs, à l'endroit le moins indiqué pour hésiter.
 //
 // La boucle est SANS COUTURE, et c'est tout l'enjeu. Le contenu est
 // dupliqué exactement une fois, et l'animation translate le rail de
@@ -37,12 +38,10 @@ export function Avis({ avis, accent }: { avis: AvisItem[]; accent: string }) {
   // d'exemples inventés, vaut moins que rien sur une page de vente.
   if (!avis.length) return null;
 
-  // Deux pistes seulement si la matière suffit : couper trois avis en deux
-  // lignes de un ou deux donne un rail qui se répète tous les deux mètres.
-  const deuxPistes = avis.length >= 4;
-  const moitie = Math.ceil(avis.length / 2);
-  const piste1 = deuxPistes ? avis.slice(0, moitie) : avis;
-  const piste2 = deuxPistes ? avis.slice(moitie) : [];
+  // La durée suit le nombre d'avis : à durée fixe, dix témoignages
+  // défileraient dix fois plus vite que trois, et deviendraient illisibles.
+  // Environ neuf secondes par carte, quelle que soit la quantité.
+  const duree = Math.max(28, avis.length * 9);
 
   return (
     <section id="avis" className="relative bg-black py-20 sm:py-28">
@@ -60,13 +59,12 @@ export function Avis({ avis, accent }: { avis: AvisItem[]; accent: string }) {
         </Reveal>
       </div>
 
-      {/* Les rails débordent volontairement de la largeur du site : c'est
-          ce débordement qui fait sentir que le mouvement continue au-delà
-          de l'écran. Le masque latéral les fait naître et mourir dans le
-          noir plutôt que d'être tranchés net par le bord. */}
-      <div className="relative mt-14 space-y-5">
-        <Piste items={piste1} accent={accent} duree={46} sens="gauche" />
-        {deuxPistes && <Piste items={piste2} accent={accent} duree={62} sens="droite" />}
+      {/* Le rail déborde volontairement de la largeur du site : c'est ce
+          débordement qui fait sentir que le mouvement continue au-delà de
+          l'écran. Le masque latéral fait naître et mourir les cartes dans
+          le noir plutôt que de les trancher net au bord. */}
+      <div className="relative mt-14">
+        <Piste items={avis} accent={accent} duree={duree} />
 
         <div
           aria-hidden
@@ -79,15 +77,12 @@ export function Avis({ avis, accent }: { avis: AvisItem[]; accent: string }) {
       </div>
 
       <style jsx global>{`
-        @keyframes avis-defile-gauche {
+        @keyframes avis-defile {
           from { transform: translate3d(0, 0, 0); }
           to   { transform: translate3d(-50%, 0, 0); }
         }
-        @keyframes avis-defile-droite {
-          from { transform: translate3d(-50%, 0, 0); }
-          to   { transform: translate3d(0, 0, 0); }
-        }
         .avis-rail {
+          animation-name: avis-defile;
           display: flex;
           width: max-content;
           gap: 1.25rem;
@@ -114,24 +109,16 @@ function Piste({
   items,
   accent,
   duree,
-  sens,
 }: {
   items: AvisItem[];
   accent: string;
   duree: number;
-  sens: "gauche" | "droite";
 }) {
   if (!items.length) return null;
 
   return (
     <div className="avis-piste overflow-hidden">
-      <div
-        className="avis-rail"
-        style={{
-          animationName: `avis-defile-${sens}`,
-          animationDuration: `${duree}s`,
-        }}
-      >
+      <div className="avis-rail" style={{ animationDuration: `${duree}s` }}>
         {items.map((a, i) => (
           <CarteAvis key={`a-${i}`} avis={a} accent={accent} />
         ))}

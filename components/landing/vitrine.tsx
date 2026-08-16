@@ -40,7 +40,12 @@ interface Panneau {
   texte: string;
   points: string[];
   icone: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
-  visuel: (props: { accent: string }) => React.ReactNode;
+  /**
+   * Maquette dessinée du panneau. C'est un COMPOSANT, à monter en JSX —
+   * certains de ces visuels ont leurs propres hooks, et les appeler comme
+   * de simples fonctions les mêlerait à ceux de l'appelant.
+   */
+  visuel: React.ComponentType<{ accent: string }>;
 }
 
 // ------------------------------------------------------------
@@ -321,6 +326,23 @@ function PanneauVitrine({
   const echelle = useTransform(traversee, [0, 0.5, 1], sansMouvement ? [1, 1, 1] : [0.94, 1, 0.94]);
 
   const Icone = panneau.icone;
+  // Le visuel dessiné est monté COMME UN COMPOSANT, jamais appelé comme une
+  // fonction. La nuance a l'air scolastique ; elle a fait planter toute la
+  // page d'accueil.
+  //
+  // `panneau.visuel({ accent })` exécute le corps de la fonction dans le
+  // rendu de CE composant-ci : ses hooks — le `useMemo` des barres de l'onde
+  // sonore — sont comptés parmi ceux de PanneauVitrine. Tant que le choix
+  // entre photo et dessin était figé, cela passait inaperçu. Depuis que la
+  // photo est cherchée sur le serveur, le choix bascule EN COURS DE VIE :
+  // au premier rendu il n'y a pas de photo, on dessine, un hook de plus ;
+  // à la réponse la photo arrive, on ne dessine plus, un hook de moins.
+  // React refuse — « Rendered fewer hooks than expected » — et l'erreur
+  // remonte jusqu'à la frontière la plus proche, qui emporte la page entière.
+  //
+  // Écrit en JSX, le dessin devient son propre composant : ses hooks lui
+  // appartiennent, et il peut apparaître et disparaître à volonté.
+  const Dessin = panneau.visuel;
 
   return (
     <div
@@ -363,7 +385,7 @@ function PanneauVitrine({
                 className="aspect-[4/3] w-full rounded-2xl sm:aspect-[16/11]"
               />
             ) : (
-              panneau.visuel({ accent })
+              <Dessin accent={accent} />
             )}
           </div>
         )}
