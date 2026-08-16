@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { downloadCourseHtml } from "@/lib/course-export";
+import type { AvancementAudio } from "@/lib/export-audio";
 import { downloadCourseScorm } from "@/lib/scorm-export";
 import { fetchCourse, fetchCourses } from "@/lib/course-service";
 import { cheminFormation } from "@/lib/slug";
@@ -29,19 +30,45 @@ export default function ExportPage() {
     secondaryColor: branding.secondaryColor,
   };
 
-  const suivreVoix = (a: { faites: number; total: number; octets: number }) =>
+  // Dernier état connu de la fabrication, pour en rendre compte À LA FIN.
+  //
+  // Une piste qui échoue ne bloque pas l'export : le bloc concerné retombe sur
+  // la voix générique du navigateur. C'est le bon comportement, mais il était
+  // SILENCIEUX — on ne découvrait le problème qu'à l'écoute du fichier, sans
+  // savoir d'où il venait. Un export incomplet doit le dire.
+  const bilan = React.useRef<AvancementAudio | null>(null);
+  // Lu à travers cet accesseur, et non directement : le compilateur retient
+  // que la référence vient d'être remise à `null` et ne voit pas qu'un rappel
+  // la remplit entre-temps ; il en déduirait qu'il n'y a jamais de bilan.
+  const dernierBilan = () => bilan.current;
+
+  const suivreVoix = (a: AvancementAudio) => {
+    bilan.current = a;
     setVoixEnCours(
       `Voix off ${a.faites}/${a.total}` +
-        (a.octets > 0 ? ` · ${(a.octets / 1024 / 1024).toFixed(1)} Mo` : "…")
+        (a.octets > 0 ? ` · ${(a.octets / 1024 / 1024).toFixed(1)} Mo` : "…") +
+        (a.echecs > 0 ? ` · ${a.echecs} échec${a.echecs > 1 ? "s" : ""}` : "")
     );
+  };
 
   async function exporter(quoi: "html" | "scorm") {
     const course = await fetchCourse(courseId);
     if (!course) { alert("Ce cours n'a pas pu être chargé."); return; }
     setVoixEnCours("Préparation…");
+    bilan.current = null;
     try {
       if (quoi === "html") await downloadCourseHtml(course, branding.name, marque, suivreVoix);
       else await downloadCourseScorm(course, branding.name, marque, suivreVoix);
+      const b = dernierBilan();
+      if (b && b.echecs > 0) {
+        alert(
+          `Le fichier est téléchargé, mais ${b.echecs} bloc${b.echecs > 1 ? "s n'ont" : " n'a"} pas reçu de voix off ` +
+            `sur ${b.total}.\n\n` +
+            `Ces blocs-là seront lus par la voix générique du navigateur, pas par la voix du cours. ` +
+            `Relancer l'export suffit le plus souvent ; si l'échec revient au même endroit, ` +
+            `le bloc concerné est sans doute trop long pour une seule synthèse.`
+        );
+      }
     } catch (e) {
       alert(e instanceof Error ? e.message : "L'export a échoué.");
     } finally {

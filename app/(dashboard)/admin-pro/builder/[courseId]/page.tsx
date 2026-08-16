@@ -38,6 +38,7 @@ import { adminBaseFor, useRole } from "@/lib/role";
 import { uploadFile } from "@/lib/media-upload";
 import type { Course, Lesson, LessonAttachment } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { construireVtt } from "@/lib/vtt";
 
 const MAX_HISTORY = 50;
 
@@ -213,12 +214,14 @@ export default function CourseEditorPage() {
       }
       const blob = await res.blob();
       const audioUrl = URL.createObjectURL(blob);
-      const vttFr = res.headers.get("x-subtitles-vtt")
-        ? decodeURIComponent(res.headers.get("x-subtitles-vtt")!)
-        : null;
+      // Les sous-titres se déduisent du texte : on les calcule ici plutôt que
+      // de les faire voyager. Sur une leçon entière l'en-tête de réponse
+      // dépassait la mémoire tampon de nginx, qui refusait alors la réponse
+      // AUDIO avec elle — voir lib/vtt.ts.
+      const vttFr = construireVtt(selectedLesson.text_content);
       updateLesson(selectedLesson.id, {
         audio_url: audioUrl,
-        subtitles_vtt_fr: vttFr ?? selectedLesson.subtitles_vtt_fr,
+        subtitles_vtt_fr: vttFr || selectedLesson.subtitles_vtt_fr,
       });
     } catch (e) {
       alert(e instanceof Error ? e.message : "Erreur TTS");
