@@ -34,7 +34,14 @@ export function adminBaseFor(role: UserRole): string {
  * barre latérale, pages) et sans cela chacun déclencherait sa propre
  * requête vers /api/auth/me au chargement.
  */
-let sessionRolePromise: Promise<{ role?: string; orgId?: string | null } | null> | null = null;
+export interface UtilisateurSession {
+  role?: string;
+  name?: string;
+  email?: string;
+  orgId?: string | null;
+}
+
+let sessionRolePromise: Promise<UtilisateurSession | null> | null = null;
 
 /**
  * Oublie la session mémorisée.
@@ -80,11 +87,18 @@ export async function sessionOrgId(): Promise<string | null> {
   }
 }
 
-function fetchSessionUser() {
+/**
+ * Session serveur, une seule requête pour toute la page.
+ *
+ * Exportée parce que l'en-tête public en a besoin lui aussi : sans le
+ * partage, chaque composant qui veut savoir « qui est là » ajoute son
+ * propre aller-retour vers /api/auth/me au chargement.
+ */
+export function fetchSessionUser(): Promise<UtilisateurSession | null> {
   if (!sessionRolePromise) {
     sessionRolePromise = fetch("/api/auth/me", { cache: "no-store" })
       .then((r) => r.json())
-      .then((d: { user?: { role?: string; orgId?: string | null } }) => d?.user ?? null)
+      .then((d: { user?: UtilisateurSession }) => d?.user ?? null)
       .catch(() => null);
   }
   return sessionRolePromise;

@@ -506,6 +506,38 @@ function CommonBlockStyle({ block, update }: { block: PageBlock; update: (f: Par
       </button>
       {open && (
         <div className="space-y-4 border-t border-gray-100 p-4">
+          {/* Largeur du bloc.
+              En tête du panneau parce que c'est la décision qui change le
+              plus la page : un bandeau pleine largeur et un paragraphe de
+              texte ne se composent pas du tout pareil. */}
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-gray-600">Largeur du bloc</label>
+            <div className="flex flex-wrap gap-1.5">
+              {([
+                { v: "contenu", label: "Colonne de lecture", aide: "Largeur d'un texte confortable à lire" },
+                { v: "large",   label: "Large",              aide: "Toute la largeur du site" },
+                { v: "pleine",  label: "Pleine page",        aide: "D'un bord de l'écran à l'autre, fond compris" },
+              ] as const).map(o => (
+                <button key={o.v} type="button" title={o.aide}
+                  onClick={() => update({ blockWidth: o.v })}
+                  className={cn("h-7 px-2.5 rounded text-xs transition-colors",
+                    (block.blockWidth ?? "contenu") === o.v
+                      ? "bg-[#0f1f3d] text-white"
+                      : "border border-gray-200 text-gray-600 hover:bg-gray-50"
+                  )}>
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-[11px] text-gray-400">
+              {(block.blockWidth ?? "contenu") === "pleine"
+                ? "Le fond du bloc ira d'un bord de l'écran à l'autre ; le contenu garde une petite marge."
+                : (block.blockWidth ?? "contenu") === "large"
+                  ? "Utile pour une grande image ou un tableau."
+                  : "Recommandé pour tout ce qui se lit."}
+            </p>
+          </div>
+
           {/* Police + taille */}
           <div className="space-y-2">
             <label className="text-xs font-medium text-gray-600">Police</label>

@@ -56,6 +56,17 @@ export interface PageBlock {
   iframeFullWidth?: boolean;
   iframeWidth?:     number;   // % (10–100)
   // ── Styles communs à TOUS les blocs ─────────────────────────────────────────
+  /**
+   * Largeur occupée par le bloc dans la page.
+   *
+   *   contenu — colonne de lecture (par défaut, ~48 rem)
+   *   large   — toute la largeur du site (~80 rem), pour une image ou un tableau
+   *   pleine  — d'un bord à l'autre de l'écran, fond compris
+   *
+   * Absente, la valeur vaut « contenu » : tous les blocs déjà publiés gardent
+   * donc exactement la mise en page qu'ils avaient.
+   */
+  blockWidth?:      "contenu" | "large" | "pleine";
   blockFont?:       string;
   blockFontSize?:   number;          // px
   blockBgType?:     "none" | "color" | "gradient";

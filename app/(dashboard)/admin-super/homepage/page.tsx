@@ -37,11 +37,18 @@ const SECTION_ICONS: Record<keyof HomepageSettings["sections"], React.ElementTyp
   profiles:     Users,
   cta:          Megaphone,
 };
+/** Titres des trois panneaux de la vitrine, dans l'ordre de la page. */
+const VITRINE_PANNEAUX = [
+  "1 — Vos documents deviennent un programme",
+  "2 — Chaque leçon prend la parole",
+  "3 — Vos apprenants repartent avec une preuve",
+];
+
 const SECTION_LABELS: Record<keyof HomepageSettings["sections"], string> = {
   features:     "Fonctionnalités clés",
   courses:      "Formations populaires",
   builder:      "AI Builder showcase",
-  how:          "Comment ça marche",
+  how:          "Vitrine « Trois étapes »",
   testimonials: "Témoignages",
   profiles:     "Profils (Formateur / Étudiant)",
   cta:          "Appel à l'action final",
@@ -56,9 +63,11 @@ export default function HomepageCustomizePage() {
   const [featured, setFeatured]       = React.useState<FeaturedCourse[]>(DEFAULT_FEATURED);
   const [featSaved, setFeatSaved]     = React.useState(false);
 
-  const [heroBusy, setHeroBusy] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
-  const heroRef = React.useRef<HTMLInputElement>(null);
+
+  // Import des images de la vitrine — l'indice du panneau en cours d'envoi.
+  const [vitrineBusy, setVitrineBusy] = React.useState<number | null>(null);
+  const [vitrineErreur, setVitrineErreur] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     // Les réglages publiés font foi : c'est eux que voient les visiteurs.
@@ -74,6 +83,37 @@ export default function HomepageCustomizePage() {
   }
   function updateSection(key: keyof HomepageSettings["sections"], val: boolean) {
     setSettings(prev => ({ ...prev, sections: { ...prev.sections, [key]: val } }));
+  }
+
+  /**
+   * Image d'un panneau de la vitrine.
+   *
+   * Le tableau est complété jusqu'à l'indice visé plutôt qu'indexé
+   * directement : écrire à l'indice 2 d'un tableau vide y laisse deux trous,
+   * que JSON.stringify transforme en `null` — et un `null` n'est ni une
+   * image ni une absence d'image côté page publique.
+   */
+  function setVitrineImage(i: number, url: string) {
+    setSettings(prev => {
+      const images = [...(prev.vitrineImages ?? [])];
+      while (images.length <= i) images.push("");
+      images[i] = url.trim();
+      return { ...prev, vitrineImages: images };
+    });
+  }
+
+  async function importerVitrine(i: number, fichier?: File) {
+    if (!fichier) return;
+    setVitrineErreur(null);
+    setVitrineBusy(i);
+    try {
+      const { url } = await uploadFile(fichier);
+      setVitrineImage(i, url);
+    } catch (e) {
+      setVitrineErreur(e instanceof Error ? e.message : "Import impossible.");
+    } finally {
+      setVitrineBusy(null);
+    }
   }
 
   async function handleSave() {
@@ -268,6 +308,71 @@ export default function HomepageCustomizePage() {
                 );
               })}
             </div>
+          </CardContent>
+        </Card>
+
+        {/* ── Section 4 bis : images de la vitrine ── */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2">
+              <ImageIcon className="h-5 w-5 text-[#0f1f3d]" />
+              <CardTitle>Images de la vitrine</CardTitle>
+            </div>
+            <CardDescription>
+              Les trois panneaux « Trois étapes » sont dessinés : ils pèsent zéro octet et ne
+              vieillissent pas. Déposez une image pour en remplacer un — utile le jour où vous
+              aurez de vraies photos de formation à montrer.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {VITRINE_PANNEAUX.map((titre, i) => {
+              const url = settings.vitrineImages?.[i] ?? "";
+              return (
+                <div key={titre} className="flex items-center gap-3 rounded-xl border border-gray-100 p-3">
+                  <div className="h-16 w-24 shrink-0 overflow-hidden rounded-lg border bg-gray-50">
+                    {url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={url} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-[10px] text-gray-400">
+                        Dessiné
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-[#0f1f3d]">{titre}</p>
+                    <input
+                      type="url"
+                      value={url}
+                      onChange={(e) => setVitrineImage(i, e.target.value)}
+                      placeholder="https://… ou déposez un fichier"
+                      className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-xs focus:outline-none"
+                    />
+                  </div>
+                  <div className="flex shrink-0 flex-col gap-1.5">
+                    <label className="cursor-pointer rounded-lg border border-gray-200 px-2.5 py-1.5 text-[11px] font-medium text-gray-600 hover:bg-gray-50">
+                      {vitrineBusy === i ? "Envoi…" : "Importer"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => importerVitrine(i, e.target.files?.[0])}
+                      />
+                    </label>
+                    {url && (
+                      <button
+                        type="button"
+                        onClick={() => setVitrineImage(i, "")}
+                        className="rounded-lg px-2.5 py-1 text-[11px] text-gray-400 hover:text-gray-700"
+                      >
+                        Retirer
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            {vitrineErreur && <p className="text-xs text-destructive">{vitrineErreur}</p>}
           </CardContent>
         </Card>
 

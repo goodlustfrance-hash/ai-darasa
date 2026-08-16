@@ -37,10 +37,10 @@ export default function TermsPage() {
   return (
     <div className="min-h-screen bg-white text-gray-900">
       <header className="sticky top-0 z-50 border-b border-gray-200 bg-white/95 shadow-sm backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4">
+        <div className="mx-auto flex h-20 max-w-7xl items-center gap-4 px-4">
           <Link href="/" className="shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="AI Darasa" className="h-9 w-auto object-contain" />
+            <img src="/logo.png" alt="AI Darasa" className="h-14 w-auto object-contain sm:h-16" />
           </Link>
           <div className="flex-1" />
           <Button variant="ghost" size="sm" asChild>
@@ -57,7 +57,7 @@ export default function TermsPage() {
         </motion.div>
       </section>
 
-      <main className="mx-auto max-w-3xl px-4 py-16">
+      <main className="py-16">
         <BlockRenderer blocks={blocks} />
       </main>
 

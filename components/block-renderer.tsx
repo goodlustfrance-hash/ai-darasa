@@ -13,6 +13,30 @@ function getVimeoId(url: string): string | null {
   return m ? m[1] : null;
 }
 
+// ============================================================
+// Largeur des blocs.
+//
+// Chaque bloc porte désormais sa propre largeur, au lieu d'hériter d'une
+// colonne imposée par la page. C'est ce qui manquait pour composer une
+// bande pleine largeur — un bandeau coloré, une grande image — au milieu
+// d'un texte qui, lui, doit rester lisible.
+//
+// La colonne de lecture reste le défaut : un paragraphe étiré sur 1 600
+// pixels est illisible, et personne ne choisit une largeur pour du texte
+// courant. Un bloc déjà publié, qui n'a pas cette clé, ne bouge donc pas.
+//
+// Le fond et les espacements enveloppent la largeur, jamais l'inverse :
+// en « pleine page », la couleur va d'un bord de l'écran à l'autre tandis
+// que le contenu garde une petite marge — sans elle, le texte se colle à
+// l'arête du téléphone.
+// ============================================================
+
+const LARGEURS: Record<NonNullable<PageBlock["blockWidth"]>, string> = {
+  contenu: "mx-auto w-full max-w-3xl px-4 sm:px-6",
+  large:   "mx-auto w-full max-w-7xl px-4 sm:px-6",
+  pleine:  "w-full px-4 sm:px-8",
+};
+
 export function BlockRenderer({ blocks }: { blocks: PageBlock[] }) {
   if (!blocks.length) return null;
   return (
@@ -38,14 +62,36 @@ function BlockItem({ block }: { block: PageBlock }) {
   const pxMap: Record<string, string> = { none: "", sm: "px-4", md: "px-8",  lg: "px-16" };
   const py = pyMap[block.blockPaddingY ?? "none"] ?? "";
   const px = pxMap[block.blockPaddingX ?? "none"] ?? "";
-  const hasWrap = Object.keys(wrapStyle).length > 0 || py || px;
 
-  const content = renderBlockContent(block);
-  if (!hasWrap) return content;
-  const hasBg = block.blockBgType && block.blockBgType !== "none";
+  const largeur = block.blockWidth ?? "contenu";
+  const hasBg = Boolean(block.blockBgType && block.blockBgType !== "none");
+  const habille = Object.keys(wrapStyle).length > 0 || py || px;
+  const contenu = renderBlockContent(block);
+
+  // ── Pleine page : le fond déborde, le contenu garde une marge ───────────
+  //
+  // C'est le seul cas où l'habillage enveloppe la largeur. Ailleurs il est
+  // à l'intérieur — un bloc « contenu » à fond coloré doit rester une carte
+  // dans la colonne de lecture, exactement comme avant.
+  if (largeur === "pleine") {
+    if (!habille) return <div className={LARGEURS.pleine}>{contenu}</div>;
+    return (
+      <div style={wrapStyle} className={[py, px].filter(Boolean).join(" ")}>
+        <div className={LARGEURS.pleine}>{contenu}</div>
+      </div>
+    );
+  }
+
+  if (!habille) return <div className={LARGEURS[largeur]}>{contenu}</div>;
+
   return (
-    <div style={wrapStyle} className={[hasBg && "rounded-2xl overflow-hidden", py, px].filter(Boolean).join(" ")}>
-      {content}
+    <div className={LARGEURS[largeur]}>
+      <div
+        style={wrapStyle}
+        className={[hasBg && "rounded-2xl overflow-hidden", py, px].filter(Boolean).join(" ")}
+      >
+        {contenu}
+      </div>
     </div>
   );
 }

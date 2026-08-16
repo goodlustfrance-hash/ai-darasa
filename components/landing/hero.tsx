@@ -79,7 +79,10 @@ export function Hero({
         className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-black"
       />
 
-      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-6 pb-24 pt-28 lg:grid-cols-[1.05fr_0.95fr] lg:pb-32 lg:pt-36">
+      {/* `pt` suit la hauteur de l'en-tête fixe (h-24, h-28 en grand écran) :
+          le logo ayant grandi, un padding calé sur l'ancienne barre laissait
+          le badge passer dessous. */}
+      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-6 pb-24 pt-32 lg:grid-cols-[1.05fr_0.95fr] lg:pb-32 lg:pt-44">
         {/* ---- Colonne texte ---- */}
         <div className="max-w-2xl">
           <motion.div

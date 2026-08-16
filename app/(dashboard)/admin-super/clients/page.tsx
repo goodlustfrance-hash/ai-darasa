@@ -26,6 +26,7 @@ interface DbOrg {
   phone: string | null;
   contact_email: string | null;
   courses_limit: number | null;
+  admins_limit: number | null;
   created_at: string | Date;
   course_count: number;
   admins: { id: string; name: string; email: string; status: string }[];
@@ -377,14 +378,15 @@ export default function ClientsPage() {
         <Card className="glass border-0">
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-sm">
+            <table className="w-full min-w-[980px] text-sm">
               <thead>
                 <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
                   <th className="p-4 font-medium">Organisation</th>
                   <th className="p-4 font-medium">Admin PRO</th>
                   <th className="p-4 font-medium">Étudiants</th>
                   <th className="p-4 font-medium">Cours</th>
-                  <th className="p-4 font-medium">Plafond / mois</th>
+                  <th className="p-4 font-medium">Formations / mois</th>
+                  <th className="p-4 font-medium">Comptes admin</th>
                   <th className="p-4 font-medium">Créé le</th>
                   <th className="p-4 font-medium">Statut</th>
                 </tr>
@@ -490,7 +492,24 @@ export default function ClientsPage() {
                     </td>
                     <td className="p-4 font-medium">{org.course_count}</td>
                     <td className="p-4">
-                      <PlafondFormations org={org} />
+                      <Plafond
+                        org={org}
+                        champ="courses_limit"
+                        libelle="Plafond de formations par mois"
+                      />
+                    </td>
+                    <td className="p-4">
+                      <Plafond
+                        org={org}
+                        champ="admins_limit"
+                        libelle="Plafond de comptes administrateurs"
+                      />
+                      {/* L'effectif actuel sous le champ : sans lui, le
+                          Super Admin fixe un plafond à l'aveugle et découvre
+                          au refus qu'il était déjà atteint. */}
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        {org.admins.length} en place
+                      </p>
                     </td>
                     <td className="p-4 text-muted-foreground">{formatDate(String(org.created_at))}</td>
                     <td className="p-4">
@@ -578,7 +597,7 @@ export default function ClientsPage() {
 }
 
 // ============================================================
-// Plafond de formations d'une organisation.
+// Plafonds d'une organisation : formations par mois, comptes admin.
 //
 // Vide = l'organisation suit sa formule. Un nombre l'emporte sur elle, dans
 // les deux sens : pour restreindre un client qui déborde, ou pour ouvrir en
@@ -586,16 +605,31 @@ export default function ClientsPage() {
 //
 // L'enregistrement part à la sortie du champ plutôt qu'à chaque frappe :
 // taper « 30 » aurait sinon écrit un plafond de 3 en passant.
+//
+// Un seul composant pour les deux plafonds : ils ont exactement le même
+// comportement, et en écrire deux copies garantissait qu'elles finiraient
+// par diverger. Seule la clé envoyée au serveur change — et le serveur ne
+// touche QUE la clé reçue, si bien que régler l'une n'efface pas l'autre.
 // ============================================================
-function PlafondFormations({ org }: { org: DbOrg }) {
-  const [valeur, setValeur] = React.useState(
-    org.courses_limit === null ? "" : String(org.courses_limit)
-  );
+function Plafond({
+  org,
+  champ,
+  libelle,
+}: {
+  org: DbOrg;
+  champ: "courses_limit" | "admins_limit";
+  libelle: string;
+}) {
+  const lu = () => {
+    const v = org[champ];
+    return v === null || v === undefined ? "" : String(v);
+  };
+
+  const [valeur, setValeur] = React.useState(lu);
   const [etat, setEtat] = React.useState<"repos" | "envoi" | "ok" | "erreur">("repos");
 
   async function enregistrer() {
-    const initial = org.courses_limit === null ? "" : String(org.courses_limit);
-    if (valeur.trim() === initial) return;
+    if (valeur.trim() === lu()) return;
 
     setEtat("envoi");
     try {
@@ -604,11 +638,11 @@ function PlafondFormations({ org }: { org: DbOrg }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           org_id: org.id,
-          courses_limit: valeur.trim() === "" ? null : valeur.trim(),
+          [champ]: valeur.trim() === "" ? null : valeur.trim(),
         }),
       });
       if (!res.ok) throw new Error();
-      org.courses_limit = valeur.trim() === "" ? null : Number(valeur.trim());
+      org[champ] = valeur.trim() === "" ? null : Number(valeur.trim());
       setEtat("ok");
       setTimeout(() => setEtat("repos"), 1600);
     } catch {
@@ -625,7 +659,7 @@ function PlafondFormations({ org }: { org: DbOrg }) {
         onChange={(e) => setValeur(e.target.value)}
         onBlur={enregistrer}
         placeholder="Formule"
-        aria-label={`Plafond de formations par mois pour ${org.name}`}
+        aria-label={`${libelle} pour ${org.name}`}
         className={cn(
           "h-8 w-24 rounded-md border bg-transparent px-2 text-sm",
           etat === "erreur" ? "border-destructive" : "border-input"

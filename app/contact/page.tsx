@@ -117,7 +117,7 @@ export default function PageContact() {
       <EnTeteSite accent={accent} />
 
       {/* ---- Héros ---- */}
-      <section className="relative isolate overflow-hidden bg-black pb-16 pt-32 sm:pt-40">
+      <section className="relative isolate overflow-hidden bg-black pb-16 pt-36 sm:pt-44">
         <DegradeOrganique intensite={0.6} />
         <div
           aria-hidden

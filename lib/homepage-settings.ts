@@ -38,6 +38,14 @@ export interface HomepageSettings {
   heroTitleScale?: number;
   /** Blocs affichés dans le héros */
   heroBlocks?: HeroBlocks;
+  /**
+   * Images de la vitrine (« Trois étapes »), une par panneau.
+   *
+   * Vide, chaque panneau garde son visuel dessiné : il pèse zéro octet et
+   * ne vieillit pas. Renseignée, l'URL le remplace — c'est prévu pour de
+   * vraies photos de formation, pas pour du décor de banque d'images.
+   */
+  vitrineImages?: string[];
   sections: {
     features:     boolean;
     courses:      boolean;

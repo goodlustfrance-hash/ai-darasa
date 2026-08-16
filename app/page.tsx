@@ -9,6 +9,7 @@ import { Bento } from "@/components/landing/bento";
 import { CtaFinal } from "@/components/landing/cta-final";
 import { Hero } from "@/components/landing/hero";
 import { Tarifs } from "@/components/landing/tarifs";
+import { Vitrine } from "@/components/landing/vitrine";
 import {
   DEFAULT_SETTINGS,
   fetchHomepageSettings,
@@ -53,8 +54,11 @@ function ZoneBlocs({ blocs }: { blocs: PageBlock[] }) {
     <section className="bg-black py-14">
       {/* `prose-invert` : les blocs sont composés pour un fond clair — c'est
           la seule partie de la page dont le contenu n'est pas de moi. Sans
-          cette inversion, un texte noir sur fond noir. */}
-      <div className="prose prose-invert mx-auto max-w-3xl px-6">
+          cette inversion, un texte noir sur fond noir.
+          La colonne n'est plus imposée ici : chaque bloc porte sa propre
+          largeur, sans quoi « pleine page » resterait prisonnier du
+          `max-w-3xl` de la zone. */}
+      <div className="prose prose-invert max-w-none">
         <BlockRenderer blocks={blocs} />
       </div>
     </section>
@@ -131,6 +135,10 @@ export default function Accueil() {
 
         <ZoneBlocs blocs={blocs["homepage-top"] ?? []} />
         {sections.features && <Bento />}
+        {/* La vitrine réutilise le réglage « Comment ça marche » : c'est
+            exactement ce qu'elle montre, et cela évite d'ajouter un
+            interrupteur de plus à un écran qui en compte déjà sept. */}
+        {sections.how && <Vitrine accent={accent} images={reglages.vitrineImages} />}
         <ZoneBlocs blocs={blocs["homepage-after-courses"] ?? []} />
         <Tarifs accent={accent} />
         <ZoneBlocs blocs={blocs["homepage-after-builder"] ?? []} />

@@ -3,8 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Menu, X } from "lucide-react";
+import { ArrowRight, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import { LanguageToggle } from "@/components/language-toggle";
+import { clearLocalSession, fetchSessionUser } from "@/lib/role";
 
 // ============================================================
 // En-tête et pied de page des pages publiques.
@@ -31,9 +32,79 @@ const LIENS = [
 
 const LIEN_NAV = "text-[13.5px] text-white/55 transition-colors hover:text-white";
 
+// ------------------------------------------------------------
+// Session du visiteur.
+//
+// « Je me connecte, je vais sur la page d'accueil, et je suis déconnecté. »
+// La session n'était en réalité jamais détruite — aucun chemin du code ne
+// touche au cookie depuis cette page. Ce que voyait l'utilisateur était
+// pire qu'un bug de session : l'accueil affichait TOUJOURS « Se connecter »
+// et « Créer un compte », y compris à quelqu'un déjà connecté, et
+// n'offrait aucun retour vers son espace.
+//
+// Le geste qui déclenche tout est ordinaire : dans le tableau de bord, le
+// logo de la barre latérale pointe vers « / ». On clique dessus comme on
+// clique sur un logo, on arrive sur une page qui vous traite en inconnu, et
+// on en conclut — raisonnablement — qu'on a été déconnecté.
+//
+// `undefined` = on ne sait pas encore. Cet état compte : afficher
+// « Se connecter » puis le remplacer serait un clignotement, et afficher
+// du vide déplacerait la barre à l'arrivée de la réponse.
+// ------------------------------------------------------------
+
+type Role = "SUPER_ADMIN" | "PRO_ADMIN" | "STUDENT";
+type Session = { role: Role; name: string } | null;
+
+/** Espace d'accueil correspondant au rôle. */
+function espacePour(role: Role): string {
+  if (role === "SUPER_ADMIN") return "/admin-super";
+  if (role === "PRO_ADMIN") return "/admin-pro";
+  return "/student";
+}
+
+function useSession(): Session | undefined {
+  const [session, setSession] = React.useState<Session | undefined>(undefined);
+
+  React.useEffect(() => {
+    let vivant = true;
+    // Requête partagée avec le reste de la page : la même réponse sert au
+    // menu du tableau de bord et à la marque blanche.
+    fetchSessionUser()
+      .then((u) => {
+        if (!vivant) return;
+        const r = u?.role;
+        setSession(
+          r === "SUPER_ADMIN" || r === "PRO_ADMIN" || r === "STUDENT"
+            ? { role: r, name: u?.name ?? "" }
+            : null
+        );
+      })
+      .catch(() => {
+        // Hors ligne ou mode démonstration : on retombe sur l'état visiteur.
+        if (vivant) setSession(null);
+      });
+    return () => {
+      vivant = false;
+    };
+  }, []);
+
+  return session;
+}
+
+async function seDeconnecter() {
+  try {
+    await fetch("/api/auth/logout", { method: "POST" });
+  } catch {}
+  // Même purge que depuis le tableau de bord : rôle et organisation active
+  // survivraient sinon au changement de compte.
+  clearLocalSession();
+  window.location.assign("/");
+}
+
 export function EnTeteSite({ accent }: { accent: string }) {
   const [defile, setDefile] = React.useState(false);
   const [ouvert, setOuvert] = React.useState(false);
+  const session = useSession();
 
   React.useEffect(() => {
     const surDefilement = () => setDefile(window.scrollY > 12);
@@ -66,17 +137,21 @@ export function EnTeteSite({ accent }: { accent: string }) {
           : "border-b border-transparent"
       }`}
     >
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-3 px-5 sm:px-6">
+      <div className="mx-auto flex h-24 max-w-7xl items-center justify-between gap-3 px-5 sm:px-6 lg:h-28">
         {/* `min-w-0` : sans lui, le nom refusait de se comprimer et
             recouvrait le sélecteur de langue sur un écran étroit. */}
         <Link href="/" className="flex min-w-0 items-center gap-3" onClick={() => setOuvert(false)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" className="h-10 w-auto shrink-0 object-contain sm:h-12" />
+          <img
+            src="/logo.png"
+            alt=""
+            className="h-14 w-auto shrink-0 object-contain sm:h-16 lg:h-[4.75rem]"
+          />
           <span className="flex min-w-0 flex-col leading-none">
-            <span className="truncate text-[16px] font-semibold tracking-[-0.01em] text-white sm:text-[17px]">
+            <span className="truncate text-[17px] font-semibold tracking-[-0.01em] text-white sm:text-[19px] lg:text-[21px]">
               AI Darasa
             </span>
-            <span className="mt-1 hidden truncate text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/40 min-[420px]:block">
+            <span className="mt-1.5 hidden truncate text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/40 min-[420px]:block lg:text-[11.5px]">
               Intelligent Learning Platform
             </span>
           </span>
@@ -93,17 +168,46 @@ export function EnTeteSite({ accent }: { accent: string }) {
 
         <div className="hidden items-center gap-2 md:flex">
           <LanguageToggle sombre />
-          <Link href="/login" className="rounded-full px-4 py-2 text-[13.5px] text-white/60 transition-colors hover:text-white">
-            Se connecter
-          </Link>
-          <Link
-            href="/register"
-            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13.5px] font-semibold text-white transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
-            style={{ background: accent }}
-          >
-            Créer un compte
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+
+          {session ? (
+            <>
+              <Link
+                href={espacePour(session.role)}
+                className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13.5px] font-semibold text-white transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                style={{ background: accent }}
+              >
+                <LayoutDashboard className="h-3.5 w-3.5" />
+                Mon espace
+              </Link>
+              <button
+                type="button"
+                onClick={seDeconnecter}
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13.5px] text-white/55 transition-colors hover:text-white"
+                title={session.name ? `Connecté en tant que ${session.name}` : undefined}
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Se déconnecter
+              </button>
+            </>
+          ) : (
+            // `invisible` tant que la session n'est pas connue : la place est
+            // réservée, donc la barre ne bouge pas à l'arrivée de la réponse,
+            // et personne ne voit « Se connecter » clignoter avant d'être
+            // remplacé par son propre nom.
+            <div className={session === undefined ? "invisible flex items-center gap-2" : "flex items-center gap-2"}>
+              <Link href="/login" className="rounded-full px-4 py-2 text-[13.5px] text-white/60 transition-colors hover:text-white">
+                Se connecter
+              </Link>
+              <Link
+                href="/register"
+                className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13.5px] font-semibold text-white transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                style={{ background: accent }}
+              >
+                Créer un compte
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* ---- Mobile ---- */}
@@ -148,22 +252,46 @@ export function EnTeteSite({ accent }: { accent: string }) {
                 <LanguageToggle sombre />
               </div>
 
-              <Link
-                href="/login"
-                onClick={() => setOuvert(false)}
-                className="mt-2 rounded-full border border-white/[0.12] px-4 py-3 text-center text-[15px] font-medium text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white"
-              >
-                Se connecter
-              </Link>
-              <Link
-                href="/register"
-                onClick={() => setOuvert(false)}
-                className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-3 text-[15px] font-semibold text-white"
-                style={{ background: accent }}
-              >
-                Créer un compte
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+              {session ? (
+                <>
+                  <Link
+                    href={espacePour(session.role)}
+                    onClick={() => setOuvert(false)}
+                    className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-3 text-[15px] font-semibold text-white"
+                    style={{ background: accent }}
+                  >
+                    <LayoutDashboard className="h-4 w-4" />
+                    Mon espace
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={seDeconnecter}
+                    className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-full border border-white/[0.12] px-4 py-3 text-[15px] font-medium text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Se déconnecter
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    onClick={() => setOuvert(false)}
+                    className="mt-2 rounded-full border border-white/[0.12] px-4 py-3 text-center text-[15px] font-medium text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white"
+                  >
+                    Se connecter
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setOuvert(false)}
+                    className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-3 text-[15px] font-semibold text-white"
+                    style={{ background: accent }}
+                  >
+                    Créer un compte
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </>
+              )}
             </nav>
           </motion.div>
         )}
@@ -178,10 +306,10 @@ export function PiedDePageSite({ societe = "AI Darasa" }: { societe?: string }) 
       <div className="mx-auto flex max-w-7xl flex-col items-center gap-6 px-6 text-[13px] text-white/40 md:flex-row md:justify-between">
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" className="h-10 w-auto object-contain opacity-80" />
+          <img src="/logo.png" alt="" className="h-16 w-auto object-contain opacity-90 sm:h-20" />
           <span className="flex flex-col leading-none">
-            <span className="font-medium text-white/70">{societe}</span>
-            <span className="mt-1 text-[10px] uppercase tracking-[0.14em] text-white/30">
+            <span className="text-[15px] font-medium text-white/70">{societe}</span>
+            <span className="mt-1.5 text-[10.5px] uppercase tracking-[0.14em] text-white/30">
               Intelligent Learning Platform
             </span>
           </span>

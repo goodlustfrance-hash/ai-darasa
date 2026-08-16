@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, hashPassword, requireSuperAdmin } from "@/lib/auth";
+import { messageQuotaAdmins, quotaAdmins } from "@/lib/quota-formations";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -72,12 +73,27 @@ export async function POST(req: NextRequest) {
     // évite de créer un compte inutilisable qu'il faudrait ensuite débusquer.
     if (orgId) {
       const [org] = await db
-        .select({ id: schema.organizations.id })
+        .select({ id: schema.organizations.id, name: schema.organizations.name })
         .from(schema.organizations)
         .where(eq(schema.organizations.id, orgId))
         .limit(1);
       if (!org) {
         return NextResponse.json({ error: "Organisation inconnue." }, { status: 404 });
+      }
+
+      // Le nombre de comptes administrateurs est annoncé par chaque formule.
+      // Rien ne le vérifiait : une organisation à 29 €, qui a droit à un seul
+      // compte, pouvait en recevoir trente. Le Super Admin n'est pas dispensé
+      // du contrôle — c'est lui qui décide du plafond, et il peut le relever
+      // d'un geste depuis la fiche du client.
+      if (role === "PRO_ADMIN") {
+        const q = await quotaAdmins(orgId);
+        if (q.reste !== null && q.reste <= 0) {
+          return NextResponse.json(
+            { error: messageQuotaAdmins(q, org.name), quota: q },
+            { status: 402 }
+          );
+        }
       }
     } else if (role === "PRO_ADMIN") {
       return NextResponse.json(

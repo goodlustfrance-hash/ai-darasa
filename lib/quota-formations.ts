@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gte } from "drizzle-orm";
+import { and, eq, gte, ne } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { catalogueServeur } from "@/lib/plans-server";
 
@@ -125,6 +125,110 @@ export function messageQuotaAtteint(q: Quota): string {
     q.origine === "override"
       ? " Ce plafond a été fixé sur mesure pour votre organisation — contactez-nous pour le relever."
       : ` Votre formule ${q.nomFormule} se recharge le 1er du mois prochain. Pour créer davantage dès maintenant, passez à la formule supérieure.`;
+
+  return base + suite;
+}
+
+// ============================================================
+// Combien de comptes administrateurs une organisation peut-elle avoir ?
+//
+// Les formules l'annoncent depuis toujours — « 5 comptes administrateurs »
+// sur la formule Pro — sans que rien ne le vérifie : le Super Admin pouvait
+// en rattacher trente à une organisation à 29 €.
+//
+// Deux différences avec les formations, et elles comptent :
+//
+//   • ce n'est PAS un compteur mensuel mais un effectif. On compare au
+//     nombre d'administrateurs présents aujourd'hui, pas à ceux créés
+//     depuis le 1er ; un administrateur qui part libère sa place aussitôt ;
+//
+//   • les comptes suspendus ne comptent pas. Un compte désactivé n'ouvre
+//     plus rien : le facturer comme une place occupée serait faux.
+// ============================================================
+
+export interface QuotaAdmins {
+  /** null = sans limite */
+  limite: number | null;
+  utilises: number;
+  /** null = sans limite */
+  reste: number | null;
+  origine: "override" | "formule" | "defaut";
+  nomFormule: string;
+}
+
+export async function quotaAdmins(orgId: string): Promise<QuotaAdmins> {
+  const db = getDb();
+  if (!db) {
+    return { limite: null, utilises: 0, reste: null, origine: "defaut", nomFormule: "—" };
+  }
+
+  const [org] = await db
+    .select({ limite: schema.organizations.adminsLimit })
+    .from(schema.organizations)
+    .where(eq(schema.organizations.id, orgId))
+    .limit(1);
+
+  const [abo] = await db
+    .select({ plan: schema.subscriptions.plan })
+    .from(schema.subscriptions)
+    .where(
+      and(eq(schema.subscriptions.orgId, orgId), eq(schema.subscriptions.status, "ACTIVE"))
+    )
+    .limit(1);
+
+  const catalogue = await catalogueServeur();
+  const formule = abo ? catalogue.plans.find((p) => p.id === abo.plan) : undefined;
+  const repli = catalogue.plans[0];
+
+  let limite: number | null;
+  let origine: QuotaAdmins["origine"];
+
+  if (typeof org?.limite === "number") {
+    limite = org.limite;
+    origine = "override";
+  } else if (formule) {
+    limite = formule.admins ?? null;
+    origine = "formule";
+  } else {
+    limite = repli?.admins ?? null;
+    origine = "defaut";
+  }
+
+  let utilises = 0;
+  if (limite !== null) {
+    const lignes = await db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(
+        and(
+          eq(schema.users.orgId, orgId),
+          eq(schema.users.role, "PRO_ADMIN"),
+          ne(schema.users.status, "SUSPENDED")
+        )
+      );
+    utilises = lignes.length;
+  }
+
+  return {
+    limite,
+    utilises,
+    reste: limite === null ? null : Math.max(0, limite - utilises),
+    origine,
+    nomFormule: formule?.nom ?? repli?.nom ?? "—",
+  };
+}
+
+/** Message affiché quand l'organisation n'a plus de place d'administrateur. */
+export function messageQuotaAdmins(q: QuotaAdmins, nomOrg?: string): string {
+  const cible = nomOrg ? `« ${nomOrg} »` : "Cette organisation";
+  const base = `${cible} a déjà ses ${q.limite} compte${
+    (q.limite ?? 0) > 1 ? "s" : ""
+  } administrateur${(q.limite ?? 0) > 1 ? "s" : ""}.`;
+
+  const suite =
+    q.origine === "override"
+      ? " Relevez son plafond depuis la fiche du client pour en ajouter un de plus."
+      : ` C'est la limite de la formule ${q.nomFormule}. Relevez son plafond depuis la fiche du client, ou faites-la passer à la formule supérieure.`;
 
   return base + suite;
 }

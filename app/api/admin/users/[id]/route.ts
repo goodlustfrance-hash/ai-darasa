@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, requireSuperAdmin, requireUser } from "@/lib/auth";
+import { messageQuotaAdmins, quotaAdmins } from "@/lib/quota-formations";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,7 +38,12 @@ export async function PUT(
     const body = await req.json();
 
     const [cible] = await db
-      .select({ id: schema.users.id, email: schema.users.email })
+      .select({
+        id: schema.users.id,
+        email: schema.users.email,
+        role: schema.users.role,
+        orgId: schema.users.orgId,
+      })
       .from(schema.users)
       .where(eq(schema.users.id, params.id))
       .limit(1);
@@ -74,6 +80,29 @@ export async function PUT(
 
     if (Object.keys(patch).length === 0) {
       return NextResponse.json({ error: "Rien à enregistrer." }, { status: 400 });
+    }
+
+    // Même plafond que pour la création : promouvoir un étudiant en Admin PRO,
+    // ou déplacer un administrateur d'une organisation vers une autre, occupe
+    // une place. Sans ce contrôle, la limite se contournait par la modification
+    // au lieu de la création.
+    const roleApres = (patch.role as string) ?? cible.role;
+    const orgApres = ("org_id" in body ? (patch.orgId as string | null) : cible.orgId) ?? null;
+    const dejaEnPlace = cible.role === "PRO_ADMIN" && cible.orgId === orgApres;
+
+    if (roleApres === "PRO_ADMIN" && orgApres && !dejaEnPlace) {
+      const q = await quotaAdmins(orgApres);
+      if (q.reste !== null && q.reste <= 0) {
+        const [org] = await db
+          .select({ name: schema.organizations.name })
+          .from(schema.organizations)
+          .where(eq(schema.organizations.id, orgApres))
+          .limit(1);
+        return NextResponse.json(
+          { error: messageQuotaAdmins(q, org?.name), quota: q },
+          { status: 402 }
+        );
+      }
     }
 
     await db.update(schema.users).set(patch).where(eq(schema.users.id, params.id));

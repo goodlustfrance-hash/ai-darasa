@@ -45,7 +45,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <img
               src={branding.logoUrl ?? "/logo.png"}
               alt={branding.name}
-              className="h-10 w-auto shrink-0 object-contain"
+              className="h-11 w-auto shrink-0 object-contain"
             />
           </Link>
           <div className="ml-2 flex shrink-0 items-center gap-1">

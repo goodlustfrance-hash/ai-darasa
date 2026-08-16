@@ -62,6 +62,13 @@ export const organizations = mysqlTable(
      * deux sens : pour restreindre comme pour ouvrir en grand.
      */
     coursesLimit:   int("courses_limit"),
+    /**
+     * Plafond de comptes administrateurs, même principe.
+     *
+     * Celui-ci n'est PAS mensuel : c'est un effectif, pas une consommation.
+     * Un administrateur qui part libère sa place le jour même.
+     */
+    adminsLimit:    int("admins_limit"),
     status:         mysqlEnum("status", ["PENDING", "ACTIVE", "REJECTED", "SUSPENDED"]).notNull().default("PENDING"),
     createdAt:      timestamp("created_at").notNull().defaultNow(),
   },
