@@ -144,6 +144,7 @@ export default function Accueil() {
             accent={accent}
             images={reglages.vitrineImages}
             filtre={reglages.vitrineFiltre ?? "nuit"}
+            estompe={reglages.vitrineEstompe ?? "halo"}
           />
         )}
         <ZoneBlocs blocs={blocs["homepage-after-courses"] ?? []} />

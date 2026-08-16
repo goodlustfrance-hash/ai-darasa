@@ -1,0 +1,19 @@
+Photos de la vitrine « Trois étapes » de la page d'accueil.
+
+Posez vos fichiers ICI, sous ces trois noms exactement :
+
+    document.jpg     — étape 1 : le document devient un programme
+    voix.jpg         — étape 2 : la leçon prend la parole
+    certificat.jpg   — étape 3 : l'attestation
+
+Extensions acceptées : .jpg, .webp, .png, .jpeg (essayées dans cet ordre).
+Une seule par nom. Format conseillé : 1600 x 1100 environ, paysage.
+
+Rien d'autre à faire : la page les reprend toute seule au chargement.
+Aucun réglage, aucun redéploiement de configuration.
+
+Le rendu (couleurs et dégradé d'effacement) se règle dans
+Super Admin > Page d'accueil > Images de la vitrine.
+
+Une URL saisie dans cet écran reste prioritaire sur le fichier posé ici :
+c'est le geste le plus récent qui gagne, et le plus facile à défaire.

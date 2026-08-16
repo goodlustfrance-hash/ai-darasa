@@ -3,7 +3,7 @@
 import * as React from "react";
 import { motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import { Award, Check, FileText, Mic2, Sparkles } from "lucide-react";
-import { ImageCharte, type FiltreImage } from "./image-charte";
+import { ImageCharte, type EstompeImage, type FiltreImage } from "./image-charte";
 import { Reveal, TitreRevele } from "./primitives";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +43,53 @@ interface Panneau {
   visuel: (props: { accent: string }) => React.ReactNode;
 }
 
+// ------------------------------------------------------------
+// Photos déposées dans le dépôt.
+//
+// Trois manières de fournir un visuel, dans cet ordre de priorité :
+//
+//   1. l'URL renseignée par le Super Admin (import depuis l'écran de
+//      réglage) — elle l'emporte toujours, c'est le geste le plus récent ;
+//   2. un fichier posé dans `public/vitrine/` sous le nom attendu ;
+//   3. à défaut, le visuel dessiné.
+//
+// La deuxième voie existe pour le cas de figure « je commite mes photos
+// avec le code ». Aucun réglage à faire : le fichier est là, il s'affiche.
+//
+// L'extension n'a pas à être devinée par l'utilisateur : on essaie les
+// quatre courantes dans l'ordre, et la première qui se charge gagne. Le
+// test se fait sur un objet Image détaché — un `<img>` dont la source
+// échoue afficherait l'icône de vignette cassée le temps de l'essai.
+// ------------------------------------------------------------
+
+const EXTENSIONS = ["jpg", "webp", "png", "jpeg"] as const;
+
+function useImageDeposee(base: string): string | null {
+  const [trouvee, setTrouvee] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    let vivant = true;
+
+    const essayer = (i: number) => {
+      if (!vivant || i >= EXTENSIONS.length) return;
+      const url = `/vitrine/${base}.${EXTENSIONS[i]}`;
+      const sonde = new Image();
+      sonde.onload = () => {
+        if (vivant) setTrouvee(url);
+      };
+      sonde.onerror = () => essayer(i + 1);
+      sonde.src = url;
+    };
+
+    essayer(0);
+    return () => {
+      vivant = false;
+    };
+  }, [base]);
+
+  return trouvee;
+}
+
 const PANNEAUX: Panneau[] = [
   {
     cle: "document",
@@ -80,12 +127,15 @@ export function Vitrine({
   accent,
   images = [],
   filtre = "nuit",
+  estompe = "halo",
 }: {
   accent: string;
   /** URLs facultatives, une par panneau — elles remplacent le visuel dessiné. */
   images?: (string | undefined)[];
   /** Traitement appliqué aux images importées, pour qu'elles épousent la charte. */
   filtre?: FiltreImage;
+  /** Dégradé d'effacement du contour des images. */
+  estompe?: EstompeImage;
 }) {
   return (
     // La lueur d'ambiance est enfermée dans son propre calque plutôt que
@@ -134,6 +184,7 @@ export function Vitrine({
               accent={accent}
               image={images[i]}
               filtre={filtre}
+              estompe={estompe}
               inverse={i % 2 === 1}
             />
           ))}
@@ -240,16 +291,25 @@ function PanneauVitrine({
   accent,
   image,
   filtre,
+  estompe,
   inverse,
 }: {
   panneau: Panneau;
   accent: string;
   image?: string;
   filtre: FiltreImage;
+  estompe: EstompeImage;
   inverse: boolean;
 }) {
   const sansMouvement = useReducedMotion();
   const cadre = React.useRef<HTMLDivElement>(null);
+
+  // Photo déposée dans `public/vitrine/`, si elle existe. L'URL réglée
+  // depuis l'administration reste prioritaire : c'est le geste le plus
+  // récent, et le plus facile à défaire.
+  const deposee = useImageDeposee(panneau.cle);
+  const [echouee, setEchouee] = React.useState(false);
+  const visuel = echouee ? null : (image?.trim() || deposee);
 
   const traversee = useTraversee(cadre);
 
@@ -279,18 +339,34 @@ function PanneauVitrine({
           style={{ background: `linear-gradient(135deg, ${accent}55, #7c4dff33 60%, transparent)` }}
         />
 
-        <div className="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-white/[0.025] p-3 shadow-2xl backdrop-blur-sm sm:p-4">
-          {image ? (
-            <ImageCharte
-              src={image}
-              filtre={filtre}
-              accent={accent}
-              className="aspect-[4/3] w-full rounded-2xl sm:aspect-[16/11]"
-            />
-          ) : (
-            panneau.visuel({ accent })
-          )}
-        </div>
+        {/* Le cadre de verre disparaît quand la photo s'estompe : une
+            bordure nette autour d'une image qui se dissout annulerait
+            précisément l'effet qu'on cherche. Les maquettes dessinées, elles,
+            gardent leur cadre — ce sont des captures, elles ont un bord. */}
+        {visuel && estompe !== "aucune" ? (
+          <ImageCharte
+            src={visuel}
+            filtre={filtre}
+            estompe={estompe}
+            accent={accent}
+            onErreur={() => setEchouee(true)}
+            className="aspect-[4/3] w-full sm:aspect-[16/11]"
+          />
+        ) : (
+          <div className="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-white/[0.025] p-3 shadow-2xl backdrop-blur-sm sm:p-4">
+            {visuel ? (
+              <ImageCharte
+                src={visuel}
+                filtre={filtre}
+                accent={accent}
+                onErreur={() => setEchouee(true)}
+                className="aspect-[4/3] w-full rounded-2xl sm:aspect-[16/11]"
+              />
+            ) : (
+              panneau.visuel({ accent })
+            )}
+          </div>
+        )}
       </motion.div>
 
       {/* ---- Texte ---- */}

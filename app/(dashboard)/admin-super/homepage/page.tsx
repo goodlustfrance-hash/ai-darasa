@@ -18,7 +18,7 @@ import {
   fetchHomepageSettings, publishHomepageSettings, resetHomepageSettings,
   type Avis, type HomepageSettings,
 } from "@/lib/homepage-settings";
-import { FILTRES, ImageCharte } from "@/components/landing/image-charte";
+import { ESTOMPES, FILTRES, ImageCharte } from "@/components/landing/image-charte";
 import { uploadFile } from "@/lib/media-upload";
 import {
   DEFAULT_FEATURED, GRADIENT_OPTIONS,
@@ -345,6 +345,16 @@ export default function HomepageCustomizePage() {
               Les trois panneaux « Trois étapes » sont dessinés : ils pèsent zéro octet et ne
               vieillissent pas. Déposez une image pour en remplacer un — utile le jour où vous
               aurez de vraies photos de formation à montrer.
+              <span className="mt-2 block text-[11px] text-gray-400">
+                Vous pouvez aussi livrer les photos avec le code : posez-les dans{" "}
+                <code className="rounded bg-gray-100 px-1 py-0.5 font-mono">public/vitrine/</code>{" "}
+                sous les noms{" "}
+                <code className="rounded bg-gray-100 px-1 font-mono">document</code>,{" "}
+                <code className="rounded bg-gray-100 px-1 font-mono">voix</code> et{" "}
+                <code className="rounded bg-gray-100 px-1 font-mono">certificat</code>{" "}
+                (.jpg, .webp, .png ou .jpeg). Elles sont reprises toutes seules, sans réglage.
+                Une URL saisie ici reste prioritaire.
+              </span>
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -423,20 +433,46 @@ export default function HomepageCustomizePage() {
                 {FILTRES.find(f => f.valeur === (settings.vitrineFiltre ?? "nuit"))?.aide}
               </p>
 
+              {/* Estompe — le filtre corrige les couleurs, l'estompe
+                  s'attaque au contour. C'est elle qui empêche la photo de
+                  rester un rectangle collé sur la page. */}
+              <label className="block pt-2 text-xs font-medium text-gray-600">
+                Dégradé d&apos;effacement
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {ESTOMPES.map(e => (
+                  <button key={e.valeur} type="button" title={e.aide}
+                    onClick={() => update("vitrineEstompe", e.valeur)}
+                    className={cn("h-7 px-2.5 rounded text-xs transition-colors",
+                      (settings.vitrineEstompe ?? "halo") === e.valeur
+                        ? "bg-[#0f1f3d] text-white"
+                        : "border border-gray-200 text-gray-600 hover:bg-gray-50"
+                    )}>
+                    {e.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-gray-400">
+                {ESTOMPES.find(e => e.valeur === (settings.vitrineEstompe ?? "halo"))?.aide}
+              </p>
+
               {/* Aperçu réel sur la première image renseignée : décrire un
-                  filtre ne sert à rien, il faut le voir. */}
+                  traitement ne sert à rien, il faut le voir. Sur fond noir,
+                  comme sur la page publique — sur fond blanc, une estompe
+                  ne se lit pas du tout. */}
               {settings.vitrineImages?.[0] ? (
-                <div className="pt-1">
+                <div className="rounded-lg bg-black p-3">
                   <ImageCharte
                     src={settings.vitrineImages[0]}
                     filtre={settings.vitrineFiltre ?? "nuit"}
+                    estompe={settings.vitrineEstompe ?? "halo"}
                     accent={settings.accentColor}
-                    className="h-28 w-full rounded-lg bg-black"
+                    className="h-32 w-full"
                   />
                 </div>
               ) : (
                 <p className="text-[11px] text-gray-400">
-                  Importez une image ci-dessus pour voir l&apos;aperçu du filtre.
+                  Importez une image ci-dessus pour voir l&apos;aperçu du rendu.
                 </p>
               )}
             </div>

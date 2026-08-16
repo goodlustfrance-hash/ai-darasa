@@ -61,6 +61,11 @@ export interface HomepageSettings {
    */
   vitrineFiltre?: "aucun" | "nuit" | "bichromie" | "accent";
   /**
+   * Dégradé d'effacement du contour des images de la vitrine : c'est ce
+   * qui empêche une photo de rester un rectangle posé sur la page.
+   */
+  vitrineEstompe?: "aucune" | "bas" | "bords" | "halo";
+  /**
    * Avis affichés dans le bandeau défilant de la page d'accueil.
    *
    * Vide par défaut, et le bandeau ne s'affiche pas tant qu'il l'est.
@@ -93,6 +98,7 @@ export const DEFAULT_SETTINGS: HomepageSettings = {
   heroFont:     "system",
   heroTitleScale: 100,
   vitrineFiltre: "nuit",
+  vitrineEstompe: "halo",
   avis:         [],
   heroBlocks: {
     badge:        true,
