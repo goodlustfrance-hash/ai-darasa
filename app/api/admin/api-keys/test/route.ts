@@ -35,6 +35,7 @@ const PROVIDERS: Provider[] = [
   "groq",
   "mistral",
   "deepseek",
+  "perplexity",
 ];
 
 // ---------------------------------------------------------------

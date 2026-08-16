@@ -188,8 +188,19 @@
      navigateur préfère alors élargir la page plutôt que couper le mot,
      et tout le reste part avec : titres, boutons, cartes.
 
-     `overflow-wrap: anywhere` autorise la coupure en dernier recours,
+     `overflow-wrap: break-word` autorise la coupure en dernier recours,
      sans jamais couper un mot ordinaire qui tiendrait sur la ligne.
+
+     ATTENTION — ne pas remplacer par `anywhere`. Les deux valeurs coupent
+     de la même façon À L'AFFICHAGE, mais `anywhere` compte en plus ces
+     coupures dans la LARGEUR MINIMALE du contenu, qui tombe alors à une
+     lettre. Une cellule de tableau, un titre dans une barre d'outils ou
+     un nom d'organisation se laissent dès lors comprimer jusqu'à une
+     colonne d'une lettre de large, et le texte s'empile verticalement :
+     « O R G A N I S A T I O N ». C'est exactement ce qui s'est produit
+     sur les écrans Comptes, Abonnements et Page d'accueil.
+     `break-word` est explicitement exclue de ce calcul par la
+     spécification : elle répare le débordement sans écraser les colonnes.
 
      `min-width: 0` sur les cellules de grille répare l'autre moitié du
      problème : un enfant de grille refuse par défaut de descendre sous
@@ -204,6 +215,14 @@
      le HTML vient du rédacteur plutôt que d'un composant.
      ============================================================ */
   body {
+    overflow-wrap: break-word;
+  }
+
+  /* Là où une chaîne sans espace est ATTENDUE — adresse email, jeton de
+     clé, identifiant d'organisation — la coupure en dernier recours ne
+     suffit pas toujours : il faut aussi autoriser la boîte à rétrécir.
+     `anywhere` est réservée à ces endroits-là, jamais posée globalement. */
+  .casse-partout {
     overflow-wrap: anywhere;
   }
 

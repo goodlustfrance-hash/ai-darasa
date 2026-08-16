@@ -206,7 +206,11 @@ export default function SubscriptionsPage() {
             <div className="divide-y">
               {autres.map((l) => (
                 <div key={l.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
-                  <span className="min-w-0 flex-1 font-medium">
+                  {/* `min-w-0` autorisait ce nom à se comprimer jusqu'à une
+                      colonne d'une lettre — « S o f t w a r e 4 u » sur la
+                      hauteur d'un écran. La ligne passe déjà à la ligne
+                      (flex-wrap) : il suffit de lui donner un plancher. */}
+                  <span className="min-w-[10rem] flex-1 font-medium">
                     {l.org_name ?? "Organisation supprimée"}
                   </span>
                   <span className="text-muted-foreground">

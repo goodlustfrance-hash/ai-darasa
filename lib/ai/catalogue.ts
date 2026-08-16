@@ -151,6 +151,25 @@ export const FOURNISSEURS: Fournisseur[] = [
     formatCle: { motif: /^sk-[A-Za-z0-9]{20,}$/, attendu: "sk-…" },
     operationnel: { texte: true },
   },
+  {
+    id: "perplexity",
+    label: "Perplexity",
+    purpose:
+      "Génération de cours ADOSSÉE À UNE RECHERCHE WEB : le modèle consulte des sources en ligne avant de rédiger, et les cite. Précieux pour un sujet qui bouge — réglementation, outils, chiffres de l'année. Contrepartie : chaque appel est plus lent qu'un modèle qui rédige de mémoire, et la réponse contient des renvois de source à relire.",
+    console: "https://www.perplexity.ai/account/api/keys",
+    aptitudes: {
+      texte: {
+        rang: 8,
+        modeleDefaut: "sonar",
+        note: "sonar cherche puis rédige ; sonar-pro cite davantage de sources.",
+      },
+    },
+    formatCle: { motif: /^pplx-[A-Za-z0-9\-_]{20,}$/, attendu: "pplx-…" },
+    modeleLibre: true,
+    model_examples: ["sonar", "sonar-pro", "sonar-reasoning", "sonar-reasoning-pro"],
+    models_url: "https://docs.perplexity.ai/getting-started/models",
+    operationnel: { texte: true },
+  },
 
   // ── Images ───────────────────────────────────────────────────────────────
   {

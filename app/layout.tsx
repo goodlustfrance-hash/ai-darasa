@@ -4,14 +4,69 @@ import { ThemeProvider } from "next-themes";
 import { BrandingProvider } from "@/components/branding-provider";
 import { LangProvider } from "@/lib/i18n";
 import { AutoTranslate } from "@/lib/auto-translate";
+import { SITE_DESCRIPTION, SITE_IMAGE, SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  title: "AI Darasa — Plateforme E-Learning propulsée par l'IA",
-  description:
-    "Créez des cours complets en quelques minutes grâce à l'IA : ingestion de documents, génération de leçons, quiz, voix off et certificats.",
+  // Sans `metadataBase`, Next construit les images de partage en adresses
+  // RELATIVES. Facebook, LinkedIn et X les rejettent : la vignette
+  // disparaissait de tout lien partagé, et Next émettait un avertissement
+  // à chaque construction.
+  metadataBase: new URL(SITE_URL),
+
+  // Le gabarit évite d'avoir à répéter la marque dans chaque page : une
+  // page qui déclare « Formations » s'affiche « Formations | AI Darasa ».
+  // `default` sert aux pages qui ne déclarent rien.
+  title: {
+    default: "AI Darasa — Créez vos formations en ligne avec l'IA",
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    "formation en ligne",
+    "plateforme LMS",
+    "création de cours par IA",
+    "e-learning",
+    "certificat de formation",
+    "organisme de formation",
+  ],
+  alternates: { canonical: SITE_URL },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "fr_FR",
+    url: SITE_URL,
+    title: "AI Darasa — Créez vos formations en ligne avec l'IA",
+    description: SITE_DESCRIPTION,
+    images: [{ url: SITE_IMAGE, alt: SITE_NAME }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "AI Darasa — Créez vos formations en ligne avec l'IA",
+    description: SITE_DESCRIPTION,
+    images: [SITE_IMAGE],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      // Autorise Google à afficher un extrait long, une grande vignette et
+      // un aperçu vidéo. Sans cela il s'en tient à des extraits courts.
+      "max-snippet": -1,
+      "max-image-preview": "large",
+      "max-video-preview": -1,
+    },
+  },
+  // Jeton de propriété de la Search Console. Il se colle dans
+  // GOOGLE_SITE_VERIFICATION ; absent, aucune balise n'est émise.
+  verification: process.env.GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+    : undefined,
   // Icône d'onglet. `public/logo.png` n'est pas carré (1056 × 576) : les
   // navigateurs le mettent à l'échelle sans le déformer. Pour un rendu plus
   // net à 32 px, déposer un `logo-icon.png` carré dans `public/` et le
@@ -39,6 +94,48 @@ export default function RootLayout({
   return (
     <html lang="fr" suppressHydrationWarning>
       <body className={`${inter.variable} font-sans`}>
+        {/* Données structurées.
+            Elles ne changent rien à l'affichage : elles disent à Google, en
+            clair, ce qu'est ce site et qui l'édite. C'est ce qui permet
+            l'affichage enrichi — logo, nom de la marque, barre de recherche
+            interne dans les résultats — qu'aucune balise ordinaire ne
+            déclenche. Posées en `dangerouslySetInnerHTML` : le contenu est
+            écrit ici, à la main, jamais construit à partir d'une saisie. */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "Organization",
+                  "@id": `${SITE_URL}/#organisation`,
+                  name: SITE_NAME,
+                  url: SITE_URL,
+                  logo: { "@type": "ImageObject", url: `${SITE_URL}/logo.png` },
+                  description: SITE_DESCRIPTION,
+                },
+                {
+                  "@type": "WebSite",
+                  "@id": `${SITE_URL}/#site`,
+                  url: SITE_URL,
+                  name: SITE_NAME,
+                  description: SITE_DESCRIPTION,
+                  inLanguage: "fr-FR",
+                  publisher: { "@id": `${SITE_URL}/#organisation` },
+                  potentialAction: {
+                    "@type": "SearchAction",
+                    target: {
+                      "@type": "EntryPoint",
+                      urlTemplate: `${SITE_URL}/formations?q={search_term_string}`,
+                    },
+                    "query-input": "required name=search_term_string",
+                  },
+                },
+              ],
+            }),
+          }}
+        />
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           <LangProvider>
             {/* Traduit l'interface affichée dès qu'une autre langue est

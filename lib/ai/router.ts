@@ -67,6 +67,8 @@ function cleEnvironnement(id: string): string | undefined {
       return process.env.DEEPSEEK_API_KEY;
     case "openrouter":
       return process.env.OPENROUTER_API_KEY;
+    case "perplexity":
+      return process.env.PERPLEXITY_API_KEY;
     case "elevenlabs":
       return process.env.ELEVENLABS_API_KEY;
     case "replicate":

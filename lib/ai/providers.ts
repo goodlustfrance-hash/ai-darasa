@@ -18,13 +18,18 @@ export type Provider =
   | "groq"
   | "mistral"
   | "deepseek"
-  | "openrouter";
+  | "openrouter"
+  | "perplexity";
 
 /**
  * Ordre d'essai des fournisseurs. Gemini reste en tête : c'est le seul dont
  * les latences ont été mesurées sur ce projet et dont l'offre gratuite suffit
  * à générer un cours. OpenRouter ferme la marche — passerelle universelle,
  * elle rend accessible n'importe quel modèle avec une seule clé.
+ *
+ * Perplexity est placée après les modèles généralistes : elle cherche sur le
+ * web avant de répondre, ce qui la rend précieuse pour un cours d'actualité
+ * mais plus lente et plus bavarde qu'un modèle qui rédige de tête.
  */
 export const PROVIDER_ORDER: Provider[] = [
   "gemini",
@@ -34,6 +39,7 @@ export const PROVIDER_ORDER: Provider[] = [
   "groq",
   "mistral",
   "deepseek",
+  "perplexity",
 ];
 
 export interface ResolvedKey {
@@ -55,6 +61,9 @@ export const DEFAULT_MODELS: Record<Provider, string> = {
   // volontairement économique ; le champ « modèle » du panneau permet de
   // viser n'importe quel autre modèle du catalogue.
   openrouter: "openai/gpt-4o-mini",
+  // « sonar » est le modèle d'entrée : il cherche sur le web puis rédige.
+  // « sonar-pro » cite davantage de sources et raisonne plus longtemps.
+  perplexity: "sonar",
 };
 
 export const PROVIDER_LABELS: Record<Provider, string> = {
@@ -65,6 +74,7 @@ export const PROVIDER_LABELS: Record<Provider, string> = {
   mistral: "Mistral AI",
   deepseek: "DeepSeek",
   openrouter: "OpenRouter (passerelle multi-modèles)",
+  perplexity: "Perplexity (réponses sourcées sur le web)",
 };
 
 // (résolution réelle via la fonction envKey ci-dessous)
@@ -85,6 +95,8 @@ function envKey(provider: Provider): string | undefined {
       return process.env.DEEPSEEK_API_KEY;
     case "openrouter":
       return process.env.OPENROUTER_API_KEY;
+    case "perplexity":
+      return process.env.PERPLEXITY_API_KEY;
   }
 }
 
@@ -198,6 +210,8 @@ export async function generateText(
         // OpenRouter attribue les requêtes à une application via ces en-têtes
         { "HTTP-Referer": "https://aidarasa.com", "X-Title": "AI Darasa" }
       );
+    case "perplexity":
+      return generateWithOpenAICompat(key.apiKey, model, options, "https://api.perplexity.ai");
   }
 }
 

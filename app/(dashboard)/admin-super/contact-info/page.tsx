@@ -197,7 +197,7 @@ export default function ContactInfoPage() {
         {/* Emails */}
         <Card>
           <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Mail className="h-4 w-4 text-[#0f1f3d]" />
                 <CardTitle className="text-base">Adresses email</CardTitle>
@@ -250,7 +250,7 @@ export default function ContactInfoPage() {
         {/* Téléphones */}
         <Card>
           <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Phone className="h-4 w-4 text-[#0f1f3d]" />
                 <CardTitle className="text-base">Numéros de téléphone</CardTitle>
@@ -312,7 +312,7 @@ export default function ContactInfoPage() {
         </Card>
 
         {/* Boutons bas */}
-        <div className="flex justify-end gap-3 pb-4">
+        <div className="flex flex-wrap justify-end gap-3 pb-4">
           <Button variant="outline" onClick={handleReset} className="gap-1.5">
             <RefreshCw className="h-4 w-4" /> Réinitialiser
           </Button>

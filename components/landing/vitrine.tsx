@@ -172,6 +172,10 @@ export function Vitrine({
           </Reveal>
 
           <TitreRevele
+            // Titre de SECTION, pas titre de page : l'accueil portait deux
+            // `h1`, celui du héros et celui-ci. Un moteur en attend un seul —
+            // c'est lui qui dit de quoi parle la page. Deux, et il choisit.
+            as="h2"
             texte="Trois étapes, et la formation existe."
             className="mt-6 text-balance text-[2rem] font-semibold leading-[1.1] tracking-[-0.03em] text-white sm:text-[2.75rem]"
           />

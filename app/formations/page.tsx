@@ -55,6 +55,23 @@ interface Organisme {
   courses: Formation[];
 }
 
+/**
+ * Ramène un texte à sa forme comparable : minuscules, sans accents.
+ *
+ * « securite » ne trouvait pas « Sécurité ». Sur un site français c'est la
+ * moitié des recherches qui échouait — on tape rarement les accents depuis
+ * un téléphone. `normalize("NFD")` sépare la lettre de son accent, et la
+ * plage Unicode retirée ne contient QUE ces signes diacritiques : le « ç »
+ * devient « c », le « é » devient « e », rien d'autre ne bouge.
+ */
+function aplatir(texte: string): string {
+  return texte
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "");
+}
+
 export default function PageFormations() {
   const [reglages, setReglages] = React.useState<HomepageSettings>(DEFAULT_SETTINGS);
   const [organismes, setOrganismes] = React.useState<Organisme[] | null>(null);
@@ -65,6 +82,29 @@ export default function PageFormations() {
     setReglages(loadHomepageSettings());
     fetchHomepageSettings().then(setReglages).catch(() => {});
   }, []);
+
+  // Recherche reprise de l'adresse (« /formations?q=secourisme »).
+  //
+  // Deux raisons : un résultat de recherche se partage et se met en favori,
+  // et c'est cette adresse que le site déclare à Google comme point d'entrée
+  // de sa recherche interne. Une déclaration qui ne mènerait nulle part
+  // serait pire que pas de déclaration du tout.
+  //
+  // Lu dans un effet plutôt qu'avec `useSearchParams` : ce dernier force la
+  // page entière dans une frontière Suspense au moment de la construction.
+  React.useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setRecherche(q);
+  }, []);
+
+  // Le champ et l'adresse restent d'accord, sans empiler une entrée
+  // d'historique par frappe : `replaceState` remplace au lieu d'ajouter.
+  React.useEffect(() => {
+    const url = new URL(window.location.href);
+    if (recherche.trim()) url.searchParams.set("q", recherche.trim());
+    else url.searchParams.delete("q");
+    window.history.replaceState(null, "", url);
+  }, [recherche]);
 
   React.useEffect(() => {
     let vivant = true;
@@ -103,7 +143,7 @@ export default function PageFormations() {
   // que « Croix-Rouge ».
   const filtres = React.useMemo(() => {
     if (!organismes) return null;
-    const q = recherche.trim().toLowerCase();
+    const q = aplatir(recherche);
 
     return organismes
       .filter((o) => !orgChoisi || o.id === orgChoisi)
@@ -113,7 +153,7 @@ export default function PageFormations() {
           if (!q) return true;
           return [c.title, c.description, c.category, o.name]
             .filter(Boolean)
-            .some((v) => String(v).toLowerCase().includes(q));
+            .some((v) => aplatir(String(v)).includes(q));
         }),
       }))
       .filter((o) => o.courses.length > 0);

@@ -371,7 +371,11 @@ export default function HomepageCustomizePage() {
             {VITRINE_PANNEAUX.map((titre, i) => {
               const url = settings.vitrineImages?.[i] ?? "";
               return (
-                <div key={titre} className="flex items-center gap-3 rounded-xl border border-gray-100 p-3">
+                // Quatre éléments sur une ligne tenaient sur un écran large et
+                // laissaient 60 px au titre sur un téléphone — de quoi écrire
+                // une lettre par ligne. Ils passent à la ligne, et le bloc du
+                // milieu ne descend plus sous une largeur lisible.
+                <div key={titre} className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-100 p-3">
                   <div className="h-16 w-24 shrink-0 overflow-hidden rounded-lg border bg-gray-50">
                     {url ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -382,7 +386,7 @@ export default function HomepageCustomizePage() {
                       </span>
                     )}
                   </div>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-[12rem] flex-1">
                     <p className="text-sm font-semibold text-[#0f1f3d]">{titre}</p>
                     <input
                       type="url"
@@ -503,7 +507,7 @@ export default function HomepageCustomizePage() {
         {/* ── Section 4 ter : avis défilants ── */}
         <Card>
           <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <MessageSquare className="h-5 w-5 text-[#0f1f3d]" />
                 <CardTitle>Avis clients</CardTitle>
@@ -585,7 +589,7 @@ export default function HomepageCustomizePage() {
         {/* ── Section 5 : Formations populaires en vedette ── */}
         <Card>
           <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <BookOpen className="h-5 w-5 text-[#0f1f3d]" />
                 <CardTitle>Formations populaires</CardTitle>

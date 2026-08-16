@@ -108,7 +108,7 @@ export default function AdminProPage() {
       </StaggerContainer>
 
       <div>
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-semibold tracking-tight">Vos cours</h2>
           <Button variant="outline" size="sm" onClick={() => setNewCourseOpen(true)}>
             <Plus className="h-4 w-4" /> Nouveau cours
