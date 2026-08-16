@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { desc, eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { SITE_URL } from "@/lib/seo";
+import { cheminFormation } from "@/lib/lien-formation";
 
 // ============================================================
 // /sitemap.xml
@@ -51,9 +52,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const formations = await db
       .select({
         id: schema.courses.id,
+        slug: schema.courses.slug,
+        organismeSlug: schema.organizations.slug,
         updatedAt: schema.courses.updatedAt,
       })
       .from(schema.courses)
+      .leftJoin(schema.organizations, eq(schema.courses.orgId, schema.organizations.id))
       .where(eq(schema.courses.isPublished, true))
       .orderBy(desc(schema.courses.updatedAt))
       .limit(5000);
@@ -61,7 +65,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return [
       ...fixes,
       ...formations.map((f) => ({
-        url: `${SITE_URL}/share/${f.id}`,
+        // L'adresse lisible quand elle existe, l'identifiant sinon —
+        // `cheminFormation` tranche, et c'est la même règle partout.
+        url: `${SITE_URL}${cheminFormation(f)}`,
         lastModified: f.updatedAt ?? maintenant,
         changeFrequency: "weekly" as const,
         priority: 0.7,

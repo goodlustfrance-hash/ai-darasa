@@ -247,6 +247,14 @@ export function fondSansCouleur(value?: string): "blanc" | "transparent" | null 
 export interface Course {
   id: string;
   org_id: string;
+  /**
+   * Segment d'adresse lisible de la formation, seconde moitie du lien
+   * public `/<organisation>/<formation>`. Absent sur les formations
+   * anterieures aux adresses lisibles : elles gardent `/share/<id>`.
+   */
+  slug?: string | null;
+  /** Slug de l'organisation proprietaire, pour composer le lien public. */
+  org_slug?: string | null;
   title: string;
   description: string;
   objectives: string[];

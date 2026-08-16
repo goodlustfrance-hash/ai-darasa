@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { downloadCourseHtml } from "@/lib/course-export";
 import { downloadCourseScorm } from "@/lib/scorm-export";
 import { fetchCourse, fetchCourses } from "@/lib/course-service";
+import { cheminFormation } from "@/lib/slug";
 import type { Course } from "@/lib/types";
 
 export default function ExportPage() {
@@ -28,11 +29,26 @@ export default function ExportPage() {
       .catch(() => setCourses([]));
   }, []);
 
-  // Calculée après montage pour éviter un mismatch d'hydratation SSR/client
-  const [appUrl, setAppUrl] = React.useState("https://app.aidarasa.com");
+  // Calculée après montage pour éviter un mismatch d'hydratation SSR/client.
+  //
+  // `www.` est retiré : le site répond sur les deux noms, mais un seul fait
+  // foi. Un lien copié depuis un onglet ouvert en « www » se propageait tel
+  // quel, et Google traite les deux noms comme deux sites distincts.
+  const [appUrl, setAppUrl] = React.useState("https://aidarasa.com");
   React.useEffect(() => {
-    setAppUrl(window.location.origin);
+    setAppUrl(window.location.origin.replace("://www.", "://"));
   }, []);
+
+  // Adresse publique de la formation choisie, lisible quand elle en a une.
+  const choisie = courses.find((c) => c.id === courseId);
+  const cheminPublic = courseId
+    ? cheminFormation({
+        id: courseId,
+        slug: choisie?.slug,
+        organismeSlug: choisie?.org_slug,
+      })
+    : "";
+  const lienPartage = cheminPublic ? `${appUrl}${cheminPublic}` : "";
   const embedUrl = `${appUrl}/embed/${courseId}`;
   const domain = branding.domain || "votre-site.fr";
 
@@ -122,18 +138,18 @@ export default function ExportPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <code className="flex-1 truncate rounded-lg border bg-background px-3 py-1.5 text-xs text-muted-foreground">
-                {courseId ? `${appUrl}/share/${courseId}` : "—"}
+                {lienPartage || "—"}
               </code>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => { if (courseId) { copy(`${appUrl}/share/${courseId}`, "sharelink"); } }}
+                onClick={() => { if (lienPartage) { copy(lienPartage, "sharelink"); } }}
               >
                 {copied === "sharelink" ? <><Check className="h-3.5 w-3.5 text-emerald-500" /> Copié</> : <><Copy className="h-3.5 w-3.5" /> Copier</>}
               </Button>
               {courseId && (
                 <Button variant="ghost" size="sm" asChild>
-                  <a href={`/share/${courseId}`} target="_blank" rel="noopener noreferrer">
+                  <a href={cheminPublic} target="_blank" rel="noopener noreferrer">
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </Button>
@@ -176,7 +192,7 @@ export default function ExportPage() {
               </Button>
               <Button
                 variant="outline"
-                onClick={() => { if (courseId) window.open(`/share/${courseId}`, "_blank"); }}
+                onClick={() => { if (cheminPublic) window.open(cheminPublic, "_blank"); }}
               >
                 <FileText className="h-4 w-4" /> Fiche PDF
               </Button>

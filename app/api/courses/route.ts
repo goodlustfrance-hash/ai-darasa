@@ -6,6 +6,7 @@ import type { Course } from "@/lib/types";
 import { reglementEnRegle } from "@/lib/paiement-formation";
 import { normaliserModules } from "@/lib/normaliser-blocs";
 import { messageQuotaAtteint, quotaFormations } from "@/lib/quota-formations";
+import { slugPourFormation } from "@/lib/lien-formation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,12 +20,37 @@ export const dynamic = "force-dynamic";
 // POST /api/courses  → crée un cours (Admin PRO ou Super Admin)
 // ============================================================
 
+/**
+ * Slugs des organisations, par identifiant.
+ *
+ * Chargés une fois par requête : le lien public d'une formation a besoin du
+ * slug de son organisme, et le recharger cours par cours multiplierait les
+ * allers-retours en base pour une table de trois lignes.
+ */
+async function slugsOrganisations(): Promise<Map<string, string>> {
+  const db = getDb();
+  if (!db) return new Map();
+  try {
+    const lignes = await db
+      .select({ id: schema.organizations.id, slug: schema.organizations.slug })
+      .from(schema.organizations);
+    return new Map(lignes.map((o) => [o.id, o.slug]));
+  } catch {
+    return new Map();
+  }
+}
+
 /** Ligne de base → entité Course du front. */
-function toCourse(row: typeof schema.courses.$inferSelect): Course {
+function toCourse(
+  row: typeof schema.courses.$inferSelect,
+  slugsOrg?: Map<string, string>
+): Course {
   const content = (row.contentJson ?? {}) as Record<string, unknown>;
   return {
     id: row.id,
     org_id: row.orgId,
+    slug: row.slug ?? null,
+    org_slug: slugsOrg?.get(row.orgId) ?? null,
     title: row.title,
     description: row.description,
     objectives: row.objectives ?? [],
@@ -52,10 +78,11 @@ export async function GET() {
 
   try {
     const me = await requireUser();
+    const slugsOrg = await slugsOrganisations();
 
     if (me.role === "SUPER_ADMIN") {
       const rows = await db.select().from(schema.courses).orderBy(desc(schema.courses.updatedAt));
-      return NextResponse.json({ courses: rows.map(toCourse) });
+      return NextResponse.json({ courses: rows.map((r) => toCourse(r, slugsOrg)) });
     }
 
     if (me.role === "PRO_ADMIN") {
@@ -65,7 +92,7 @@ export async function GET() {
         .from(schema.courses)
         .where(eq(schema.courses.orgId, me.orgId))
         .orderBy(desc(schema.courses.updatedAt));
-      return NextResponse.json({ courses: rows.map(toCourse) });
+      return NextResponse.json({ courses: rows.map((r) => toCourse(r, slugsOrg)) });
     }
 
     // Étudiant : uniquement les cours publiés dont l'inscription est APPROUVÉE.
@@ -107,7 +134,7 @@ export async function GET() {
       .map((r) => r.id);
 
     return NextResponse.json({
-      courses: accessibles.map(toCourse),
+      courses: accessibles.map((r) => toCourse(r, slugsOrg)),
       pending_ids: [...enAttente, ...bloquesParPaiement],
     });
   } catch (e) {
@@ -171,6 +198,9 @@ export async function POST(req: NextRequest) {
       id: courseId,
       orgId,
       createdBy: me.id,
+      // Segment d'adresse lisible, fixé une bonne fois : il fait la seconde
+      // moitié du lien public, et ne changera plus même si l'intitulé change.
+      slug: await slugPourFormation(orgId, course.title),
       title: course.title,
       description: course.description ?? "",
       objectives: course.objectives ?? [],
@@ -191,7 +221,7 @@ export async function POST(req: NextRequest) {
     const [created] = await db.select().from(schema.courses).where(eq(schema.courses.id, courseId)).limit(1);
 
     await audit(me.id, "course.created", "course", created.id, { title: created.title });
-    return NextResponse.json({ course: toCourse(created) });
+    return NextResponse.json({ course: toCourse(created, await slugsOrganisations()) });
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
     console.error("courses POST error:", e);

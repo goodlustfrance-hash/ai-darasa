@@ -5,6 +5,7 @@ import { AuthError, audit, getCurrentUser, requireUser } from "@/lib/auth";
 import type { Course } from "@/lib/types";
 import { reglementEnRegle } from "@/lib/paiement-formation";
 import { normaliserModules } from "@/lib/normaliser-blocs";
+import { slugPourFormation } from "@/lib/lien-formation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -180,10 +181,23 @@ export async function PUT(
       if (org) orgCible = org.id;
     }
 
+    // Slug d'adresse.
+    //
+    // Il n'est calculé QUE s'il manque — formation créée avant l'existence
+    // des adresses lisibles, ou confiée à une autre organisation où son
+    // ancien slug pourrait être déjà pris. Jamais recalculé sur un simple
+    // changement de titre : un lien déjà partagé, envoyé par email ou
+    // indexé ne doit pas mourir parce qu'on a corrigé une faute de frappe.
+    const slugAEcrire =
+      !existing.slug || orgCible !== existing.orgId
+        ? await slugPourFormation(orgCible, course.title, existing.id)
+        : existing.slug;
+
     await db
       .update(schema.courses)
       .set({
         orgId: orgCible,
+        slug: slugAEcrire,
         title: course.title,
         description: course.description ?? "",
         objectives: course.objectives ?? [],

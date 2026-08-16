@@ -7,6 +7,7 @@ import { EnTeteSite, PiedDePageSite } from "@/components/landing/chrome";
 import { ImageCharte } from "@/components/landing/image-charte";
 import { DegradeOrganique } from "@/components/landing/mesh-gradient";
 import { CarteLumineuse, Reveal, TitreRevele } from "@/components/landing/primitives";
+import { cheminFormation } from "@/lib/slug";
 import {
   DEFAULT_SETTINGS,
   fetchHomepageSettings,
@@ -37,6 +38,7 @@ interface Formation {
   id: string;
   title: string;
   description: string | null;
+  slug?: string | null;
   cover_image: string | null;
   cover_gradient: string | null;
   category?: string;
@@ -286,7 +288,12 @@ export default function PageFormations() {
 
                     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                       {o.courses.map((c) => (
-                        <CarteFormation key={c.id} formation={c} accent={accent} />
+                        <CarteFormation
+                          key={c.id}
+                          formation={c}
+                          organismeSlug={o.slug}
+                          accent={accent}
+                        />
                       ))}
                     </div>
                   </div>
@@ -333,12 +340,23 @@ function Pastille({
   );
 }
 
-function CarteFormation({ formation, accent }: { formation: Formation; accent: string }) {
+function CarteFormation({
+  formation,
+  organismeSlug,
+  accent,
+}: {
+  formation: Formation;
+  organismeSlug: string | null;
+  accent: string;
+}) {
   const gratuit = !formation.price || formation.price <= 0;
 
   return (
     <CarteLumineuse className="h-full rounded-2xl">
-      <Link href={`/share/${formation.id}`} className="flex h-full flex-col">
+      <Link
+        href={cheminFormation({ ...formation, organismeSlug })}
+        className="flex h-full flex-col"
+      >
         {/* La vignette passe par le même traitement que les images de la
             vitrine : une couverture claire, posée telle quelle sur ce
             fond, sortirait de la charte à chaque nouvelle formation. */}

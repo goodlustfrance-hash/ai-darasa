@@ -3,6 +3,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, requireSuperAdmin } from "@/lib/auth";
 import { slugify } from "@/lib/utils";
+import { segmentDisponible } from "@/lib/slug";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -229,6 +230,12 @@ export async function POST(req: NextRequest) {
       .where(eq(schema.organizations.slug, slug))
       .limit(1);
     if (collision) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
+    // Le slug ouvre aussi l'adresse publique des formations
+    // (`/<organisation>/<formation>`). Un slug qui heurterait une page du
+    // site — « formations », « contact », « login » — rendrait l'organisation
+    // inatteignable sans la moindre erreur, Next servant toujours le segment
+    // fixe en priorité. On le décale d'un suffixe avant que cela n'arrive.
+    if (!segmentDisponible(slug)) slug = `${slug}-org`;
 
     const orgId = crypto.randomUUID();
     await db.insert(schema.organizations).values({

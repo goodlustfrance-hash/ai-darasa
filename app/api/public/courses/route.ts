@@ -44,6 +44,7 @@ export async function GET() {
       .select({
         id: schema.courses.id,
         orgId: schema.courses.orgId,
+        slug: schema.courses.slug,
         title: schema.courses.title,
         description: schema.courses.description,
         coverImage: schema.courses.coverImage,
@@ -92,6 +93,10 @@ export async function GET() {
       const modules: ModuleShape[] = (content.modules as ModuleShape[]) ?? [];
       return {
         id: c.id,
+        // Le slug voyage avec la formation : c'est lui qui permet au
+        // catalogue de pointer vers l'adresse lisible plutôt que vers
+        // l'identifiant. Nul quand la formation est antérieure aux slugs.
+        slug: c.slug,
         title: c.title,
         description: c.description,
         cover_image: c.coverImage,

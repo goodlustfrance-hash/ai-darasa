@@ -151,12 +151,35 @@ export const courses = mysqlTable(
     coverImage:   longtext("cover_image"),
     coverGradient:text("cover_gradient"),
     contentJson:  json("content_json").$type<Record<string, unknown>>().notNull().default({}),
+    /**
+     * Segment d'adresse lisible, unique au sein de l'organisation.
+     *
+     * Il forme la seconde moitié du lien public :
+     * `/<slug de l'organisation>/<slug de la formation>`.
+     *
+     * NULLABLE, et volontairement : les formations créées avant cette
+     * colonne n'en avaient pas, et une formation dont le slug manquerait
+     * doit rester consultable par son identifiant plutôt que de disparaître.
+     *
+     * Fixé UNE FOIS, à la première écriture, puis laissé tel quel même si
+     * l'intitulé change ensuite : un lien déjà partagé, déjà envoyé par
+     * email ou déjà indexé ne doit pas cesser de fonctionner parce qu'on a
+     * corrigé une faute dans un titre.
+     */
+    slug:         varchar("slug", { length: 190 }),
     isPublished:  boolean("is_published").notNull().default(false),
     createdAt:    timestamp("created_at").notNull().defaultNow(),
     updatedAt:    timestamp("updated_at").notNull().defaultNow(),
   },
   (t) => ({
     orgIdx: index("courses_org_idx").on(t.orgId),
+    // Unique par ORGANISATION, pas globalement : deux organismes ont le
+    // droit de proposer chacun leur « habilitation-electrique », puisque
+    // leur nom précède dans l'adresse. Index simple et non `unique()` :
+    // MySQL considère deux NULL comme distincts, mais l'unicité est de
+    // toute façon vérifiée à l'écriture — l'index sert surtout à retrouver
+    // une formation par son slug à chaque ouverture de page.
+    slugIdx: index("courses_org_slug_idx").on(t.orgId, t.slug),
   })
 );
 

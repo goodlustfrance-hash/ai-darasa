@@ -11,9 +11,14 @@ import { CourseCard } from "@/components/course-card";
 import { courseProgress } from "@/lib/course-store";
 import { fetchMyCourses } from "@/lib/course-service";
 import type { Course } from "@/lib/types";
+import { cheminFormation } from "@/lib/slug";
 
 interface PublicCourse {
   id: string;
+  /** Segment d'adresse lisible ; absent sur les formations anciennes. */
+  slug?: string | null;
+  /** Slug de l'organisme, recopié à l'aplatissement de la liste. */
+  org_slug?: string | null;
   title: string;
   description: string;
   cover_image?: string;
@@ -58,8 +63,13 @@ export default function StudentPage() {
 
   // Formations disponibles = publiées et non déjà inscrites
   const enrolledIds = new Set(courses.map((c) => c.id));
+  // Le slug de l'organisme est recopié sur chaque formation : la liste est
+  // aplatie pour l'affichage, et sans lui le lien public ne peut plus être
+  // reconstitué une fois l'organisme perdu.
   const available: PublicCourse[] = availableOrgs.flatMap((o) =>
-    o.courses.filter((c) => !enrolledIds.has(c.id))
+    o.courses
+      .filter((c) => !enrolledIds.has(c.id))
+      .map((c) => ({ ...c, org_slug: o.slug ?? null }))
   );
 
   return (
@@ -166,7 +176,7 @@ export default function StudentPage() {
                     plutôt qu'autour de la carte : un bouton-lien imbriqué
                     dans un lien n'est pas du HTML valide. */}
                 <Link
-                  href={`/share/${course.id}`}
+                  href={cheminFormation({ id: course.id, slug: course.slug, organismeSlug: course.org_slug })}
                   aria-label={course.title}
                   className="absolute inset-0 z-0"
                 />
@@ -213,7 +223,7 @@ export default function StudentPage() {
                     </p>
                   ) : (
                     <Button variant="outline" size="sm" className="relative z-10 mt-1 w-full" asChild>
-                      <Link href={`/share/${course.id}`}>
+                      <Link href={cheminFormation({ id: course.id, slug: course.slug, organismeSlug: course.org_slug })}>
                         Voir la fiche <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </Button>

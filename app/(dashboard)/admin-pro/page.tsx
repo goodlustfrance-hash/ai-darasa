@@ -11,6 +11,7 @@ import { NewCourseDialog } from "@/components/new-course-dialog";
 import { fetchCourses } from "@/lib/course-service";
 import { countLessons } from "@/lib/demo-data";
 import type { Course } from "@/lib/types";
+import { cheminFormation } from "@/lib/slug";
 
 export default function AdminProPage() {
   const [courses, setCourses] = React.useState<Course[]>([]);
@@ -34,10 +35,12 @@ export default function AdminProPage() {
     }
   }
 
-  function shareUrl(courseId: string) {
-    const url = `${window.location.origin}/share/${courseId}`;
+  function shareUrl(course: Course) {
+    // `www.` retiré : le site répond sur les deux noms, un seul fait foi.
+    const origine = window.location.origin.replace("://www.", "://");
+    const url = `${origine}${cheminFormation({ id: course.id, slug: course.slug, organismeSlug: course.org_slug })}`;
     navigator.clipboard.writeText(url).then(() => {
-      setCopiedId(courseId);
+      setCopiedId(course.id);
       setTimeout(() => setCopiedId(null), 2000);
     });
   }
@@ -162,13 +165,17 @@ export default function AdminProPage() {
                     variant="outline"
                     size="sm"
                     className="flex-1 gap-1.5 text-xs"
-                    onClick={(e) => { e.preventDefault(); shareUrl(course.id); }}
+                    onClick={(e) => { e.preventDefault(); shareUrl(course); }}
                   >
                     <Copy className="h-3.5 w-3.5" />
                     {copiedId === course.id ? "Copié !" : "Partager"}
                   </Button>
                   <Button variant="outline" size="sm" className="flex-1 gap-1.5 text-xs" asChild>
-                    <Link href={`/share/${course.id}`} target="_blank" onClick={(e) => e.stopPropagation()}>
+                    <Link
+                      href={cheminFormation({ id: course.id, slug: course.slug, organismeSlug: course.org_slug })}
+                      target="_blank"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       Aperçu public
                     </Link>
                   </Button>
