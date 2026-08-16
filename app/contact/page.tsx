@@ -4,15 +4,31 @@ import * as React from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
-  ArrowLeft, CheckCircle2, Mail, MapPin, MessageSquare, Phone, Send, Linkedin, Twitter,
+  CheckCircle2, Linkedin, Mail, MapPin, MessageSquare, Phone, Send, Twitter,
 } from "lucide-react";
-import { Button }   from "@/components/ui/button";
-import { Input }    from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge }    from "@/components/ui/badge";
+import { EnTeteSite, PiedDePageSite } from "@/components/landing/chrome";
+import { DegradeOrganique } from "@/components/landing/mesh-gradient";
+import { CarteLumineuse, Reveal, TitreRevele } from "@/components/landing/primitives";
 import { loadContactInfo, type ContactInfo } from "@/lib/contact-info";
+import {
+  DEFAULT_SETTINGS,
+  fetchHomepageSettings,
+  loadHomepageSettings,
+} from "@/lib/homepage-settings";
 
-const SUBJECTS = [
+// ============================================================
+// Page Contact.
+//
+// Reprend la charte de l'accueil : fond noir, dégradé organique, cartes de
+// verre, même en-tête et même pied de page. Elle était restée en blanc avec
+// l'ancien bleu marine et l'orange — arriver dessus depuis l'accueil donnait
+// l'impression de changer de site.
+//
+// Le contenu, lui, ne bouge pas : mêmes champs, même envoi, mêmes
+// coordonnées lues depuis l'administration.
+// ============================================================
+
+const SUJETS = [
   "Demande commerciale",
   "Support technique",
   "Partenariat",
@@ -20,12 +36,16 @@ const SUBJECTS = [
   "Autre",
 ];
 
-export default function ContactPage() {
-  const [form, setForm]     = React.useState({ name: "", email: "", subject: "", message: "" });
-  const [sent, setSent]     = React.useState(false);
-  const [loading, setLoading] = React.useState(false);
-  const [error, setError]   = React.useState("");
-  const [info, setInfo]     = React.useState<ContactInfo | null>(null);
+const CHAMP =
+  "w-full rounded-xl border border-white/[0.10] bg-white/[0.03] px-4 py-3 text-[14.5px] text-white placeholder:text-white/25 transition-colors focus:border-white/25 focus:outline-none focus:ring-2 focus:ring-white/15";
+
+export default function PageContact() {
+  const [form, setForm] = React.useState({ name: "", email: "", subject: "", message: "" });
+  const [envoye, setEnvoye] = React.useState(false);
+  const [envoiEnCours, setEnvoiEnCours] = React.useState(false);
+  const [erreur, setErreur] = React.useState("");
+  const [info, setInfo] = React.useState<ContactInfo | null>(null);
+  const [accent, setAccent] = React.useState(DEFAULT_SETTINGS.accentColor);
 
   React.useEffect(() => {
     // localStorage en premier (instantané), puis la base — seule source
@@ -41,226 +61,290 @@ export default function ContactPage() {
         }
       })
       .catch(() => {});
+
+    setAccent(loadHomepageSettings().accentColor || DEFAULT_SETTINGS.accentColor);
+    fetchHomepageSettings()
+      .then((s) => setAccent(s.accentColor || DEFAULT_SETTINGS.accentColor))
+      .catch(() => {});
   }, []);
 
-  function set(field: string, value: string) {
-    setForm(f => ({ ...f, [field]: value }));
+  // Même précaution que sur l'accueil : le document lui-même doit être noir,
+  // sinon le rebond de défilement découvre du blanc sous la page.
+  React.useEffect(() => {
+    const html = document.documentElement;
+    const { body } = document;
+    const avant = { html: html.style.backgroundColor, body: body.style.backgroundColor };
+    html.style.backgroundColor = "#000";
+    body.style.backgroundColor = "#000";
+    return () => {
+      html.style.backgroundColor = avant.html;
+      body.style.backgroundColor = avant.body;
+    };
+  }, []);
+
+  function set(champ: string, valeur: string) {
+    setForm((f) => ({ ...f, [champ]: valeur }));
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function soumettre(e: React.FormEvent) {
     e.preventDefault();
     if (!form.name || !form.email || !form.message) {
-      setError("Veuillez remplir tous les champs obligatoires.");
+      setErreur("Veuillez remplir tous les champs obligatoires.");
       return;
     }
-    setLoading(true);
-    setError("");
+    setEnvoiEnCours(true);
+    setErreur("");
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      if (res.ok) setSent(true);
-      else setError("Une erreur s'est produite. Veuillez réessayer.");
+      if (res.ok) setEnvoye(true);
+      else setErreur("Une erreur s'est produite. Veuillez réessayer.");
     } catch {
-      setSent(true);
+      setErreur("Le serveur est injoignable. Vérifiez votre connexion et réessayez.");
     } finally {
-      setLoading(false);
+      setEnvoiEnCours(false);
     }
   }
 
   const ci = info;
+  const societe = ci?.companyName ?? "AI Darasa";
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-white text-gray-900">
-      {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-gray-200 bg-white/95 shadow-sm backdrop-blur-md">
-        <div className="mx-auto flex h-20 max-w-7xl items-center gap-4 px-4 sm:h-24">
-          <Link href="/" className="shrink-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/logo.png"
-              alt={ci?.companyName ?? "AI Darasa"}
-              className="h-12 w-auto object-contain sm:h-16"
-            />
-          </Link>
-          <div className="flex-1" />
-          <Button variant="ghost" asChild>
-            <Link href="/"><ArrowLeft className="h-4 w-4" /> Accueil</Link>
-          </Button>
-        </div>
-      </header>
+    <div className="min-h-screen overflow-x-hidden bg-black text-white antialiased">
+      <EnTeteSite accent={accent} />
 
-      {/* Hero */}
-      <section className="overflow-hidden bg-[#0f1f3d] py-16 text-white">
-        <div className="mx-auto max-w-4xl px-4 text-center">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            <Badge className="mb-4 rounded-full border-[#f97316]/40 bg-[#f97316]/15 px-4 py-1.5 text-sm font-semibold text-[#f97316]">
-              ✦ Contactez-nous
-            </Badge>
-            <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl">
-              Parlons de votre{" "}
-              <span className="text-[#f97316]">projet de formation</span>
-            </h1>
-            <p className="mx-auto mt-4 max-w-xl text-blue-200/80">
-              Notre équipe vous répond{ci?.responseTime ? ` ${ci.responseTime.toLowerCase()}` : " sous 24h"}.
-              Pour toute question sur la plateforme, un partenariat ou une formation sur mesure.
-            </p>
+      {/* ---- Héros ---- */}
+      <section className="relative isolate overflow-hidden bg-black pb-16 pt-32 sm:pt-40">
+        <DegradeOrganique intensite={0.6} />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-black"
+        />
+        <div className="relative mx-auto max-w-3xl px-6 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.04] px-4 py-1.5 text-[12px] font-medium text-white/70 backdrop-blur-sm"
+          >
+            <MessageSquare className="h-3.5 w-3.5" style={{ color: accent }} />
+            Contactez-nous
           </motion.div>
+
+          <TitreRevele
+            texte="Parlons de votre projet de formation."
+            className="text-balance text-[2.2rem] font-semibold leading-[1.08] tracking-[-0.03em] text-white sm:text-5xl"
+          />
+
+          <Reveal delay={0.2}>
+            <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-white/50">
+              Notre équipe vous répond
+              {ci?.responseTime ? ` ${ci.responseTime.toLowerCase()}` : " sous 24 h"}. Pour toute
+              question sur la plateforme, un partenariat ou une formation sur mesure.
+            </p>
+          </Reveal>
         </div>
       </section>
 
-      <main className="mx-auto max-w-6xl px-4 py-16">
-        <div className="grid gap-12 lg:grid-cols-[1fr_400px]">
-
-          {/* Formulaire */}
-          <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, delay: 0.1 }}>
-            {sent ? (
-              <div className="flex flex-col items-center gap-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-12 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
-                  <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+      <main className="mx-auto max-w-6xl px-6 pb-24">
+        <div className="grid gap-6 lg:grid-cols-[1fr_25rem]">
+          {/* ---- Formulaire ---- */}
+          <Reveal>
+            <CarteLumineuse className="h-full p-7 sm:p-9">
+              {envoye ? (
+                <div className="flex flex-col items-center gap-5 py-10 text-center">
+                  <span
+                    className="flex h-16 w-16 items-center justify-center rounded-full"
+                    style={{ background: `color-mix(in srgb, ${accent} 20%, transparent)` }}
+                  >
+                    <CheckCircle2 className="h-8 w-8" style={{ color: accent }} />
+                  </span>
+                  <h2 className="text-2xl font-semibold tracking-[-0.02em]">Message envoyé</h2>
+                  <p className="max-w-sm text-[14.5px] text-white/50">
+                    Merci. Notre équipe vous répondra à l&apos;adresse{" "}
+                    <strong className="font-medium text-white/80">{form.email}</strong>.
+                  </p>
+                  <Link
+                    href="/"
+                    className="mt-2 rounded-full px-6 py-3 text-[14px] font-semibold text-white transition-transform hover:scale-[1.03]"
+                    style={{ background: accent }}
+                  >
+                    Retour à l&apos;accueil
+                  </Link>
                 </div>
-                <h2 className="text-2xl font-extrabold text-[#0f1f3d]">Message envoyé !</h2>
-                <p className="text-gray-500">
-                  Merci pour votre message. Notre équipe vous répondra à l&apos;adresse <strong>{form.email}</strong>.
-                </p>
-                <Button asChild className="mt-2 rounded-full bg-[#f97316] text-white hover:bg-[#e8650a]">
-                  <Link href="/">Retour à l&apos;accueil</Link>
-                </Button>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-5">
-                <h2 className="text-2xl font-extrabold text-[#0f1f3d]">Envoyez-nous un message</h2>
+              ) : (
+                <form onSubmit={soumettre} className="space-y-5">
+                  <h2 className="text-xl font-semibold tracking-[-0.01em]">
+                    Envoyez-nous un message
+                  </h2>
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <label htmlFor="c-nom" className="block text-[13px] font-medium text-white/60">
+                        Nom complet <span style={{ color: accent }}>*</span>
+                      </label>
+                      <input
+                        id="c-nom"
+                        value={form.name}
+                        onChange={(e) => set("name", e.target.value)}
+                        placeholder="Marie Dupont"
+                        autoComplete="name"
+                        required
+                        className={CHAMP}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label htmlFor="c-email" className="block text-[13px] font-medium text-white/60">
+                        Adresse e-mail <span style={{ color: accent }}>*</span>
+                      </label>
+                      <input
+                        id="c-email"
+                        type="email"
+                        value={form.email}
+                        onChange={(e) => set("email", e.target.value)}
+                        placeholder="vous@organisme.fr"
+                        autoComplete="email"
+                        required
+                        className={CHAMP}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-[13px] font-medium text-white/60">Sujet</span>
+                    <div className="flex flex-wrap gap-2">
+                      {SUJETS.map((s) => {
+                        const choisi = form.subject === s;
+                        return (
+                          <button
+                            key={s}
+                            type="button"
+                            aria-pressed={choisi}
+                            onClick={() => set("subject", choisi ? "" : s)}
+                            className="rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition-colors"
+                            style={
+                              choisi
+                                ? { borderColor: accent, background: `color-mix(in srgb, ${accent} 22%, transparent)`, color: "#fff" }
+                                : { borderColor: "rgba(255,255,255,.10)", color: "rgba(255,255,255,.55)" }
+                            }
+                          >
+                            {s}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-gray-700">Nom complet <span className="text-[#f97316]">*</span></label>
-                    <Input value={form.name} onChange={e => set("name", e.target.value)} placeholder="Marie Dupont" required />
+                    <label htmlFor="c-msg" className="block text-[13px] font-medium text-white/60">
+                      Message <span style={{ color: accent }}>*</span>
+                    </label>
+                    <textarea
+                      id="c-msg"
+                      value={form.message}
+                      onChange={(e) => set("message", e.target.value)}
+                      placeholder="Décrivez votre projet, vos questions ou vos besoins en formation…"
+                      rows={6}
+                      required
+                      className={`${CHAMP} resize-y`}
+                    />
                   </div>
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-gray-700">Adresse email <span className="text-[#f97316]">*</span></label>
-                    <Input type="email" value={form.email} onChange={e => set("email", e.target.value)} placeholder="vous@exemple.com" required />
-                  </div>
-                </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-gray-700">Sujet</label>
-                  <div className="flex flex-wrap gap-2">
-                    {SUBJECTS.map(s => (
-                      <button
-                        key={s} type="button"
-                        onClick={() => set("subject", form.subject === s ? "" : s)}
-                        className={`rounded-full border px-3 py-1 text-xs font-medium transition-all ${
-                          form.subject === s
-                            ? "border-[#f97316] bg-[#f97316] text-white"
-                            : "border-gray-200 bg-gray-50 text-gray-600 hover:border-[#f97316]/50"
-                        }`}
-                      >{s}</button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-gray-700">Message <span className="text-[#f97316]">*</span></label>
-                  <Textarea
-                    value={form.message} onChange={e => set("message", e.target.value)}
-                    placeholder="Décrivez votre projet, vos questions ou besoins en formation…"
-                    rows={6} required
-                  />
-                </div>
-
-                {error && (
-                  <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-600">{error}</p>
-                )}
-
-                <Button type="submit" size="lg" disabled={loading} className="w-full rounded-full bg-[#f97316] text-white hover:bg-[#e8650a]">
-                  {loading ? (
-                    <span className="flex items-center gap-2">
-                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                      Envoi en cours…
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-2"><Send className="h-4 w-4" /> Envoyer le message</span>
+                  {erreur && (
+                    <p
+                      role="alert"
+                      className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-2.5 text-[13.5px] text-rose-200"
+                    >
+                      {erreur}
+                    </p>
                   )}
-                </Button>
-              </form>
-            )}
-          </motion.div>
 
-          {/* Informations de contact dynamiques */}
-          <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, delay: 0.2 }} className="space-y-6">
-            <div className="rounded-2xl bg-[#0f1f3d] p-8 text-white">
-              <h3 className="mb-6 text-xl font-bold">Informations de contact</h3>
-              <div className="space-y-4">
+                  <button
+                    type="submit"
+                    disabled={envoiEnCours}
+                    className="flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 text-[14.5px] font-semibold text-white transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                    style={{ background: accent }}
+                  >
+                    {envoiEnCours ? (
+                      <>
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                        Envoi en cours…
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-4 w-4" />
+                        Envoyer le message
+                      </>
+                    )}
+                  </button>
+                </form>
+              )}
+            </CarteLumineuse>
+          </Reveal>
 
-                {/* Emails */}
-                {(ci?.emails ?? []).filter(e => e.email).map(em => (
-                  <div key={em.id} className="flex items-start gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f97316]/20">
-                      <Mail className="h-4 w-4 text-[#f97316]" />
-                    </span>
-                    <div>
-                      <p className="text-xs text-blue-300/70">{em.label}</p>
-                      <a href={`mailto:${em.email}`} className="text-sm font-medium hover:text-[#f97316] transition-colors">{em.email}</a>
-                    </div>
-                  </div>
-                ))}
+          {/* ---- Coordonnées ---- */}
+          <Reveal delay={0.1} className="space-y-4">
+            <CarteLumineuse couleur="#22d3ee" className="p-7">
+              <h3 className="mb-6 text-lg font-semibold tracking-[-0.01em]">
+                Informations de contact
+              </h3>
 
-                {/* Téléphones */}
-                {(ci?.phones ?? []).filter(p => p.number).map(ph => (
-                  <div key={ph.id} className="flex items-start gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f97316]/20">
-                      <Phone className="h-4 w-4 text-[#f97316]" />
-                    </span>
-                    <div>
-                      <p className="text-xs text-blue-300/70">{ph.label}</p>
-                      <a href={`tel:${ph.number}`} className="text-sm font-medium hover:text-[#f97316] transition-colors">{ph.number}</a>
-                    </div>
-                  </div>
-                ))}
+              <div className="space-y-5">
+                {(ci?.emails ?? [])
+                  .filter((e) => e.email)
+                  .map((em) => (
+                    <Coordonnee key={em.id} icone={Mail} libelle={em.label} accent={accent}>
+                      <a href={`mailto:${em.email}`} className="hover:text-white">
+                        {em.email}
+                      </a>
+                    </Coordonnee>
+                  ))}
 
-                {/* Adresse */}
+                {(ci?.phones ?? [])
+                  .filter((p) => p.number)
+                  .map((ph) => (
+                    <Coordonnee key={ph.id} icone={Phone} libelle={ph.label} accent={accent}>
+                      <a href={`tel:${ph.number}`} className="hover:text-white">
+                        {ph.number}
+                      </a>
+                    </Coordonnee>
+                  ))}
+
                 {ci && (ci.address || ci.city) && (
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f97316]/20">
-                      <MapPin className="h-4 w-4 text-[#f97316]" />
-                    </span>
-                    <div>
-                      <p className="text-xs text-blue-300/70">Adresse</p>
-                      <p className="text-sm font-medium">
-                        {[ci.address, ci.postalCode, ci.city, ci.country].filter(Boolean).join(", ")}
-                      </p>
-                    </div>
-                  </div>
+                  <Coordonnee icone={MapPin} libelle="Adresse" accent={accent}>
+                    {[ci.address, ci.postalCode, ci.city, ci.country].filter(Boolean).join(", ")}
+                  </Coordonnee>
                 )}
 
-                {/* Délai de réponse */}
                 {ci?.responseTime && (
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f97316]/20">
-                      <MessageSquare className="h-4 w-4 text-[#f97316]" />
-                    </span>
-                    <div>
-                      <p className="text-xs text-blue-300/70">Réponse</p>
-                      <p className="text-sm font-medium">{ci.responseTime}</p>
-                    </div>
-                  </div>
+                  <Coordonnee icone={MessageSquare} libelle="Réponse" accent={accent}>
+                    {ci.responseTime}
+                  </Coordonnee>
                 )}
 
-                {/* Réseaux sociaux */}
                 {(ci?.linkedin || ci?.twitter) && (
-                  <div className="mt-2 flex gap-2 border-t border-white/10 pt-4">
-                    {ci.linkedin && (
-                      <a href={ci.linkedin} target="_blank" rel="noopener noreferrer"
-                        className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-blue-200 hover:bg-white/20 transition-colors"
+                  <div className="flex gap-2 border-t border-white/[0.08] pt-5">
+                    {ci?.linkedin && (
+                      <a
+                        href={ci.linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="LinkedIn"
+                        className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] text-white/60 transition-colors hover:border-white/25 hover:text-white"
                       >
                         <Linkedin className="h-4 w-4" />
                       </a>
                     )}
-                    {ci.twitter && (
-                      <a href={ci.twitter} target="_blank" rel="noopener noreferrer"
-                        className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-blue-200 hover:bg-white/20 transition-colors"
+                    {ci?.twitter && (
+                      <a
+                        href={ci.twitter}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="X / Twitter"
+                        className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] text-white/60 transition-colors hover:border-white/25 hover:text-white"
                       >
                         <Twitter className="h-4 w-4" />
                       </a>
@@ -268,27 +352,54 @@ export default function ContactPage() {
                   </div>
                 )}
               </div>
-            </div>
+            </CarteLumineuse>
 
-            {/* Google Maps embed */}
             {ci?.mapUrl && (
-              <div className="overflow-hidden rounded-2xl border">
-                <iframe src={ci.mapUrl} width="100%" height="200" loading="lazy" className="border-0" />
+              <div className="overflow-hidden rounded-3xl border border-white/[0.08]">
+                <iframe
+                  src={ci.mapUrl}
+                  title="Plan d'accès"
+                  width="100%"
+                  height="220"
+                  loading="lazy"
+                  className="border-0"
+                />
               </div>
             )}
-
-          </motion.div>
+          </Reveal>
         </div>
       </main>
 
-      <footer className="border-t bg-[#0a1628] py-8 text-center text-sm text-blue-300/60">
-        <p>© {new Date().getFullYear()} {ci?.companyName ?? "AI Darasa"}. Tous droits réservés.</p>
-        <div className="mt-3 flex justify-center gap-5 text-xs">
-          <Link href="/" className="hover:text-white transition-colors">Accueil</Link>
-          <Link href="/login" className="hover:text-white transition-colors">Connexion</Link>
-          <Link href="/register" className="hover:text-white transition-colors">Inscription</Link>
-        </div>
-      </footer>
+      <PiedDePageSite societe={societe} />
+    </div>
+  );
+}
+
+function Coordonnee({
+  icone: Icone,
+  libelle,
+  accent,
+  children,
+}: {
+  icone: React.ElementType;
+  libelle: string;
+  accent: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      <span
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08]"
+        style={{ background: `color-mix(in srgb, ${accent} 16%, transparent)` }}
+      >
+        <Icone className="h-4 w-4" style={{ color: accent }} />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[11.5px] uppercase tracking-[0.1em] text-white/35">{libelle}</p>
+        <p className="mt-0.5 break-words text-[14px] font-medium text-white/75 transition-colors">
+          {children}
+        </p>
+      </div>
     </div>
   );
 }

@@ -2,10 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { BlockRenderer } from "@/components/block-renderer";
 import type { PageBlock } from "@/lib/site-pages";
-import { LanguageToggle } from "@/components/language-toggle";
+import { EnTeteSite, PiedDePageSite } from "@/components/landing/chrome";
 import { Bento } from "@/components/landing/bento";
 import { CtaFinal } from "@/components/landing/cta-final";
 import { Hero } from "@/components/landing/hero";
@@ -33,12 +32,6 @@ import {
 // animé et une scène 3D.
 // ============================================================
 
-const LIENS = [
-  { href: "#fonctions", label: "Fonctions" },
-  { href: "#tarifs", label: "Tarifs" },
-  { href: "/contact", label: "Contact" },
-];
-
 /**
  * Les cinq emplacements où le Super Admin peut poser ses propres blocs,
  * dans l'ordre de la page. Ils ne s'affichent que s'ils contiennent quelque
@@ -53,8 +46,6 @@ const ZONES = [
 ] as const;
 
 type Zone = (typeof ZONES)[number];
-
-const LIEN_NAV = "text-[13.5px] text-white/55 transition-colors hover:text-white";
 
 function ZoneBlocs({ blocs }: { blocs: PageBlock[] }) {
   if (!blocs.length) return null;
@@ -127,7 +118,7 @@ export default function Accueil() {
 
   return (
     <div className="min-h-screen bg-black text-white antialiased">
-      <EnTete accent={accent} />
+      <EnTeteSite accent={accent} />
 
       <main>
         <ZoneBlocs blocs={blocs["homepage-before-hero"] ?? []} />
@@ -147,105 +138,7 @@ export default function Accueil() {
         <ZoneBlocs blocs={blocs["homepage"] ?? []} />
       </main>
 
-      <PiedDePage />
+      <PiedDePageSite />
     </div>
-  );
-}
-
-// ------------------------------------------------------------
-
-function EnTete({ accent }: { accent: string }) {
-  const [defile, setDefile] = React.useState(false);
-
-  React.useEffect(() => {
-    const surDefilement = () => setDefile(window.scrollY > 12);
-    surDefilement();
-    window.addEventListener("scroll", surDefilement, { passive: true });
-    return () => window.removeEventListener("scroll", surDefilement);
-  }, []);
-
-  return (
-    <header
-      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
-        defile ? "border-b border-white/[0.08] bg-black/70 backdrop-blur-xl" : "border-b border-transparent"
-      }`}
-    >
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
-        <Link href="/" className="flex items-center gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" className="h-11 w-auto object-contain sm:h-12" />
-          <span className="flex flex-col leading-none">
-            <span className="text-[17px] font-semibold tracking-[-0.01em]">AI Darasa</span>
-            {/* La signature disparaît sous 400 px : à cette largeur elle
-                pousse les boutons de droite hors de l'écran. */}
-            <span className="mt-1 hidden text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/40 min-[400px]:block">
-              Intelligent Learning Platform
-            </span>
-          </span>
-        </Link>
-
-        <nav className="hidden items-center gap-7 md:flex">
-          {LIENS.map((l) =>
-            l.href.startsWith("#") ? (
-              <a key={l.href} href={l.href} className={LIEN_NAV}>
-                {l.label}
-              </a>
-            ) : (
-              <Link key={l.href} href={l.href} className={LIEN_NAV}>
-                {l.label}
-              </Link>
-            )
-          )}
-        </nav>
-
-        <div className="flex items-center gap-2">
-          <LanguageToggle />
-          <Link
-            href="/login"
-            className="hidden rounded-full px-4 py-2 text-[13.5px] text-white/60 transition-colors hover:text-white sm:block"
-          >
-            Se connecter
-          </Link>
-          <Link
-            href="/register"
-            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13.5px] font-semibold text-white transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
-            style={{ background: accent }}
-          >
-            Créer un compte
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-      </div>
-    </header>
-  );
-}
-
-function PiedDePage() {
-  return (
-    <footer className="border-t border-white/[0.08] bg-black py-12">
-      <div className="mx-auto flex max-w-7xl flex-col items-center gap-6 px-6 text-[13px] text-white/40 md:flex-row md:justify-between">
-        <div className="flex items-center gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" className="h-10 w-auto object-contain opacity-80" />
-          <span className="flex flex-col leading-none">
-            <span className="font-medium text-white/70">AI Darasa</span>
-            <span className="mt-1 text-[10px] uppercase tracking-[0.14em] text-white/30">
-              Intelligent Learning Platform
-            </span>
-          </span>
-        </div>
-
-        <nav className="flex flex-wrap items-center justify-center gap-6">
-          <a href="#fonctions" className="transition-colors hover:text-white">Fonctions</a>
-          <a href="#tarifs" className="transition-colors hover:text-white">Tarifs</a>
-          <Link href="/contact" className="transition-colors hover:text-white">Contact</Link>
-          <Link href="/faq" className="transition-colors hover:text-white">FAQ</Link>
-          <Link href="/terms" className="transition-colors hover:text-white">Conditions</Link>
-          <Link href="/privacy" className="transition-colors hover:text-white">Confidentialité</Link>
-        </nav>
-
-        <span>© {new Date().getFullYear()} AI Darasa</span>
-      </div>
-    </footer>
   );
 }
