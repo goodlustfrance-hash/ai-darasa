@@ -129,6 +129,15 @@ export interface Catalogue {
     accroche: string;
     prix: Grille;
     avantages: string[];
+    /**
+     * Nombre total de licences à vie mises en vente.
+     *
+     * Laissé vide, aucun compteur ne s'affiche. Renseigné, la page publique
+     * montre le nombre RÉELLEMENT restant, déduit des licences déjà
+     * vendues — un décompte qui ne descend jamais serait un argument
+     * commercial mensonger, et la loi française le voit ainsi.
+     */
+    places?: number | null;
   };
   textes: {
     titre: string;

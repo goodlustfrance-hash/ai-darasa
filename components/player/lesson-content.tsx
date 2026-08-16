@@ -112,7 +112,11 @@ function BlockView({
 
   switch (block.type) {
     case "heading": {
-      const Tag = (`h${block.level}` as unknown) as keyof JSX.IntrinsicElements;
+      // Restreint aux trois balises réellement possibles, et non à
+      // `keyof JSX.IntrinsicElements` : depuis l'arrivée de react-three-fiber,
+      // cette union contient aussi les deux cents éléments de three.js, dont
+      // certains exigent des propriétés qu'un titre HTML n'aura jamais.
+      const Tag = `h${block.level}` as "h1" | "h2" | "h3";
       const cls = cn(
         TEXT_COL,
         "font-bold tracking-tight",
