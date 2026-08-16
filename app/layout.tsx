@@ -62,11 +62,22 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
-  // Jeton de propriété de la Search Console. Il se colle dans
-  // GOOGLE_SITE_VERIFICATION ; absent, aucune balise n'est émise.
-  verification: process.env.GOOGLE_SITE_VERIFICATION
-    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
-    : undefined,
+  // Jeton de propriété de la Search Console.
+  //
+  // Écrit en clair, et non lu dans une variable d'environnement : ce jeton
+  // n'est pas un secret. Sa raison d'être est justement d'être publié dans
+  // le HTML, où n'importe qui peut le lire — il ne donne aucun accès, il
+  // prouve seulement qu'on maîtrise le site. Le mettre dans `.env` aurait
+  // ajouté une étape sur le serveur, et une étape oubliée fait échouer la
+  // validation sans rien dire.
+  //
+  // La variable reste prioritaire, pour pouvoir valider un second compte
+  // ou un domaine de recette sans toucher au code.
+  verification: {
+    google:
+      process.env.GOOGLE_SITE_VERIFICATION ||
+      "2Gm_RX2ksDzb9xOaaU1CY3h5f8AgRIQKyB1nTJRafr0",
+  },
   // Icône d'onglet. `public/logo.png` n'est pas carré (1056 × 576) : les
   // navigateurs le mettent à l'échelle sans le déformer. Pour un rendu plus
   // net à 32 px, déposer un `logo-icon.png` carré dans `public/` et le
