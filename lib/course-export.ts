@@ -7,6 +7,9 @@ import { DEFAULT_VOICE_SETTINGS } from "./speech";
 import type { Course, LessonBlock } from "./types";
 import { localeDeVoix } from "./voices";
 import { extractYoutubeId } from "./youtube";
+import { genererAudioExport, type AvancementAudio } from "./export-audio";
+import { cleAudio } from "./export-voix";
+import { sourceDiapos } from "./slides";
 
 // ============================================================
 // Export du cours en page HTML autonome (un seul fichier).
@@ -22,10 +25,12 @@ function esc(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function renderBlock(block: LessonBlock): string {
+function renderBlock(block: LessonBlock, cle = "", origineExport = ""): string {
   const style = blockStyleToInline(block.style);
   const styleAttr = style ? ` style="${style}"` : "";
-  const voiceAttr = block.voice ? ` data-voice="1"` : "";
+  // `data-audio` désigne la piste embarquée. Sans elle, le lecteur retombe
+  // sur l'appel au serveur, puis sur la voix du navigateur.
+  const voiceAttr = block.voice ? ` data-voice="1"${cle ? ` data-audio="${cle}"` : ""}` : "";
 
   switch (block.type) {
     case "heading":
@@ -65,6 +70,24 @@ function renderBlock(block: LessonBlock): string {
         <div class="doc-head">${esc(block.title ?? "Document PDF")}</div>
         <iframe src="${esc(block.url)}" title="${esc(block.title ?? "PDF")}"></iframe>
       </div>`;
+    case "slides": {
+      // L'adresse est rendue absolue dès l'export : le fichier téléchargé
+      // s'ouvre depuis le disque ou depuis un LMS, où un chemin relatif ne
+      // mène nulle part — et où la visionneuse Microsoft, qui va chercher
+      // le document elle-même, a de toute façon besoin d'une adresse
+      // complète.
+      const src = sourceDiapos(block.url, block.format ?? "auto", origineExport);
+      const hauteur = Math.max(block.height ?? 480, 240);
+      const cadre = block.width ? ` style="width:${block.width}px;max-width:100%"` : "";
+      return `<div class="blk doc"${cadre}>
+        ${block.title ? `<div class="doc-head">${esc(block.title)}</div>` : ""}
+        ${
+          src
+            ? `<iframe src="${esc(src)}" title="${esc(block.title ?? "Diapositives")}" style="height:${hauteur}px" allowfullscreen loading="lazy"></iframe>`
+            : ""
+        }
+      </div>`;
+    }
     case "code":
       return `<div class="blk doc">
         <div class="doc-head mono">${esc(block.language)}</div>
@@ -102,13 +125,34 @@ function absolutiserMedias<T>(valeur: T, appUrl: string): T {
   ) as T;
 }
 
+export interface OptionsExport {
+  /** Logo de l'organisme : ce qu'il diffuse porte SA marque */
+  logoUrl?: string;
+  /** Couleur principale de l'organisation, reprise de la marque blanche. */
+  primaryColor?: string;
+  /** Couleur secondaire, utilisée dans les dégradés de progression. */
+  secondaryColor?: string;
+  /**
+   * Voix off pré-fabriquée : clé de bloc → source lisible telle quelle.
+   *
+   * La source est une adresse `data:` pour l'export HTML — un fichier
+   * unique doit tout porter — et un chemin relatif pour le paquet SCORM, où
+   * les pistes sont de vrais fichiers dans l'archive : mettre trois minutes
+   * d'audio en base64 dans le HTML l'alourdirait d'un tiers pour rien.
+   *
+   * Vide, le lecteur se rabat sur l'appel au serveur puis sur la voix du
+   * navigateur, comme avant.
+   */
+  audio?: Record<string, string>;
+}
+
 export function buildStandaloneHtml(
   courseOrigine: Course,
   brandName = "AI Darasa",
   appUrl = "",
-  /** Logo de l'organisme : ce qu'il diffuse porte SA marque */
-  logoUrl = ""
+  options: OptionsExport = {}
 ): string {
+  const { logoUrl = "", primaryColor, secondaryColor, audio = {} } = options;
   const course = absolutiserMedias(courseOrigine, appUrl);
   const brandLogo = logoUrl.startsWith("/") && appUrl ? `${appUrl}${logoUrl}` : logoUrl;
   const voice = course.voice ?? DEFAULT_VOICE_SETTINGS;
@@ -149,7 +193,7 @@ export function buildStandaloneHtml(
       mod.lessons
         .map(
           (les, li) => `<article class="lesson" id="les-${mi}-${li}" data-index="${mi}-${li}" hidden>
-            ${les.blocks.map(renderBlock).join("\n")}
+            ${les.blocks.map((b, bi) => renderBlock(b, cleAudio(mi, li, bi))).join("\n")}
             ${
               (les.attachments?.length ?? 0) > 0
                 ? `<div class="blk doc"><div class="doc-head">Supports de cours</div><ul class="files">${les.attachments!
@@ -195,7 +239,11 @@ export function buildStandaloneHtml(
      support de formation doit être lisible et imprimable d'emblée, quel que
      soit l'appareil. Le formateur qui veut un fond sombre le définit dans le
      thème du cours, ce qui surcharge ces variables plus bas. */
-  :root{color-scheme:light;--primary:#8b5cf6;--secondary:#06b6d4;--bg:#fcfcfd;--fg:#16161c;--muted:#64646f;--card:#fff;--border:#e4e4e9}
+  /* Les deux couleurs de tête viennent de la marque blanche de
+     l'organisation. Elles étaient écrites en dur : un organisme aux
+     couleurs vertes diffusait un support violet, celui de la plateforme.
+     Le violet et le cyan ne restent que comme dernier recours. */
+  :root{color-scheme:light;--primary:${esc(primaryColor || "#8b5cf6")};--secondary:${esc(secondaryColor || "#06b6d4")};--bg:#fcfcfd;--fg:#16161c;--muted:#64646f;--card:#fff;--border:#e4e4e9}
   html,body{margin:0;padding:0}
   body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);line-height:1.65;${bgCss};${textCss}}
   .overlay{position:fixed;inset:0;background:var(--bg);opacity:${theme?.background_type === "image" ? (theme.overlay_opacity ?? 0.8) : 0};pointer-events:none;z-index:0}
@@ -403,6 +451,11 @@ export function buildStandaloneHtml(
   // 1. Essaie d'appeler l'API TTS neurale du serveur (même voix que dans l'éditeur)
   // 2. Si le serveur est inaccessible (hors-ligne, autre domaine), repli Web Speech API
   var APP_URL = ${JSON.stringify(appUrl)};
+  // Voix off embarquée, fabriquée au moment de l'export avec la voix
+  // configurée dans l'éditeur. C'est elle qui joue en premier : le fichier
+  // n'a alors besoin d'aucun réseau, et parle de la bonne voix même ouvert
+  // depuis une clé USB ou déposé dans un LMS hors ligne.
+  var AUDIO = ${JSON.stringify(audio)};
   var audioCache = {};
   var currentAudio = null;
   var speaking = null;
@@ -482,6 +535,19 @@ export function buildStandaloneHtml(
     if (speaking) speaking.classList.remove('speaking');
     el.classList.add('speaking'); speaking = el;
 
+    // 1er choix : la piste embarquée, exactement la voix de l'éditeur.
+    var cle = el.getAttribute('data-audio');
+    if (cle && AUDIO[cle]) {
+      // Pas de playbackRate ici : la vitesse et la hauteur ont déjà été
+      // appliquées à la fabrication de la piste. La régler une seconde fois
+      // en doublerait l'effet.
+      currentAudio = new Audio(AUDIO[cle]);
+      currentAudio.onended = function(){ speakNext(texts, index + 1); };
+      currentAudio.onerror = function(){ speakNext(texts, index + 1); };
+      currentAudio.play().catch(function(){ speakNext(texts, index + 1); });
+      return;
+    }
+
     if (!APP_URL || !VOICE.voice_id) {
       browserSpeak(texts, index, el);
       return;
@@ -540,10 +606,27 @@ export function buildStandaloneHtml(
 </html>`;
 }
 
-/** Télécharge le cours en fichier HTML autonome. */
-export function downloadCourseHtml(course: Course, brandName?: string, logoUrl?: string) {
+/**
+ * Télécharge le cours en fichier HTML autonome.
+ *
+ * Asynchrone désormais : la voix off est fabriquée AVANT l'écriture du
+ * fichier, pendant que la session est encore ouverte. `onAvancement` permet
+ * d'en rendre compte — sur un cours dense, la synthèse prend une minute, et
+ * un bouton qui ne dit rien pendant ce temps passe pour cassé.
+ */
+export async function downloadCourseHtml(
+  course: Course,
+  brandName?: string,
+  marque: OptionsExport = {},
+  onAvancement?: (a: AvancementAudio) => void
+) {
   const appUrl = typeof window !== "undefined" ? window.location.origin : "";
-  const html = buildStandaloneHtml(course, brandName, appUrl, logoUrl);
+  const pistes = await genererAudioExport(course, onAvancement);
+  // Fichier unique : les pistes deviennent des adresses `data:`.
+  const audio = Object.fromEntries(
+    Object.entries(pistes).map(([cle, b64]) => [cle, `data:audio/mpeg;base64,${b64}`])
+  );
+  const html = buildStandaloneHtml(course, brandName, appUrl, { ...marque, audio });
   const blob = new Blob([html], { type: "text/html;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

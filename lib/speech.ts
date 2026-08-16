@@ -52,6 +52,7 @@ export function blockSpeechText(block: LessonBlock): string | null {
     case "video":
     case "pdf":
     case "embed":
+    case "slides":
       return block.title?.trim() || null;
     case "code":
       return null; // on ne lit pas le code à voix haute

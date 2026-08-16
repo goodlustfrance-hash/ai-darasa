@@ -353,7 +353,11 @@ export default function CourseEditorPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => downloadCourseHtml(course, branding.name, branding.logoUrl ?? "")}
+              onClick={() => downloadCourseHtml(course, branding.name, {
+                      logoUrl: branding.logoUrl ?? "",
+                      primaryColor: branding.primaryColor,
+                      secondaryColor: branding.secondaryColor,
+                    })}
               title="Télécharger en HTML autonome"
             >
               <Download className="h-4 w-4" />
@@ -362,7 +366,11 @@ export default function CourseEditorPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => downloadCourseScorm(course, branding.name, branding.logoUrl ?? "")}
+              onClick={() => downloadCourseScorm(course, branding.name, {
+                      logoUrl: branding.logoUrl ?? "",
+                      primaryColor: branding.primaryColor,
+                      secondaryColor: branding.secondaryColor,
+                    })}
               title="Exporter SCORM 1.2"
             >
               <Package className="h-4 w-4" />

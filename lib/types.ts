@@ -35,7 +35,8 @@ export type BlockType =
   | "pdf"
   | "quiz"
   | "code"
-  | "embed";
+  | "embed"
+  | "slides";
 
 /** Mise en forme appliquée à un bloc par le créateur du cours. */
 export interface BlockStyle {
@@ -124,6 +125,26 @@ export interface EmbedBlock extends BaseBlock {
   title?: string;
 }
 
+/**
+ * Support de présentation : PowerPoint, PDF, Google Slides, Canva…
+ *
+ * Distinct du bloc « PDF » (un document qu'on lit) et du bloc « HTML »
+ * (du code qu'on écrit) : ici on fournit une ADRESSE ou un FICHIER, et la
+ * bonne visionneuse est choisie pour vous.
+ */
+export interface SlidesBlock extends BaseBlock {
+  type: "slides";
+  /** Fichier importé (/api/media/…) ou lien externe. */
+  url: string;
+  /** Visionneuse imposée ; « auto » devine d'après l'adresse. */
+  format?: "auto" | "pdf" | "office" | "web";
+  title?: string;
+  /** Hauteur du cadre en px (défaut 480). */
+  height?: number;
+  /** Largeur en px ; absente = toute la largeur disponible. */
+  width?: number;
+}
+
 export type LessonBlock =
   | TextBlock
   | HeadingBlock
@@ -132,7 +153,8 @@ export type LessonBlock =
   | PdfBlock
   | CodeBlock
   | QuizBlock
-  | EmbedBlock;
+  | EmbedBlock
+  | SlidesBlock;
 
 // ---- Entités de cours ----
 

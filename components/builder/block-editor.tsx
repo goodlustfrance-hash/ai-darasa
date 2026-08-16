@@ -13,6 +13,7 @@ import {
   Circle,
   Code2,
   CodeSquare,
+  Presentation,
   FileText,
   GripVertical,
   Heading1,
@@ -31,6 +32,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ACCEPT_DIAPOS, natureDiapos, passeParUnTiers, sourceDiapos } from "@/lib/slides";
 import { Textarea } from "@/components/ui/textarea";
 import { RichTextEditor } from "@/components/builder/rich-text-editor";
 import { FONTS, FONT_CATEGORIES } from "@/lib/fonts";
@@ -52,11 +54,22 @@ const BLOCK_PALETTE: { type: BlockType; label: string; icon: React.ElementType }
   { type: "pdf", label: "PDF", icon: FileText },
   { type: "quiz", label: "Quiz", icon: HelpCircle },
   { type: "code", label: "Code", icon: Code2 },
+  { type: "slides", label: "Diapositives", icon: Presentation },
   { type: "embed", label: "HTML / Iframe", icon: CodeSquare },
 ];
 
 /** Blocs dont le contenu peut être lu par la voix off. */
 const VOICEABLE: BlockType[] = ["heading", "text", "quiz", "image"];
+
+/**
+ * Adresse du site, pour rendre absolue celle d'un fichier importé.
+ *
+ * La visionneuse Microsoft va chercher le document elle-même : elle a
+ * besoin d'une adresse complète, pas d'un chemin relatif.
+ */
+function origineSite(): string {
+  return typeof window === "undefined" ? "" : window.location.origin;
+}
 
 function newBlock(type: BlockType): LessonBlock {
   const id = `blk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -71,6 +84,8 @@ function newBlock(type: BlockType): LessonBlock {
       return { id, type, url: "", title: "" };
     case "pdf":
       return { id, type, url: "", title: "Document PDF" };
+    case "slides":
+      return { id, type, url: "", title: "Diapositives", format: "auto", height: 480 };
     case "code":
       return { id, type, language: "javascript", content: "// Votre code ici" };
     case "embed":
@@ -715,6 +730,100 @@ function BlockFields({
             placeholder="Titre du document"
           />
           <MediaConfirmation url={block.url} kind="pdf" />
+        </div>
+      );
+    case "slides":
+      return (
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-2">
+            <Input
+              value={block.url}
+              onChange={(e) => onUpdate({ url: e.target.value })}
+              placeholder="Lien Google Slides, Canva, PDF… ou importez un fichier"
+              className="min-w-[14rem] flex-1"
+            />
+            <UploadButton
+              accept={ACCEPT_DIAPOS}
+              label="Importer"
+              onFile={(url, fichier) =>
+                onUpdate({ url, title: block.title || fichier.name })
+              }
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              value={block.title ?? ""}
+              onChange={(e) => onUpdate({ title: e.target.value })}
+              placeholder="Titre du support"
+              className="min-w-[10rem] flex-1"
+            />
+            {/* « Auto » convient presque toujours. Le choix manuel sert au
+                lien qui ne dit pas son format — une adresse de partage sans
+                extension, par exemple. */}
+            <select
+              value={block.format ?? "auto"}
+              onChange={(e) => onUpdate({ format: e.target.value as "auto" | "pdf" | "office" | "web" })}
+              className="h-9 rounded-md border bg-background px-2 text-sm"
+            >
+              <option value="auto">Auto</option>
+              <option value="pdf">PDF</option>
+              <option value="office">PowerPoint</option>
+              <option value="web">Page web</option>
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">Largeur</span>
+            <Input
+              type="number"
+              min={200}
+              max={2560}
+              step={10}
+              placeholder="100%"
+              value={block.width ?? ""}
+              onChange={(e) => onUpdate({ width: e.target.value ? Number(e.target.value) : undefined })}
+              className="w-24"
+            />
+            <span className="text-xs text-muted-foreground">Hauteur</span>
+            <Input
+              type="number"
+              min={200}
+              max={1400}
+              step={20}
+              value={block.height ?? 480}
+              onChange={(e) => onUpdate({ height: Number(e.target.value) || 480 })}
+              className="w-24"
+            />
+            <span className="text-xs text-muted-foreground">px</span>
+            <span className="ml-auto text-xs text-muted-foreground">
+              {natureDiapos(block.url, block.format ?? "auto")}
+            </span>
+          </div>
+
+          {passeParUnTiers(block.url, block.format ?? "auto") && (
+            /* Un .pptx ne s'ouvre pas dans un navigateur : c'est Microsoft
+               qui le rend, et pour cela ses serveurs doivent pouvoir aller
+               CHERCHER le fichier. Depuis un poste de développement ou un
+               intranet, le cadre restera vide — ce n'est pas une panne, et
+               le dire ici évite une heure de recherche. */
+            <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              Ce format est affiché par la visionneuse Microsoft, qui va chercher le fichier
+              elle-même. Il doit donc être accessible depuis Internet : en local, le cadre
+              restera vide. Un PDF, lui, s’affiche partout.
+            </p>
+          )}
+
+          {block.url && (
+            <div className="overflow-hidden rounded-lg border" style={{ height: 220 }}>
+              <iframe
+                src={sourceDiapos(block.url, block.format ?? "auto", origineSite())}
+                title={block.title ?? "Diapositives"}
+                className="h-full w-full"
+                allowFullScreen
+              />
+            </div>
+          )}
         </div>
       );
     case "code":

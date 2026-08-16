@@ -1,5 +1,6 @@
 import type { Course } from "@/lib/types";
-import { buildStandaloneHtml } from "./course-export";
+import { buildStandaloneHtml, type OptionsExport } from "./course-export";
+import { genererAudioExport, type AvancementAudio } from "./export-audio";
 
 // ─── SCORM 1.2 API stub (fallback quand hors LMS) ────────────────────────
 const SCORM_API_JS = `/* AI Darasa — SCORM 1.2 runtime shim */
@@ -135,19 +136,44 @@ function buildZip(files: Array<{ name: string; data: Uint8Array }>): Uint8Array 
 
 // ─── API publique ─────────────────────────────────────────────────────────
 
-export function downloadCourseScorm(
+/** base64 → octets, pour écrire une piste comme vrai fichier de l'archive. */
+function depuisBase64(b64: string): Uint8Array {
+  const binaire = atob(b64);
+  const octets = new Uint8Array(binaire.length);
+  for (let i = 0; i < binaire.length; i++) octets[i] = binaire.charCodeAt(i);
+  return octets;
+}
+
+export async function downloadCourseScorm(
   course: Course,
   brandName = "AI Darasa",
-  logoUrl = ""
-): void {
+  marque: OptionsExport = {},
+  onAvancement?: (a: AvancementAudio) => void
+): Promise<void> {
   const enc = new TextEncoder();
+
+  // Voix off fabriquée maintenant, avec la voix configurée dans l'éditeur.
+  //
+  // Un paquet SCORM finit dans un LMS : autre domaine, parfois réseau
+  // fermé. Compter sur un appel au serveur au moment de la lecture, c'est
+  // accepter que la voix off soit muette ou remplacée par celle du
+  // navigateur — ce qui était exactement le cas. Les pistes deviennent donc
+  // de vrais fichiers de l'archive.
+  const pistes = await genererAudioExport(course, onAvancement);
+  const audio: Record<string, string> = {};
+  const fichiersAudio: Array<{ name: string; data: Uint8Array }> = [];
+  for (const [cle, b64] of Object.entries(pistes)) {
+    const nom = `audio/${cle}.mp3`;
+    audio[cle] = nom;
+    fichiersAudio.push({ name: nom, data: depuisBase64(b64) });
+  }
 
   // HTML du cours + injection du tracking SCORM.
   // L'URL de l'application est indispensable : une fois le paquet déposé dans
   // un LMS, c'est la seule adresse par laquelle il peut encore joindre
   // /api/ai/tts. Sans elle, la voix off était systématiquement absente.
   const appUrl = typeof window !== "undefined" ? window.location.origin : "";
-  const baseHtml = buildStandaloneHtml(course, brandName, appUrl, logoUrl);
+  const baseHtml = buildStandaloneHtml(course, brandName, appUrl, { ...marque, audio });
 
   // Ce script cherche d'abord l'API dans les frames parentes (fournie par le LMS),
   // puis replie sur l'API locale de scorm_api.js.
@@ -181,6 +207,7 @@ export function downloadCourseScorm(
     { name: "imsmanifest.xml", data: enc.encode(buildManifest(course)) },
     { name: "scorm_api.js",    data: enc.encode(SCORM_API_JS) },
     { name: "index.html",      data: enc.encode(html) },
+    ...fichiersAudio,
   ];
 
   const zip = buildZip(files);

@@ -19,6 +19,32 @@ export default function ExportPage() {
   const [courses, setCourses] = React.useState<Course[]>([]);
   const [courseId, setCourseId] = React.useState<string>("");
   const [copied, setCopied] = React.useState<string | null>(null);
+  // Avancement de la fabrication de la voix off. Sur un cours dense elle
+  // prend une minute : un bouton muet pendant ce temps passe pour cassé.
+  const [voixEnCours, setVoixEnCours] = React.useState<string | null>(null);
+
+  const marque = {
+    logoUrl: branding.logoUrl ?? "",
+    primaryColor: branding.primaryColor,
+    secondaryColor: branding.secondaryColor,
+  };
+
+  const suivreVoix = (a: { faites: number; total: number }) =>
+    setVoixEnCours(`Voix off ${a.faites}/${a.total}…`);
+
+  async function exporter(quoi: "html" | "scorm") {
+    const course = await fetchCourse(courseId);
+    if (!course) { alert("Ce cours n'a pas pu être chargé."); return; }
+    setVoixEnCours("Préparation…");
+    try {
+      if (quoi === "html") await downloadCourseHtml(course, branding.name, marque, suivreVoix);
+      else await downloadCourseScorm(course, branding.name, marque, suivreVoix);
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "L'export a échoué.");
+    } finally {
+      setVoixEnCours(null);
+    }
+  }
 
   React.useEffect(() => {
     fetchCourses()
@@ -172,23 +198,17 @@ export default function ExportPage() {
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="gradient"
-                onClick={async () => {
-                  const course = await fetchCourse(courseId);
-                  if (course) downloadCourseHtml(course, branding.name, branding.logoUrl ?? "");
-                  else alert("Ce cours n'a pas pu être chargé.");
-                }}
+                disabled={voixEnCours !== null}
+                onClick={() => exporter("html")}
               >
-                <Download className="h-4 w-4" /> Fichier .html
+                <Download className="h-4 w-4" /> {voixEnCours ?? "Fichier .html"}
               </Button>
               <Button
                 variant="outline"
-                onClick={async () => {
-                  const course = await fetchCourse(courseId);
-                  if (course) downloadCourseScorm(course, branding.name, branding.logoUrl ?? "");
-                  else alert("Ce cours n'a pas pu être chargé.");
-                }}
+                disabled={voixEnCours !== null}
+                onClick={() => exporter("scorm")}
               >
-                <Package className="h-4 w-4" /> Paquet SCORM 1.2
+                <Package className="h-4 w-4" /> {voixEnCours ?? "Paquet SCORM 1.2"}
               </Button>
               <Button
                 variant="outline"

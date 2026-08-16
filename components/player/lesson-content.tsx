@@ -7,6 +7,7 @@ import { CheckCircle2, FileText, Pause, Play, XCircle } from "lucide-react";
 // AnimatePresence/motion used by QuizView
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { sourceDiapos } from "@/lib/slides";
 import type { LessonBlock, QuizBlock } from "@/lib/types";
 import { blockMarginStyle, blockStyleToCss } from "@/lib/block-style";
 import { blockSpeechText } from "@/lib/speech";
@@ -174,6 +175,43 @@ function BlockView({
             </figcaption>
           )}
         </figure>
+      );
+    }
+    case "slides": {
+      // Réglages du créateur : largeur en px (absente = pleine largeur) et
+      // hauteur du cadre. Une présentation en 16/9 se lit mal dans un cadre
+      // trop court — d'où un plancher, et non la hauteur brute saisie.
+      const largeur = block.width;
+      const hauteur = Math.max(block.height ?? 480, 240);
+      return (
+        <div
+          className="overflow-hidden rounded-xl border"
+          style={largeur ? { width: largeur, maxWidth: "100%" } : undefined}
+        >
+          {block.title && (
+            <div className="border-b bg-secondary/50 px-4 py-2 text-sm font-medium">
+              {block.title}
+            </div>
+          )}
+          {block.url ? (
+            <iframe
+              src={sourceDiapos(
+                block.url,
+                block.format ?? "auto",
+                typeof window === "undefined" ? "" : window.location.origin
+              )}
+              title={block.title ?? "Diapositives"}
+              className="block w-full bg-white"
+              style={{ height: hauteur, border: 0 }}
+              allowFullScreen
+              loading="lazy"
+            />
+          ) : (
+            <p className="px-4 py-6 text-center text-sm text-muted-foreground">
+              Aucun support de présentation n&apos;a encore été ajouté.
+            </p>
+          )}
+        </div>
       );
     }
     case "embed": {
