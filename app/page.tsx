@@ -10,6 +10,7 @@ import { CtaFinal } from "@/components/landing/cta-final";
 import { Hero } from "@/components/landing/hero";
 import { Tarifs } from "@/components/landing/tarifs";
 import { Vitrine } from "@/components/landing/vitrine";
+import { Avis } from "@/components/landing/avis";
 import {
   DEFAULT_SETTINGS,
   fetchHomepageSettings,
@@ -138,8 +139,18 @@ export default function Accueil() {
         {/* La vitrine réutilise le réglage « Comment ça marche » : c'est
             exactement ce qu'elle montre, et cela évite d'ajouter un
             interrupteur de plus à un écran qui en compte déjà sept. */}
-        {sections.how && <Vitrine accent={accent} images={reglages.vitrineImages} />}
+        {sections.how && (
+          <Vitrine
+            accent={accent}
+            images={reglages.vitrineImages}
+            filtre={reglages.vitrineFiltre ?? "nuit"}
+          />
+        )}
         <ZoneBlocs blocs={blocs["homepage-after-courses"] ?? []} />
+        {/* Les avis avant les tarifs : on rassure sur la valeur juste
+            avant de demander le prix, jamais après. Le bandeau ne
+            s'affiche pas tant qu'aucun avis n'est publié. */}
+        {sections.testimonials && <Avis avis={reglages.avis ?? []} accent={accent} />}
         <Tarifs accent={accent} />
         <ZoneBlocs blocs={blocs["homepage-after-builder"] ?? []} />
         {sections.cta && <CtaFinal />}

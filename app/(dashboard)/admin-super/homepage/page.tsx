@@ -14,10 +14,11 @@ import { Button }    from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Switch }    from "@/components/ui/switch";
 import {
-  DEFAULT_SETTINGS, ACCENT_PRESETS,
+  DEFAULT_SETTINGS, ACCENT_PRESETS, AVIS_EXEMPLES,
   fetchHomepageSettings, publishHomepageSettings, resetHomepageSettings,
-  type HomepageSettings,
+  type Avis, type HomepageSettings,
 } from "@/lib/homepage-settings";
+import { FILTRES, ImageCharte } from "@/components/landing/image-charte";
 import { uploadFile } from "@/lib/media-upload";
 import {
   DEFAULT_FEATURED, GRADIENT_OPTIONS,
@@ -100,6 +101,28 @@ export default function HomepageCustomizePage() {
       images[i] = url.trim();
       return { ...prev, vitrineImages: images };
     });
+  }
+
+  // ── Avis clients ──────────────────────────────────────────────────────
+  function modifierAvis(i: number, patch: Partial<Avis>) {
+    setSettings(prev => ({
+      ...prev,
+      avis: (prev.avis ?? []).map((a, j) => (j === i ? { ...a, ...patch } : a)),
+    }));
+  }
+  function ajouterAvis() {
+    setSettings(prev => ({
+      ...prev,
+      avis: [...(prev.avis ?? []), { nom: "", role: "", texte: "", note: 5 }],
+    }));
+  }
+  function supprimerAvis(i: number) {
+    setSettings(prev => ({ ...prev, avis: (prev.avis ?? []).filter((_, j) => j !== i) }));
+  }
+  function insererExemples() {
+    // Copie profonde : sans elle, modifier un avis modifierait la constante
+    // partagée, et l'exemple suivant naîtrait déjà corrigé.
+    setSettings(prev => ({ ...prev, avis: AVIS_EXEMPLES.map(a => ({ ...a })) }));
   }
 
   async function importerVitrine(i: number, fichier?: File) {
@@ -373,6 +396,127 @@ export default function HomepageCustomizePage() {
               );
             })}
             {vitrineErreur && <p className="text-xs text-destructive">{vitrineErreur}</p>}
+
+            {/* Filtre d'intégration.
+                Une photo de banque d'images posée telle quelle sur le fond
+                noir violet-cyan jure : elle arrive avec sa propre lumière.
+                Le filtre la ramène dans la charte sans passer par un
+                logiciel de retouche. */}
+            <div className="space-y-2 rounded-xl border border-gray-100 p-3">
+              <label className="text-xs font-medium text-gray-600">
+                Intégration à la charte
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {FILTRES.map(f => (
+                  <button key={f.valeur} type="button" title={f.aide}
+                    onClick={() => update("vitrineFiltre", f.valeur)}
+                    className={cn("h-7 px-2.5 rounded text-xs transition-colors",
+                      (settings.vitrineFiltre ?? "nuit") === f.valeur
+                        ? "bg-[#0f1f3d] text-white"
+                        : "border border-gray-200 text-gray-600 hover:bg-gray-50"
+                    )}>
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-gray-400">
+                {FILTRES.find(f => f.valeur === (settings.vitrineFiltre ?? "nuit"))?.aide}
+              </p>
+
+              {/* Aperçu réel sur la première image renseignée : décrire un
+                  filtre ne sert à rien, il faut le voir. */}
+              {settings.vitrineImages?.[0] ? (
+                <div className="pt-1">
+                  <ImageCharte
+                    src={settings.vitrineImages[0]}
+                    filtre={settings.vitrineFiltre ?? "nuit"}
+                    accent={settings.accentColor}
+                    className="h-28 w-full rounded-lg bg-black"
+                  />
+                </div>
+              ) : (
+                <p className="text-[11px] text-gray-400">
+                  Importez une image ci-dessus pour voir l&apos;aperçu du filtre.
+                </p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* ── Section 4 ter : avis défilants ── */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <MessageSquare className="h-5 w-5 text-[#0f1f3d]" />
+                <CardTitle>Avis clients</CardTitle>
+              </div>
+              <div className="flex gap-2">
+                {settings.avis?.length ? null : (
+                  <Button variant="ghost" size="sm" onClick={insererExemples}
+                    className="h-7 text-xs text-gray-500">
+                    Insérer trois exemples
+                  </Button>
+                )}
+                <Button variant="ghost" size="sm" onClick={ajouterAvis}
+                  className="h-7 gap-1 text-xs text-gray-500">
+                  <Plus className="h-3 w-3" /> Ajouter
+                </Button>
+              </div>
+            </div>
+            <CardDescription>
+              Ils défilent en continu sur la page d&apos;accueil, juste avant les tarifs.
+              Le bandeau reste masqué tant qu&apos;aucun avis n&apos;est renseigné — mieux vaut
+              rien que des témoignages inventés, qui se voient et qui vous exposent.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {(settings.avis ?? []).length === 0 && (
+              <p className="rounded-lg border border-dashed border-gray-200 px-4 py-6 text-center text-xs text-gray-400">
+                Aucun avis. Le bandeau n&apos;apparaît pas sur la page d&apos;accueil.
+              </p>
+            )}
+
+            {(settings.avis ?? []).map((a, i) => (
+              <div key={i} className="space-y-2 rounded-xl border border-gray-100 p-3">
+                <div className="flex gap-2">
+                  <Input
+                    value={a.nom}
+                    onChange={e => modifierAvis(i, { nom: e.target.value })}
+                    placeholder="Prénom Nom"
+                    className="h-8 text-sm"
+                  />
+                  <Input
+                    value={a.role ?? ""}
+                    onChange={e => modifierAvis(i, { role: e.target.value })}
+                    placeholder="Fonction · Organisme"
+                    className="h-8 text-sm"
+                  />
+                  <select
+                    value={a.note ?? 5}
+                    onChange={e => modifierAvis(i, { note: Number(e.target.value) })}
+                    aria-label="Note"
+                    className="h-8 shrink-0 rounded-lg border border-gray-200 bg-white px-2 text-sm"
+                  >
+                    {[5, 4, 3, 2, 1].map(n => (
+                      <option key={n} value={n}>{n} ★</option>
+                    ))}
+                  </select>
+                  <button type="button" onClick={() => supprimerAvis(i)}
+                    aria-label="Supprimer cet avis"
+                    className="shrink-0 rounded-lg px-2 text-gray-300 hover:text-red-500">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+                <textarea
+                  value={a.texte}
+                  onChange={e => modifierAvis(i, { texte: e.target.value })}
+                  rows={2}
+                  placeholder="Le témoignage, deux à trois phrases."
+                  className="w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm focus:outline-none"
+                />
+              </div>
+            ))}
           </CardContent>
         </Card>
 

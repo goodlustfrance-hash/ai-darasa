@@ -152,8 +152,12 @@ export function CtaFinal() {
               </p>
             )}
 
+            {/* La mention « aucune carte bancaire n'est demandée » a été
+                retirée : les moyens de paiement arrivent, et une promesse
+                que le formulaire suivant contredit fait plus de mal qu'un
+                silence. */}
             <p className="mt-4 text-[12px] text-white/30">
-              Aucune carte bancaire n&apos;est demandée pour créer un compte.
+              Votre compte est créé en quelques secondes.
             </p>
           </form>
         </Reveal>

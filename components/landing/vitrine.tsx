@@ -3,6 +3,7 @@
 import * as React from "react";
 import { motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import { Award, Check, FileText, Mic2, Sparkles } from "lucide-react";
+import { ImageCharte, type FiltreImage } from "./image-charte";
 import { Reveal, TitreRevele } from "./primitives";
 import { cn } from "@/lib/utils";
 
@@ -78,10 +79,13 @@ const PANNEAUX: Panneau[] = [
 export function Vitrine({
   accent,
   images = [],
+  filtre = "nuit",
 }: {
   accent: string;
   /** URLs facultatives, une par panneau — elles remplacent le visuel dessiné. */
   images?: (string | undefined)[];
+  /** Traitement appliqué aux images importées, pour qu'elles épousent la charte. */
+  filtre?: FiltreImage;
 }) {
   return (
     // La lueur d'ambiance est enfermée dans son propre calque plutôt que
@@ -129,6 +133,7 @@ export function Vitrine({
               panneau={p}
               accent={accent}
               image={images[i]}
+              filtre={filtre}
               inverse={i % 2 === 1}
             />
           ))}
@@ -234,11 +239,13 @@ function PanneauVitrine({
   panneau,
   accent,
   image,
+  filtre,
   inverse,
 }: {
   panneau: Panneau;
   accent: string;
   image?: string;
+  filtre: FiltreImage;
   inverse: boolean;
 }) {
   const sansMouvement = useReducedMotion();
@@ -274,13 +281,11 @@ function PanneauVitrine({
 
         <div className="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-white/[0.025] p-3 shadow-2xl backdrop-blur-sm sm:p-4">
           {image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <ImageCharte
               src={image}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full rounded-2xl object-cover"
+              filtre={filtre}
+              accent={accent}
+              className="aspect-[4/3] w-full rounded-2xl sm:aspect-[16/11]"
             />
           ) : (
             panneau.visuel({ accent })

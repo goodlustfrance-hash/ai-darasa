@@ -25,6 +25,7 @@ import { clearLocalSession, fetchSessionUser } from "@/lib/role";
 // ============================================================
 
 const LIENS = [
+  { href: "/formations", label: "Formations" },
   { href: "/#fonctions", label: "Fonctions" },
   { href: "/#tarifs", label: "Tarifs" },
   { href: "/contact", label: "Contact" },
@@ -316,6 +317,7 @@ export function PiedDePageSite({ societe = "AI Darasa" }: { societe?: string }) 
         </div>
 
         <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+          <Link href="/formations" className="transition-colors hover:text-white">Formations</Link>
           <Link href="/#fonctions" className="transition-colors hover:text-white">Fonctions</Link>
           <Link href="/#tarifs" className="transition-colors hover:text-white">Tarifs</Link>
           <Link href="/contact" className="transition-colors hover:text-white">Contact</Link>

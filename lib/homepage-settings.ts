@@ -16,6 +16,15 @@ export interface HeroBlocks {
   illustration: boolean;
 }
 
+/** Un témoignage du bandeau d'avis. */
+export interface Avis {
+  nom:    string;
+  role?:  string;
+  texte:  string;
+  /** 1 à 5 ; 5 par défaut */
+  note?:  number;
+}
+
 export interface HomepageSettings {
   accentColor:  string;
   heroGradient: HeroGradient;
@@ -46,6 +55,20 @@ export interface HomepageSettings {
    * vraies photos de formation, pas pour du décor de banque d'images.
    */
   vitrineImages?: string[];
+  /**
+   * Traitement appliqué aux images importées pour qu'elles épousent la
+   * charte sombre. Voir `components/landing/image-charte`.
+   */
+  vitrineFiltre?: "aucun" | "nuit" | "bichromie" | "accent";
+  /**
+   * Avis affichés dans le bandeau défilant de la page d'accueil.
+   *
+   * Vide par défaut, et le bandeau ne s'affiche pas tant qu'il l'est.
+   * C'est délibéré : livrer des témoignages d'exemple ferait publier des
+   * avis clients inventés au premier déploiement. L'écran de réglage
+   * propose un bouton qui les pré-remplit, à modifier avant publication.
+   */
+  avis?: Avis[];
   sections: {
     features:     boolean;
     courses:      boolean;
@@ -69,6 +92,8 @@ export const DEFAULT_SETTINGS: HomepageSettings = {
   heroPosY:     50,
   heroFont:     "system",
   heroTitleScale: 100,
+  vitrineFiltre: "nuit",
+  avis:         [],
   heroBlocks: {
     badge:        true,
     title:        true,
@@ -124,6 +149,38 @@ export const HERO_FONTS: Record<HeroFontKey, { label: string; stack: string }> =
     stack: '"Courier New", "Roboto Mono", ui-monospace, monospace',
   },
 };
+
+/**
+ * Témoignages d'exemple, proposés dans l'écran de réglage.
+ *
+ * Ils ne sont JAMAIS publiés tout seuls : c'est un bouton du Super Admin
+ * qui les insère, pour montrer le format et la longueur qui tient bien
+ * dans une carte. Les noms sont volontairement des placeholders — il
+ * faut les remplacer, pas les laisser tels quels.
+ */
+export const AVIS_EXEMPLES: Avis[] = [
+  {
+    nom: "Prénom Nom",
+    role: "Fonction · Nom de l'organisme",
+    texte:
+      "Remplacez ce texte par un vrai retour de client. Deux ou trois phrases suffisent : ce qu'il faisait avant, ce qui a changé, et le résultat concret.",
+    note: 5,
+  },
+  {
+    nom: "Prénom Nom",
+    role: "Fonction · Nom de l'organisme",
+    texte:
+      "Un avis précis convainc mieux qu'un avis enthousiaste : citez un délai, un nombre de formations, un taux de réussite.",
+    note: 5,
+  },
+  {
+    nom: "Prénom Nom",
+    role: "Fonction · Nom de l'organisme",
+    texte:
+      "Gardez le nom et la fonction réels de la personne, avec son accord : un témoignage anonyme ne rassure personne.",
+    note: 5,
+  },
+];
 
 export const ACCENT_PRESETS = [
   "#f97316", // orange (défaut)

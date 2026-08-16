@@ -124,7 +124,7 @@ export function Hero({
 
           <Reveal delay={0.45}>
             <p className="mt-8 text-[13px] text-white/35">
-              Sans carte bancaire · Vos propres clés IA, facturées au prix coûtant
+              Vos propres clés IA, facturées au prix coûtant
             </p>
           </Reveal>
         </div>
