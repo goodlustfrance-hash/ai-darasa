@@ -111,7 +111,10 @@ export const PREDEFINED_PAGES: SitePage[] = [
   // ── Pages statiques ─────────────────────────────────────────────────────
   { slug: "about",    title: "À propos",           description: "Présentation de la plateforme AI Darasa",    blocks: [] },
   { slug: "faq",      title: "FAQ",                description: "Questions fréquemment posées",               blocks: [] },
-  { slug: "terms",    title: "Conditions d'utilisation", description: "CGU de la plateforme",                blocks: [] },
+  // L'adresse reste « /terms » : les liens déjà partagés, et ceux des
+  // emails déjà envoyés, doivent continuer de mener quelque part. Seul le
+  // libellé change.
+  { slug: "terms",    title: "Mentions légales",   description: "Éditeur du site et conditions d'utilisation", blocks: [] },
   { slug: "privacy",  title: "Confidentialité",    description: "Politique de confidentialité & cookies",     blocks: [] },
 ];
 

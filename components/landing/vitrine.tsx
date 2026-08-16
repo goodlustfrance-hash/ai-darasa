@@ -131,12 +131,15 @@ const PANNEAUX: Panneau[] = [
 export function Vitrine({
   accent,
   images = [],
+  entieres = [],
   filtre = "nuit",
   estompe = "halo",
 }: {
   accent: string;
   /** URLs facultatives, une par panneau — elles remplacent le visuel dessiné. */
   images?: (string | undefined)[];
+  /** Par panneau : montrer l'image entière au lieu de la recadrer. */
+  entieres?: (boolean | undefined)[];
   /** Traitement appliqué aux images importées, pour qu'elles épousent la charte. */
   filtre?: FiltreImage;
   /** Dégradé d'effacement du contour des images. */
@@ -188,6 +191,7 @@ export function Vitrine({
               panneau={p}
               accent={accent}
               image={images[i]}
+              entiere={entieres[i] ?? false}
               filtre={filtre}
               estompe={estompe}
               inverse={i % 2 === 1}
@@ -295,6 +299,7 @@ function PanneauVitrine({
   panneau,
   accent,
   image,
+  entiere,
   filtre,
   estompe,
   inverse,
@@ -302,6 +307,7 @@ function PanneauVitrine({
   panneau: Panneau;
   accent: string;
   image?: string;
+  entiere: boolean;
   filtre: FiltreImage;
   estompe: EstompeImage;
   inverse: boolean;
@@ -370,7 +376,9 @@ function PanneauVitrine({
             src={visuel}
             filtre={filtre}
             estompe={estompe}
+            entiere={entiere}
             accent={accent}
+            arrondi="rounded-[1.75rem]"
             onErreur={() => setEchouee(true)}
             className="aspect-[4/3] w-full sm:aspect-[16/11]"
           />
@@ -380,9 +388,11 @@ function PanneauVitrine({
               <ImageCharte
                 src={visuel}
                 filtre={filtre}
+                entiere={entiere}
                 accent={accent}
+                arrondi="rounded-2xl"
                 onErreur={() => setEchouee(true)}
-                className="aspect-[4/3] w-full rounded-2xl sm:aspect-[16/11]"
+                className="aspect-[4/3] w-full sm:aspect-[16/11]"
               />
             ) : (
               <Dessin accent={accent} />

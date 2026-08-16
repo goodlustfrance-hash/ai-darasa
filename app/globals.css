@@ -177,6 +177,55 @@
   .dark .border-\[\#0f1f3d\] {
     border-color: hsl(var(--primary));
   }
+
+  /* ============================================================
+     Filet de sécurité contre les débordements horizontaux.
+
+     Sur un téléphone, la cause n'est presque jamais une largeur mal
+     choisie : c'est un MOT que le navigateur refuse de couper. Une
+     adresse email, une URL de partage, un identifiant d'organisation,
+     un jeton de clé API — aucun n'a d'espace où se briser. Le
+     navigateur préfère alors élargir la page plutôt que couper le mot,
+     et tout le reste part avec : titres, boutons, cartes.
+
+     `overflow-wrap: anywhere` autorise la coupure en dernier recours,
+     sans jamais couper un mot ordinaire qui tiendrait sur la ligne.
+
+     `min-width: 0` sur les cellules de grille répare l'autre moitié du
+     problème : un enfant de grille refuse par défaut de descendre sous
+     la largeur de son contenu, ce qui fait déborder la grille entière
+     dès qu'une carte contient un long mot. Les grilles sont visées, pas
+     les flex : sur ces derniers, un `min-width` global casserait les
+     barres d'outils, où l'on compte justement sur les éléments pour ne
+     pas se comprimer.
+
+     Enfin, une image, une vidéo ou un cadre intégré ne dépasse jamais
+     sa colonne : c'est le défaut qu'on attend, et il manque partout où
+     le HTML vient du rédacteur plutôt que d'un composant.
+     ============================================================ */
+  body {
+    overflow-wrap: anywhere;
+  }
+
+  .grid > * {
+    min-width: 0;
+  }
+
+  img,
+  video,
+  iframe,
+  canvas,
+  svg {
+    max-width: 100%;
+  }
+
+  /* Les tableaux larges défilent DANS leur cadre au lieu de pousser la
+     page. Chaque tableau du tableau de bord est déjà censé être placé
+     dans un conteneur défilant ; celui-ci rattrape ceux qui ne le sont
+     pas. */
+  table {
+    max-width: 100%;
+  }
 }
 
 @layer components {

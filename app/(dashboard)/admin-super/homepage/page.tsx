@@ -125,6 +125,16 @@ export default function HomepageCustomizePage() {
     setSettings(prev => ({ ...prev, avis: AVIS_EXEMPLES.map(a => ({ ...a })) }));
   }
 
+  /** Même précaution que pour les URL : on comble les trous avant d'écrire. */
+  function setVitrineEntiere(i: number, valeur: boolean) {
+    setSettings(prev => {
+      const liste = [...(prev.vitrineEntiere ?? [])];
+      while (liste.length <= i) liste.push(false);
+      liste[i] = valeur;
+      return { ...prev, vitrineEntiere: liste };
+    });
+  }
+
   async function importerVitrine(i: number, fichier?: File) {
     if (!fichier) return;
     setVitrineErreur(null);
@@ -196,7 +206,7 @@ export default function HomepageCustomizePage() {
               </div>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={handleReset} className="gap-1.5">
               <RefreshCw className="h-3.5 w-3.5" /> Réinitialiser
             </Button>
@@ -382,6 +392,17 @@ export default function HomepageCustomizePage() {
                       className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-xs focus:outline-none"
                     />
                   </div>
+                  {/* Cadrage. Une photo se recadre sans dommage ; une
+                      infographie perd la moitié de son propos. */}
+                  <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[11px] text-gray-600">
+                    <input
+                      type="checkbox"
+                      checked={settings.vitrineEntiere?.[i] ?? false}
+                      onChange={(e) => setVitrineEntiere(i, e.target.checked)}
+                      className="h-3.5 w-3.5"
+                    />
+                    Entière
+                  </label>
                   <div className="flex shrink-0 flex-col gap-1.5">
                     <label className="cursor-pointer rounded-lg border border-gray-200 px-2.5 py-1.5 text-[11px] font-medium text-gray-600 hover:bg-gray-50">
                       {vitrineBusy === i ? "Envoi…" : "Importer"}
@@ -515,18 +536,23 @@ export default function HomepageCustomizePage() {
 
             {(settings.avis ?? []).map((a, i) => (
               <div key={i} className="space-y-2 rounded-xl border border-gray-100 p-3">
-                <div className="flex gap-2">
+                {/* Quatre champs sur une seule ligne : sur un téléphone,
+                    chacun tombait à 62 px de large — assez pour deux
+                    lettres. Ils passent maintenant à la ligne, avec une
+                    largeur plancher en dessous de laquelle ils ne se
+                    laissent plus comprimer. */}
+                <div className="flex flex-wrap items-center gap-2">
                   <Input
                     value={a.nom}
                     onChange={e => modifierAvis(i, { nom: e.target.value })}
                     placeholder="Prénom Nom"
-                    className="h-8 text-sm"
+                    className="h-8 min-w-[10rem] flex-1 text-sm"
                   />
                   <Input
                     value={a.role ?? ""}
                     onChange={e => modifierAvis(i, { role: e.target.value })}
                     placeholder="Fonction · Organisme"
-                    className="h-8 text-sm"
+                    className="h-8 min-w-[12rem] flex-[2] text-sm"
                   />
                   <select
                     value={a.note ?? 5}
@@ -691,9 +717,14 @@ export default function HomepageCustomizePage() {
           </p>
         )}
 
-        <div className="flex justify-end gap-3 pb-4">
+        {/* `flex-wrap` : sur un téléphone, ces deux boutons côte à côte
+            dépassaient le bord droit de l'écran — le libellé du premier est
+            long, et rien ne l'autorisait à passer à la ligne. */}
+        <div className="flex flex-wrap justify-end gap-3 pb-4">
           <Button variant="outline" onClick={handleReset} className="gap-1.5">
-            <RefreshCw className="h-4 w-4" /> Réinitialiser les valeurs par défaut
+            <RefreshCw className="h-4 w-4" />
+            <span className="hidden sm:inline">Réinitialiser les valeurs par défaut</span>
+            <span className="sm:hidden">Réinitialiser</span>
           </Button>
           <Button onClick={handleSave} className="gap-1.5 bg-[#0f1f3d] px-6 text-white hover:bg-[#1a3060]">
             {saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}

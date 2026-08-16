@@ -124,6 +124,8 @@ export function ImageCharte({
   accent,
   className,
   imgClassName,
+  arrondi = "rounded-2xl",
+  entiere = false,
   /** Intensité du voile sombre du bas, 0 à 1. */
   fondu = 0.75,
   priorite = false,
@@ -137,6 +139,17 @@ export function ImageCharte({
   accent: string;
   className?: string;
   imgClassName?: string;
+  /** Classe d'arrondi des coins — appliquée dans tous les modes. */
+  arrondi?: string;
+  /**
+   * Montrer l'image ENTIÈRE plutôt que remplir le cadre.
+   *
+   * Par défaut une image est recadrée pour occuper tout le cadre : c'est
+   * ce qu'on veut d'une photographie, dont on peut couper les bords sans
+   * rien perdre. Une infographie, un schéma, une illustration au contraire
+   * ne survivent pas au recadrage — on leur coupe la moitié du propos.
+   */
+  entiere?: boolean;
   fondu?: number;
   priorite?: boolean;
   /** Appelé si le fichier est introuvable — permet de retomber sur un repli. */
@@ -159,7 +172,11 @@ export function ImageCharte({
         loading={priorite ? "eager" : "lazy"}
         decoding="async"
         onError={onErreur}
-        className={cn("h-full w-full object-cover", imgClassName)}
+        className={cn(
+          "h-full w-full",
+          entiere ? "object-contain" : "object-cover",
+          imgClassName
+        )}
         style={{
           filter:
             filtre === "aucun"
@@ -234,17 +251,27 @@ export function ImageCharte({
     </>
   );
 
-  // Sans estompe : un seul cadre, rogné et arrondi comme avant.
+  // Sans estompe : un seul cadre, rogné et arrondi.
   if (!dissoute) {
-    return <div className={cn("relative overflow-hidden", className)}>{contenu}</div>;
+    return (
+      <div className={cn("relative overflow-hidden", arrondi, className)}>{contenu}</div>
+    );
   }
 
-  // Avec estompe : deux cadres imbriqués, un masque par direction. Ni
-  // `overflow-hidden` ni arrondi — le masque EST le bord.
+  // Avec estompe : les masques sur les cadres extérieurs, l'arrondi et le
+  // rognage sur le cadre intérieur.
+  //
+  // L'ordre compte. Un `overflow-hidden` place sur l'element qui porte le
+  // masque n'arrondirait rien : le masque s'applique au rendu final du
+  // sous-arbre, une fois le rognage fait. En le descendant d'un cran, les
+  // coins sont arrondis d'abord, puis l'ensemble s'efface — et les deux
+  // effets cohabitent au lieu de s'annuler.
   return (
     <div className={cn("relative", className)} style={styleMasque(masque.v)}>
       <div className="relative h-full w-full" style={styleMasque(masque.h)}>
-        {contenu}
+        <div className={cn("relative h-full w-full overflow-hidden", arrondi)}>
+          {contenu}
+        </div>
       </div>
     </div>
   );

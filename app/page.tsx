@@ -143,6 +143,7 @@ export default function Accueil() {
           <Vitrine
             accent={accent}
             images={reglages.vitrineImages}
+            entieres={reglages.vitrineEntiere}
             filtre={reglages.vitrineFiltre ?? "nuit"}
             estompe={reglages.vitrineEstompe ?? "halo"}
           />

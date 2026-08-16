@@ -37,18 +37,36 @@ const LARGEURS: Record<NonNullable<PageBlock["blockWidth"]>, string> = {
   pleine:  "w-full px-4 sm:px-8",
 };
 
-export function BlockRenderer({ blocks }: { blocks: PageBlock[] }) {
+/**
+ * `sombre` : la page hôte est-elle sur fond noir ?
+ *
+ * Les blocs étaient composés pour un fond clair — titres bleu nuit, texte
+ * gris foncé. Posés sur le noir, ils devenaient illisibles, et une simple
+ * classe `prose-invert` sur le parent n'y changeait rien : les couleurs
+ * sont écrites ici même, sur chaque bloc, et rien ne les surchargeait.
+ *
+ * Les blocs qui portent DÉJÀ leurs propres couleurs — bandeau, FAQ,
+ * bandeau de section — ne sont pas touchés : ce sont des choix du
+ * rédacteur, pas des valeurs par défaut à corriger.
+ */
+export function BlockRenderer({
+  blocks,
+  sombre = false,
+}: {
+  blocks: PageBlock[];
+  sombre?: boolean;
+}) {
   if (!blocks.length) return null;
   return (
     <div className="space-y-8">
       {blocks.map((block) => (
-        <BlockItem key={block.id} block={block} />
+        <BlockItem key={block.id} block={block} sombre={sombre} />
       ))}
     </div>
   );
 }
 
-function BlockItem({ block }: { block: PageBlock }) {
+function BlockItem({ block, sombre }: { block: PageBlock; sombre: boolean }) {
   // ── Styles communs ──────────────────────────────────────────────────────────
   const wrapStyle: React.CSSProperties = {};
   if (block.blockFont)     wrapStyle.fontFamily = block.blockFont;
@@ -66,7 +84,7 @@ function BlockItem({ block }: { block: PageBlock }) {
   const largeur = block.blockWidth ?? "contenu";
   const hasBg = Boolean(block.blockBgType && block.blockBgType !== "none");
   const habille = Object.keys(wrapStyle).length > 0 || py || px;
-  const contenu = renderBlockContent(block);
+  const contenu = renderBlockContent(block, sombre);
 
   // ── Pleine page : le fond déborde, le contenu garde une marge ───────────
   //
@@ -96,13 +114,13 @@ function BlockItem({ block }: { block: PageBlock }) {
   );
 }
 
-function renderBlockContent(block: PageBlock): React.ReactNode {
+function renderBlockContent(block: PageBlock, sombre: boolean): React.ReactNode {
   switch (block.type) {
 
     case "heading": {
       const lvl   = block.level ?? 2;
       const sizes = { 1: "text-4xl font-extrabold tracking-tight", 2: "text-3xl font-bold", 3: "text-2xl font-semibold" };
-      const cls   = `${sizes[lvl as 1|2|3] ?? sizes[2]} text-[#0f1f3d]`;
+      const cls   = `${sizes[lvl as 1|2|3] ?? sizes[2]} ${sombre ? "text-white" : "text-[#0f1f3d]"}`;
       const inner = block.html
         ? <span dangerouslySetInnerHTML={{ __html: block.html }} />
         : block.text;
@@ -115,13 +133,13 @@ function renderBlockContent(block: PageBlock): React.ReactNode {
       if (block.html) {
         return (
           <div
-            className="leading-relaxed text-gray-700 prose prose-sm max-w-none"
+            className={`leading-relaxed prose prose-sm max-w-none ${sombre ? "text-white/70 prose-invert" : "text-gray-700"}`}
             dangerouslySetInnerHTML={{ __html: block.html }}
           />
         );
       }
       return (
-        <p className="whitespace-pre-wrap leading-relaxed text-gray-700">
+        <p className={`whitespace-pre-wrap leading-relaxed ${sombre ? "text-white/70" : "text-gray-700"}`}>
           {block.text}
         </p>
       );
@@ -146,7 +164,7 @@ function renderBlockContent(block: PageBlock): React.ReactNode {
               <img src={block.imageSrc2} alt={block.imageAlt2 ?? ""} className="w-full rounded-2xl border object-cover" />
             </div>
             {block.caption && (
-              <figcaption className="mt-2 text-center text-sm text-gray-500 col-span-2 w-full">
+              <figcaption className={`mt-2 text-center text-sm col-span-2 w-full ${sombre ? "text-white/45" : "text-gray-500"}`}>
                 {block.caption}
               </figcaption>
             )}
@@ -163,7 +181,7 @@ function renderBlockContent(block: PageBlock): React.ReactNode {
               className="w-full rounded-2xl border object-cover"
             />
             {block.caption && (
-              <figcaption className="mt-2 text-center text-sm text-gray-500">
+              <figcaption className={`mt-2 text-center text-sm ${sombre ? "text-white/45" : "text-gray-500"}`}>
                 {block.caption}
               </figcaption>
             )}
@@ -232,7 +250,7 @@ function renderBlockContent(block: PageBlock): React.ReactNode {
       );
 
     case "divider": {
-      const dColor = block.dividerColor ?? "#e5e7eb";
+      const dColor = block.dividerColor ?? (sombre ? "rgba(255,255,255,0.14)" : "#e5e7eb");
       const dThick = block.dividerThickness ?? 1;
       const dWidth = block.dividerWidth ?? 100;
       return (
@@ -263,7 +281,7 @@ function renderBlockContent(block: PageBlock): React.ReactNode {
     }
 
     case "faq":
-      return <FaqBlock block={block} />;
+      return <FaqBlock block={block} sombre={sombre} />;
 
     case "iframe": {
       const url = block.iframeUrl ?? "";
@@ -325,15 +343,15 @@ function renderBlockContent(block: PageBlock): React.ReactNode {
 }
 
 // ── Bloc FAQ accordéon (interactif) ───────────────────────────────────────────
-function FaqBlock({ block }: { block: PageBlock }) {
+function FaqBlock({ block, sombre }: { block: PageBlock; sombre: boolean }) {
   const [openId, setOpenId] = React.useState<string | null>(null);
   const items = block.faqItems ?? [];
   if (!items.length) return null;
 
   const accentColor   = block.faqAccentColor   ?? "#f97316";
-  const bgColor       = block.faqBgColor       ?? "#f8fafc";
-  const questionColor = block.faqQuestionColor ?? "#0f1f3d";
-  const answerColor   = block.faqAnswerColor   ?? "#374151";
+  const bgColor       = block.faqBgColor       ?? (sombre ? "rgba(255,255,255,0.03)" : "#f8fafc");
+  const questionColor = block.faqQuestionColor ?? (sombre ? "#ffffff" : "#0f1f3d");
+  const answerColor   = block.faqAnswerColor   ?? (sombre ? "rgba(255,255,255,0.62)" : "#374151");
   const questionFont  = block.faqQuestionFont  ?? "inherit";
 
   return (

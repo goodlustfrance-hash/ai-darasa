@@ -323,7 +323,7 @@ export function PiedDePageSite({ societe = "AI Darasa" }: { societe?: string }) 
           <Link href="/contact" className="transition-colors hover:text-white">Contact</Link>
           <Link href="/faq" className="transition-colors hover:text-white">FAQ</Link>
           <Link href="/login" className="transition-colors hover:text-white">Connexion</Link>
-          <Link href="/terms" className="transition-colors hover:text-white">Conditions</Link>
+          <Link href="/terms" className="transition-colors hover:text-white">Mentions légales</Link>
           <Link href="/privacy" className="transition-colors hover:text-white">Confidentialité</Link>
         </nav>
 

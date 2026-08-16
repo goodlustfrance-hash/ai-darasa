@@ -66,6 +66,14 @@ export interface HomepageSettings {
    */
   vitrineEstompe?: "aucune" | "bas" | "bords" | "halo";
   /**
+   * Par panneau : montrer l'image ENTIÈRE plutôt que la recadrer.
+   *
+   * Une photographie supporte le recadrage — on lui coupe les bords sans
+   * rien perdre. Une infographie ou un schéma, non : on lui coupe la
+   * moitié du propos. D'où un réglage par image et pas un réglage global.
+   */
+  vitrineEntiere?: boolean[];
+  /**
    * Avis affichés dans le bandeau défilant de la page d'accueil.
    *
    * Vide par défaut, et le bandeau ne s'affiche pas tant qu'il l'est.
