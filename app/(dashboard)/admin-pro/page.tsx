@@ -6,6 +6,7 @@ import { BookOpen, Copy, GraduationCap, Plus, Sparkles, Trash2, Users } from "lu
 import { PageTransition, StaggerContainer, StaggerItem } from "@/components/animations";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { origineCanonique } from "@/lib/origine";
 import { CourseCard } from "@/components/course-card";
 import { NewCourseDialog } from "@/components/new-course-dialog";
 import { fetchCourses } from "@/lib/course-service";
@@ -37,7 +38,7 @@ export default function AdminProPage() {
 
   function shareUrl(course: Course) {
     // `www.` retiré : le site répond sur les deux noms, un seul fait foi.
-    const origine = window.location.origin.replace("://www.", "://");
+    const origine = origineCanonique();
     const url = `${origine}${cheminFormation({ id: course.id, slug: course.slug, organismeSlug: course.org_slug })}`;
     navigator.clipboard.writeText(url).then(() => {
       setCopiedId(course.id);

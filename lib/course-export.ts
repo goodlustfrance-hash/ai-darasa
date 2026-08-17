@@ -2,6 +2,7 @@
 
 import { blockStyleToInline } from "./block-style";
 import { enTexte } from "./normaliser-blocs";
+import { origineCanonique } from "./origine";
 import { sanitizeHtml } from "./sanitize";
 import { DEFAULT_VOICE_SETTINGS } from "./speech";
 import type { Course, LessonBlock } from "./types";
@@ -629,7 +630,7 @@ export async function downloadCourseHtml(
   marque: OptionsExport = {},
   onAvancement?: (a: AvancementAudio) => void
 ) {
-  const appUrl = typeof window !== "undefined" ? window.location.origin : "";
+  const appUrl = origineCanonique();
   const pistes = await genererAudioExport(course, onAvancement);
   // Fichier unique : les pistes deviennent des adresses `data:`.
   const audio = Object.fromEntries(

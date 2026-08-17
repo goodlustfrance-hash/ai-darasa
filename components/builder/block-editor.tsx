@@ -44,6 +44,7 @@ import { RichTextEditor } from "@/components/builder/rich-text-editor";
 import { FONTS, FONT_CATEGORIES } from "@/lib/fonts";
 import { blockMarginStyle, blockStyleToCss } from "@/lib/block-style";
 import { MAX_UPLOAD_BYTES, uploadFile, type UploadedFile } from "@/lib/media-upload";
+import { origineCanonique } from "@/lib/origine";
 import type { BlockStyle, BlockType, LessonBlock, QuizBlock } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -73,9 +74,8 @@ const VOICEABLE: BlockType[] = ["heading", "text", "quiz", "image"];
  * La visionneuse Microsoft va chercher le document elle-même : elle a
  * besoin d'une adresse complète, pas d'un chemin relatif.
  */
-function origineSite(): string {
-  return typeof window === "undefined" ? "" : window.location.origin;
-}
+// Réexport local : le reste du fichier appelle `origineSite()`.
+const origineSite = origineCanonique;
 
 function newBlock(type: BlockType): LessonBlock {
   const id = `blk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;

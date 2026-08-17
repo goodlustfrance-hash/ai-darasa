@@ -7,6 +7,7 @@ import { CheckCircle2, FileText, Pause, Play, XCircle } from "lucide-react";
 // AnimatePresence/motion used by QuizView
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { origineCanonique } from "@/lib/origine";
 import { sourceDiapos } from "@/lib/slides";
 import type { LessonBlock, QuizBlock } from "@/lib/types";
 import { blockMarginStyle, blockStyleToCss } from "@/lib/block-style";
@@ -195,11 +196,7 @@ function BlockView({
           )}
           {block.url ? (
             <iframe
-              src={sourceDiapos(
-                block.url,
-                block.format ?? "auto",
-                typeof window === "undefined" ? "" : window.location.origin
-              )}
+              src={sourceDiapos(block.url, block.format ?? "auto", origineCanonique())}
               title={block.title ?? "Diapositives"}
               className="block w-full bg-white"
               style={{ height: hauteur, border: 0 }}

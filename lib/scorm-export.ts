@@ -1,4 +1,5 @@
 import type { Course } from "@/lib/types";
+import { origineCanonique } from "./origine";
 import { buildStandaloneHtml, type OptionsExport } from "./course-export";
 import { genererAudioExport, type AvancementAudio } from "./export-audio";
 
@@ -172,7 +173,7 @@ export async function downloadCourseScorm(
   // L'URL de l'application est indispensable : une fois le paquet déposé dans
   // un LMS, c'est la seule adresse par laquelle il peut encore joindre
   // /api/ai/tts. Sans elle, la voix off était systématiquement absente.
-  const appUrl = typeof window !== "undefined" ? window.location.origin : "";
+  const appUrl = origineCanonique();
   const baseHtml = buildStandaloneHtml(course, brandName, appUrl, { ...marque, audio });
 
   // Ce script cherche d'abord l'API dans les frames parentes (fournie par le LMS),

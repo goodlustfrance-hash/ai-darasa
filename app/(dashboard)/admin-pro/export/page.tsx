@@ -12,6 +12,7 @@ import { downloadCourseHtml } from "@/lib/course-export";
 import type { AvancementAudio } from "@/lib/export-audio";
 import { downloadCourseScorm } from "@/lib/scorm-export";
 import { fetchCourse, fetchCourses } from "@/lib/course-service";
+import { origineCanonique } from "@/lib/origine";
 import { cheminFormation } from "@/lib/slug";
 import type { Course } from "@/lib/types";
 
@@ -92,7 +93,7 @@ export default function ExportPage() {
   // quel, et Google traite les deux noms comme deux sites distincts.
   const [appUrl, setAppUrl] = React.useState("https://aidarasa.com");
   React.useEffect(() => {
-    setAppUrl(window.location.origin.replace("://www.", "://"));
+    setAppUrl(origineCanonique());
   }, []);
 
   // Adresse publique de la formation choisie, lisible quand elle en a une.
