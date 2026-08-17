@@ -290,10 +290,30 @@ export function Compteur({ valeur, className }: { valeur: number; className?: st
   // Séparateur de milliers français : espace insécable fine.
   const texte = new Intl.NumberFormat("fr-FR").format(Math.round(valeur));
 
-  if (sansMouvement) return <span className={className}>{texte}</span>;
+  // `dir="ltr"` n'est pas décoratif : il est INDISPENSABLE en arabe.
+  //
+  // Chaque chiffre est rendu dans sa propre boîte, pour pouvoir le faire
+  // défiler. Ce ne sont donc plus des caractères mais des éléments de flex —
+  // et un conteneur flex en `rtl` dispose ses enfants de DROITE À GAUCHE.
+  // Les chiffres se retrouvaient posés à l'envers : « 290 » s'affichait
+  // « 092 », et « 1 990 » devenait « 099 1 ». Les tarifs de la page d'accueil
+  // étaient donc faux pour tout visiteur arabophone.
+  //
+  // L'algorithme bidirectionnel d'Unicode, lui, n'y était pour rien : sur du
+  // vrai texte il place correctement les nombres, comme le fait la page
+  // /tarifs. Le découpage en boîtes le court-circuite, et il faut alors
+  // rétablir soi-même le sens de lecture. Un nombre s'écrit de gauche à
+  // droite dans toutes les langues, l'arabe compris.
+  if (sansMouvement) {
+    return (
+      <span dir="ltr" className={className}>
+        {texte}
+      </span>
+    );
+  }
 
   return (
-    <span className={cn("inline-flex tabular-nums", className)} aria-label={texte}>
+    <span dir="ltr" className={cn("inline-flex tabular-nums", className)} aria-label={texte}>
       {texte.split("").map((c, i) =>
         /\d/.test(c) ? (
           <Chiffre key={`${i}-${texte.length}`} valeur={Number(c)} />
