@@ -36,8 +36,16 @@ function TrouNoir() {
             "radial-gradient(circle, transparent 32%, #000 44%, #000 62%, transparent 72%)",
           filter: "blur(22px)",
         }}
-        animate={sansMouvement ? undefined : { rotate: 360 }}
-        transition={{ duration: 42, repeat: Infinity, ease: "linear" }}
+        // Sans mouvement, le disque ne tourne plus : il rougeoie. La rotation
+        // est la forme d'animation la plus mal supportée — un objet circulaire
+        // qui tourne suffit à donner le vertige. Une variation de luminosité,
+        // non.
+        animate={sansMouvement ? { opacity: [0.24, 0.46, 0.24] } : { rotate: 360 }}
+        transition={
+          sansMouvement
+            ? { duration: 11, repeat: Infinity, ease: "easeInOut" }
+            : { duration: 42, repeat: Infinity, ease: "linear" }
+        }
       />
       {/* Le puits lui-même : assombrit le centre pour creuser l'image. */}
       <div

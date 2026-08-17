@@ -19,8 +19,18 @@ import { cn } from "@/lib/utils";
 // surtout quatre endroits où oublier `prefers-reduced-motion`.
 //
 // Ce réglage système n'est pas une préférence esthétique : il est coché par
-// des personnes que le mouvement rend malades. Chaque composant d'ici le
-// respecte — l'élément arrive à son état final, sans le trajet.
+// des personnes que le mouvement rend malades.
+//
+// Mais « sans mouvement » ne veut pas dire « sans vie ». Ce qui rend malade,
+// c'est le DÉPLACEMENT — un objet qui traverse l'écran, tourne, ou remonte
+// plus vite que la page. Un changement d'opacité ne déplace rien : l'œil
+// n'a aucun trajet à suivre, et les recommandations d'accessibilité le
+// tolèrent explicitement.
+//
+// La règle appliquée partout est donc : les fondus restent, les trajets
+// partent. Une page qui n'anime plus rien du tout a l'air cassée, et
+// c'était le cas — sur un portable où Windows avait coupé les effets
+// d'animation, l'accueil était entièrement figé.
 // ============================================================
 
 /** Ressort commun : doux, sans rebond parasite. */
@@ -46,12 +56,18 @@ export function Reveal({
   return (
     <motion.div
       className={className}
-      initial={sansMouvement ? { opacity: 1 } : { opacity: 0, y }}
+      // Le fondu a lieu dans les deux cas. Seule la remontée disparaît :
+      // c'est elle, et elle seule, qui pose problème.
+      initial={{ opacity: 0, y: sansMouvement ? 0 : y }}
       whileInView={{ opacity: 1, y: 0 }}
       // `once` : sans lui, remonter la page rejoue toute l'animation et
       // la lecture devient une fête foraine.
       viewport={{ once: true, margin: "-80px" }}
-      transition={{ ...RESSORT, delay: sansMouvement ? 0 : delay }}
+      transition={
+        sansMouvement
+          ? { duration: 0.55, ease: "easeOut", delay: delay * 0.6 }
+          : { ...RESSORT, delay }
+      }
     >
       {children}
     </motion.div>
@@ -92,7 +108,23 @@ export function TitreRevele({
   const sansMouvement = useReducedMotion();
   const mots = texte.split(" ");
 
-  if (sansMouvement) return <Balise className={className}>{texte}</Balise>;
+  // Sans mouvement, le titre ne se construit plus mot à mot — mais il
+  // n'apparaît pas non plus d'un bloc, déjà là avant qu'on ait regardé.
+  // Il monte en lumière : c'est le premier élément vu de la page, et son
+  // arrivée donne le ton du reste.
+  if (sansMouvement) {
+    const BaliseAnimee = Balise === "h2" ? motion.h2 : motion.h1;
+    return (
+      <BaliseAnimee
+        className={className}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.7, ease: "easeOut" }}
+      >
+        {texte}
+      </BaliseAnimee>
+    );
+  }
 
   return (
     <Balise className={className}>

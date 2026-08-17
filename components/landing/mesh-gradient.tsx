@@ -89,17 +89,30 @@ export function DegradeOrganique({
             left: t.depart.x,
             top: t.depart.y,
           }}
+          // Sans mouvement, les taches ne dérivent plus — elles respirent.
+          // Le fond reste vivant sans qu'aucune forme ne traverse l'écran,
+          // ce qui est exactement ce que le réglage demande d'éviter.
           animate={
             sansMouvement
-              ? undefined
+              ? { opacity: [0.38 * intensite, 0.62 * intensite, 0.38 * intensite] }
               : { left: t.trajet.x, top: t.trajet.y }
           }
-          transition={{
-            duration: t.duree,
-            repeat: Infinity,
-            ease: "easeInOut",
-            times: [0, 0.33, 0.66, 1],
-          }}
+          transition={
+            sansMouvement
+              ? {
+                  // Décalé d'une tache à l'autre : en phase, les trois
+                  // pulseraient ensemble et le fond clignoterait.
+                  duration: 14 + i * 3,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }
+              : {
+                  duration: t.duree,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                  times: [0, 0.33, 0.66, 1],
+                }
+          }
         />
       ))}
 

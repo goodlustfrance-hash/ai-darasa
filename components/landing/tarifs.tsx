@@ -296,9 +296,18 @@ function BanniereAVie({
             background:
               "linear-gradient(100deg, transparent, rgba(212,175,55,.14) 45%, rgba(255,255,255,.06) 55%, transparent)",
           }}
-          initial={{ left: "-35%" }}
-          animate={sansMouvement ? undefined : { left: ["-35%", "115%"] }}
-          transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", repeatDelay: 3 }}
+          // Sans mouvement, le reflet ne traverse plus : il se pose au tiers
+          // de la carte et s'allume par intermittence. L'or reste vivant,
+          // rien ne bouge.
+          initial={{ left: sansMouvement ? "34%" : "-35%" }}
+          animate={
+            sansMouvement ? { opacity: [0.3, 1, 0.3] } : { left: ["-35%", "115%"] }
+          }
+          transition={
+            sansMouvement
+              ? { duration: 9, repeat: Infinity, ease: "easeInOut" }
+              : { duration: 7, repeat: Infinity, ease: "easeInOut", repeatDelay: 3 }
+          }
         />
 
         <div className="relative grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
