@@ -1,12 +1,17 @@
 Licence propriétaire — AI Darasa
 
-Copyright (c) 2026. Tous droits réservés.
+Copyright (c) 2026 {DÉNOMINATION SOCIALE}, {FORME JURIDIQUE} au capital de
+{CAPITAL} euros, immatriculée au Registre du commerce et des sociétés de
+{VILLE DU RCS} sous le numéro {NUMÉRO RCS}, dont le siège social est situé
+{ADRESSE DU SIÈGE SOCIAL}.
 
-Ce logiciel et son code source sont la propriété exclusive de leur titulaire.
-Ils ne sont pas publiés sous licence libre.
+Tous droits réservés.
 
-Sont interdits, en l'absence d'une autorisation écrite préalable du titulaire
-des droits :
+Ce logiciel et son code source sont la propriété exclusive de la société
+désignée ci-dessus. Ils ne sont pas publiés sous licence libre.
+
+Sont interdits, en l'absence d'une autorisation écrite préalable de la société
+titulaire des droits :
 
   - la copie, la reproduction ou la conservation de tout ou partie du code
     source, sur quelque support que ce soit ;
@@ -26,17 +31,39 @@ signé, qui précise seul l'étendue des droits transmis.
 
 LE LOGICIEL EST FOURNI « EN L'ÉTAT », SANS GARANTIE D'AUCUNE SORTE, EXPRESSE
 OU IMPLICITE, NOTAMMENT SANS GARANTIE DE QUALITÉ MARCHANDE, D'ADÉQUATION À UN
-USAGE PARTICULIER OU D'ABSENCE DE CONTREFAÇON. LE TITULAIRE DES DROITS NE
-POURRA ÊTRE TENU RESPONSABLE D'AUCUNE RÉCLAMATION, D'AUCUN DOMMAGE NI D'AUCUNE
-AUTRE RESPONSABILITÉ, CONTRACTUELLE OU DÉLICTUELLE, LIÉS AU LOGICIEL OU À SON
-UTILISATION.
+USAGE PARTICULIER OU D'ABSENCE DE CONTREFAÇON. LA SOCIÉTÉ TITULAIRE DES DROITS
+NE POURRA ÊTRE TENUE RESPONSABLE D'AUCUNE RÉCLAMATION, D'AUCUN DOMMAGE NI
+D'AUCUNE AUTRE RESPONSABILITÉ, CONTRACTUELLE OU DÉLICTUELLE, LIÉS AU LOGICIEL
+OU À SON UTILISATION.
 
 Ce logiciel intègre des composants tiers distribués sous leurs propres
 licences libres, dont les termes demeurent applicables ; la présente licence
 ne porte que sur le code original du projet.
 
----
+Contact : {ADRESSE ÉLECTRONIQUE DE CONTACT}
 
-À COMPLÉTER AVANT DIFFUSION : remplacer « leur titulaire » par la personne ou
-la société titulaire des droits, et vérifier la mention auprès d'un conseil
-juridique si le logiciel est mis en vente.
+===============================================================================
+À COMPLÉTER AVANT TOUTE DIFFUSION DU DÉPÔT
+
+Remplacer les six mentions entre accolades par les informations figurant sur
+l'extrait Kbis de la société :
+
+  {DÉNOMINATION SOCIALE}        ex. SOFTWARE4U
+  {FORME JURIDIQUE}             ex. SASU, SARL, SAS
+  {CAPITAL}                     ex. 1 000
+  {VILLE DU RCS}                ex. Paris
+  {NUMÉRO RCS}                  ex. 123 456 789
+  {ADRESSE DU SIÈGE SOCIAL}     celle du Kbis, pas une adresse de correspondance
+  {ADRESSE ÉLECTRONIQUE DE CONTACT}
+
+L'année 2026 est celle de la première publication du logiciel : elle ne doit
+pas être actualisée les années suivantes.
+
+Si le code a été écrit avant la création de la société, ou par une personne
+qui n'en était pas salariée, les droits ne lui appartiennent pas
+automatiquement : un acte de cession écrit est alors nécessaire pour que la
+société puisse valablement les céder à son tour. C'est le premier point qu'un
+acheteur fera vérifier.
+
+Supprimer ce bloc une fois les mentions renseignées.
+===============================================================================
