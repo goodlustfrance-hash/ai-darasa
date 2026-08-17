@@ -831,11 +831,23 @@ function BlockFields({
           )}
 
           {block.url && (
-            <div className="overflow-hidden rounded-lg border" style={{ height: 220 }}>
+            <div className="overflow-hidden rounded-lg border">
+              {/* Aperçu du titre tel qu'il apparaîtra dans le cours : le
+                  panneau « Style » agit dessus, et le formateur doit pouvoir
+                  juger du résultat sans quitter l'éditeur. */}
+              {block.title && (
+                <div
+                  className="border-b bg-secondary/50 px-4 py-2"
+                  style={{ fontSize: 14, fontWeight: 500, ...blockStyleToCss(block.style) }}
+                >
+                  {block.title}
+                </div>
+              )}
               <iframe
                 src={sourceDiapos(block.url, block.format ?? "auto", origineSite())}
                 title={block.title ?? "Diapositives"}
-                className="h-full w-full"
+                className="w-full"
+                style={{ height: 220, border: 0 }}
                 allowFullScreen
               />
             </div>

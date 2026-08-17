@@ -80,8 +80,11 @@ function renderBlock(block: LessonBlock, cle = "", origineExport = ""): string {
       const src = sourceDiapos(block.url, block.format ?? "auto", origineExport);
       const hauteur = Math.max(block.height ?? 480, 240);
       const cadre = block.width ? ` style="width:${block.width}px;max-width:100%"` : "";
+      // Le titre porte la mise en forme choisie par le formateur, ici comme
+      // dans le lecteur : un cours exporté doit ressembler au cours en ligne.
+      const titreStyle = style ? ` style="${style}"` : "";
       return `<div class="blk doc"${cadre}>
-        ${block.title ? `<div class="doc-head">${esc(block.title)}</div>` : ""}
+        ${block.title ? `<div class="doc-head"${titreStyle}>${esc(block.title)}</div>` : ""}
         ${
           src
             ? `<iframe src="${esc(src)}" title="${esc(block.title ?? "Diapositives")}" style="height:${hauteur}px" allowfullscreen loading="lazy"></iframe>`

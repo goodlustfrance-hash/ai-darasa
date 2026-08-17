@@ -190,7 +190,18 @@ function BlockView({
           style={largeur ? { width: largeur, maxWidth: "100%" } : undefined}
         >
           {block.title && (
-            <div className="border-b bg-secondary/50 px-4 py-2 text-sm font-medium">
+            // Le style du bloc s'applique ICI, sur le titre.
+            //
+            // Les classes ne fixent plus que le fond et l'espacement : taille,
+            // police, couleur, graisse et alignement viennent du panneau
+            // « Style », comme sur un bloc de titre ordinaire. Elles étaient
+            // écrites en dur — `text-sm font-medium` — et l'emportaient sur
+            // les réglages du formateur, qui n'avaient donc aucun effet
+            // visible sur ce bloc.
+            <div
+              className="border-b bg-secondary/50 px-4 py-2"
+              style={{ fontSize: 14, fontWeight: 500, ...blockStyleToCss(block.style) }}
+            >
               {block.title}
             </div>
           )}
