@@ -71,16 +71,37 @@ export function sourceDiapos(
 
   const absolue = propre.startsWith("/") && origine ? `${origine}${propre}` : propre;
 
-  if (format === "pdf") return absolue;
+  if (format === "pdf") return affichagePdf(absolue);
   if (format === "web") return lienConnu(absolue) ?? absolue;
   if (format === "office") return visionneuseOffice(absolue);
 
   // Automatique : on reconnaît d'abord un service, puis une extension.
   const connu = lienConnu(absolue);
   if (connu) return connu;
-  if (EXTENSION_PDF.test(absolue)) return absolue;
+  if (EXTENSION_PDF.test(absolue)) return affichagePdf(absolue);
   if (EXTENSIONS_OFFICE.test(absolue)) return visionneuseOffice(absolue);
   return absolue;
+}
+
+/**
+ * Adresse d'un PDF présenté comme une planche de diapositives.
+ *
+ * Un PDF placé dans un cadre est pris en charge par la visionneuse du
+ * navigateur, qui pose sa propre barre d'outils sombre par-dessus :
+ * l'étudiant voyait un bandeau noir de contrôles là où il attendait des
+ * diapositives, et le document lui-même réduit à ce qu'il en restait.
+ *
+ * Ces paramètres demandent à la visionneuse de s'effacer et d'ajuster la
+ * page à la largeur du cadre. Ils ne font pas partie d'une norme : Chrome et
+ * Edge les respectent, Firefox les ignore sans dommage — il affiche alors le
+ * document avec sa propre barre, ce qui reste lisible.
+ *
+ * Une adresse qui porte déjà un fragment n'est pas touchée : elle vient
+ * alors de quelqu'un qui a choisi sa page ou son zoom, et le savait.
+ */
+function affichagePdf(absolue: string): string {
+  if (absolue.includes("#")) return absolue;
+  return `${absolue}#toolbar=0&navpanes=0&view=FitH`;
 }
 
 function visionneuseOffice(absolue: string): string {
@@ -117,3 +138,20 @@ export function natureDiapos(url: string, format: FormatDiapos = "auto"): string
 
 /** Extensions acceptées par le bouton d'import. */
 export const ACCEPT_DIAPOS = ".pdf,.ppt,.pptx,.pps,.ppsx,.odp";
+
+/**
+ * Format à retenir pour un fichier qu'on vient de choisir sur son poste.
+ *
+ * À appeler AU MOMENT DE L'IMPORT, tant qu'on tient le vrai nom du fichier.
+ * Ensuite il ne reste que l'adresse, et deviner à partir d'elle est fragile :
+ * les supports importés avant que l'adresse ne porte l'extension n'en ont
+ * aucune, et un lien collé à la main peut n'en avoir pas davantage.
+ *
+ * Rend « auto » quand l'extension n'apprend rien : mieux vaut laisser la
+ * détection habituelle faire son travail que de figer une erreur.
+ */
+export function formatDeFichier(nom: string): FormatDiapos {
+  if (EXTENSION_PDF.test(nom ?? "")) return "pdf";
+  if (EXTENSIONS_OFFICE.test(nom ?? "")) return "office";
+  return "auto";
+}

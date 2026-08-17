@@ -20,6 +20,20 @@ export const maxDuration = 60;
 /** Vercel refuse les requêtes au-delà de 4,5 Mo — on garde une marge. */
 const MAX_BYTES = 4 * 1024 * 1024;
 
+/**
+ * Extension du fichier, réduite à ce qui est sûr de figurer dans une adresse.
+ *
+ * Volontairement restrictive : seules des lettres et des chiffres, quatre
+ * signes au plus. Un nom de fichier venant du poste d'un utilisateur peut
+ * contenir n'importe quoi — plusieurs points, des accents, un point-virgule.
+ * Rien de tout cela n'a sa place dans une adresse, et une extension douteuse
+ * vaut moins qu'aucune.
+ */
+function extensionDe(nom: string): string {
+  const m = /\.([A-Za-z0-9]{1,4})$/.exec(nom ?? "");
+  return m ? `.${m[1].toLowerCase()}` : "";
+}
+
 export async function POST(req: NextRequest) {
   if (!isDbConfigured()) {
     return NextResponse.json({ error: "Base de données non configurée." }, { status: 503 });
@@ -59,8 +73,21 @@ export async function POST(req: NextRequest) {
       createdBy: me.id,
     });
 
+    // L'EXTENSION FAIT PARTIE DE L'ADRESSE.
+    //
+    // Elle n'est pas cosmétique : la visionneuse Microsoft, seule capable
+    // d'afficher un PowerPoint dans une page, va chercher le document
+    // elle-même et se fie à l'extension de l'adresse pour savoir quoi en
+    // faire. Sans elle, elle refuse le fichier — et le cadre reste vide.
+    //
+    // C'est aussi ce qui permet de reconnaître un PDF sans interroger la
+    // base : le bloc « Diapositives » ne dispose que de l'adresse pour
+    // choisir la bonne façon d'afficher.
+    //
+    // Les adresses déjà enregistrées dans les cours n'en ont pas ; la route
+    // de lecture accepte les deux formes, rien n'est à migrer.
     return NextResponse.json({
-      url: `/api/media/${id}`,
+      url: `/api/media/${id}${extensionDe(file.name)}`,
       name: file.name || "document",
       size: data.length,
       mime: file.type || "application/octet-stream",

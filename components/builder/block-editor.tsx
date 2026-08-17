@@ -32,7 +32,13 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ACCEPT_DIAPOS, natureDiapos, passeParUnTiers, sourceDiapos } from "@/lib/slides";
+import {
+  ACCEPT_DIAPOS,
+  formatDeFichier,
+  natureDiapos,
+  passeParUnTiers,
+  sourceDiapos,
+} from "@/lib/slides";
 import { Textarea } from "@/components/ui/textarea";
 import { RichTextEditor } from "@/components/builder/rich-text-editor";
 import { FONTS, FONT_CATEGORIES } from "@/lib/fonts";
@@ -746,7 +752,17 @@ function BlockFields({
               accept={ACCEPT_DIAPOS}
               label="Importer"
               onFile={(url, fichier) =>
-                onUpdate({ url, title: block.title || fichier.name })
+                // Le format est fixé ici plutôt que deviné plus tard : c'est
+                // le seul moment où l'on tient le VRAI nom du fichier. Une
+                // fois importé, il ne reste que son adresse, et un support
+                // dont l'adresse ne dit pas la nature s'afficherait de
+                // travers — un PowerPoint dans un cadre vide, un PDF sous la
+                // barre d'outils du navigateur.
+                onUpdate({
+                  url,
+                  title: block.title || fichier.name,
+                  format: formatDeFichier(fichier.name),
+                })
               }
             />
           </div>

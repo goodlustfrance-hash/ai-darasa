@@ -19,10 +19,20 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   }
 
   try {
+    // L'adresse porte désormais l'extension du fichier — `<uuid>.pptx` — pour
+    // que la visionneuse Microsoft accepte le document et que le bloc
+    // « Diapositives » sache quoi afficher. Elle ne fait pas partie de
+    // l'identifiant : on la retire avant d'interroger la base.
+    //
+    // Les deux formes sont acceptées. Les cours enregistrés avant ce
+    // changement portent des adresses sans extension, et doivent continuer
+    // de fonctionner sans qu'on touche à leurs données.
+    const id = params.id.replace(/\.[A-Za-z0-9]{1,4}$/, "");
+
     const [row] = await getDb()!
       .select()
       .from(schema.media)
-      .where(eq(schema.media.id, params.id))
+      .where(eq(schema.media.id, id))
       .limit(1);
 
     if (!row) return new NextResponse("Fichier introuvable.", { status: 404 });
