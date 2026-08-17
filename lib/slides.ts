@@ -105,7 +105,32 @@ function affichagePdf(absolue: string): string {
 }
 
 function visionneuseOffice(absolue: string): string {
-  return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(absolue)}`;
+  return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(
+    avecExtensionOffice(absolue)
+  )}`;
+}
+
+/**
+ * Force une extension sur l'adresse d'un fichier importé qui n'en a pas.
+ *
+ * La visionneuse Microsoft refuse un document dont l'adresse ne dit pas de
+ * quoi il s'agit : elle ne consulte pas le type déclaré par le serveur, elle
+ * lit la FIN DE L'ADRESSE. Sans extension, le cadre reste désespérément vide,
+ * sans message ni erreur.
+ *
+ * Les supports importés avant que l'adresse ne porte l'extension pointent
+ * tous vers `/api/media/<uuid>` tout court. Plutôt que d'exiger de les
+ * réimporter un par un, on ajoute ici l'extension qui manque : la route de
+ * lecture ignore ce suffixe et sert le fichier avec son vrai type.
+ *
+ * Réservé aux adresses servies par ce site. Sur un lien extérieur, ajouter
+ * quoi que ce soit produirait une adresse qui n'existe pas.
+ */
+function avecExtensionOffice(absolue: string): string {
+  if (!absolue.includes("/api/media/")) return absolue;
+  if (EXTENSIONS_OFFICE.test(absolue)) return absolue;
+  const [chemin, ...reste] = absolue.split(/([?#])/);
+  return `${chemin}.pptx${reste.join("")}`;
 }
 
 /**
