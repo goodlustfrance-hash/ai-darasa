@@ -70,7 +70,7 @@ function nomDeFichier(nom: string): string {
   return `inline; filename="${asciiSeul}"; filename*=UTF-8''${encodeURIComponent(propre)}`;
 }
 
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   if (!isDbConfigured()) {
     return new NextResponse("Base de données non configurée.", { status: 503 });
   }
@@ -94,17 +94,67 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 
     if (!row) return new NextResponse("Fichier introuvable.", { status: 404 });
 
-    return new NextResponse(new Uint8Array(row.data), {
-      headers: {
-        "Content-Type": typeReel(row.mime, row.name),
-        "Content-Length": String(row.size),
-        // Le contenu ne change jamais : l'identifiant est propre à ce fichier.
-        "Cache-Control": "public, max-age=31536000, immutable",
-        "Content-Disposition": nomDeFichier(row.name),
-        // Le téléchargement par plages sert aux visionneuses de documents,
-        // qui lisent parfois l'en-tête d'un fichier avant le reste.
-        "Accept-Ranges": "bytes",
-      },
+    const octets = new Uint8Array(row.data);
+    const communs = {
+      "Content-Type": typeReel(row.mime, row.name),
+      // Le contenu ne change jamais : l'identifiant est propre à ce fichier.
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "Content-Disposition": nomDeFichier(row.name),
+      "Accept-Ranges": "bytes",
+    };
+
+    // ── Téléchargement par plages ────────────────────────────────────────
+    //
+    // L'en-tête `Accept-Ranges` était posé sans que les plages soient
+    // servies : le serveur PROMETTAIT un découpage qu'il n'honorait pas.
+    // Une demande des 1 024 premiers octets recevait 200 et le fichier
+    // entier, au lieu de 206 et la portion attendue — et rien ne le
+    // signalait au client.
+    //
+    // Cela compte pour les documents Office : un lecteur OOXML commence par
+    // lire la FIN de l'archive, où le ZIP range son répertoire central, avant
+    // d'aller chercher les pièces une par une. S'il demande les derniers
+    // kilo-octets et reçoit le début du fichier, il ne trouve pas le
+    // répertoire et abandonne, sans erreur à afficher.
+    const plage = req.headers.get("range");
+    const m = plage ? /^bytes=(\d*)-(\d*)$/.exec(plage.trim()) : null;
+
+    if (m && (m[1] !== "" || m[2] !== "")) {
+      const taille = octets.length;
+      let debut: number;
+      let fin: number;
+
+      if (m[1] === "") {
+        // `bytes=-2048` : les N DERNIERS octets, la forme qu'emploie
+        // justement un lecteur de ZIP.
+        const derniers = Number(m[2]);
+        debut = Math.max(0, taille - derniers);
+        fin = taille - 1;
+      } else {
+        debut = Number(m[1]);
+        fin = m[2] === "" ? taille - 1 : Math.min(Number(m[2]), taille - 1);
+      }
+
+      if (debut > fin || debut >= taille) {
+        return new NextResponse("Plage demandée hors du fichier.", {
+          status: 416,
+          headers: { ...communs, "Content-Range": `bytes */${taille}` },
+        });
+      }
+
+      const morceau = octets.subarray(debut, fin + 1);
+      return new NextResponse(morceau, {
+        status: 206,
+        headers: {
+          ...communs,
+          "Content-Length": String(morceau.length),
+          "Content-Range": `bytes ${debut}-${fin}/${taille}`,
+        },
+      });
+    }
+
+    return new NextResponse(octets, {
+      headers: { ...communs, "Content-Length": String(row.size) },
     });
   } catch (e) {
     console.error("media GET error:", e);
