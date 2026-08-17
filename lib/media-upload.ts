@@ -1,5 +1,7 @@
 "use client";
 
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_BYTES_DEMO, enMo } from "./limites-upload";
+
 // ============================================================
 // Import de fichier — une seule porte d'entrée pour l'interface.
 //
@@ -32,17 +34,28 @@ async function useDatabase(): Promise<boolean> {
   return dbMode;
 }
 
-/** Limite côté serveur (Vercel refuse les requêtes au-delà de 4,5 Mo). */
-export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+// Réexporté pour ne pas casser les appelants : la valeur, elle, vit
+// désormais dans un seul fichier — voir lib/limites-upload.ts.
+export { MAX_UPLOAD_BYTES };
 
 export async function uploadFile(file: File): Promise<UploadedFile> {
-  if (file.size > MAX_UPLOAD_BYTES) {
+  const avecBase = await useDatabase();
+  // Deux plafonds distincts : sans base, le fichier finit encodé dans le
+  // navigateur, où la place est bien plus étroite.
+  const plafond = avecBase ? MAX_UPLOAD_BYTES : MAX_UPLOAD_BYTES_DEMO;
+
+  if (file.size > plafond) {
     throw new UploadError(
-      `Fichier trop volumineux (${(file.size / 1024 / 1024).toFixed(1)} Mo, maximum 4 Mo). Compressez-le, ou hébergez-le ailleurs et collez son URL.`
+      `Fichier trop volumineux (${enMo(file.size)}, maximum ${enMo(plafond)}). ` +
+        (avecBase
+          ? // Surtout pas « compressez-le » : c'est ce conseil qui a produit
+            // des PowerPoint recompressés, illisibles par la visionneuse.
+            `Hébergez-le ailleurs — Google Drive, OneDrive, Canva — et collez son lien de partage.`
+          : `Le mode démonstration range les fichiers dans le navigateur, dont l'espace est limité.`)
     );
   }
 
-  if (await useDatabase()) {
+  if (avecBase) {
     const body = new FormData();
     body.append("file", file);
     const res = await fetch("/api/media", { method: "POST", body });

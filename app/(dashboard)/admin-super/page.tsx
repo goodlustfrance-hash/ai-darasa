@@ -324,7 +324,7 @@ export default function SuperAdminPage() {
                 La place disponible dépend de votre offre d&apos;hébergement, pas de la
                 plateforme : elle s&apos;augmente chez votre hébergeur de base de données.
                 Les fichiers importés (images, PDF, vidéos) pèsent le plus lourd — chacun
-                est limité à 4 Mo à l&apos;envoi.
+                est limité à 20 Mo à l&apos;envoi.
               </p>
             </>
           )}

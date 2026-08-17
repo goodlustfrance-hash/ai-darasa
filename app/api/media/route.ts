@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, requireProAdmin } from "@/lib/auth";
+import { MAX_UPLOAD_BYTES, enMo } from "@/lib/limites-upload";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,8 +18,9 @@ export const maxDuration = 60;
 // qu'une URL de quelques dizaines d'octets.
 // ============================================================
 
-/** Vercel refuse les requêtes au-delà de 4,5 Mo — on garde une marge. */
-const MAX_BYTES = 4 * 1024 * 1024;
+// La valeur vient de lib/limites-upload.ts : la dupliquer, c'est prendre le
+// risque que le client accepte ce que le serveur refusera.
+const MAX_BYTES = MAX_UPLOAD_BYTES;
 
 /**
  * Extension du fichier, réduite à ce qui est sûr de figurer dans une adresse.
@@ -54,7 +56,7 @@ export async function POST(req: NextRequest) {
     if (file.size > MAX_BYTES) {
       return NextResponse.json(
         {
-          error: `Fichier trop volumineux (${(file.size / 1024 / 1024).toFixed(1)} Mo, maximum 4 Mo). Compressez-le, ou hébergez-le ailleurs et collez son URL.`,
+          error: `Fichier trop volumineux (${enMo(file.size)}, maximum ${enMo(MAX_BYTES)}). Hébergez-le ailleurs — Google Drive, OneDrive, Canva — et collez son lien de partage.`,
         },
         { status: 413 }
       );

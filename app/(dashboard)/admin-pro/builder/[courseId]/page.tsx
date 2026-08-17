@@ -835,7 +835,7 @@ function AttachmentsEditor({
 
       <p className="mt-2 text-[11px] text-muted-foreground">
         Les étudiants pourront télécharger ces documents depuis le lecteur de cours.
-        Fichiers jusqu&apos;à 4 Mo ; au-delà, hébergez le document et collez son URL.
+        Fichiers jusqu&apos;à 20 Mo ; au-delà, hébergez le document et collez son lien de partage.
       </p>
     </div>
   );
