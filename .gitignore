@@ -15,3 +15,12 @@ _token.txt
 # Artefacts de compilation TypeScript ponctuelle a la racine
 /schema.js
 /index.js
+
+# Documents juridiques — ne jamais versionner un acte signe
+#
+# Le modele `legal/CESSION-DROITS.md` est suivi ; l acte COMPLETE et SIGNE ne
+# doit pas l etre : il porte le nom et l adresse personnelle du cedant, et sa
+# place est avec les registres de la societe.
+legal/*-signe.*
+legal/*-signed.*
+legal/*.pdf
