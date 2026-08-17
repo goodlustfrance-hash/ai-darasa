@@ -154,4 +154,7 @@ Next.js 14 (App Router) · React 18 · TypeScript · Tailwind CSS · shadcn/ui �
 
 ## Licence
 
-Logiciel propriétaire. Tous droits réservés — voir [LICENSE](LICENSE).
+Logiciel propriétaire. © 2026 Software4u LLC (Wyoming, États-Unis). Tous droits
+réservés — voir [LICENSE](LICENSE).
+
+Contact : contact@software4u.cloud

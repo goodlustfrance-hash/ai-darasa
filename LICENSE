@@ -1,17 +1,17 @@
 Licence propriétaire — AI Darasa
 
-Copyright (c) 2026 {NOM DE LA LLC}, société à responsabilité limitée
-(limited liability company) constituée selon les lois de l'État
-{ÉTAT DE CONSTITUTION}, États-Unis d'Amérique, dont l'établissement principal
-est situé {ADRESSE}.
+Copyright (c) 2026 Software4u LLC, société à responsabilité limitée
+(limited liability company) constituée selon les lois de l'État du Wyoming,
+États-Unis d'Amérique, dont le siège enregistré est situé
+30 N Gould St, Ste R, Sheridan, WY 82801, États-Unis.
 
 Tous droits réservés. / All rights reserved.
 
-Ce logiciel et son code source sont la propriété exclusive de la société
-désignée ci-dessus. Ils ne sont pas publiés sous licence libre.
+Ce logiciel et son code source sont la propriété exclusive de Software4u LLC.
+Ils ne sont pas publiés sous licence libre.
 
-Sont interdits, en l'absence d'une autorisation écrite préalable de la société
-titulaire des droits :
+Sont interdits, en l'absence d'une autorisation écrite préalable de
+Software4u LLC :
 
   - la copie, la reproduction ou la conservation de tout ou partie du code
     source, sur quelque support que ce soit ;
@@ -31,61 +31,16 @@ signé, qui précise seul l'étendue des droits transmis.
 
 LE LOGICIEL EST FOURNI « EN L'ÉTAT », SANS GARANTIE D'AUCUNE SORTE, EXPRESSE
 OU IMPLICITE, NOTAMMENT SANS GARANTIE DE QUALITÉ MARCHANDE, D'ADÉQUATION À UN
-USAGE PARTICULIER OU D'ABSENCE DE CONTREFAÇON. LA SOCIÉTÉ TITULAIRE DES DROITS
-NE POURRA ÊTRE TENUE RESPONSABLE D'AUCUNE RÉCLAMATION, D'AUCUN DOMMAGE NI
-D'AUCUNE AUTRE RESPONSABILITÉ, CONTRACTUELLE OU DÉLICTUELLE, LIÉS AU LOGICIEL
-OU À SON UTILISATION.
+USAGE PARTICULIER OU D'ABSENCE DE CONTREFAÇON. SOFTWARE4U LLC NE POURRA ÊTRE
+TENUE RESPONSABLE D'AUCUNE RÉCLAMATION, D'AUCUN DOMMAGE NI D'AUCUNE AUTRE
+RESPONSABILITÉ, CONTRACTUELLE OU DÉLICTUELLE, LIÉS AU LOGICIEL OU À SON
+UTILISATION.
 
 Ce logiciel intègre des composants tiers distribués sous leurs propres
 licences libres, dont les termes demeurent applicables ; la présente licence
 ne porte que sur le code original du projet.
 
-La présente licence est régie par les lois de l'État {ÉTAT DE CONSTITUTION},
-États-Unis d'Amérique, à l'exclusion de ses règles de conflit de lois.
+La présente licence est régie par les lois de l'État du Wyoming, États-Unis
+d'Amérique, à l'exclusion de ses règles de conflit de lois.
 
-Contact : {ADRESSE ÉLECTRONIQUE DE CONTACT}
-
-===============================================================================
-À COMPLÉTER AVANT TOUTE DIFFUSION DU DÉPÔT
-
-Le titulaire des droits est une LLC américaine. Une LLC n'a ni capital social,
-ni numéro RCS, ni Kbis : ces notions n'existent pas en droit américain. Ce qui
-l'identifie sans ambiguïté, c'est son NOM EXACT et son ÉTAT DE CONSTITUTION —
-deux LLC peuvent porter le même nom dans deux États différents.
-
-  {NOM DE LA LLC}            le nom exact déposé, terminaison comprise
-                             (« LLC », « L.L.C. » ou « Limited Liability
-                             Company » — reprendre la forme des statuts)
-  {ÉTAT DE CONSTITUTION}     Delaware, Wyoming, Floride… l'État où la LLC a
-                             été formée, PAS celui où l'on réside
-  {ADRESSE}                  établissement principal, ou à défaut l'adresse
-                             du registered agent
-  {ADRESSE ÉLECTRONIQUE DE CONTACT}
-
-Le numéro d'entité de l'État (file number, entity ID) peut être ajouté après
-le nom : utile, jamais obligatoire.
-
-L'année 2026 est celle de la première publication du logiciel : elle ne doit
-pas être actualisée les années suivantes.
-
-DEUX POINTS QU'UN ACHETEUR FERA VÉRIFIER
-
-1. Que la LLC détient bien les droits. Aux États-Unis, une œuvre appartient à
-   son auteur par défaut. Elle n'appartient à la société que si elle a été
-   créée par un salarié dans l'exercice de ses fonctions, ou si une cession
-   écrite l'a transférée. Un membre de LLC n'est pas automatiquement un
-   salarié : si le code a été écrit à titre personnel, même par le fondateur,
-   une cession signée est nécessaire pour que la LLC puisse le vendre.
-
-2. La langue du texte. Cette licence est en français parce que le produit
-   s'adresse au marché francophone. Un acheteur américain demandera
-   probablement une version anglaise faisant foi. Ne pas faire coexister deux
-   versions sans désigner celle qui prévaut : deux textes également
-   contraignants qui divergent d'un mot créent exactement le litige que la
-   licence est censée prévenir.
-
-Ce fichier n'est pas un avis juridique. Avant une cession, faites-le relire
-par un conseil admis dans l'État concerné.
-
-Supprimer ce bloc une fois les mentions renseignées.
-===============================================================================
+Contact : contact@software4u.cloud

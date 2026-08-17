@@ -155,7 +155,13 @@ Un en-tête rendu par le serveur rétablit intitulé, organisme, description et 
    `certbot --nginx -d aidarasa.com -d www.aidarasa.com`
 3. **Rédiger les mentions légales, les CGU et la politique de confidentialité.** Obligation légale, et signal de sérieux.
 4. **Révoquer les clés API exposées** — notamment la clé 21st.dev apparue en clair dans une commande.
-5. **Compléter la licence** : y inscrire le nom du titulaire des droits.
+5. **Vérifier que Software4u LLC détient bien les droits.** La licence la
+   désigne désormais comme titulaire. Encore faut-il que ce soit exact : aux
+   États-Unis, une œuvre appartient par défaut à son auteur, et un membre de
+   LLC n'est pas automatiquement un salarié. Si le code a été écrit à titre
+   personnel, une cession écrite vers la LLC est nécessaire — sans elle, la
+   société vendrait des droits qu'elle ne détient pas. C'est le premier
+   document que réclamera le conseil de l'acheteur.
 
 **Fortement recommandé**
 
