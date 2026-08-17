@@ -132,7 +132,18 @@ Après :  19 169 octets — 1 balise h1, description et objectifs présents dans
 
 Un en-tête rendu par le serveur rétablit intitulé, organisme, description et objectifs dès la première réponse. C'est un palliatif ciblé, pas le rendu serveur complet de la fiche.
 
-**`www` et le nom nu répondaient tous les deux 200**, sans redirection : pour un moteur, deux sites au contenu identique, dont l'autorité se partage. Le fichier `deploy/nginx-aidarasa.conf` redirige désormais `www` vers le nom nu en 301. **Cette correction n'est pas active tant que la configuration n'est pas appliquée sur le serveur.**
+**`www` et le nom nu répondaient tous les deux 200**, sans redirection : pour un moteur, deux sites au contenu identique, dont l'autorité se partage.
+
+Corrigé **et actif en production** depuis le 17 août 2026 — la redirection a dû être posée sur le port 443, et non sur le 80 : Certbot y installe lui-même un renvoi vers `https://$host`, si bien que `http://www` aboutissait à `https://www`, le site et non le nom nu.
+
+```
+https://www.aidarasa.com   -> 301  Location: https://aidarasa.com/
+chaîne complète            -> 1 saut, arrivée en 200
+https://aidarasa.com/      -> 200, aucune redirection (pas de boucle)
+/formations                -> Location: https://aidarasa.com/formations
+```
+
+Le chemin est conservé et le nom nu ne renvoie nulle part : les trois conditions d'une redirection saine.
 
 ### Ce qui reste
 
@@ -151,8 +162,7 @@ Un en-tête rendu par le serveur rétablit intitulé, organisme, description et 
 **À faire absolument**
 
 1. **Déployer** (`deploy/deployer.sh`) — les correctifs de sécurité ne protègent rien tant qu'ils dorment dans le dépôt.
-2. **Appliquer la configuration nginx** et refaire émettre le certificat pour les deux noms :
-   `certbot --nginx -d aidarasa.com -d www.aidarasa.com`
+2. ~~Appliquer la redirection `www`~~ — **fait le 17 août 2026**, vérifié depuis l'extérieur. Le certificat couvrait déjà les deux noms, il n'a pas eu à être réémis.
 3. **Rédiger les mentions légales, les CGU et la politique de confidentialité.** Obligation légale, et signal de sérieux.
 4. **Révoquer les clés API exposées** — notamment la clé 21st.dev apparue en clair dans une commande.
 5. **Vérifier que Software4u LLC détient bien les droits.** La licence la
