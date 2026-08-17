@@ -1,5 +1,6 @@
 import { generateCourseJson } from "@/lib/ai-parsers/generate-json";
-import { orgDeLaSession } from "@/lib/ai-parsers/org-session";
+import { exigerAccesGeneration, TropDAppels } from "@/lib/ai-parsers/garde-generation";
+import { AuthError } from "@/lib/auth";
 import { enTexte } from "@/lib/normaliser-blocs";
 
 // Runtime Node : voir la note dans course-outline (clé chiffrée en base,
@@ -27,6 +28,10 @@ export interface LessonContent {
 
 export async function POST(req: Request) {
   try {
+    // Une leçon par appel, une vingtaine par cours : c'est la route la plus
+    // appelée de la génération, donc la plus coûteuse à laisser ouverte.
+    const { orgId } = await exigerAccesGeneration(req);
+
     const body = (await req.json()) as Record<string, unknown>;
 
     const courseTitle = String(body.course_title ?? "").trim();
@@ -107,7 +112,7 @@ ${source.slice(0, 9_000)}`;
 
     const model = typeof body.model === "string" && body.model ? body.model : undefined;
     const lesson = await generateCourseJson<LessonContent>({
-      orgId: await orgDeLaSession(),
+      orgId,
       model,
       prompt,
       // Mesuré sur mistral-large-latest, leçon « Définition et Enjeux de la
@@ -145,6 +150,8 @@ ${source.slice(0, 9_000)}`;
 
     return Response.json({ lesson });
   } catch (e) {
+    if (e instanceof AuthError) return Response.json({ error: e.message }, { status: 401 });
+    if (e instanceof TropDAppels) return Response.json({ error: e.message }, { status: 429 });
     const message = e instanceof Error ? e.message : "Erreur de génération";
     return Response.json({ error: message }, { status: 500 });
   }

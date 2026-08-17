@@ -5,9 +5,23 @@ const nextConfig = {
     serverComponentsExternalPackages: ["pdf-parse", "mammoth", "msedge-tts"],
   },
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "**" },
-    ],
+    // Optimiseur d'images DÉSACTIVÉ, et aucun hôte distant autorisé.
+    //
+    // La configuration précédente acceptait `hostname: "**"` — tout Internet.
+    // Or `next/image` n'est importé NULLE PART dans ce projet : les images
+    // sont servies telles quelles par `/api/media/<id>` ou par des balises
+    // `img`. L'ouverture ne servait donc à rien, mais elle exposait bel et
+    // bien la route `/_next/image` : vérifié le 17 août 2026 en production,
+    // une requête anonyme faisait télécharger puis ré-encoder par le serveur
+    // une image hébergée ailleurs. Autrement dit un optimiseur d'images
+    // gratuit pour n'importe qui, payé en processeur et en bande passante —
+    // c'est précisément l'avis GHSA visant `remotePatterns` sur les
+    // installations auto-hébergées.
+    //
+    // Si `next/image` devait servir un jour, remettre `remotePatterns` avec
+    // la LISTE EXACTE des hôtes attendus, jamais un joker.
+    unoptimized: true,
+    remotePatterns: [],
   },
   async headers() {
     return [

@@ -99,6 +99,42 @@ export default async function PageFormationPublique({ params }: Params) {
           }}
         />
       )}
+      {/*
+        En-tête rendu par le SERVEUR.
+
+        Le corps de la fiche est monté par le navigateur : il interroge
+        `/api/share/<id>` après affichage. Un robot qui n'exécute pas le
+        script — ou qui l'exécute des jours plus tard, ce que Google fait
+        pour le rendu différé — ne voyait donc AUCUN texte, et pas le moindre
+        titre de niveau 1. Mesuré sur la production : 17 ko de page, zéro
+        `h1`, le titre présent seulement dans l'onglet et le balisage.
+
+        Ce bloc rétablit le strict nécessaire — intitulé, organisme,
+        description, objectifs — dès la première réponse. Il est réservé aux
+        lecteurs d'écran et aux robots parce que le composant qui suit
+        présente déjà ces informations avec sa mise en forme : les afficher
+        deux fois ferait doublon. Le texte est identique à celui qui
+        s'affiche ensuite, et la page gagne au passage le titre de niveau 1
+        qui lui manquait pour être correctement structurée.
+
+        Ce n'est pas le rendu serveur complet de la fiche, qui reste le vrai
+        chantier ; c'est ce qui manquait pour être lisible.
+      */}
+      <header className="sr-only">
+        <h1>{f.titre}</h1>
+        {f.organisme && <p>Formation proposée par {f.organisme}.</p>}
+        {f.description?.trim() && <p>{f.description}</p>}
+        {f.objectifs?.length > 0 && (
+          <>
+            <h2>Objectifs de la formation</h2>
+            <ul>
+              {f.objectifs.map((o, i) => (
+                <li key={i}>{o}</li>
+              ))}
+            </ul>
+          </>
+        )}
+      </header>
       <FicheFormation courseId={f.id} />
     </>
   );

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getIp, rateLimit } from "@/lib/rate-limit";
 import { enteteVtt } from "@/lib/vtt";
 
 export const runtime = "nodejs";
@@ -86,8 +87,30 @@ export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
 }
 
+/**
+ * Plafond horaire par adresse, sur une route qui doit rester PUBLIQUE.
+ *
+ * Elle ne peut pas exiger de session : les cours exportés l'appellent depuis
+ * un LMS, un autre domaine, parfois depuis `file://`. Mais chaque appel
+ * mobilise une vingtaine de secondes de synthèse — quelques milliers d'appels
+ * suffiraient à saturer le serveur sans qu'aucun compte soit en cause.
+ *
+ * Le plafond est large à dessein : le lecteur du site découpe une leçon en
+ * morceaux courts, et une classe entière peut sortir par une seule adresse.
+ * Il n'existe pas pour rationner l'écoute, mais pour empêcher qu'une boucle
+ * automatisée immobilise le service.
+ */
+const TTS_PAR_HEURE = 600;
+
 export async function POST(req: NextRequest) {
   try {
+    if (!rateLimit(`tts:${getIp(req)}`, TTS_PAR_HEURE, 60 * 60 * 1000)) {
+      return NextResponse.json(
+        { error: "Trop de demandes de synthèse vocale. Réessayez dans quelques minutes." },
+        { status: 429, headers: CORS_HEADERS }
+      );
+    }
+
     const {
       text,
       lang = "fr",

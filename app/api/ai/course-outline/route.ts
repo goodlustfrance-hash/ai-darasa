@@ -1,6 +1,7 @@
 import { ingestEdge } from "@/lib/ai-parsers/gemini-edge";
 import { generateCourseJson } from "@/lib/ai-parsers/generate-json";
-import { orgDeLaSession } from "@/lib/ai-parsers/org-session";
+import { exigerAccesGeneration, TropDAppels } from "@/lib/ai-parsers/garde-generation";
+import { AuthError } from "@/lib/auth";
 import { normaliserSquelette } from "@/lib/normaliser-squelette";
 
 // Runtime Node (et non Edge) : la clé Gemini peut vivre chiffrée en base,
@@ -71,6 +72,11 @@ Règles :
 
 export async function POST(req: Request) {
   try {
+    // Avant TOUTE dépense : avant l'appel au modèle, mais aussi avant
+    // l'ingestion, qui va chercher elle-même l'URL fournie. Laisser un
+    // inconnu déclencher ce téléchargement, c'est prêter le serveur.
+    const { orgId } = await exigerAccesGeneration(req);
+
     const body = (await req.json()) as Record<string, unknown>;
     const kind = String(body.kind ?? "");
 
@@ -95,7 +101,7 @@ export async function POST(req: Request) {
     const model = typeof body.model === "string" && body.model ? body.model : undefined;
 
     const outline = await generateCourseJson<CourseOutline>({
-      orgId: await orgDeLaSession(),
+      orgId,
       model,
       prompt: buildOutlinePrompt(source, instructions, media),
       // Un squelette — titres, objectifs, modules et leçons — tient largement
@@ -127,6 +133,11 @@ export async function POST(req: Request) {
     // tronqué pour éviter de refaire l'ingestion (fetch URL/YouTube) 8 fois.
     return Response.json({ outline: { ...outline, modules }, source: source.slice(0, 15_000) });
   } catch (e) {
+    // Un refus d'accès ou un dépassement de débit ne sont pas des pannes :
+    // renvoyés en 500, l'interface les affichait comme « erreur serveur » et
+    // invitait à réessayer, ce qui aggravait justement le dépassement.
+    if (e instanceof AuthError) return Response.json({ error: e.message }, { status: 401 });
+    if (e instanceof TropDAppels) return Response.json({ error: e.message }, { status: 429 });
     const message = e instanceof Error ? e.message : "Erreur de génération";
     return Response.json({ error: message }, { status: 500 });
   }

@@ -18,6 +18,7 @@ export interface FormationPublique {
   description: string;
   couverture: string | null;
   slug: string | null;
+  objectifs: string[];
   publiee: boolean;
   misAJour: Date | null;
   creeLe: Date | null;
@@ -36,6 +37,11 @@ const CHAMPS = {
   id: schema.courses.id,
   titre: schema.courses.title,
   description: schema.courses.description,
+  // Rendus côté serveur dans l'en-tête de la fiche : le corps de la page est
+  // monté par le navigateur, donc invisible pour un robot qui n'exécute pas
+  // le script. Sans eux, la page ne présentait aucun texte au moment où elle
+  // est lue.
+  objectifs: schema.courses.objectives,
   couverture: schema.courses.coverImage,
   slug: schema.courses.slug,
   publiee: schema.courses.isPublished,
