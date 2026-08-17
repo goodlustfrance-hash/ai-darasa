@@ -38,8 +38,16 @@ export function LanguageToggle({
 
   const courante = LANGS.find((l) => l.code === lang) ?? LANGS[0];
 
+  // `data-no-translate` : le sélecteur de langue ne se traduit JAMAIS.
+  //
+  // Un menu de langues s'écrit dans les langues qu'il propose — c'est sa
+  // seule raison d'être. Un anglophone y cherche « English », pas « Anglais ».
+  // Traduit, il devenait inutilisable : en espagnol, la ligne du français
+  // affichait « ES Francés », avec le code de la MAUVAISE langue, parce que
+  // « FR » avait été soumis à la traduction automatique comme une phrase
+  // ordinaire et en était revenu changé en « ES ».
   return (
-    <div ref={ref} className={cn("relative", className)}>
+    <div ref={ref} data-no-translate className={cn("relative", className)}>
       <button
         type="button"
         onClick={() => setOuvert((v) => !v)}

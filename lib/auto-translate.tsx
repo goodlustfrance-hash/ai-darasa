@@ -57,6 +57,11 @@ function traduisible(texte: string): boolean {
   // fois par le modèle.
   if (/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(t)) return false;
   if (/^[\w-]+(\.[\w-]+)+$/.test(t)) return false;
+  // Code court en capitales — FR, EN, PDF, TVA. Ce sont des sigles, pas des
+  // phrases, et un modèle sollicité pour « FR » ne renvoie rien de bon : il a
+  // rendu « ES ». Deux lettres ne portent pas assez de contexte pour être
+  // traduites, jamais.
+  if (/^[A-Z]{2,3}$/.test(t)) return false;
   return true;
 }
 
@@ -71,15 +76,28 @@ function estExclu(noeud: Node): boolean {
   return false;
 }
 
-/** Textes visibles de la page, dédoublonnés. */
-function collecter(racine: Node): { noeud: Text; texte: string }[] {
+/**
+ * Textes visibles de la page.
+ *
+ * `connu` désigne les nœuds que nous avons DÉJÀ traduits, et il est
+ * indispensable : `traduisible()` juge le texte affiché à l'instant, or ce
+ * texte est parfois notre propre traduction. En arabe, elle ne contient
+ * aucune lettre latine — le test la rejetait, le nœud sortait du champ de
+ * vision, et plus rien ne pouvait le ramener. La page restait donc en arabe
+ * quelle que soit la langue choisie ensuite, jusqu'au rechargement.
+ */
+function collecter(
+  racine: Node,
+  connu?: (n: Text) => boolean
+): { noeud: Text; texte: string }[] {
   const sortie: { noeud: Text; texte: string }[] = [];
   const marcheur = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
   let n = marcheur.nextNode();
   while (n) {
-    const texte = n.nodeValue ?? "";
-    if (traduisible(texte) && !estExclu(n)) {
-      sortie.push({ noeud: n as Text, texte: texte.trim() });
+    const noeud = n as Text;
+    const texte = noeud.nodeValue ?? "";
+    if ((traduisible(texte) || connu?.(noeud)) && !estExclu(n)) {
+      sortie.push({ noeud, texte: texte.trim() });
     }
     n = marcheur.nextNode();
   }
@@ -91,6 +109,20 @@ export function AutoTranslate() {
   const dico = React.useRef<Record<string, string>>({});
   // Les originaux, pour pouvoir revenir au français sans recharger la page
   const originaux = React.useRef(new WeakMap<Text, string>());
+  // Ce que NOUS avons écrit dans chaque nœud, la dernière fois.
+  //
+  // Sans ce repère, impossible de distinguer un texte que React vient de
+  // remplacer d'un texte que nous avons traduit nous-mêmes — et les deux
+  // écrivent dans les MÊMES nœuds.
+  //
+  // C'est ce qui obligeait à recharger la page. Une partie de l'interface est
+  // traduite par le dictionnaire intégré : au changement de langue, React
+  // réécrit ces nœuds. Nous, nous avions retenu leur toute première valeur
+  // comme « original français » définitif — et nous la remettions par-dessus.
+  // Le sélecteur de langue en était l'exemple le plus net : le site repassait
+  // en français, mais son bouton restait figé sur « EN ». Un rechargement
+  // vidait cette mémoire, et tout redevenait cohérent.
+  const ecrits = React.useRef(new WeakMap<Text, string>());
   const manquantes = React.useRef(new Set<string>());
   // Ce qui a déjà été déposé sur le serveur : on ne renvoie pas deux fois la
   // même phrase, la navigation en produirait un flot inutile.
@@ -132,12 +164,19 @@ export function AutoTranslate() {
     }
 
     function appliquer() {
-      for (const { noeud } of collecter(document.body)) {
+      for (const { noeud } of collecter(document.body, (n) => originaux.current.has(n))) {
+        const actuel = noeud.nodeValue ?? "";
+
         // La clé est TOUJOURS le texte français d'origine. Relire le nœud
         // après traduction donnerait la traduction elle-même comme clé :
         // elle ne serait jamais trouvée, et viendrait grossir la liste des
         // phrases manquantes à chaque passage.
-        if (!originaux.current.has(noeud)) originaux.current.set(noeud, noeud.nodeValue ?? "");
+        //
+        // Sauf quand le nœud ne contient plus ce que nous y avons mis : c'est
+        // alors React qui a repris la main, et sa valeur est plus récente que
+        // notre souvenir. Elle devient le nouvel original.
+        if (ecrits.current.get(noeud) !== actuel) originaux.current.set(noeud, actuel);
+
         const brut = originaux.current.get(noeud)!;
         const cle = brut.trim();
         const trad = dico.current[cle];
@@ -148,12 +187,14 @@ export function AutoTranslate() {
           // en passant de l'espagnol à l'anglais, toute phrase absente du
           // dictionnaire anglais restait en espagnol, indéfiniment.
           if (noeud.nodeValue !== brut) noeud.nodeValue = brut;
+          ecrits.current.set(noeud, brut);
           continue;
         }
         // L'espacement d'origine est conservé : le retirer collerait les
         // mots à la ponctuation voisine.
         const attendu = brut.replace(cle, trad);
         if (noeud.nodeValue !== attendu) noeud.nodeValue = attendu;
+        ecrits.current.set(noeud, attendu);
       }
       // Les phrases inconnues sont mises à disposition du panneau
       // d'administration, qui les fera traduire en une fois.
@@ -163,9 +204,22 @@ export function AutoTranslate() {
     }
 
     function restaurer() {
-      for (const { noeud } of collecter(document.body)) {
+      for (const { noeud } of collecter(document.body, (n) => originaux.current.has(n))) {
         const brut = originaux.current.get(noeud);
-        if (brut != null) noeud.nodeValue = brut;
+        if (brut == null) continue;
+
+        // Le nœud a-t-il bougé depuis notre dernière écriture ? Si oui, React
+        // l'a repris — au retour au français, il vient précisément d'y écrire
+        // le texte français. Le nôtre est périmé : on l'oublie au lieu de le
+        // remettre par-dessus.
+        if (ecrits.current.get(noeud) !== (noeud.nodeValue ?? "")) {
+          originaux.current.delete(noeud);
+          ecrits.current.delete(noeud);
+          continue;
+        }
+
+        noeud.nodeValue = brut;
+        ecrits.current.set(noeud, brut);
       }
     }
 
