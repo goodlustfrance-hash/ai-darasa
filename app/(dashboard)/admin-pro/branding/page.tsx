@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, Palette, RotateCcw, Save, Upload } from "lucide-react";
+import { AlertTriangle, Check, Palette, RotateCcw, Save, Upload } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { useBranding } from "@/components/branding-provider";
 import { OrgContactCard } from "@/components/org-contact-card";
@@ -14,7 +14,7 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 
 export default function BrandingPage() {
-  const { branding, setBranding, saveBranding, resetBranding, persisted } = useBranding();
+  const { branding, setBranding, saveBranding, resetBranding, persisted, modifie } = useBranding();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [busy, setBusy] = React.useState(false);
   const [etat, setEtat] = React.useState<{ ok: boolean; message: string } | null>(null);
@@ -174,6 +174,22 @@ export default function BrandingPage() {
                 L&apos;iframe d&apos;export ne fonctionnera que sur ce domaine.
               </p>
             </div>
+
+            {/* Aperçu ≠ enregistrement.
+                Les changements s'appliquent en direct à toute l'interface :
+                un logo importé apparaît aussitôt dans la barre latérale, ce
+                qui ressemble à s'y méprendre à un enregistrement réussi. La
+                base, elle, restait vide — sans que rien ne le dise. */}
+            {modifie && (
+              <p className="flex items-start gap-2 rounded-lg border border-amber-400/50 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>
+                  <strong>Ce que vous voyez n&apos;est qu&apos;un aperçu.</strong> Le nom, le
+                  logo et les couleurs ne sont visibles que sur cet ordinateur tant que vous
+                  n&apos;avez pas cliqué sur <em>Enregistrer ma marque</em>.
+                </span>
+              </p>
+            )}
 
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="gradient" onClick={enregistrer} disabled={busy}>

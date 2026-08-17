@@ -408,7 +408,7 @@ export default function ClientsPage() {
                           </span>
                         )}
                         <div>
-                          <span className="font-medium">{org.name}</span>
+                          <NomOrganisation org={org} onRenomme={refresh} />
                           {org.slug && (
                             <p className="text-xs text-muted-foreground font-mono">{org.slug}</p>
                           )}
@@ -593,6 +593,108 @@ export default function ClientsPage() {
         </Card>
       )}
     </PageTransition>
+  );
+}
+
+// ============================================================
+// Nom d'une organisation, modifiable sur place.
+//
+// Le tableau des organisations en base affichait le nom sans permettre d'y
+// toucher : le seul formulaire d'édition ne s'affiche qu'en mode
+// démonstration, et il n'écrivait de toute façon que dans le navigateur.
+// Un nom corrigé ici disparaissait au rechargement suivant.
+//
+// L'adresse publique — le `slug` sous le nom — ne bouge pas. Elle est déjà
+// partagée et peut-être indexée ; la recaler pour un ajustement de casse
+// casserait tous les liens en circulation.
+// ============================================================
+
+function NomOrganisation({ org, onRenomme }: { org: DbOrg; onRenomme: () => void }) {
+  const [edition, setEdition] = React.useState(false);
+  const [valeur, setValeur] = React.useState(org.name);
+  const [busy, setBusy] = React.useState(false);
+  const [erreur, setErreur] = React.useState<string | null>(null);
+
+  async function valider() {
+    const nom = valeur.trim();
+    if (!nom || nom === org.name) {
+      setEdition(false);
+      setValeur(org.name);
+      return;
+    }
+    setBusy(true);
+    setErreur(null);
+    try {
+      const res = await fetch("/api/admin/super/orgs", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ org_id: org.id, name: nom }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Renommage impossible.");
+      setEdition(false);
+      onRenomme();
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Renommage impossible.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!edition) {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          setValeur(org.name);
+          setEdition(true);
+        }}
+        className="group flex items-center gap-1.5 text-left font-medium hover:text-primary"
+        title="Renommer cette organisation"
+      >
+        {org.name}
+        <Pencil className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-60" />
+      </button>
+    );
+  }
+
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center gap-1">
+        <Input
+          autoFocus
+          value={valeur}
+          disabled={busy}
+          onChange={(e) => setValeur(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") valider();
+            if (e.key === "Escape") {
+              setEdition(false);
+              setValeur(org.name);
+              setErreur(null);
+            }
+          }}
+          className="h-8 w-56"
+        />
+        <Button variant="ghost" size="icon" aria-label="Valider" onClick={valider} disabled={busy}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Annuler"
+          disabled={busy}
+          onClick={() => {
+            setEdition(false);
+            setValeur(org.name);
+            setErreur(null);
+          }}
+        >
+          <X className="h-4 w-4" />
+        </Button>
+      </div>
+      {erreur && <p className="text-[11px] text-destructive">{erreur}</p>}
+    </div>
   );
 }
 

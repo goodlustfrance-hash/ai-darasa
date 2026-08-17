@@ -322,12 +322,34 @@ export async function PATCH(req: NextRequest) {
       }
     }
 
-    const patch: { coursesLimit?: number | null; adminsLimit?: number | null } = {};
+    const patch: {
+      coursesLimit?: number | null;
+      adminsLimit?: number | null;
+      name?: string;
+    } = {};
     if (formations !== undefined) patch.coursesLimit = formations as number | null;
     if (admins !== undefined) patch.adminsLimit = admins as number | null;
 
+    // Renommer une organisation.
+    //
+    // La route n'acceptait que les plafonds : le Super Admin n'avait aucun
+    // moyen de corriger un nom. Le formulaire d'édition qui semblait le
+    // permettre n'écrivait que dans le navigateur, et il ne s'affiche même
+    // pas quand la base est branchée.
+    //
+    // Le `slug` n'est PAS recalculé : c'est l'adresse publique des fiches de
+    // formation, déjà partagée et peut-être indexée. La changer casserait
+    // tous les liens en circulation pour un simple ajustement de casse.
+    if (typeof body.name === 'string') {
+      const nom = body.name.trim().slice(0, 120);
+      if (!nom) {
+        return NextResponse.json({ error: "Le nom de l'organisation est obligatoire." }, { status: 400 });
+      }
+      patch.name = nom;
+    }
+
     if (Object.keys(patch).length === 0) {
-      return NextResponse.json({ error: 'Aucun plafond à modifier.' }, { status: 400 });
+      return NextResponse.json({ error: 'Rien à modifier.' }, { status: 400 });
     }
 
     await db
@@ -335,10 +357,17 @@ export async function PATCH(req: NextRequest) {
       .set(patch)
       .where(eq(schema.organizations.id, orgId));
 
-    await audit(me.id, 'organization.limits', 'organization', orgId, patch);
+    await audit(
+      me.id,
+      patch.name !== undefined ? 'organization.updated' : 'organization.limits',
+      'organization',
+      orgId,
+      patch
+    );
 
     return NextResponse.json({
       ok: true,
+      name: patch.name,
       courses_limit: patch.coursesLimit,
       admins_limit: patch.adminsLimit,
     });
