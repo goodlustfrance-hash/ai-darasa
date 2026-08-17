@@ -9,6 +9,7 @@ import {
   useTransform,
   type Variants,
 } from "framer-motion";
+import { useTraduction } from "@/lib/auto-translate";
 import { cn } from "@/lib/utils";
 
 // ============================================================
@@ -95,6 +96,18 @@ const MOT: Variants = {
  * d'un H1, une révélation lettre à lettre sur une phrase française —
  * accents et mots longs compris — dure trop et se lit mal. Chaque mot
  * garde son espace insécable pour que le retour à la ligne reste naturel.
+ *
+ * ⚠️ On traduit AVANT de découper, et le titre porte `data-no-translate`.
+ *
+ * Chaque mot occupe son propre nœud de texte. Le traducteur automatique, qui
+ * travaille sur le DOM, y voyait donc autant de phrases que de mots et les
+ * traduisait une à une. Le titre se remontait dans le désordre : « Transformez
+ * n'importe quel document en formation complète. » devenait « Transform any
+ * single document into a training complete course. » L'ordre des mots change
+ * d'une langue à l'autre — aucun recollage après coup ne peut le rattraper.
+ *
+ * Ce sont les sept plus grands titres du site public : accueil, appel final,
+ * vitrine, catalogue, contact, FAQ et pages légales.
  */
 export function TitreRevele({
   texte,
@@ -106,7 +119,9 @@ export function TitreRevele({
   as?: "h1" | "h2";
 }) {
   const sansMouvement = useReducedMotion();
-  const mots = texte.split(" ");
+  const traduire = useTraduction();
+  const affiche = traduire(texte);
+  const mots = affiche.split(" ");
 
   // Sans mouvement, le titre ne se construit plus mot à mot — mais il
   // n'apparaît pas non plus d'un bloc, déjà là avant qu'on ait regardé.
@@ -117,17 +132,18 @@ export function TitreRevele({
     return (
       <BaliseAnimee
         className={className}
+        data-no-translate
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.7, ease: "easeOut" }}
       >
-        {texte}
+        {affiche}
       </BaliseAnimee>
     );
   }
 
   return (
-    <Balise className={className}>
+    <Balise className={className} data-no-translate>
       <motion.span
         initial="cache"
         animate="visible"

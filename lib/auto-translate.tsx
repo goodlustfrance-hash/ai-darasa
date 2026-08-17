@@ -104,9 +104,93 @@ function collecter(
   return sortie;
 }
 
+// ------------------------------------------------------------
+// Dictionnaire partagé
+// ------------------------------------------------------------
+//
+// Le dictionnaire vivait dans un `ref` du composant, donc hors d'atteinte du
+// reste de l'application. Or certains composants ne PEUVENT pas être traduits
+// depuis le DOM.
+//
+// `TitreRevele` découpe son titre en un nœud de texte par mot, pour les faire
+// apparaître l'un après l'autre. Le traducteur y voyait donc cinq phrases d'un
+// mot au lieu d'une phrase de cinq mots, les traduisait séparément, et le
+// titre se remontait dans le désordre : « Transformez n'importe quel document
+// en formation complète. » devenait « Transform any single document into a
+// training complete course. » L'ordre des mots n'est pas transposable d'une
+// langue à l'autre — le remettre après coup est impossible.
+//
+// Ces composants ont besoin de la traduction AVANT de découper. Le
+// dictionnaire est donc partagé, et prévient ses lecteurs quand il change.
+
+let dicoPartage: Record<string, string> = {};
+/**
+ * À quelle langue appartient le dictionnaire actuellement chargé.
+ *
+ * Sans ce repère, un titre s'affichait un instant dans la LANGUE PRÉCÉDENTE.
+ * L'ordre est immuable : React rend d'abord — le titre demande sa traduction —
+ * et les effets ne s'exécutent qu'ensuite, quand le nouveau dictionnaire est
+ * enfin chargé. Entre les deux, la demande était servie par l'ancien.
+ */
+let langDuDico: string | null = null;
+const manquantesPartagees = new Set<string>();
+const abonnes = new Set<() => void>();
+
+function publier() {
+  // Une copie, et non le Set lui-même : un abonné qui se démonte pendant la
+  // diffusion modifierait la collection en cours de parcours.
+  for (const prevenir of Array.from(abonnes)) prevenir();
+}
+
+/**
+ * Traduit une phrase entière, hors du DOM.
+ *
+ * À employer dans tout composant qui transforme son texte avant de le rendre :
+ * découpage en mots ou en lettres, mise en forme d'une partie seulement. On
+ * traduit d'abord, on découpe ensuite — jamais l'inverse.
+ *
+ * Le conteneur doit porter `data-no-translate`, sans quoi le parcours du DOM
+ * viendrait retraduire les morceaux par-dessus.
+ */
+export function useTraduction(): (texte: string) => string {
+  const { lang } = useLang();
+  const [, rafraichir] = React.useReducer((n: number) => n + 1, 0);
+
+  // Le dictionnaire arrive après le premier rendu — cache local, puis réseau.
+  // Sans cet abonnement, un titre rendu avant son arrivée resterait français
+  // pour toute la visite.
+  React.useEffect(() => {
+    abonnes.add(rafraichir);
+    return () => {
+      abonnes.delete(rafraichir);
+    };
+  }, []);
+
+  return React.useCallback(
+    (texte: string) => {
+      if (lang === "fr") return texte;
+      // Le dictionnaire en mémoire est encore celui de la langue quittée :
+      // mieux vaut le français que de l'espagnol annoncé comme de l'anglais.
+      if (langDuDico !== lang) return texte;
+      const cle = texte.trim();
+      if (!cle) return texte;
+      const trad = dicoPartage[cle];
+      if (!trad) {
+        // Signalée comme n'importe quelle autre phrase : sans cela, ces
+        // titres — les plus visibles du site — n'apparaîtraient jamais dans
+        // la liste que le Super Admin fait traduire.
+        manquantesPartagees.add(cle);
+        return texte;
+      }
+      // L'espacement d'origine est conservé.
+      return texte.replace(cle, trad);
+    },
+    [lang]
+  );
+}
+
 export function AutoTranslate() {
   const { lang } = useLang();
-  const dico = React.useRef<Record<string, string>>({});
   // Les originaux, pour pouvoir revenir au français sans recharger la page
   const originaux = React.useRef(new WeakMap<Text, string>());
   // Ce que NOUS avons écrit dans chaque nœud, la dernière fois.
@@ -141,7 +225,7 @@ export function AutoTranslate() {
      * chaque écran affiché par n'importe quel visiteur complète la liste.
      */
     function signaler() {
-      const aEnvoyer = Array.from(manquantes.current).filter(
+      const aEnvoyer = Array.from(manquantesPartagees).filter(
         (p) => !signalees.current.has(p)
       );
       if (!aEnvoyer.length) return;
@@ -179,9 +263,9 @@ export function AutoTranslate() {
 
         const brut = originaux.current.get(noeud)!;
         const cle = brut.trim();
-        const trad = dico.current[cle];
+        const trad = dicoPartage[cle];
         if (!trad) {
-          manquantes.current.add(cle);
+          manquantesPartagees.add(cle);
           // Le nœud est remis en français. Sans cela il gardait ce qu'il
           // affichait — c'est-à-dire la traduction de la langue PRÉCÉDENTE :
           // en passant de l'espagnol à l'anglais, toute phrase absente du
@@ -199,7 +283,7 @@ export function AutoTranslate() {
       // Les phrases inconnues sont mises à disposition du panneau
       // d'administration, qui les fera traduire en une fois.
       (window as unknown as { __i18nManquantes?: string[] }).__i18nManquantes =
-        Array.from(manquantes.current);
+        Array.from(manquantesPartagees);
       planifierSignal();
     }
 
@@ -228,7 +312,7 @@ export function AutoTranslate() {
       return;
     }
 
-    manquantes.current = new Set();
+    manquantesPartagees.clear();
     // Le déjà-signalé vaut pour UNE langue : le conserver en changeant de
     // langue ferait taire des phrases jamais déposées pour la nouvelle.
     signalees.current = new Set();
@@ -241,7 +325,8 @@ export function AutoTranslate() {
     // absente de l'anglais gardait sa traduction espagnole. Le mélange était
     // ensuite enregistré sous la clé de l'anglais — d'où des restes qui ne
     // partaient plus, même en rechargeant.
-    dico.current = {};
+    dicoPartage = {};
+    langDuDico = null;
     purgerAncienCache();
 
     (async () => {
@@ -249,9 +334,18 @@ export function AutoTranslate() {
       // deuxième visite, sans attendre le réseau.
       try {
         const brut = localStorage.getItem(CACHE_PREFIX + lang);
-        if (brut) dico.current = JSON.parse(brut);
+        if (brut) {
+          dicoPartage = JSON.parse(brut);
+          langDuDico = lang;
+        }
       } catch {}
-      if (Object.keys(dico.current).length) appliquer();
+      if (Object.keys(dicoPartage).length) {
+        // Les composants qui traduisent hors du DOM sont prévenus les
+        // premiers : ils doivent se rendre à nouveau, le parcours du DOM ne
+        // les concerne pas.
+        publier();
+        appliquer();
+      }
 
       try {
         const res = await fetch(`/api/public/ui-translations?lang=${lang}`, { cache: "no-store" });
@@ -262,14 +356,16 @@ export function AutoTranslate() {
         // sinon le cache et remettrait toute la page en français.
         const distant = (data?.dictionary ?? {}) as Record<string, string>;
         if (Object.keys(distant).length) {
-          dico.current = { ...dico.current, ...distant };
+          dicoPartage = { ...dicoPartage, ...distant };
+          langDuDico = lang;
           try {
-            localStorage.setItem(CACHE_PREFIX + lang, JSON.stringify(dico.current));
+            localStorage.setItem(CACHE_PREFIX + lang, JSON.stringify(dicoPartage));
           } catch {}
         }
       } catch {}
 
       if (annule) return;
+      publier();
       appliquer();
     })();
 
