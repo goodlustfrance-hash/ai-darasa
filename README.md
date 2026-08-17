@@ -1,137 +1,157 @@
-# AI Darasa 🎓
+# AI Darasa
 
-Plateforme LMS moderne propulsée par l'IA — génération de cours à partir de PDF, DOCX, pages web et vidéos, avec marque blanche multi-tenant, voix off, quiz et certificats.
+**Plateforme de formation en ligne en marque blanche, avec génération de cours par intelligence artificielle.**
 
-## Démarrage rapide
+Un organisme de formation dépose un PDF, une page web ou une vidéo ; la plateforme en tire un cours structuré — modules, leçons, illustrations, quiz corrigés — qu'il retouche dans un éditeur visuel, publie à ses couleurs, et diffuse à ses stagiaires ou exporte vers son propre LMS.
+
+Application Next.js 14 en production sur [aidarasa.com](https://aidarasa.com). Environ 43 000 lignes de TypeScript, 48 routes d'API, 11 tables.
+
+---
+
+## Ce que la plateforme sait faire
+
+**Produire un cours à partir d'une source.** PDF, DOCX, page web, vidéo YouTube ou texte libre. Le formateur dicte ses consignes en français — « cinq modules, deux leçons chacun, public débutant, ton concret » — et elles priment sur les règles par défaut du moteur. Il peut joindre ses propres images et vidéos : le modèle reçoit seulement leur description, jamais les fichiers, et indique où les placer. Il assemble les médias du formateur au lieu d'en inventer.
+
+**Retoucher sans écrire une ligne de code.** Neuf types de blocs déplaçables à la souris : titre, texte, image, vidéo, PDF, diapositives (PowerPoint, Google Slides, Canva…), quiz, code et HTML libre. Mise en forme au bloc et jusqu'à la lettre près ; annuler/rétablir sur toutes les opérations ; fond, polices et sommaire réglables cours par cours.
+
+**Parler.** 68 voix neurales Microsoft Edge-TTS, gratuites, dans cinq langues. Le formateur choisit la voix, la vitesse et la hauteur, puis active la lecture bloc par bloc. L'étudiant n'a qu'un bouton.
+
+**Sortir de la plateforme.** Un cours s'exporte en **fichier HTML autonome** — un seul fichier, aucune dépendance, quiz et voix embarqués, ouvrable hors ligne — ou en **paquet SCORM 1.2**, déposable dans Moodle, 360Learning ou tout LMS du marché. Dans les deux cas l'export porte les couleurs et le logo de l'organisme, et **la voix est fabriquée avant le téléchargement** : elle reste la bonne même sans réseau.
+
+**Se diffuser.** Chaque formation a une adresse lisible — `aidarasa.com/mon-organisme/ma-formation` — indexable par les moteurs, avec balisage `Course`. Intégration en iframe ou en composant web pour un site tiers.
+
+**Cloisonner.** Chaque organisme voit ses formations, ses stagiaires, ses statistiques, et rien d'autre. Marque blanche complète : logo, couleurs, nom.
+
+---
+
+## Démarrer
 
 ```bash
-npm install
-npm run dev
+npm install && npm run dev
 ```
 
-Ouvrez http://localhost:3000 — **l'app fonctionne immédiatement en mode démo** (sans base de données configurée) avec des données d'exemple et une génération IA simulée.
+L'application tourne sur http://localhost:3000 **sans aucune configuration** : sans `DATABASE_URL`, elle bascule en mode démonstration — données d'exemple, persistance dans le navigateur, génération simulée. Utile pour découvrir l'outil ; à ne jamais confondre avec la production.
 
-## Mise en ligne
+Pour un environnement réel, copiez `.env.example` vers `.env` et renseignez au minimum :
 
-Guide complet pas à pas : **[DEPLOIEMENT.md](DEPLOIEMENT.md)** — Neon (base de données) → GitHub → Vercel → DNS Hostinger pour `aidarasa.com`.
+| Variable | Rôle |
+|---|---|
+| `DATABASE_URL` | MySQL. Sans elle, mode démonstration. |
+| `ENCRYPTION_KEY` | Chiffre les clés API des clients. **Ne jamais la changer une fois des clés enregistrées** — elles deviendraient toutes illisibles. |
+| `NEXT_PUBLIC_APP_URL` | Adresse publique, utilisée par les liens absolus et les exports. |
+| `SMTP_*` | Envoi des courriels de validation. Sans eux, aucune inscription ne peut aboutir. |
+| `GEMINI_API_KEY` | Moteur de génération par défaut. Une clé gratuite suffit pour commencer. |
 
-## Comptes, validation et sécurité
+Puis créez le schéma :
 
-Toute inscription crée un compte **en attente**. Personne ne peut se connecter avant validation — la vérification a lieu côté serveur, dans la route de connexion.
+```bash
+npm run db:push
+```
 
-| Qui s'inscrit | Qui valide | Ce que le validateur accorde |
-|---|---|---|
-| Client PRO (organisation) | Super Admin | Les droits : créer/publier des cours, valider les étudiants, marque blanche, clés API, export |
-| Étudiant | Admin PRO de son organisation | Les formations auxquelles il aura accès |
+> ⚠️ `db:push` compare le schéma et **peut supprimer des colonnes**. Sur une base qui contient déjà des données, appliquez plutôt des `ALTER TABLE` ciblés.
 
-L'étudiant s'inscrit avec le **code d'inscription** de son organisation, que l'Admin PRO trouve sur sa page Validations. Le tout premier compte créé sur la plateforme devient automatiquement Super Admin actif.
+Le **tout premier compte créé devient Super Admin**. C'est le seul amorçage : il n'existe aucun compte par défaut, aucun mot de passe d'usine.
 
-**Sécurité** : mots de passe en empreintes bcrypt (12 tours, jamais en clair), sessions à jeton opaque stocké haché en SHA-256 avec cookie `httpOnly`/`secure`, verrouillage 15 min après 5 échecs, messages d'erreur non énumérants, clés API chiffrées AES-256-GCM au repos et jamais renvoyées au navigateur, cloisonnement multi-tenant vérifié dans chaque route, et journal d'audit horodaté de toutes les décisions.
-
-## Clés API multi-fournisseurs
-
-Trois moteurs de génération au choix — **Anthropic Claude**, **OpenAI**, **Google Gemini** — plus des emplacements pour ElevenLabs (voix premium), Replicate et kie.ai (images et vidéos premium).
-
-Le Super Admin définit les clés de la plateforme ; chaque Admin PRO peut fournir les siennes, qui priment alors pour son organisation. Ordre de résolution : clé de l'organisation → clé de la plateforme → variable d'environnement du serveur → mode démonstration.
-
-## Configuration production
-
-1. Copiez `.env.example` vers `.env` :
-   - **Neon** : créez un projet sur [neon.tech](https://neon.tech), copiez la *connection string pooled* dans `DATABASE_URL`, puis exécutez les migrations Drizzle (`npx drizzle-kit push`) pour créer les tables.
-   - **Gemini** : clé gratuite sur [aistudio.google.com](https://aistudio.google.com/apikey).
-2. Relancez `npm run dev`.
+---
 
 ## Les trois espaces
 
-| Espace | URL | Rôle |
+| Espace | Adresse | Ce qu'on y fait |
 |---|---|---|
-| Super Admin | `/admin-super` | Vue globale avec courbes, gestion des clients PRO, **tous les comptes et leurs progressions**, clés API de la plateforme, et accès complet aux outils PRO (création de cours pour n'importe quelle organisation) |
-| Admin PRO | `/admin-pro` | Marque blanche, Course Builder IA, éditeur drag & drop, **ses étudiants et leurs progressions**, analytics détaillées, ses propres clés API, export iframe/widget |
-| Étudiant | `/student` | Dashboard de progression, lecteur immersif (Focus Mode), quiz temps réel, certificats PDF |
+| Super Admin | `/admin-super` | Pilotage de la plateforme : clients, abonnements, quotas, clés API, contenu du site public, tous les comptes |
+| Admin PRO | `/admin-pro` | Marque blanche, création et publication de formations, stagiaires, statistiques, exports |
+| Étudiant | `/student` | Catalogue, lecteur, quiz, certificats |
 
-La page `/login` propose un accès démo direct à chaque rôle — le rôle choisi détermine le menu et les droits pour toute la session.
+Aucune inscription n'est active d'emblée. Un organisme est validé par le Super Admin, qui lui accorde ses droits ; un stagiaire est validé par son organisme, qui lui ouvre des formations. La vérification a lieu **côté serveur, dans la route de connexion** — pas dans l'interface.
 
-**Aperçu formateur** : le bouton *Prévisualiser* de l'éditeur ouvre `/preview/[courseId]`, qui affiche le cours tel que le verra l'étudiant **sans basculer sur un compte étudiant** — un bandeau permet de revenir à l'éditeur ou au tableau de bord.
+---
 
-## Comptes, progressions et tableaux de bord
+## Sécurité
 
-Les tableaux de bord sont alimentés par les données réelles, avec des graphiques SVG maison (aucune dépendance) : courbe de croissance des inscriptions, activité des 7 derniers jours, répartition des avancements en anneau, progression par cours et par organisation.
+Ce qui est en place, et vérifiable dans le code :
 
-La table des comptes se déplie ligne par ligne pour révéler, **pour chaque cours suivi** : la progression, le score aux quiz, la date de dernière activité et le statut. Le Super Admin voit tous les comptes de toutes les organisations et peut changer les rôles ; l'Admin PRO ne voit que les siens. Création, modification et suppression de comptes sont disponibles des deux côtés.
+- Mots de passe en empreintes **bcrypt** à 12 tours, jamais stockés ni journalisés en clair.
+- Sessions à **jeton opaque**, conservé haché en SHA-256, posé en cookie `httpOnly` + `secure` + `SameSite`.
+- Verrouillage du compte après 5 échecs ; messages d'erreur qui ne révèlent pas l'existence d'un compte.
+- Clés API des clients chiffrées **AES-256-GCM** au repos, jamais renvoyées au navigateur — seul un aperçu masqué est exposé.
+- **Cloisonnement multi-organisations vérifié route par route** : l'organisation vient toujours de la session, jamais d'un paramètre envoyé par le navigateur.
+- Routes de génération réservées aux administrateurs connectés et plafonnées par compte : chaque appel dépense un quota facturé.
+- HTML enrichi filtré par liste blanche — ni script, ni iframe, ni gestionnaire d'événement, ni `javascript:`.
+- En-têtes HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`.
+- Journal d'audit horodaté de toutes les décisions d'administration.
 
-## Vos propres clés API (BYOK)
+Limites connues et assumées, à lire avant mise en service : **[AUDIT.md](AUDIT.md)**.
 
-Le Super Admin définit les clés de la plateforme (`/admin-super/api-keys`), chaque Admin PRO peut fournir les siennes (`/admin-pro/api-keys`) — elles priment alors pour tous ses cours. Un bouton **Tester la clé** vérifie sa validité en direct et affiche le nombre de modèles accessibles. Fournisseurs pris en charge : Gemini (avec choix du modèle), plus les emplacements optionnels kie.ai et ElevenLabs.
+---
 
-Ordre de priorité : clé de l'organisation → clé de la plateforme → variable `.env` du serveur → mode démonstration.
-
-## Génération guidée : l'IA assemble vos médias
-
-Le Course Builder se déroule en 3 étapes :
-
-1. **Source** — texte, URL, PDF/DOCX ou vidéo.
-2. **Vos consignes** — dictez la structure en langage naturel (« Je veux exactement 5 modules, 2 leçons par module, public débutant du BTP, ton concret »). Ces instructions ont la **priorité absolue** sur les règles par défaut du moteur.
-3. **Vos images et vidéos** — importez vos visuels ou collez leurs liens, décrivez-les brièvement. L'IA reçoit uniquement le *manifeste* (identifiant + description, jamais les fichiers) et renvoie pour chaque leçon les `media_ids` les plus pertinents : elle **assemble vos médias** au lieu d'en inventer. Les leçons non couvertes reçoivent une illustration générée et une vidéo suggérée.
-
-Tout reste modifiable ensuite dans l'éditeur : chaque bloc image, vidéo ou PDF dispose d'un bouton **Importer** (fichier local), la couverture du cours aussi, et l'historique **Annuler / Rétablir** (Ctrl+Z / Ctrl+Y) couvre toutes les opérations.
-
-## Éditeur : blocs, mise en forme, voix off et habillage
-
-**8 types de blocs** insérables et réorganisables à la souris : titre, texte, image, vidéo, PDF, quiz, code et **HTML/Iframe** (collez une iframe — Genially, Figma, Google Slides — ou écrivez votre propre HTML/CSS/JS, rendu isolé dans un cadre sandbox avec aperçu en direct).
-
-**Mise en forme par bloc** — bouton *Style* sur chaque bloc : gras, italique, souligné, MAJUSCULES, alignement, taille (12→56 px), couleur du texte et couleur de fond.
-
-**Texte enrichi, lettre par lettre** — sur les blocs titre et texte, sélectionnez quelques lettres, un mot ou un paragraphe et stylisez **uniquement cette sélection** : gras, italique, souligné, barré, police (19 familles classées par catégorie), taille (12→64 px), couleur du texte, surlignage, effacement de la mise en forme. Chaque portion garde son propre style ; le HTML produit est nettoyé (aucun script ni iframe ne peut être injecté).
-
-**Voix off neurale** — 14 voix Microsoft Edge-TTS de qualité humaine, gratuites : 8 en français (France, Québec, Suisse, Belgique — voix masculines et féminines, dont les nouvelles voix multilingues) et 6 en anglais (US, UK, Australie). Chaque voix s'écoute d'un clic dans l'éditeur. Le créateur règle le moteur (neural ou navigateur hors ligne), la langue, la vitesse et la hauteur, puis active la lecture **bloc par bloc** (bouton *Voix*). Côté étudiant, un seul bouton haut-parleur : activer ou couper — le bloc lu est surligné. Repli automatique sur la synthèse du navigateur si le serveur est injoignable.
-
-**Habillage de la page** — fond en **dégradé** (15 préréglages + créateur personnalisé : deux couleurs et six directions), **couleur unie** (15 teintes + sélecteur libre) ou **image** avec réglage du voile de lisibilité. Police et couleur de texte du cours entier.
-
-**Sommaire personnalisable** — la colonne de gauche du lecteur se règle indépendamment : couleur de fond, couleur des titres de module, des leçons et de la leçon active, taille du texte (11→22 px), avec aperçu en direct.
-
-## Télécharger un cours en fichier autonome
-
-Bouton **Télécharger le cours** (éditeur) ou **Fichier .html** (page Export) : produit **un seul fichier HTML**, contenant uniquement le cours — pas de dashboard, pas de barre latérale d'administration, **zéro dépendance externe**. Quiz interactifs avec correction et explications, voix off, navigation entre leçons, barre de progression et supports téléchargeables sont embarqués. Ouvrable hors ligne par double-clic, ou déposable sur n'importe quel hébergement.
-
-## Moteur IA
-
-- **Ingestion** ([lib/ai-parsers/ingest.ts](lib/ai-parsers/ingest.ts)) : PDF (pdf-parse), DOCX (mammoth), URL web, vidéos YouTube.
-- **Génération** ([lib/ai-parsers/gemini.ts](lib/ai-parsers/gemini.ts)) : Gemini 1.5 Pro structure titre, description, objectifs, modules, leçons, exercices et QCM avec explications (sortie JSON contrainte).
-- **Voix off** (`POST /api/ai/tts`) : Edge-TTS gratuit, voix FR (`Denise`) et EN (`Jenny`), sous-titres WebVTT synchronisés générés automatiquement.
-
-## Export & Embed
-
-- **Iframe** : `/embed/[courseId]` (en-têtes `frame-ancestors` configurés dans [next.config.mjs](next.config.mjs)).
-- **Web Component** : `GET /api/embed/[courseId]?format=js` → balise `<ai-darasa-course>` avec Shadow DOM.
-- La restriction par domaine client s'appuie sur la colonne `organizations.domain`.
-- La progression des étudiants embarqués utilise la même base que la plateforme.
-
-## Stack
-
-Next.js 14 (App Router) · Neon (PostgreSQL serverless) · Drizzle ORM · Tailwind CSS · Framer Motion · Shadcn/UI · Lucide · Gemini 1.5 Pro · Edge-TTS · jsPDF
-
-## Structure
+## Architecture
 
 ```
 app/
-  (auth)/login, register
-  (dashboard)/admin-super, admin-pro (branding, builder, analytics, export), student (player, certificates)
-  api/ai/generate-course, api/ai/tts, api/embed/[courseId]
-  embed/[courseId]
-components/ui, builder, player, animations
-lib/db (schema Drizzle + connexion Neon), ai-parsers, course-store, certificate
+  (auth)/          connexion, inscription
+  (dashboard)/     admin-super · admin-pro · student
+  [org]/[formation]  fiche publique à l'adresse lisible
+  api/             48 routes — auth, courses, admin, ai, public, media
+components/
+  builder/         éditeur de cours (blocs, styles, texte enrichi)
+  player/          lecteur étudiant
+  ui/              base shadcn/ui
+lib/
+  db/              schéma Drizzle + connexion MySQL
+  ai/              catalogue de fournisseurs, routeur, repli
+  ai-parsers/      ingestion PDF/DOCX/URL/YouTube, génération
+  auth/            sessions, rôles, permissions
+  course-export.ts · scorm-export.ts · export-audio.ts
+deploy/            installation VPS, nginx, script de déploiement
 ```
 
-## Dépannage
+**Génération en deux temps, à ne jamais refusionner.** Un cours complet en un seul appel prend une cinquantaine de secondes et dépasse toutes les limites d'exécution usuelles. Le squelette est produit d'abord (`/api/ai/course-outline`, ~9 s), puis chaque leçon séparément (`/api/ai/course-lesson`, ~15 s), avec une concurrence de 2 — au-delà, le quota gratuit de Gemini répond 429.
 
-**Le projet est dans un dossier OneDrive** : la synchronisation corrompt parfois le cache de build (`EINVAL readlink`, `ChunkLoadError`, page blanche). Remède immédiat — arrêtez le serveur, puis :
+**Seize fournisseurs d'IA** sont câblés — Anthropic, OpenAI, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Perplexity pour le texte ; Replicate, Stability, kie.ai pour l'image ; ElevenLabs, HeyGen, Synthesia, Runway, Pika pour la voix et la vidéo. Résolution en cascade : clé de l'organisation → clé de la plateforme → variable d'environnement → mode démonstration. Chaque clé se teste d'un clic.
+
+---
+
+## Déploiement
+
+Cible actuelle : **VPS Ubuntu + nginx + MySQL**, pas de plateforme serverless — la génération d'un cours dépasse les délais imposés par ces dernières.
 
 ```bash
-rm -rf .next && npm run dev
+bash deploy/installer.sh     # première installation
+bash deploy/deployer.sh      # mise à jour
+bash deploy/diagnostic.sh    # état des lieux
 ```
 
-Pour supprimer la cause : clic droit sur le dossier « AI Darasa » → *Toujours conserver sur cet appareil*, ou déplacez le projet hors de OneDrive (par ex. `C:\dev\ai-darasa`). Ne lancez jamais `npm run build` et `npm run dev` simultanément sur ce dossier.
+Configuration nginx fournie : [deploy/nginx-aidarasa.conf](deploy/nginx-aidarasa.conf). Marche à suivre détaillée : **[DEPLOIEMENT.md](DEPLOIEMENT.md)**.
 
-## Mode démo vs production
+Deux réglages nginx ne sont pas décoratifs :
 
-Le mode démo persiste cours et progression en `localStorage` via [lib/course-store.ts](lib/course-store.ts). En production, les données passent par [lib/course-service.ts](lib/course-service.ts) qui interroge Neon via Drizzle ORM — les types de [lib/types.ts](lib/types.ts) correspondent colonne par colonne au schéma [lib/db/schema.ts](lib/db/schema.ts).
+- `proxy_read_timeout 300s` — sans lui, la génération d'un cours est coupée à 60 s.
+- `proxy_buffer_size 16k` — au-delà de sa mémoire tampon, nginx ne tronque pas un en-tête trop long : il jette la réponse entière et renvoie 502.
+
+---
+
+## Développement
+
+```bash
+npm run dev        # serveur de développement
+npm run build      # construction de production
+npm run lint       # ESLint
+npx tsc --noEmit   # vérification des types
+npm run db:studio  # explorateur de base
+```
+
+**Le dépôt vit dans un dossier OneDrive.** La synchronisation corrompt régulièrement le cache de construction (`EINVAL readlink`, `ChunkLoadError`, page blanche). Ne lancez **jamais** `npm run build` pendant que `npm run dev` tourne. En cas de corruption : arrêtez les processus Node, supprimez `.next`, relancez. Pour supprimer la cause, sortez le projet de OneDrive.
+
+Autres pièges consignés dans le code : `msedge-tts` en v2 ou plus (la v1.3 échoue depuis un changement côté Microsoft) ; `pdf-parse` s'importe par `pdf-parse/lib/pdf-parse.js` ; ne jamais importer `lib/ai-parsers/ingest.ts` côté navigateur.
+
+---
+
+## Pile technique
+
+Next.js 14 (App Router) · React 18 · TypeScript · Tailwind CSS · shadcn/ui · Framer Motion · Drizzle ORM · MySQL · bcryptjs · Edge-TTS · jsPDF · JSZip
+
+---
+
+## Licence
+
+Logiciel propriétaire. Tous droits réservés — voir [LICENSE](LICENSE).
