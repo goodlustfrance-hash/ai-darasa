@@ -818,16 +818,33 @@ function BlockFields({
           </div>
 
           {passeParUnTiers(block.url, block.format ?? "auto") && (
-            /* Un .pptx ne s'ouvre pas dans un navigateur : c'est Microsoft
-               qui le rend, et pour cela ses serveurs doivent pouvoir aller
-               CHERCHER le fichier. Depuis un poste de développement ou un
-               intranet, le cadre restera vide — ce n'est pas une panne, et
-               le dire ici évite une heure de recherche. */
-            <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              Ce format est affiché par la visionneuse Microsoft, qui va chercher le fichier
-              elle-même. Il doit donc être accessible depuis Internet : en local, le cadre
-              restera vide. Un PDF, lui, s’affiche partout.
-            </p>
+            /* Un .pptx ne s'ouvre pas dans un navigateur : c'est Microsoft qui
+               le rend, depuis ses propres serveurs, après être allé CHERCHER
+               le fichier. Cette dépendance échoue de plusieurs façons — fichier
+               réenregistré par un autre logiciel, adresse injoignable, service
+               qui refuse — et elle échoue toujours de la même manière : un
+               cadre vide, sans message.
+               D'où ce panneau, qui ne se contente pas d'avertir : il donne la
+               marche à suivre pour s'en passer. */
+            <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+              <p className="font-semibold">Ce format dépend d’un service extérieur</p>
+              <p>
+                Un PowerPoint ne s’ouvre pas tout seul dans un navigateur : c’est Microsoft
+                qui le convertit, après avoir téléchargé le fichier depuis votre site. S’il
+                refuse — fichier réenregistré par un autre logiciel, service indisponible —
+                le cadre reste vide, sans expliquer pourquoi.
+              </p>
+              <p className="font-semibold">Le PDF est plus sûr</p>
+              <ul className="ml-4 list-disc space-y-0.5">
+                <li>il s’affiche partout, sans dépendre de personne ;</li>
+                <li>il fonctionne hors ligne, dans vos exports HTML et SCORM ;</li>
+                <li>il s’ouvre plus vite pour l’étudiant.</li>
+              </ul>
+              <p>
+                Dans PowerPoint : <strong>Fichier → Enregistrer sous → PDF</strong>, puis
+                réimportez le PDF ici. Seules les animations sont perdues.
+              </p>
+            </div>
           )}
 
           {block.url && (
