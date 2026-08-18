@@ -11,6 +11,7 @@ import {
   Key,
   Languages,
   LayoutDashboard,
+  Mail,
   Palette,
   Phone,
   Settings,
@@ -51,6 +52,7 @@ export const NAV: Record<NavSection, { title: string; items: NavItem[] }> = {
       { href: "/admin-super/langues", label: "Langues", icon: Languages },
       { href: "/admin-super/tarifs", label: "Offres et tarifs", icon: Tag },
       { href: "/admin-super/subscriptions", label: "Abonnements", icon: CreditCard },
+      { href: "/admin-super/emails", label: "Journal des emails", icon: Mail },
       // Accès total : le Super Admin dispose aussi de tous les outils PRO
       { href: "/admin-pro/builder", label: "Créer un cours", icon: Wand2 },
       { href: "/admin-pro/branding", label: "Marque blanche", icon: Palette },

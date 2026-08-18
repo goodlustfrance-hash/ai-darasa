@@ -2,6 +2,7 @@
 // Utilise nodemailer + SMTP Hostinger
 
 import nodemailer from "nodemailer";
+import { getDb, schema } from "@/lib/db";
 
 const APP_URL   = (process.env.NEXT_PUBLIC_APP_URL ?? "https://aidarasa.com").replace(/\/$/, "");
 // Pour les emails, toujours utiliser l'URL de production (localhost ne fonctionne pas dans les clients mail)
@@ -38,17 +39,63 @@ function getTransport() {
  * destinataire unique — recevait bien la sienne. Chaque adresse a donc
  * maintenant son propre message, et un refus n'emporte que celui-là.
  */
+/**
+ * Journal des envois.
+ *
+ * « L'organisation n'a pas reçu le mail » était une question sans réponse :
+ * la seule trace d'un envoi était une ligne de console que personne ne lit,
+ * et rien ne permettait de distinguer un message jamais parti d'un message
+ * parti puis classé en indésirables. Chaque tentative laisse maintenant une
+ * ligne en base, consultable depuis le panneau Super Admin.
+ *
+ * Le journal ne doit jamais faire échouer un envoi : toute erreur d'écriture
+ * est avalée.
+ */
+async function journaliser(
+  destinataire: string,
+  sujet: string,
+  resultat: "envoye" | "echec" | "non-configure",
+  details?: Record<string, unknown>
+) {
+  try {
+    const db = getDb();
+    if (!db) return;
+    await db.insert(schema.auditLog).values({
+      actorId: null,
+      action: `email.${resultat}`,
+      targetType: "email",
+      targetId: destinataire.slice(0, 190),
+      metadata: { sujet, ...details },
+    });
+  } catch {
+    // Sans journal, l'envoi reste l'essentiel.
+  }
+}
+
 async function sendOne(to: string, subject: string, html: string) {
   const t = getTransport();
   if (!t) {
     console.warn("[EMAIL] SMTP non configuré — email non envoyé :", subject, to);
+    await journaliser(to, subject, "non-configure");
     return;
   }
   try {
     const info = await t.sendMail({ from: SMTP_FROM, to, subject, html });
     console.log("[EMAIL] ✓ Envoyé :", subject, "→", to, "| id:", info.messageId);
+    // `accepted` et `rejected` viennent du serveur SMTP lui-même : c'est la
+    // seule preuve qu'il a bien pris le message en charge pour CETTE adresse.
+    await journaliser(to, subject, "envoye", {
+      messageId: info.messageId ?? null,
+      acceptes: info.accepted ?? null,
+      refuses: info.rejected ?? null,
+      reponse: typeof info.response === "string" ? info.response.slice(0, 300) : null,
+    });
   } catch (err) {
     console.error("[EMAIL] ✗ Échec envoi :", subject, "→", to, err);
+    await journaliser(to, subject, "echec", {
+      erreur: err instanceof Error ? err.message : String(err),
+      code: (err as { code?: string })?.code ?? null,
+    });
     throw err;
   }
 }
@@ -291,17 +338,54 @@ export async function emailNouvelleInscription(opts: {
   // aussi côté Super Admin.
   const cotePlateforme =
     opts.validationSuperAdmin || opts.sansAdministrateur || opts.role !== "STUDENT";
-  const html = tpl("Nouvelle demande d'inscription", body, {
+  // Deux messages, pas un seul adressé à tout le monde.
+  //
+  // Le même message partait aux adresses de la plateforme ET à l'organisme,
+  // avec un unique lien d'action — celui du panneau de l'organisme, que le
+  // Super Admin ne peut pas utiliser. Chacun reçoit maintenant SON message,
+  // vers SON écran ; et un envoi qui échoue d'un côté ne se confond plus
+  // avec l'autre dans le journal.
+  const plateforme = ADMIN_NOTIFY.filter(Boolean);
+  const organisme = (opts.approvers ?? [])
+    .map((a) => (a ?? "").trim())
+    .filter(Boolean)
+    .filter(
+      (a, i, tous) => tous.findIndex((x) => x.toLowerCase() === a.toLowerCase()) === i
+    )
+    // Une adresse déjà servie côté plateforme ne reçoit pas deux fois.
+    .filter((a) => !plateforme.some((x) => x.toLowerCase() === a.toLowerCase()));
+
+  const versPlateforme = tpl("Nouvelle demande d'inscription", body, {
     label: "Me connecter pour valider →",
-    href: lienConnexion(cotePlateforme ? "/admin-super/approvals" : "/admin-pro/approvals"),
+    href: lienConnexion("/admin-super/approvals"),
   });
 
-  // Un Admin PRO peut aussi figurer dans ADMIN_NOTIFY : on évite le doublon
-  // pour ne pas lui envoyer deux fois le même message.
-  const destinataires = ADMIN_NOTIFY.concat(opts.approvers ?? []).filter(
-    (adresse, i, tous) => tous.indexOf(adresse) === i
-  );
-  await send(destinataires, subject, html);
+  const envois: Promise<void>[] = [send(plateforme, subject, versPlateforme)];
+
+  if (organisme.length > 0) {
+    const versOrganisme = tpl("Nouvelle demande d'inscription", body, {
+      label: "Me connecter pour valider →",
+      href: lienConnexion(cotePlateforme ? "/admin-super/approvals" : "/admin-pro/approvals"),
+    });
+    envois.push(send(organisme, subject, versOrganisme));
+  } else if (opts.role === "STUDENT") {
+    // Aucune adresse côté organisme : le dire, plutôt que de laisser croire
+    // que le message est parti et s'est perdu.
+    console.warn("[EMAIL] Inscription de", opts.email, "— aucun destinataire côté organisme.");
+    await journaliser(
+      "(organisme sans destinataire)",
+      subject,
+      "echec",
+      { erreur: "Aucun Admin PRO actif ni adresse de contact pour cette organisation.", organisation: opts.orgName ?? null }
+    );
+  }
+
+  // `allSettled` : l'échec d'un côté ne doit pas empêcher l'autre de partir.
+  const resultats = await Promise.allSettled(envois);
+  const echecs = resultats.filter((r) => r.status === "rejected");
+  if (echecs.length === resultats.length && resultats.length > 0) {
+    throw new Error("Aucune notification d'inscription n'a pu être envoyée.");
+  }
 }
 
 /** Envoyé à l'utilisateur quand son compte est validé */
