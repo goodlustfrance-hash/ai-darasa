@@ -61,17 +61,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Ce cours n'est pas encore disponible." }, { status: 400 });
     }
 
-    // Vérifier s'il existe déjà une inscription (n'importe quel statut)
+    // Inscription déjà existante, quel que soit son statut — et surtout :
+    // le règlement a-t-il déjà été déclaré ?
     const [existing] = await db
-      .select({ id: schema.enrollments.id, status: schema.enrollments.status })
+      .select({
+        id: schema.enrollments.id,
+        status: schema.enrollments.status,
+        paymentDeclaredAt: schema.enrollments.paymentDeclaredAt,
+      })
       .from(schema.enrollments)
       .where(and(eq(schema.enrollments.userId, me.id), eq(schema.enrollments.courseId, courseId)))
       .limit(1);
-
-    if (existing) {
-      const label = existing.status === "APPROVED" ? "déjà inscrit" : "demande déjà envoyée";
-      return NextResponse.json({ ok: true, status: existing.status, message: `Vous êtes ${label} à ce cours.` });
-    }
 
     // Formation payante : le règlement se déclare avec la demande. Sans ce
     // contrôle, une formation à 250 € s'obtenait d'un clic, et le formateur
@@ -80,17 +80,80 @@ export async function POST(req: NextRequest) {
     const moyen = String(body.payment_method ?? "").trim();
     const reference = String(body.payment_reference ?? "").trim().slice(0, 200);
 
-    if (prix.montant > 0 && !MOYENS.includes(moyen)) {
-      return NextResponse.json(
-        {
-          error: "Cette formation est payante : indiquez comment vous l'avez réglée.",
-          payment_required: true,
+    const paiementManquant = prix.montant > 0 && !MOYENS.includes(moyen);
+    const refusPaiement = NextResponse.json(
+      {
+        error: "Cette formation est payante : indiquez comment vous l'avez réglée.",
+        payment_required: true,
+        amount: prix.montant,
+        currency: prix.devise,
+      },
+      { status: 402 }
+    );
+
+    // ── Une demande existe déjà ────────────────────────────────────────────
+    //
+    // Toute demande existante repartait d'ici avec « demande déjà envoyée »,
+    // sans rien enregistrer. Or l'inscription créée au moment où l'étudiant
+    // ouvre un compte depuis la fiche d'une formation N'A PAS de règlement :
+    // le formulaire d'inscription n'en demande aucun. L'étudiant revenait
+    // ensuite déclarer son virement, et sa déclaration était jetée en
+    // silence — montant, moyen et référence perdus, aucun email envoyé,
+    // personne prévenu. C'est ce qui laissait une formation à 99 € avec
+    // « amount = null » et « aucun règlement déclaré » en base.
+    if (existing) {
+      const dejaDeclare = Boolean(existing.paymentDeclaredAt);
+
+      // Rien à compléter : déjà inscrit, formation gratuite, ou règlement
+      // déjà annoncé. On le dit, comme avant.
+      if (existing.status === "APPROVED" || prix.montant === 0 || dejaDeclare) {
+        const label =
+          existing.status === "APPROVED"
+            ? "déjà inscrit"
+            : dejaDeclare
+              ? "avez déjà déclaré votre règlement"
+              : "demande déjà envoyée";
+        return NextResponse.json({
+          ok: true,
+          status: existing.status,
+          declaration_faite: dejaDeclare,
+          message: `Vous ${label === "déjà inscrit" ? "êtes déjà inscrit" : label === "demande déjà envoyée" ? "avez déjà envoyé votre demande" : label} à ce cours.`,
+        });
+      }
+
+      // Formation payante dont le règlement n'a jamais été déclaré : c'est
+      // exactement ce que l'étudiant vient faire.
+      if (paiementManquant) return refusPaiement;
+
+      await db
+        .update(schema.enrollments)
+        .set({
           amount: prix.montant,
           currency: prix.devise,
-        },
-        { status: 402 }
-      );
+          paymentMethod: moyen,
+          paymentReference: reference || null,
+          paymentDeclaredAt: new Date(),
+        })
+        .where(eq(schema.enrollments.id, existing.id));
+
+      await previenirOrganisme(db, {
+        orgId: course.orgId,
+        courseTitle: course.title,
+        me,
+        paiement: { montant: prix.montant, devise: prix.devise, moyen, reference: reference || null },
+      });
+
+      return NextResponse.json({
+        ok: true,
+        enrollmentId: existing.id,
+        status: existing.status,
+        declaration_faite: true,
+        message:
+          "Règlement enregistré. L'accès s'ouvre dès que votre organisme l'aura constaté.",
+      });
     }
+
+    if (paiementManquant) return refusPaiement;
 
     // Créer l'inscription en PENDING
     const enrollmentId = crypto.randomUUID();
@@ -108,63 +171,15 @@ export async function POST(req: NextRequest) {
       paymentDeclaredAt: prix.montant > 0 ? new Date() : null,
     });
 
-    // Prévenir les formateurs de l'organisation propriétaire du cours.
-    //
-    // L'attente se termine ici : sans cet email, la demande dormait dans un
-    // écran que personne n'avait de raison d'ouvrir. L'envoi est attendu —
-    // sur Vercel, tout ce qui suit le `return` est interrompu — mais un échec
-    // ne doit jamais faire perdre la demande, déjà enregistrée.
-    try {
-      // L'adresse de contact de l'organisation complète la liste : une
-      // organisation dont l'Admin PRO a supprimé son compte n'aurait sinon
-      // aucun destinataire.
-      const [formateurs, [orgDuCours], superAdmins] = await Promise.all([
-        db
-          .select({ email: schema.users.email })
-          .from(schema.users)
-          .where(
-            and(
-              eq(schema.users.orgId, course.orgId),
-              eq(schema.users.role, "PRO_ADMIN"),
-              eq(schema.users.status, "ACTIVE")
-            )
-          ),
-        db
-          .select({ contactEmail: schema.organizations.contactEmail })
-          .from(schema.organizations)
-          .where(eq(schema.organizations.id, course.orgId))
-          .limit(1),
-        // Le Super Admin est le recours quand l'organisme tarde à constater
-        // un règlement : il doit voir passer la déclaration, pas la
-        // découvrir en ouvrant un écran par hasard.
-        db
-          .select({ email: schema.users.email })
-          .from(schema.users)
-          .where(
-            and(
-              eq(schema.users.role, "SUPER_ADMIN"),
-              eq(schema.users.status, "ACTIVE")
-            )
-          ),
-      ]);
-      await emailDemandeFormation({
-        approvers: [
-          ...formateurs.map((f) => f.email),
-          orgDuCours?.contactEmail ?? "",
-          ...superAdmins.map((a) => a.email),
-        ].filter(Boolean),
-        studentName: me.name || me.email,
-        studentEmail: me.email,
-        courseTitle: course.title,
-        orgName: me.organization?.name ?? undefined,
-        paiement:
-          prix.montant > 0
-            ? { montant: prix.montant, devise: prix.devise, moyen, reference: reference || null }
-            : null,
-      });
-    } catch (err) {
-      console.error("[EMAIL] Échec de la notification de demande de formation", err);
-    }
+    await previenirOrganisme(db, {
+      orgId: course.orgId,
+      courseTitle: course.title,
+      me,
+      paiement:
+        prix.montant > 0
+          ? { montant: prix.montant, devise: prix.devise, moyen, reference: reference || null }
+          : null,
+    });
 
     return NextResponse.json({
       ok: true,
@@ -181,5 +196,69 @@ export async function POST(req: NextRequest) {
     }
     console.error("enrollments POST error:", e);
     return NextResponse.json({ error: "Erreur lors de la demande d'inscription." }, { status: 500 });
+  }
+}
+
+/**
+ * Prévient l'organisme — et la plateforme — d'une demande d'accès.
+ *
+ * Écrite à part parce qu'elle sert à DEUX moments : la création de la
+ * demande, et la déclaration du règlement quand celle-ci arrive après coup.
+ * Une seule copie, sinon l'un des deux chemins finit par oublier quelqu'un.
+ *
+ * L'envoi est attendu — sur Vercel, tout ce qui suit le `return` est
+ * interrompu — mais un échec ne doit jamais faire perdre la demande, déjà
+ * enregistrée.
+ */
+async function previenirOrganisme(
+  db: NonNullable<ReturnType<typeof getDb>>,
+  opts: {
+    orgId: string;
+    courseTitle: string;
+    me: { id: string; name?: string | null; email: string; organization?: { name?: string | null } | null };
+    paiement: { montant: number; devise: string; moyen: string; reference: string | null } | null;
+  }
+) {
+  try {
+    // L'adresse de contact de l'organisation complète la liste : une
+    // organisation dont l'Admin PRO a supprimé son compte n'aurait sinon
+    // aucun destinataire. Le Super Admin est le recours quand l'organisme
+    // tarde à constater un règlement.
+    const [formateurs, [orgDuCours], superAdmins] = await Promise.all([
+      db
+        .select({ email: schema.users.email })
+        .from(schema.users)
+        .where(
+          and(
+            eq(schema.users.orgId, opts.orgId),
+            eq(schema.users.role, "PRO_ADMIN"),
+            eq(schema.users.status, "ACTIVE")
+          )
+        ),
+      db
+        .select({ contactEmail: schema.organizations.contactEmail })
+        .from(schema.organizations)
+        .where(eq(schema.organizations.id, opts.orgId))
+        .limit(1),
+      db
+        .select({ email: schema.users.email })
+        .from(schema.users)
+        .where(and(eq(schema.users.role, "SUPER_ADMIN"), eq(schema.users.status, "ACTIVE"))),
+    ]);
+
+    await emailDemandeFormation({
+      approvers: [
+        ...formateurs.map((f) => f.email),
+        orgDuCours?.contactEmail ?? "",
+        ...superAdmins.map((a) => a.email),
+      ].filter(Boolean),
+      studentName: opts.me.name || opts.me.email,
+      studentEmail: opts.me.email,
+      courseTitle: opts.courseTitle,
+      orgName: opts.me.organization?.name ?? undefined,
+      paiement: opts.paiement,
+    });
+  } catch (err) {
+    console.error("[EMAIL] Échec de la notification de demande de formation", err);
   }
 }
