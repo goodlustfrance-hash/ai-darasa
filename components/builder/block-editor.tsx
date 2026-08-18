@@ -47,6 +47,8 @@ import { MAX_UPLOAD_BYTES, uploadFile, type UploadedFile } from "@/lib/media-upl
 import { origineCanonique } from "@/lib/origine";
 import type { BlockStyle, BlockType, LessonBlock, QuizBlock } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { ARRONDIS, rayon, toutesLesImages } from "@/lib/medias-bloc";
+import { serviceVideo } from "@/lib/video";
 
 // ============================================================
 // Éditeur de blocs drag & drop (leçon) — réorganisation à la
@@ -611,6 +613,52 @@ function iframeDepuisLien(lien: string, hauteur: number): string {
   return `<iframe src="${escape}" width="100%" height="${hauteur}" style="border:0;border-radius:12px" allowfullscreen loading="lazy"></iframe>`;
 }
 
+
+/**
+ * Choix de l'arrondi d'un média.
+ *
+ * Un réglage par bloc et non un réglage global : dans un même cours, une
+ * photo pleine largeur et une vignette de profil n'appellent pas le même
+ * traitement. Les valeurs sont nommées plutôt que chiffrées — « Prononcé »
+ * se choisit d'un coup d'œil, « 24 px » demande de l'essayer.
+ */
+function ChoixArrondi({
+  valeur,
+  onChange,
+}: {
+  valeur: number | undefined;
+  onChange: (v: number) => void;
+}) {
+  const actuel = rayon(valeur);
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="mr-1 text-xs text-muted-foreground">Coins</span>
+      {ARRONDIS.map((a) => (
+        <button
+          key={a.valeur}
+          type="button"
+          onClick={() => onChange(a.valeur)}
+          aria-pressed={actuel === a.valeur}
+          className={cn(
+            "flex items-center gap-1.5 border px-2 py-1 text-xs transition-colors",
+            actuel === a.valeur
+              ? "border-primary bg-primary/10 font-medium text-primary"
+              : "text-muted-foreground hover:bg-secondary"
+          )}
+          style={{ borderRadius: Math.min(a.valeur, 10) }}
+        >
+          <span
+            aria-hidden
+            className="h-3 w-3 border border-current"
+            style={{ borderRadius: Math.min(a.valeur, 6) }}
+          />
+          {a.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function BlockFields({
   block,
   onUpdate,
@@ -660,7 +708,8 @@ function BlockFields({
           onChange={({ html, content }) => onUpdate({ html, content })}
         />
       );
-    case "image":
+    case "image": {
+      const autres = block.autres ?? [];
       return (
         <div className="space-y-2">
           <div className="flex gap-2">
@@ -680,12 +729,93 @@ function BlockFields({
             onChange={(e) => onUpdate({ caption: e.target.value })}
             placeholder="Légende (optionnel)"
           />
-          {block.url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={block.url} alt={block.caption ?? ""} className="max-h-48 rounded-lg border object-cover" />
+
+          {/* Images voisines.
+              Elles partagent la ligne à parts égales. Passé trois ou quatre,
+              chacune devient trop petite pour montrer quoi que ce soit : on
+              ne l'interdit pas, mais on le dit. */}
+          {autres.map((autre, i) => (
+            <div key={i} className="space-y-2 rounded-lg border border-dashed p-2">
+              <div className="flex items-center gap-2">
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  Image {i + 2}
+                </span>
+                <Input
+                  value={autre.url}
+                  onChange={(e) => {
+                    const copie = [...autres];
+                    copie[i] = { ...copie[i], url: e.target.value };
+                    onUpdate({ autres: copie });
+                  }}
+                  placeholder="URL de l'image"
+                />
+                <UploadButton
+                  accept="image/*"
+                  label="Importer"
+                  onFile={(dataUrl) => {
+                    const copie = [...autres];
+                    copie[i] = { ...copie[i], url: dataUrl };
+                    onUpdate({ autres: copie });
+                  }}
+                />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Retirer l'image ${i + 2}`}
+                  onClick={() => onUpdate({ autres: autres.filter((_, j) => j !== i) })}
+                >
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              </div>
+              <Input
+                value={autre.caption ?? ""}
+                onChange={(e) => {
+                  const copie = [...autres];
+                  copie[i] = { ...copie[i], caption: e.target.value };
+                  onUpdate({ autres: copie });
+                }}
+                placeholder="Légende (optionnel)"
+              />
+            </div>
+          ))}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onUpdate({ autres: [...autres, { url: "" }] })}
+            >
+              <Plus className="h-3.5 w-3.5" /> Ajouter une image à côté
+            </Button>
+            {autres.length >= 3 && (
+              <span className="text-xs text-muted-foreground">
+                {autres.length + 1} images sur la ligne — au-delà, chacune devient
+                difficile à lire.
+              </span>
+            )}
+          </div>
+
+          <ChoixArrondi valeur={block.arrondi} onChange={(arrondi) => onUpdate({ arrondi })} />
+
+          {toutesLesImages(block).some((i) => i.url) && (
+            <div className="flex flex-wrap gap-2">
+              {toutesLesImages(block)
+                .filter((i) => i.url)
+                .map((img, i) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={i}
+                    src={img.url}
+                    alt={img.caption ?? ""}
+                    className="max-h-32 min-w-0 flex-1 border object-cover"
+                    style={{ borderRadius: rayon(block.arrondi) }}
+                  />
+                ))}
+            </div>
           )}
         </div>
       );
+    }
     case "video":
       return (
         <div className="space-y-2">
@@ -693,7 +823,7 @@ function BlockFields({
             <Input
               value={block.url}
               onChange={(e) => onUpdate({ url: e.target.value })}
-              placeholder="URL YouTube / Vimeo / fichier vidéo"
+              placeholder="Lien de partage YouTube, Vimeo, FlexClip, Loom… ou fichier vidéo"
             />
             <UploadButton
               accept="video/*"
@@ -708,8 +838,20 @@ function BlockFields({
             onChange={(e) => onUpdate({ title: e.target.value })}
             placeholder="Titre de la vidéo (optionnel)"
           />
-          {/* Une URL collée ne donnait aucun retour : rien ne disait si la
-              vidéo était reconnue. */}
+
+          {/* Le service reconnu est nommé.
+              Coller un lien et ne rien voir ensuite ne dit pas si l'adresse
+              est mauvaise ou si le service n'est pas géré. */}
+          {block.url && (
+            <p className="text-xs text-muted-foreground">
+              {serviceVideo(block.url)
+                ? `Reconnu : ${serviceVideo(block.url)} — le lien de partage est converti en lien d'affichage.`
+                : "Service non reconnu : le lien sera affiché tel quel. Si le cadre reste vide, c'est que le service refuse d'être intégré — cherchez son lien « Intégrer » ou « Embed »."}
+            </p>
+          )}
+
+          <ChoixArrondi valeur={block.arrondi} onChange={(arrondi) => onUpdate({ arrondi })} />
+
           <MediaConfirmation url={block.url} kind="video" />
         </div>
       );

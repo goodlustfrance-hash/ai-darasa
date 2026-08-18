@@ -82,12 +82,25 @@ export interface ImageBlock extends BaseBlock {
   type: "image";
   url: string;
   caption?: string;
+  /**
+   * Images placées sur la MÊME LIGNE que celle-ci.
+   *
+   * Un champ ajouté au bloc image plutôt qu'un nouveau type de bloc : une
+   * galerie reste une image, avec des voisines. Les cours déjà enregistrés
+   * n'ont pas ce champ et continuent de s'afficher exactement comme avant.
+   */
+  autres?: { url: string; caption?: string }[];
+  /** Rayon des coins, en pixels. 0 = angles vifs. */
+  arrondi?: number;
 }
 
 export interface VideoBlock extends BaseBlock {
   type: "video";
-  url: string; // YouTube / Vimeo / fichier stocké
+  /** Adresse de PARTAGE : elle est traduite en adresse d'intégration à l'affichage. */
+  url: string;
   title?: string;
+  /** Rayon des coins, en pixels. */
+  arrondi?: number;
 }
 
 export interface PdfBlock extends BaseBlock {

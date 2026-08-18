@@ -7,7 +7,8 @@ import { sanitizeHtml } from "./sanitize";
 import { DEFAULT_VOICE_SETTINGS } from "./speech";
 import type { Course, LessonBlock } from "./types";
 import { localeDeVoix } from "./voices";
-import { extractYoutubeId } from "./youtube";
+import { sourceVideo } from "./video";
+import { rayon, toutesLesImages } from "./medias-bloc";
 import { genererAudioExport, type AvancementAudio } from "./export-audio";
 import { cleAudio } from "./export-voix";
 import { sourceDiapos } from "./slides";
@@ -51,19 +52,34 @@ function renderBlock(block: LessonBlock, cle = "", origineExport = ""): string {
               .join("")
       }</div>`;
     }
-    case "image":
-      return `<figure class="blk"${block.style?.align ? ` style="text-align:${block.style.align}"` : ""}${voiceAttr} data-speech="${esc(block.caption ?? "")}">
-        <img src="${esc(block.url)}" alt="${esc(block.caption ?? "")}" />
-        ${block.caption ? `<figcaption${styleAttr}>${esc(block.caption)}</figcaption>` : ""}
-      </figure>`;
+    case "image": {
+      // Les images d'un même bloc partagent la ligne, comme dans le lecteur.
+      // `flex:1 1 0` leur donne des largeurs égales, `min-width` les fait
+      // passer à la ligne sur un écran étroit.
+      const images = toutesLesImages(block);
+      const r = rayon(block.arrondi);
+      const vignettes = images
+        .map(
+          (img) => `<figure style="flex:1 1 0;min-width:8rem;margin:0">
+          <img src="${esc(img.url)}" alt="${esc(img.caption ?? "")}" style="border-radius:${r}px" />
+          ${img.caption ? `<figcaption${styleAttr}>${esc(img.caption)}</figcaption>` : ""}
+        </figure>`
+        )
+        .join("");
+      const parole = images.map((i) => i.caption ?? "").filter(Boolean).join(". ");
+      return `<div class="blk"${block.style?.align ? ` style="text-align:${block.style.align}"` : ""}${voiceAttr} data-speech="${esc(parole)}">
+        <div style="display:flex;flex-wrap:wrap;gap:.75rem">${vignettes}</div>
+      </div>`;
+    }
     case "video": {
-      const yt = extractYoutubeId(block.url);
-      const isFile = !yt && /\.(mp4|webm|ogg)(\?|$)/i.test(block.url);
-      const src = yt ? `https://www.youtube.com/embed/${yt}` : block.url;
-      return `<div class="blk frame">${
-        isFile
-          ? `<video controls src="${esc(block.url)}"></video>`
-          : `<iframe src="${esc(src)}" title="${esc(block.title ?? "Vidéo")}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`
+      // Même traduction que dans le lecteur : un lien de partage FlexClip,
+      // Vimeo ou Loom devient son adresse d'intégration. Sans cela, l'export
+      // affichait un cadre vide là où la plateforme montrait la vidéo.
+      const source = sourceVideo(block.url);
+      return `<div class="blk frame" style="border-radius:${rayon(block.arrondi)}px">${
+        source.kind === "fichier"
+          ? `<video controls src="${esc(source.src)}"></video>`
+          : `<iframe src="${esc(source.src)}" title="${esc(block.title ?? "Vidéo")}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`
       }</div>`;
     }
     case "pdf":

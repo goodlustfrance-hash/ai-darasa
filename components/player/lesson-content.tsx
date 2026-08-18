@@ -13,7 +13,8 @@ import type { LessonBlock, QuizBlock } from "@/lib/types";
 import { blockMarginStyle, blockStyleToCss } from "@/lib/block-style";
 import { blockSpeechText } from "@/lib/speech";
 import { sanitizeHtml } from "@/lib/sanitize";
-import { extractYoutubeId } from "@/lib/youtube";
+import { sourceVideo } from "@/lib/video";
+import { rayon, toutesLesImages } from "@/lib/medias-bloc";
 import { cn } from "@/lib/utils";
 
 // ============================================================
@@ -168,13 +169,32 @@ function BlockView({
               <PlayButton isPlaying={isPlaying} onClick={onPlayBlock} />
             </div>
           )}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={block.url} alt={block.caption ?? ""} className="w-full rounded-xl border" />
-          {block.caption && (
-            <figcaption style={{ color: style.color }} className="text-center text-sm text-muted-foreground">
-              {block.caption}
-            </figcaption>
-          )}
+          {/* Une seule image, ou plusieurs sur la même ligne.
+              `flex-1` avec `basis-0` leur donne des largeurs égales quelles
+              que soient leurs dimensions d'origine ; `min-w-[8rem]` les fait
+              passer à la ligne sur un téléphone plutôt que de les réduire à
+              des timbres-poste. */}
+          <div className="flex flex-wrap gap-3">
+            {toutesLesImages(block).map((img, i) => (
+              <figure key={i} className="min-w-[8rem] flex-1 basis-0 space-y-1.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={img.url}
+                  alt={img.caption ?? ""}
+                  className="w-full border"
+                  style={{ borderRadius: rayon(block.arrondi) }}
+                />
+                {img.caption && (
+                  <figcaption
+                    style={{ color: style.color }}
+                    className="text-center text-sm text-muted-foreground"
+                  >
+                    {img.caption}
+                  </figcaption>
+                )}
+              </figure>
+            ))}
+          </div>
         </figure>
       );
     }
@@ -249,19 +269,21 @@ function BlockView({
       );
     }
     case "video": {
-      const ytId = extractYoutubeId(block.url);
-      const src = ytId ? `https://www.youtube.com/embed/${ytId}` : block.url;
-      const isFile = !ytId && /\.(mp4|webm|ogg)(\?|$)/i.test(block.url);
-      const videoStyle: React.CSSProperties = block.style?.maxWidth
-        ? { maxWidth: block.style.maxWidth, margin: "0 auto" }
-        : {};
+      // Une adresse de PARTAGE n'est pas une adresse d'intégration : la
+      // traduction vit dans lib/video.ts, qui connaît YouTube, Vimeo,
+      // FlexClip, Loom, Dailymotion et Google Drive.
+      const source = sourceVideo(block.url);
+      const videoStyle: React.CSSProperties = {
+        borderRadius: rayon(block.arrondi),
+        ...(block.style?.maxWidth ? { maxWidth: block.style.maxWidth, margin: "0 auto" } : {}),
+      };
       return (
-        <div className="overflow-hidden rounded-xl border bg-black" style={videoStyle}>
-          {isFile ? (
-            <video controls src={block.url} className="aspect-video w-full" />
+        <div className="overflow-hidden border bg-black" style={videoStyle}>
+          {source.kind === "fichier" ? (
+            <video controls src={source.src} className="aspect-video w-full" />
           ) : (
             <iframe
-              src={src}
+              src={source.src}
               title={block.title ?? "Vidéo"}
               className="aspect-video w-full"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
