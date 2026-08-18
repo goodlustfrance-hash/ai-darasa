@@ -53,8 +53,34 @@ export interface GenerateJsonParams {
   maxTokens: number;
 }
 
+/**
+ * Abrège un message technique sans le rendre incompréhensible.
+ *
+ * La coupure tombait au signe près, en plein milieu d'un mot. On coupe
+ * désormais sur une frontière de mot, et plus tard : 80 signes ne suffisent
+ * pas à contenir une phrase de fournisseur, or c'est cette phrase que
+ * l'Admin PRO doit pouvoir lire pour comprendre ce qui s'est passé.
+ */
+const LONGUEUR_DETAIL = 300;
+
+function abrege(message: string): string {
+  const propre = message.trim();
+  if (propre.length <= LONGUEUR_DETAIL) return propre;
+  const coupe = propre.slice(0, LONGUEUR_DETAIL);
+  const espace = coupe.lastIndexOf(" ");
+  return `${(espace > LONGUEUR_DETAIL * 0.6 ? coupe.slice(0, espace) : coupe).trimEnd()}…`;
+}
+
 export async function generateCourseJson<T>(params: GenerateJsonParams): Promise<T> {
   const tentatives: string[] = [];
+  // Les messages ENTIERS, non coupés.
+  //
+  // Le conseil final est choisi en cherchant un motif — « budget doublé »,
+  // « quota », « 402 » — dans ce que les fournisseurs ont répondu. Il était
+  // cherché dans la version tronquée à 80 signes : « …même avec un budg ».
+  // La coupure détruisait donc le motif qu'elle devait faire reconnaître, et
+  // le conseil, pourtant écrit, ne s'affichait jamais.
+  const complets: string[] = [];
 
   // ── Clés enregistrées, classées par le routeur : clé principale
   // d'abord, puis priorité imposée, puis qualité du catalogue. Une
@@ -84,7 +110,8 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
       return await genererAvec<T>(cle, params);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
-      tentatives.push(`${nom} (${message.slice(0, 80)})`);
+      complets.push(message);
+      tentatives.push(`${nom} (${abrege(message)})`);
 
       if (e instanceof ReponseInexploitableError) {
         // Le modèle a bien répondu : réessayer LE MÊME donnerait le même
@@ -110,7 +137,7 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
 
   // Le détail technique ne dit pas quoi FAIRE : on ajoute la marche à suivre
   // correspondant au motif d'échec dominant.
-  const tout = tentatives.join(" ");
+  const tout = complets.join(" ");
   let conseil = "";
   if (/402|insufficient|credit|billing/i.test(tout)) {
     conseil =
@@ -121,7 +148,14 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
   } else if (/401|403|invalid|refus|unauthenticated|permission/i.test(tout)) {
     conseil =
       " → Clé refusée par le fournisseur. Vérifiez qu'elle est active et recopiée en entier dans Clés API.";
-  } else if (/pas répondu en JSON|budget doublé|avant la fin de sa réponse/i.test(tout)) {
+  } else if (/limite de longueur|budget doublé/i.test(tout)) {
+    // Distinct du cas suivant : ici le modèle tient le format, mais sa
+    // réponse est plafonnée trop bas pour une leçon entière. Conseiller un
+    // « modèle plus solide » ne dit pas ce qu'il faut regarder — c'est la
+    // longueur de réponse autorisée, pas la qualité du modèle.
+    conseil =
+      " → Ce modèle ne peut pas produire une réponse assez longue pour une leçon complète. Choisissez-en un à réponse longue dans Clés API (google/gemini-2.0-flash ou openai/gpt-4o-mini sur OpenRouter), ou demandez une leçon plus courte. Vérifiez aussi que l'identifiant du modèle est exact : un identifiant inconnu est servi par un modèle de repli très limité.";
+  } else if (/pas répondu en JSON|avant la fin de sa réponse/i.test(tout)) {
     // Les modèles des paliers gratuits tiennent mal le format demandé. Le
     // dire évite de chercher la panne du côté de la clé, qui fonctionne.
     conseil =

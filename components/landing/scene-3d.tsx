@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Float, Sparkles } from "@react-three/drei";
 import * as THREE from "three";
 
@@ -195,6 +195,38 @@ function CoeurNoue({ fige }: { fige: boolean }) {
   );
 }
 
+/**
+ * Rayon occupé par l'ensemble, en unités de scène.
+ *
+ * Le plus grand anneau mesure 2,62 ; le flottement vertical de `Float` en
+ * ajoute un peu. C'est cette valeur, et non celle de la sphère, qui décide
+ * si l'objet tient dans son cadre.
+ */
+const RAYON_OCCUPE = 2.8;
+
+/**
+ * Met l'objet à l'échelle de son cadre.
+ *
+ * Les anneaux étaient rognés, et ce n'était pas un hasard : la caméra est
+ * posée à 6,4 avec un champ de 42°, ce qui ne montre que 2,46 unités de
+ * part et d'autre du centre — moins que le rayon des anneaux. Ils
+ * sortaient du cadre PAR CONSTRUCTION, en haut comme en bas.
+ *
+ * Le champ de vision d'une caméra en perspective se mesure verticalement :
+ * sur un cadre plus haut que large — un téléphone — c'est la largeur qui
+ * manque, et reculer la caméra d'une valeur fixe ne suffit pas. On mesure
+ * donc ce que le cadre offre réellement, et on réduit si besoin.
+ *
+ * Jamais d'agrandissement : l'objet a été composé à sa taille juste, un
+ * grand écran ne doit pas le gonfler.
+ */
+function AjusteAuCadre({ children }: { children: React.ReactNode }) {
+  const { viewport } = useThree();
+  const disponible = Math.min(viewport.width, viewport.height) / 2;
+  const echelle = Math.min(1, disponible / RAYON_OCCUPE);
+  return <group scale={echelle}>{children}</group>;
+}
+
 /** Anneaux inclinés : ils donnent l'échelle et le sens de rotation. */
 function Anneaux({ fige }: { fige: boolean }) {
   const groupe = React.useRef<THREE.Group>(null);
@@ -333,13 +365,15 @@ export default function Scene3D() {
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
         aria-hidden
       >
-        <Float speed={sansMouvement ? 0 : 1.1} rotationIntensity={0.16} floatIntensity={0.45}>
-          <InclinaisonAuCurseur actif={!sansMouvement && !petitEcran}>
-            <CoeurNoue fige={sansMouvement} />
-            <GlobeDePoints nombre={petitEcran ? 2200 : 6000} fige={sansMouvement} />
-            <Anneaux fige={sansMouvement} />
-          </InclinaisonAuCurseur>
-        </Float>
+        <AjusteAuCadre>
+          <Float speed={sansMouvement ? 0 : 1.1} rotationIntensity={0.16} floatIntensity={0.45}>
+            <InclinaisonAuCurseur actif={!sansMouvement && !petitEcran}>
+              <CoeurNoue fige={sansMouvement} />
+              <GlobeDePoints nombre={petitEcran ? 2200 : 6000} fige={sansMouvement} />
+              <Anneaux fige={sansMouvement} />
+            </InclinaisonAuCurseur>
+          </Float>
+        </AjusteAuCadre>
 
         {/* Poussière lumineuse : peu dense, elle suffit à donner un volume
             à l'espace autour de l'objet sans coûter de passe de rendu. */}
