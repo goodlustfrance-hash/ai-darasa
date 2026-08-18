@@ -41,17 +41,28 @@ export async function fetchCourses(): Promise<Course[]> {
  * d'accès attend encore la validation du formateur : elles ne sont pas
  * ouvrables, et l'étudiant doit le voir plutôt que de buter sur un refus.
  */
-export async function fetchMyCourses(): Promise<{ courses: Course[]; pendingIds: string[] }> {
-  if (!(await useDatabase())) return { courses: loadLocalCourses(), pendingIds: [] };
+export async function fetchMyCourses(): Promise<{
+  courses: Course[];
+  pendingIds: string[];
+  /** Sous-ensemble de `pendingIds` : accès accordé, règlement pas encore constaté. */
+  attentePaiementIds: string[];
+}> {
+  if (!(await useDatabase()))
+    return { courses: loadLocalCourses(), pendingIds: [], attentePaiementIds: [] };
   const res = await fetch("/api/courses", { cache: "no-store" });
   // Erreur serveur (5xx) → repli sur localStorage/données démo
-  if (res.status >= 500) return { courses: loadLocalCourses(), pendingIds: [] };
+  if (res.status >= 500)
+    return { courses: loadLocalCourses(), pendingIds: [], attentePaiementIds: [] };
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new CourseError(data.error ?? "Impossible de charger les cours.");
   }
   const data = await res.json();
-  return { courses: data.courses ?? [], pendingIds: data.pending_ids ?? [] };
+  return {
+    courses: data.courses ?? [],
+    pendingIds: data.pending_ids ?? [],
+    attentePaiementIds: data.awaiting_payment_ids ?? [],
+  };
 }
 
 export async function fetchCourse(courseId: string): Promise<Course | null> {

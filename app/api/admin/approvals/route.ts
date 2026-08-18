@@ -4,6 +4,26 @@ import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, requireUser } from "@/lib/auth";
 import { PRO_PERMISSIONS, isValidPermission } from "@/lib/permissions";
 import { emailCompteValide, emailCompteRefuse } from "@/lib/email";
+import { estPayante, prixFormation } from "@/lib/paiement-formation";
+
+// ============================================================
+// Une demande d'accès reste visible tant qu'il reste quelque chose à faire.
+//
+// Le panneau ne montrait que les inscriptions PENDING. Une formation payante
+// approuvée sans que le règlement soit constaté sortait donc de la file en
+// restant fermée à l'étudiant : il lisait « En attente de validation », et
+// l'organisme n'avait plus aucun écran pour l'ouvrir. On les rappelle ici.
+// ============================================================
+
+/** Reste-t-il quelque chose à faire sur cette inscription ? */
+function aTraiter(d: {
+  status: string;
+  paymentConfirmedAt: Date | null;
+  contenu: Record<string, unknown> | null;
+}): boolean {
+  if (d.status === "PENDING") return true;
+  return d.status === "APPROVED" && estPayante(d.contenu) && !d.paymentConfirmedAt;
+}
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -69,6 +89,9 @@ export async function GET() {
           currency: schema.enrollments.currency,
           paymentMethod: schema.enrollments.paymentMethod,
           paymentReference: schema.enrollments.paymentReference,
+          status: schema.enrollments.status,
+          paymentConfirmedAt: schema.enrollments.paymentConfirmedAt,
+          contenu: schema.courses.contentJson,
           studentName: schema.users.name,
           studentEmail: schema.users.email,
           studentStatus: schema.users.status,
@@ -79,13 +102,13 @@ export async function GET() {
         .innerJoin(schema.users, eq(schema.users.id, schema.enrollments.userId))
         .innerJoin(schema.courses, eq(schema.courses.id, schema.enrollments.courseId))
         .leftJoin(schema.organizations, eq(schema.organizations.id, schema.courses.orgId))
-        .where(eq(schema.enrollments.status, "PENDING"));
+        .where(inArray(schema.enrollments.status, ["PENDING", "APPROVED"]));
 
       return NextResponse.json({
         scope: "platform",
         permissions: PRO_PERMISSIONS,
         pending_enrollments: demandesPayantes
-          .filter((d) => d.studentStatus === "ACTIVE")
+          .filter((d) => d.studentStatus === "ACTIVE" && aTraiter(d))
           .map((d) => ({
             id: d.id,
             student_name: d.studentName,
@@ -93,10 +116,12 @@ export async function GET() {
             course_title: d.courseTitle,
             organization: d.orgName,
             created_at: d.createdAt,
-            amount: d.amount,
-            currency: d.currency,
+            amount: d.amount ?? (prixFormation(d.contenu).montant || null),
+            currency: d.currency ?? prixFormation(d.contenu).devise,
             payment_method: d.paymentMethod,
             payment_reference: d.paymentReference,
+            // Accès déjà accordé : il ne manque que le constat du règlement.
+            deja_accorde: d.status === "APPROVED",
           })),
         pending: rows.map((r) => ({
           id: r.user.id,
@@ -147,6 +172,9 @@ export async function GET() {
           currency: schema.enrollments.currency,
           paymentMethod: schema.enrollments.paymentMethod,
           paymentReference: schema.enrollments.paymentReference,
+          status: schema.enrollments.status,
+          paymentConfirmedAt: schema.enrollments.paymentConfirmedAt,
+          contenu: schema.courses.contentJson,
           studentName: schema.users.name,
           studentEmail: schema.users.email,
           studentStatus: schema.users.status,
@@ -157,7 +185,7 @@ export async function GET() {
         .innerJoin(schema.courses, eq(schema.courses.id, schema.enrollments.courseId))
         .where(
           and(
-            eq(schema.enrollments.status, "PENDING"),
+            inArray(schema.enrollments.status, ["PENDING", "APPROVED"]),
             eq(schema.courses.orgId, me.orgId)
           )
         ),
@@ -167,6 +195,7 @@ export async function GET() {
     // compte lui-même : la formation demandée y est simplement précochée.
     const demandeesParCompte: Record<string, string[]> = {};
     for (const d of demandes) {
+      if (d.status !== "PENDING") continue;
       (demandeesParCompte[d.userId] ??= []).push(d.courseId);
     }
 
@@ -182,17 +211,21 @@ export async function GET() {
         requested_course_ids: demandeesParCompte[u.id] ?? [],
       })),
       pending_enrollments: demandes
-        .filter((d) => d.studentStatus === "ACTIVE")
+        .filter((d) => d.studentStatus === "ACTIVE" && aTraiter(d))
         .map((d) => ({
           id: d.id,
           student_name: d.studentName,
           student_email: d.studentEmail,
           course_title: d.courseTitle,
           created_at: d.createdAt,
-          amount: d.amount,
-          currency: d.currency,
+          // Une ligne créée sans montant — à la validation du compte, ou
+          // avant la règle du règlement — afficherait sinon une formation
+          // payante comme gratuite. Le prix de la formation prend le relais.
+          amount: d.amount ?? (prixFormation(d.contenu).montant || null),
+          currency: d.currency ?? prixFormation(d.contenu).devise,
           payment_method: d.paymentMethod,
           payment_reference: d.paymentReference,
+          deja_accorde: d.status === "APPROVED",
         })),
     });
   } catch (e) {

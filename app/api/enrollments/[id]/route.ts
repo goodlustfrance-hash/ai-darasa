@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, requireUser } from "@/lib/auth";
 import { emailAccesFormation } from "@/lib/email";
+import { estPayante } from "@/lib/paiement-formation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,7 +43,7 @@ export async function PUT(
         courseTitle: schema.courses.title,
         studentEmail: schema.users.email,
         studentName: schema.users.name,
-        amount: schema.enrollments.amount,
+        contenu: schema.courses.contentJson,
       })
       .from(schema.enrollments)
       .innerJoin(schema.courses, eq(schema.courses.id, schema.enrollments.courseId))
@@ -67,9 +68,16 @@ export async function PUT(
               grantedAt: new Date(),
               // Ouvrir une formation payante vaut constat du règlement :
               // c'est la trace qui manquait pour justifier l'accès plus tard.
-              ...(existing.amount && existing.amount > 0
-                ? { paymentConfirmedAt: new Date() }
-                : {}),
+              //
+              // Le prix est relu sur LA FORMATION, jamais sur la colonne
+              // `amount` de l'inscription. Une ligne créée par la validation
+              // d'un compte — ou avant que cette règle existe — n'a pas de
+              // montant enregistré : l'administrateur cliquait « Accorder
+              // l'accès », la ligne passait à APPROVED, et l'étudiant
+              // continuait de lire « En attente de validation » sans que
+              // personne ne puisse plus rien y faire, la demande ayant quitté
+              // la file.
+              ...(estPayante(existing.contenu) ? { paymentConfirmedAt: new Date() } : {}),
             }
           : { status: newStatus }
       )

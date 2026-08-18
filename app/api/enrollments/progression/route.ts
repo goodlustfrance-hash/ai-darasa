@@ -48,6 +48,7 @@ export async function POST(req: NextRequest) {
     const [inscription] = await db
       .select({
         id: schema.enrollments.id,
+        progressPercentage: schema.enrollments.progressPercentage,
         quizCorrect: schema.enrollments.quizCorrect,
         quizTotal: schema.enrollments.quizTotal,
       })
@@ -65,8 +66,14 @@ export async function POST(req: NextRequest) {
 
     const progression = entier(body.progression, 0, 100);
     if (progression !== null) {
-      patch.progressPercentage = progression;
-      patch.completed = progression >= 100;
+      // La progression ne redescend pas.
+      //
+      // Un étudiant qui recommence une formation pour réviser repart de zéro
+      // dans son navigateur ; le formateur, lui, a constaté qu'elle avait été
+      // menée à son terme, et cela reste vrai.
+      const atteinte = Math.max(progression, inscription.progressPercentage ?? 0);
+      patch.progressPercentage = atteinte;
+      patch.completed = atteinte >= 100;
     }
 
     if (Array.isArray(body.lecons_terminees)) {

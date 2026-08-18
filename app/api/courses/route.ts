@@ -137,6 +137,10 @@ export async function GET() {
     return NextResponse.json({
       courses: accessibles.map((r) => toCourse(r, slugsOrg)),
       pending_ids: [...enAttente, ...bloquesParPaiement],
+      // Attendre la validation du formateur et attendre le constat d'un
+      // règlement ne sont pas la même attente : « En attente de validation »
+      // sur une formation déjà accordée laissait croire à un oubli.
+      awaiting_payment_ids: bloquesParPaiement,
     });
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });

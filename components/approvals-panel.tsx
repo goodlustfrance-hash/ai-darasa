@@ -49,6 +49,14 @@ interface PendingEnrollment {
   currency?: string | null;
   payment_method?: string | null;
   payment_reference?: string | null;
+  /**
+   * L'accès est déjà accordé : il ne manque que le constat du règlement.
+   *
+   * Ce cas existait sans jamais s'afficher nulle part. L'étudiant restait
+   * bloqué sur « En attente de validation » et le formateur n'avait plus
+   * aucun bouton pour le débloquer.
+   */
+  deja_accorde?: boolean;
 }
 
 const MOYENS_LABEL: Record<string, string> = {
@@ -442,7 +450,8 @@ export function ApprovalsPanel() {
             </CardTitle>
             <CardDescription>
               Ces étudiants ont déjà un compte validé et demandent une formation
-              supplémentaire depuis le catalogue.
+              supplémentaire depuis le catalogue. Une formation payante n'est
+              ouverte qu'une fois le règlement constaté ici.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -466,6 +475,14 @@ export function ApprovalsPanel() {
                         <span className="text-muted-foreground"> · {d.organization}</span>
                       )}
                     </p>
+
+                    {d.deja_accorde && (
+                      <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+                        Accès déjà accordé — il ne manque que le constat du
+                        règlement. Tant qu&apos;il manque, l&apos;étudiant lit
+                        « En attente de validation ».
+                      </p>
+                    )}
 
                     {/* Accorder l'accès à une formation payante sans voir le
                         règlement annoncé revenait à l'offrir : le montant, le
@@ -506,7 +523,7 @@ export function ApprovalsPanel() {
                       ) : (
                         <Check className="h-4 w-4" />
                       )}
-                      Accorder l&apos;accès
+                      {d.deja_accorde ? "Constater le règlement" : "Accorder l'accès"}
                     </Button>
                     <Button
                       variant="outline"

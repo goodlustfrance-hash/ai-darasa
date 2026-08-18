@@ -260,7 +260,13 @@ export function aiCourseToEntity(
 const PROGRESS_KEY = "ai-darasa-progress";
 
 export interface LocalProgress {
-  [courseId: string]: { completedLessonIds: string[] };
+  [courseId: string]: {
+    completedLessonIds: string[];
+    /** Temps passé dans le lecteur, en secondes, cumulé sur toutes les séances. */
+    secondes?: number;
+    /** Date du jour où la formation a été achevée (ISO), posée une seule fois. */
+    termineLe?: string;
+  };
 }
 
 export function loadProgress(): LocalProgress {
@@ -279,6 +285,58 @@ export function markLessonComplete(courseId: string, lessonId: string) {
     entry.completedLessonIds.push(lessonId);
   }
   progress[courseId] = entry;
+  try {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+  } catch {}
+}
+
+/**
+ * Ajoute du temps de lecture à une formation.
+ *
+ * Le lecteur n'appelle cette fonction que lorsque l'onglet est visible : un
+ * onglet laissé ouvert toute la nuit annoncerait sinon « 9 h 12 » de travail
+ * à un étudiant qui dormait.
+ */
+export function ajouterTempsPasse(courseId: string, secondes: number) {
+  if (typeof window === "undefined" || secondes <= 0) return;
+  const progress = loadProgress();
+  const entry = progress[courseId] ?? { completedLessonIds: [] };
+  entry.secondes = (entry.secondes ?? 0) + secondes;
+  progress[courseId] = entry;
+  try {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+  } catch {}
+}
+
+/** Temps cumulé sur une formation, en secondes. */
+export function tempsPasse(courseId: string): number {
+  return loadProgress()[courseId]?.secondes ?? 0;
+}
+
+/**
+ * Date d'achèvement, posée au premier passage à 100 % et jamais réécrite.
+ *
+ * Recalculer la date à chaque ouverture ferait vieillir le certificat à
+ * chaque relecture du cours.
+ */
+export function dateDeFin(courseId: string): string {
+  const progress = loadProgress();
+  const entry = progress[courseId] ?? { completedLessonIds: [] };
+  if (!entry.termineLe) {
+    entry.termineLe = new Date().toISOString();
+    progress[courseId] = entry;
+    try {
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    } catch {}
+  }
+  return entry.termineLe;
+}
+
+/** Efface l'avancement d'une formation — bouton « Recommencer ». */
+export function reinitialiserProgression(courseId: string) {
+  if (typeof window === "undefined") return;
+  const progress = loadProgress();
+  delete progress[courseId];
   try {
     localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
   } catch {}

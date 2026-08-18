@@ -39,17 +39,23 @@ export default function StudentPage() {
   const [availableOrgs, setAvailableOrgs] = React.useState<PublicOrg[]>([]);
   // Demandes déjà envoyées : la carte le rappelle, sinon l'étudiant repart
   // en boucle vers la fiche sans comprendre pourquoi rien ne bouge.
-  const [enrollStatus, setEnrollStatus] = React.useState<Record<string, "sent">>({});
+  const [enrollStatus, setEnrollStatus] = React.useState<
+    Record<string, "sent" | "paiement">
+  >({});
 
   React.useEffect(() => {
     fetchMyCourses()
-      .then(({ courses: all, pendingIds }) => {
+      .then(({ courses: all, pendingIds, attentePaiementIds }) => {
         setCourses(all.filter((c) => c.is_published && c.modules.length > 0));
         // Une demande déjà envoyée doit se voir : sinon l'étudiant la renvoie
         // en boucle sans comprendre pourquoi rien ne bouge.
         setEnrollStatus((prev) => {
           const next = { ...prev };
           for (const id of pendingIds) next[id] = "sent";
+          // Accès accordé, règlement pas encore constaté : l'étudiant n'attend
+          // pas la même chose, et le lui dire lui évite de relancer un
+          // formateur qui a déjà validé.
+          for (const id of attentePaiementIds) next[id] = "paiement";
           return next;
         });
       })
@@ -216,10 +222,12 @@ export default function StudentPage() {
                       seulement ce que contenait la formation ni qui la donne.
                       La carte mène désormais à la fiche descriptive, où tout
                       figure — organisme compris — et d'où la demande se fait. */}
-                  {enrollStatus[course.id] === "sent" ? (
-                    <p className="mt-1 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                      En attente de validation
+                  {enrollStatus[course.id] ? (
+                    <p className="mt-1 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                      {enrollStatus[course.id] === "paiement"
+                        ? "Accès accordé — règlement en cours de vérification"
+                        : "En attente de validation"}
                     </p>
                   ) : (
                     <Button variant="outline" size="sm" className="relative z-10 mt-1 w-full" asChild>

@@ -15,9 +15,11 @@ import {
   List,
   Maximize2,
   Minimize2,
+  Trophy,
   X,
 } from "lucide-react";
 import { AudioPlayer } from "@/components/player/audio-player";
+import { CourseComplete } from "@/components/player/course-complete";
 import { LessonContent } from "@/components/player/lesson-content";
 import { useBranding } from "@/components/branding-provider";
 import { Button } from "@/components/ui/button";
@@ -31,10 +33,16 @@ import {
 } from "@/lib/speech";
 import type { SpeechController } from "@/lib/speech";
 import {
+  ajouterTempsPasse,
   courseProgress,
+  dateDeFin,
   loadProgress,
   markLessonComplete,
+  reinitialiserProgression,
+  tempsPasse,
 } from "@/lib/course-store";
+import { fetchSessionUser } from "@/lib/role";
+import { libelleNiveau } from "@/lib/types";
 import type { Course } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -70,6 +78,20 @@ export function CoursePlayer({
    */
   const [resultatsQuiz, setResultatsQuiz] = React.useState<Record<string, { justes: number; total: number }>>({});
   const [progress, setProgress] = React.useState(0);
+  /** Écran de fin : ouvert à la validation de la dernière leçon. */
+  const [finAffichee, setFinAffichee] = React.useState(false);
+  const [secondes, setSecondes] = React.useState(0);
+
+  /**
+   * Nom porté par le certificat.
+   *
+   * Il était écrit en dur — « Sam Lefèvre », un nom de démonstration. Tout le
+   * monde téléchargeait donc le diplôme de quelqu'un d'autre.
+   */
+  const [nomEtudiant, setNomEtudiant] = React.useState("");
+  React.useEffect(() => {
+    fetchSessionUser().then((u) => setNomEtudiant(u?.name || u?.email || ""));
+  }, []);
 
   // ── Détection responsive : sidebar plan de cours visible sur lg+ ──
   const [isLg, setIsLg] = React.useState(false);
@@ -123,7 +145,25 @@ export function CoursePlayer({
   React.useEffect(() => {
     setCompletedIds(loadProgress()[course.id]?.completedLessonIds ?? []);
     setProgress(courseProgress(course));
+    setSecondes(tempsPasse(course.id));
   }, [course]);
+
+  /**
+   * Temps passé sur la formation.
+   *
+   * Compté seulement quand l'onglet est au premier plan : un onglet laissé
+   * ouvert pendant la nuit annoncerait sinon huit heures de travail. Le pas
+   * de quinze secondes suffit — l'écran de fin affiche des minutes.
+   */
+  React.useEffect(() => {
+    const PAS = 15;
+    const minuteur = window.setInterval(() => {
+      if (document.hidden) return;
+      ajouterTempsPasse(course.id, PAS);
+      setSecondes((s) => s + PAS);
+    }, PAS * 1000);
+    return () => window.clearInterval(minuteur);
+  }, [course.id]);
 
   const lesson = allLessons.find((l) => l.id === lessonId) ?? null;
 
@@ -168,7 +208,51 @@ export function CoursePlayer({
     setCompletedIds(terminees);
     setProgress(avancement);
     envoyerProgression(avancement, terminees, resultatsQuiz);
+    if (avancement >= 100) {
+      dateDeFin(course.id); // fige la date d'achèvement au premier passage
+      setFinAffichee(true);
+      return;
+    }
     if (!isLast) setLessonId(allLessons[lessonIndex + 1].id);
+  }
+
+  /** Cumul des QCM de la formation, pour l'écran de fin. */
+  const bilanQuiz = React.useMemo(
+    () =>
+      Object.values(resultatsQuiz).reduce(
+        (a, r) => ({ justes: a.justes + r.justes, total: a.total + r.total }),
+        { justes: 0, total: 0 }
+      ),
+    [resultatsQuiz]
+  );
+
+  function telechargerCertificat() {
+    return generateCertificatePdf({
+      studentName: nomEtudiant,
+      courseTitle: course.title,
+      orgName: branding.name,
+      primaryColor: branding.primaryColor,
+      logoUrl: branding.logoUrl,
+      level: libelleNiveau(course.level),
+      date: new Date(dateDeFin(course.id)),
+    });
+  }
+
+  /**
+   * Recommencer : l'avancement local repart de zéro, celui du serveur non.
+   *
+   * Le formateur a constaté que la formation avait été menée à son terme ;
+   * refaire le parcours pour réviser ne doit pas effacer ce constat.
+   */
+  function recommencer() {
+    reinitialiserProgression(course.id);
+    setCompletedIds([]);
+    setProgress(0);
+    setSecondes(0);
+    setResultatsQuiz({});
+    setFinAffichee(false);
+    if (allLessons[0]) setLessonId(allLessons[0].id);
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }
 
   /** Un quiz vient d'être validé. */
@@ -468,20 +552,14 @@ export function CoursePlayer({
                       Vous avez complété{" "}
                       <span className="font-medium text-foreground">{course.title}</span>.
                     </p>
-                    <Button
-                      variant="gradient"
-                      size="lg"
-                      onClick={() =>
-                        generateCertificatePdf({
-                          studentName: "Sam Lefèvre",
-                          courseTitle: course.title,
-                          orgName: branding.name,
-                          primaryColor: branding.primaryColor,
-                        })
-                      }
-                    >
-                      <Award className="h-4 w-4" /> Télécharger mon certificat PDF
-                    </Button>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <Button variant="gradient" size="lg" onClick={telechargerCertificat}>
+                        <Award className="h-4 w-4" /> Télécharger mon certificat PDF
+                      </Button>
+                      <Button variant="outline" size="lg" onClick={() => setFinAffichee(true)}>
+                        <Trophy className="h-4 w-4" /> Revoir mes résultats
+                      </Button>
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -489,6 +567,24 @@ export function CoursePlayer({
           </main>
         </div>
       </div>
+
+      {/* Écran de fin — plein cadre, par-dessus le lecteur */}
+      <AnimatePresence>
+        {finAffichee && (
+          <CourseComplete
+            titreFormation={course.title}
+            leconsFaites={completedIds.length}
+            leconsTotal={allLessons.length}
+            secondes={secondes}
+            termineLe={new Date(dateDeFin(course.id))}
+            quiz={bilanQuiz.total > 0 ? bilanQuiz : null}
+            accueilHref={backHref}
+            onFermer={() => setFinAffichee(false)}
+            onRecommencer={recommencer}
+            onCertificat={telechargerCertificat}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

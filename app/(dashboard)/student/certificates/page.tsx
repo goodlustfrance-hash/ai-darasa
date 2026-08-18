@@ -9,16 +9,26 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { generateCertificatePdf } from "@/lib/certificate";
-import { courseProgress } from "@/lib/course-store";
+import { courseProgress, dateDeFin } from "@/lib/course-store";
 import { fetchCourses } from "@/lib/course-service";
+import { fetchSessionUser } from "@/lib/role";
+import { libelleNiveau } from "@/lib/types";
 import type { Course } from "@/lib/types";
 
 export default function CertificatesPage() {
   const { branding } = useBranding();
   const [courses, setCourses] = React.useState<Course[]>([]);
+  /**
+   * Titulaire du certificat.
+   *
+   * Le nom était écrit en dur dans le code : chaque étudiant téléchargeait
+   * un diplôme au nom d'un compte de démonstration.
+   */
+  const [nomEtudiant, setNomEtudiant] = React.useState("");
 
   React.useEffect(() => {
     fetchCourses().then((all) => setCourses(all.filter((c) => c.is_published && c.modules.length > 0))).catch(() => setCourses([]));
+    fetchSessionUser().then((u) => setNomEtudiant(u?.name || u?.email || ""));
   }, []);
 
   return (
@@ -59,10 +69,13 @@ export default function CertificatesPage() {
                       variant="gradient"
                       onClick={() =>
                         generateCertificatePdf({
-                          studentName: "Sam Lefèvre",
+                          studentName: nomEtudiant,
                           courseTitle: course.title,
                           orgName: branding.name,
                           primaryColor: branding.primaryColor,
+                          logoUrl: branding.logoUrl,
+                          level: libelleNiveau(course.level),
+                          date: new Date(dateDeFin(course.id)),
                         })
                       }
                     >

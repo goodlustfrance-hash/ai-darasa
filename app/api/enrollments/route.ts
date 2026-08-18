@@ -118,7 +118,7 @@ export async function POST(req: NextRequest) {
       // L'adresse de contact de l'organisation complète la liste : une
       // organisation dont l'Admin PRO a supprimé son compte n'aurait sinon
       // aucun destinataire.
-      const [formateurs, [orgDuCours]] = await Promise.all([
+      const [formateurs, [orgDuCours], superAdmins] = await Promise.all([
         db
           .select({ email: schema.users.email })
           .from(schema.users)
@@ -134,11 +134,24 @@ export async function POST(req: NextRequest) {
           .from(schema.organizations)
           .where(eq(schema.organizations.id, course.orgId))
           .limit(1),
+        // Le Super Admin est le recours quand l'organisme tarde à constater
+        // un règlement : il doit voir passer la déclaration, pas la
+        // découvrir en ouvrant un écran par hasard.
+        db
+          .select({ email: schema.users.email })
+          .from(schema.users)
+          .where(
+            and(
+              eq(schema.users.role, "SUPER_ADMIN"),
+              eq(schema.users.status, "ACTIVE")
+            )
+          ),
       ]);
       await emailDemandeFormation({
         approvers: [
           ...formateurs.map((f) => f.email),
           orgDuCours?.contactEmail ?? "",
+          ...superAdmins.map((a) => a.email),
         ].filter(Boolean),
         studentName: me.name || me.email,
         studentEmail: me.email,

@@ -386,9 +386,21 @@ export async function emailDemandeFormation(opts: {
     reference?: string | null;
   } | null;
 }) {
-  const destinataires = opts.approvers.filter(Boolean);
+  // Les adresses de la plateforme sont ajoutées d'office, comme pour une
+  // nouvelle inscription. Sans elles, une déclaration de règlement ne
+  // partait qu'aux formateurs de l'organisme : le Super Admin — qui est le
+  // recours quand l'organisme tarde, et qui l'a demandé — n'était
+  // jamais prévenu. Et si l'organisme n'a plus aucun destinataire valide,
+  // le message partait dans le vide.
+  const destinataires = ADMIN_NOTIFY.concat(opts.approvers)
+    .map((adresse) => (adresse ?? "").trim())
+    .filter(Boolean)
+    .filter(
+      (adresse, i, tous) =>
+        tous.findIndex((a) => a.toLowerCase() === adresse.toLowerCase()) === i
+    );
   if (destinataires.length === 0) {
-    console.warn("[EMAIL] Demande de formation : aucun formateur à prévenir —", opts.courseTitle);
+    console.warn("[EMAIL] Demande de formation : aucun destinataire —", opts.courseTitle);
     return;
   }
 
