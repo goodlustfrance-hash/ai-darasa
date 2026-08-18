@@ -97,13 +97,32 @@ export async function POST() {
 
   try {
     const me = await requireSuperAdmin();
+    const db = getDb()!;
 
     const bilan = await supprimerMediasOrphelins();
-    const compacte = bilan.supprimes > 0 ? await compacterMedias() : false;
+
+    // Compactage même sans suppression : le ménage se fait aussi tout seul, à
+    // chaque analyse de support, et il ne laisse aucune trace visible. Un
+    // Super Admin qui cherchait à récupérer plusieurs dizaines de mégaoctets
+    // lisait alors « rien à libérer » sans comprendre — l'espace était déjà
+    // rendu, mais le fichier de table, lui, pouvait rester dilaté.
+    const compacte = await compacterMedias();
+
+    // Ce qui reste, pour que le compte rendu dise l'état et pas seulement
+    // l'action.
+    const [restant] = await db.execute(sql`
+      SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS octets FROM media
+    `);
+    const r = (Array.isArray(restant) ? (restant[0] as Record<string, unknown>) : {}) ?? {};
 
     await audit(me.id, "media.menage", "media", undefined, { ...bilan });
 
-    return NextResponse.json({ ...bilan, compacte });
+    return NextResponse.json({
+      ...bilan,
+      compacte,
+      restants: Number(r.n ?? 0),
+      octets_restants: Number(r.octets ?? 0),
+    });
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
     console.error("super/storage POST error:", e);

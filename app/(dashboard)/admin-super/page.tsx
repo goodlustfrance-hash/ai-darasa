@@ -63,7 +63,7 @@ export default function SuperAdminPage() {
       setMenage(
         d.supprimes > 0
           ? `${d.supprimes} fichier${d.supprimes > 1 ? "s" : ""} orphelin${d.supprimes > 1 ? "s" : ""} supprimé${d.supprimes > 1 ? "s" : ""}, ${octets(d.octets)} libéré${d.octets > 1 ? "s" : ""}.${d.compacte ? " Espace rendu à l'hébergeur." : " La table n'a pas pu être compactée : l'espace sera réutilisé sur place."}`
-          : "Aucun fichier orphelin — rien à libérer."
+          : `Aucun fichier orphelin. Les ${d.restants} fichier${d.restants > 1 ? "s" : ""} en base (${octets(d.octets_restants)}) sont tous utilisés — le ménage se fait aussi tout seul à chaque analyse de support.`
       );
       // Le tableau doit refléter la base après le ménage, pas avant.
       const frais = await fetch("/api/admin/super/storage", { cache: "no-store" });

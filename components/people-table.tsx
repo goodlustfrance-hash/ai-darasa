@@ -474,12 +474,17 @@ export function PeopleTable({
                         )}
                       </td>
                       <td className="p-4">
-                        {p.role === "STUDENT" ? (
-                          <div className="flex flex-col gap-1.5">
-                            {p.account_status === "PENDING" && (
+                        {/* L'activité s'affiche pour TOUS les rôles.
+                            Elle était réservée aux étudiants : un Admin PRO
+                            ne montrait que la date de création de son compte
+                            — « depuis le 11 août » — alors qu'il s'était
+                            connecté le matin même. Sa dernière connexion était
+                            pourtant enregistrée à chaque ouverture de session,
+                            et transmise par l'API. Elle n'était jamais lue. */}
+                        <div className="flex flex-col gap-1.5">
+                          {p.role === "STUDENT" && p.account_status === "PENDING" ? (
+                            <>
                               <Badge variant="warning">Compte en attente</Badge>
-                            )}
-                            {p.account_status === "PENDING" ? (
                               <Button
                                 variant="outline"
                                 size="sm"
@@ -492,21 +497,20 @@ export function PeopleTable({
                                   : <CheckCircle2 className="h-3 w-3" />}
                                 {activateAction[p.id] === "activated" ? "Activé ✓" : "Activer le compte"}
                               </Button>
-                            ) : (
-                              // « Actif (7 j) » se lisait comme une durée
-                              // d'activité, alors qu'il signifiait seulement
-                              // « vu ces sept derniers jours » — et se fondait
-                              // sur la date de création faute de connexion.
-                              <Badge variant={derniereVisite(p).actif ? "success" : "secondary"}>
-                                {derniereVisite(p).label}
-                              </Badge>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">
-                            depuis {formatDate(p.created_at)}
+                            </>
+                          ) : (
+                            // « Actif (7 j) » se lisait comme une durée
+                            // d'activité, alors qu'il signifiait seulement
+                            // « vu ces sept derniers jours » — et se fondait
+                            // sur la date de création faute de connexion.
+                            <Badge variant={derniereVisite(p).actif ? "success" : "secondary"}>
+                              {derniereVisite(p).label}
+                            </Badge>
+                          )}
+                          <span className="text-[11px] text-muted-foreground">
+                            inscrit le {formatDate(p.created_at)}
                           </span>
-                        )}
+                        </div>
                       </td>
                       <td className="p-4">
                         <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
