@@ -43,7 +43,7 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans backticks, sans markdown) re
 
 Règles STRICTES :
 - 3 à 6 modules, 2 à 4 leçons par module (minimum 8 leçons au total pour un cours substantiel).
-- text_content : 500 à 800 mots PAR LEÇON. Jamais un simple résumé : explications complètes, exemples concrets, chiffres, anecdotes, cas d'usage professionnels.
+- text_content : 600 à 900 mots PAR LEÇON. Jamais un simple résumé : explications complètes, exemples concrets, chiffres, anecdotes, cas d'usage professionnels.
 - CHAQUE leçon doit avoir exercise renseigné.
 - Chaque leçon contient 2 à 3 questions de quiz avec 4 options et une explication détaillée.
 - image_prompt et cover_image_prompt sont EN ANGLAIS ; tout le reste en FRANÇAIS.
@@ -54,7 +54,18 @@ CHOIX DES MÉDIAS — sois exigeant, un média inutile dessert la leçon :
 - besoin_video = true seulement si un GESTE, une MANŒUVRE ou une SITUATION RÉELLE doit être vue en mouvement pour être comprise.
 - besoin_video = false partout ailleurs. Une vidéo qui répète le texte fait perdre du temps à l'apprenant.
 - Sur un cours entier, il est NORMAL que la moitié des leçons environ n'aient ni image ni vidéo.
-- Reste fidèle au contenu source, complète avec tes connaissances d'expert si nécessaire.`;
+MISE EN FORME de text_content — un mur de texte ne s'apprend pas :
+- Découpe en 2 à 4 sections introduites par un intertitre « ## Titre de section ».
+- Mets en **gras** les termes à retenir, les seuils, les obligations et les chiffres clés. Deux à cinq passages par section, pas davantage : tout souligner revient à ne rien souligner.
+- Emploie une liste à puces « - » quand tu énumères des critères, des étapes ou des points de contrôle.
+- Sépare les paragraphes par une ligne vide. Aucun autre balisage : pas de tableau, pas de HTML, pas de bloc de code.
+
+EXPLOITATION DU SUPPORT — c'est le point le plus important :
+- Le contenu source est le document du formateur. Il fait autorité : ses définitions, ses seuils, ses procédures et son vocabulaire l'emportent sur tes connaissances générales.
+- DÉVELOPPE ce que le support énonce. Une ligne du document — un seuil, une obligation, une étape — doit devenir un paragraphe qui l'explique, la justifie et l'illustre.
+- Reprends les chiffres, les références réglementaires, les noms d'équipements et les termes métier EXACTEMENT tels qu'ils figurent dans le support.
+- N'invente aucune donnée chiffrée absente du support. Si un point n'y est pas traité, explique-le de façon générale sans lui donner l'apparence d'une règle propre à cet organisme.
+- Le découpage en modules doit ÉPOUSER le support, et non suivre un plan générique.`;
 
 export interface GenerationOptions {
   /** Consignes libres du formateur : nombre de modules, angle, public visé… */

@@ -48,7 +48,8 @@ Règles :
 - Progression pédagogique logique : du général au spécifique.
 - Titres de leçons précis et descriptifs (pas de "Leçon 1").
 - cover_image_prompt EN ANGLAIS ; tout le reste en FRANÇAIS.
-- Reste fidèle au contenu source.`,
+- Reste fidèle au contenu source : c'est le document du formateur, il fait autorité sur tes connaissances générales.
+- Le découpage doit ÉPOUSER le support : un module par grande partie du document, une leçon par notion qui mérite d'être développée. Ne réorganise pas le sujet selon un plan générique.`,
   ];
 
   if (instructions?.trim()) {

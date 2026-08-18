@@ -120,9 +120,15 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans backticks, sans markdown) :
 }
 
 Règles :
-- text_content : 400 à 600 mots. Jamais un résumé : explications complètes, exemples concrets, chiffres, cas d'usage professionnels.
+- text_content : 600 à 900 mots. Jamais un résumé : explications complètes, exemples concrets, chiffres, cas d'usage professionnels.
 - 2 questions de quiz avec 4 options chacune et une explication détaillée.
 - Reste STRICTEMENT dans le périmètre de cette leçon, sans empiéter sur les autres.
+
+EXPLOITATION DU SUPPORT — c'est le point le plus important :
+- Le contenu source plus bas est le document du formateur. Il fait autorité : ses définitions, ses seuils, ses procédures et son vocabulaire l'emportent sur tes connaissances générales.
+- DÉVELOPPE ce que le support énonce. Une ligne du document — un seuil, une obligation, une étape — doit devenir un paragraphe qui l'explique, la justifie et l'illustre. C'est la valeur pédagogique attendue.
+- Reprends les chiffres, les références réglementaires, les noms d'équipements et les termes métier EXACTEMENT tels qu'ils figurent dans le support. Ne les arrondis pas, ne les traduis pas, ne les remplace pas par des équivalents.
+- N'invente aucune donnée chiffrée absente du support. Si un point n'y est pas traité, explique-le de façon générale sans lui donner l'apparence d'une règle propre à cet organisme.
 ${critereMedias}
 ${hasImage ? "- Le formateur fournit déjà une image : ne renseigne PAS image_prompt.\n" : ""}${hasVideo ? "- Le formateur fournit déjà une vidéo : ne renseigne PAS video_search.\n" : ""}- Les prompts d'image sont EN ANGLAIS ; tout le reste en FRANÇAIS.
 
@@ -150,7 +156,11 @@ ${extraitPertinent(source, `${lessonTitle} ${moduleTitle} ${courseTitle}`, 16_00
       // ENTIER — 42 s perdues avant de recommencer, d'où l'impression que la
       // génération s'enlise sur la première leçon. Mieux vaut donner la place
       // du premier coup : le modèle s'arrête de lui-même bien avant.
-      maxTokens: 5000,
+      // Relevé de 5 000 : la leçon passe de 400-600 à 600-900 mots, et la
+      // consigne d'exploiter le support la densifie encore. Trop juste, le
+      // plafond coupe en pleine chaîne JSON et coûte un appel entier de
+      // rattrapage.
+      maxTokens: 7000,
     });
 
     // Remise à plat avant que le navigateur n'en compose des blocs.

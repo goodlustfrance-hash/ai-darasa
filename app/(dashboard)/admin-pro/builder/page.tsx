@@ -178,11 +178,12 @@ export default function BuilderPage() {
     try {
       // L'IA ne reçoit que le manifeste (id, type, description) — jamais les
       // fichiers eux-mêmes : les URLs sont réinjectées localement après coup.
-      const mediaManifest = media.map((m) => ({
-        id: m.id,
-        kind: m.kind,
-        label: m.label || (m.kind === "image" ? "Image" : "Vidéo"),
-      }));
+      const construireManifeste = (liste: UserMedia[]) =>
+        liste.map((m) => ({
+          id: m.id,
+          kind: m.kind,
+          label: m.label || (m.kind === "image" ? "Image" : "Vidéo"),
+        }));
 
       // Aucune clé n'est jointe à la requête : le serveur choisit lui-même,
       // à partir de la SESSION, la clé chiffrée de l'organisation. Les clés
@@ -210,6 +211,12 @@ export default function BuilderPage() {
       if (!allSources.length) throw new Error("Ajoutez au moins une ressource.");
 
       const extracted: string[] = [];
+      // Les illustrations trouvées DANS les documents importés. Elles
+      // rejoignent les médias joints à la main : même manifeste, même
+      // répartition par l'IA. Jusqu'ici elles restaient dans le fichier, et
+      // le cours se retrouvait illustré d'infographies inventées pendant que
+      // les schémas du formateur dormaient dans son PDF.
+      const imagesDesDocuments: UserMedia[] = [];
       for (let i = 0; i < allSources.length; i++) {
         const src = allSources[i];
         setProgress({
@@ -230,12 +237,30 @@ export default function BuilderPage() {
             body: JSON.stringify({ kind: src.kind, url: src.url, text: src.text }),
           });
         }
-        const data = await lireReponse<{ text?: string }>(res);
+        const data = await lireReponse<{
+          text?: string;
+          images?: { url: string; label: string }[];
+        }>(res);
         if (!res.ok || data.error || !data.text) {
           throw new Error(data.error ?? `Impossible de lire « ${src.label} »`);
         }
         extracted.push(`--- RESSOURCE ${i + 1} : ${src.label} ---\n\n${data.text}`);
+        for (const img of data.images ?? []) {
+          imagesDesDocuments.push({
+            id: `doc-img-${imagesDesDocuments.length + 1}`,
+            kind: "image",
+            label: img.label,
+            url: img.url,
+          });
+        }
       }
+
+      // Ajoutées à la liste visible : le formateur voit ce qui a été trouvé
+      // dans ses documents, et peut en retirer avant de relancer.
+      if (imagesDesDocuments.length) {
+        setMedia((prec) => [...prec, ...imagesDesDocuments]);
+      }
+      const tousMedias = [...media, ...imagesDesDocuments];
 
       const combined = extracted.join("\n\n\n");
       const sourcePayload: Record<string, string> = { kind: "text", text: combined };
@@ -248,7 +273,7 @@ export default function BuilderPage() {
         body: JSON.stringify({
           ...sourcePayload,
           instructions,
-          media: mediaManifest,
+          media: construireManifeste(tousMedias),
           // Aucun `org_id` ni `api_key` : le portefeuille de clés vient de la
           // session. Le sélecteur ci-dessus ne décide que du PROPRIÉTAIRE du
           // cours.
@@ -308,8 +333,8 @@ export default function BuilderPage() {
                 // partait qu'avec le plan, qui ne produit que des titres :
                 // tout le texte était donc écrit sans elle.
                 instructions,
-                has_image: mediaIds.some((id) => media.find((m) => m.id === id)?.kind === "image"),
-                has_video: mediaIds.some((id) => media.find((m) => m.id === id)?.kind === "video"),
+                has_image: mediaIds.some((id) => tousMedias.find((m) => m.id === id)?.kind === "image"),
+                has_video: mediaIds.some((id) => tousMedias.find((m) => m.id === id)?.kind === "video"),
               }),
             });
             const data = await lireReponse<{ lesson?: Record<string, unknown> }>(res);
