@@ -1,3 +1,4 @@
+import { extraitPertinent } from "@/lib/ai-parsers/extrait";
 import { generateCourseJson } from "@/lib/ai-parsers/generate-json";
 import { exigerAccesGeneration, TropDAppels } from "@/lib/ai-parsers/garde-generation";
 import { AuthError } from "@/lib/auth";
@@ -38,6 +39,15 @@ export async function POST(req: Request) {
     const moduleTitle = String(body.module_title ?? "").trim();
     const lessonTitle = String(body.lesson_title ?? "").trim();
     const source = String(body.source ?? "").trim();
+    // Les consignes du formateur n'arrivaient JAMAIS jusqu'ici.
+    //
+    // Elles étaient bien transmises à la construction du plan, avec la
+    // mention « priorité absolue » — mais le plan ne produit que des titres.
+    // Tout le contenu est rédigé par CETTE route, qui les ignorait. Un
+    // formateur demandant un ton, un public, un angle ou une contrainte
+    // métier voyait donc sa consigne peser sur l'ossature et disparaître du
+    // texte.
+    const instructions = String(body.instructions ?? "").trim();
 
     if (!lessonTitle || !source) {
       return Response.json({ error: "Paramètres de leçon manquants" }, { status: 400 });
@@ -88,6 +98,16 @@ ${
 `
 }- Sur un cours entier, il est NORMAL que la moitié des leçons environ n'aient ni image ni vidéo.`;
 
+    // Répétées ici mot pour mot, et placées juste avant le support : une
+    // consigne noyée en tête de prompt pèse moins qu'une consigne lue au
+    // moment d'écrire.
+    const consigneFormateur = instructions
+      ? `
+--- CONSIGNES DU FORMATEUR (PRIORITÉ ABSOLUE — elles l'emportent sur les règles ci-dessus, sauf sur le format JSON) ---
+${instructions}
+`
+      : "";
+
     const prompt = `Tu es un ingénieur pédagogique expert. Rédige UNE SEULE leçon complète EN FRANÇAIS.
 
 Contexte — Cours : "${courseTitle}"
@@ -106,9 +126,15 @@ Règles :
 ${critereMedias}
 ${hasImage ? "- Le formateur fournit déjà une image : ne renseigne PAS image_prompt.\n" : ""}${hasVideo ? "- Le formateur fournit déjà une vidéo : ne renseigne PAS video_search.\n" : ""}- Les prompts d'image sont EN ANGLAIS ; tout le reste en FRANÇAIS.
 
+MISE EN FORME de text_content — un mur de texte ne s'apprend pas :
+- Découpe en 2 à 4 sections introduites par un intertitre « ## Titre de section ».
+- Mets en **gras** les termes à retenir, les seuils, les obligations et les chiffres clés. Deux à cinq passages par section, pas davantage : tout souligner revient à ne rien souligner.
+- Emploie une liste à puces « - » quand tu énumères des critères, des étapes ou des points de contrôle.
+- Sépare les paragraphes par une ligne vide. Aucun autre balisage : pas de tableau, pas de HTML, pas de bloc de code.
+${consigneFormateur}
 --- CONTENU SOURCE DU COURS ---
 
-${source.slice(0, 9_000)}`;
+${extraitPertinent(source, `${lessonTitle} ${moduleTitle} ${courseTitle}`, 16_000)}`;
 
     const model = typeof body.model === "string" && body.model ? body.model : undefined;
     const lesson = await generateCourseJson<LessonContent>({

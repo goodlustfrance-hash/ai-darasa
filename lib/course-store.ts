@@ -2,6 +2,8 @@
 
 import { demoCourses } from "./demo-data";
 import type { AIGeneratedCourse, Course, LessonBlock } from "./types";
+import { enTexte } from "./normaliser-blocs";
+import { contientBalisage, versHtml, versTextePlat } from "./texte-riche";
 
 // ============================================================
 // Store local de cours (mode démo) : fusionne les cours de
@@ -181,7 +183,21 @@ export function aiCourseToEntity(
             });
           }
 
-          blocks.push({ id: uid("blk"), type: "text", content: lesson.text_content });
+          // Le texte rédigé porte un balisage léger — intertitres, gras,
+          // listes. Il est converti en HTML pour l'affichage, et conservé
+          // EN CLAIR dans `content` : c'est cette version que lit la voix
+          // off, et une synthèse vocale prononcerait les astérisques.
+          const brut = enTexte(lesson.text_content);
+          blocks.push(
+            contientBalisage(brut)
+              ? {
+                  id: uid("blk"),
+                  type: "text",
+                  content: versTextePlat(brut),
+                  html: versHtml(brut),
+                }
+              : { id: uid("blk"), type: "text", content: brut }
+          );
 
           // 3) Vidéos du formateur, sinon recherche YouTube suggérée par l'IA
           for (const media of assigned) {

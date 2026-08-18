@@ -304,6 +304,10 @@ export default function BuilderPage() {
                 module_title: job.mod.title,
                 lesson_title: job.les.title,
                 source,
+                // La consigne du formateur suit jusqu'au rédacteur. Elle ne
+                // partait qu'avec le plan, qui ne produit que des titres :
+                // tout le texte était donc écrit sans elle.
+                instructions,
                 has_image: mediaIds.some((id) => media.find((m) => m.id === id)?.kind === "image"),
                 has_video: mediaIds.some((id) => media.find((m) => m.id === id)?.kind === "video"),
               }),
