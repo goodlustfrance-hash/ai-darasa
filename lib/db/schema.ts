@@ -150,6 +150,8 @@ export const courses = mysqlTable(
     // s'affichait coupée en deux, sans la moindre erreur à l'enregistrement.
     coverImage:   longtext("cover_image"),
     coverGradient:text("cover_gradient"),
+    /** Niveau attendu : BEGINNER, INTERMEDIATE, EXPERT. Absent = non precise. */
+    level:        varchar("level", { length: 20 }),
     contentJson:  json("content_json").$type<Record<string, unknown>>().notNull().default({}),
     /**
      * Segment d'adresse lisible, unique au sein de l'organisation.
@@ -195,6 +197,12 @@ export const enrollments = mysqlTable(
     progressPercentage:  int("progress_percentage").notNull().default(0),
     completedLessonIds:  json("completed_lesson_ids").$type<string[]>().notNull().default([]),
     quizScore:           int("quiz_score"),
+    // Le pourcentage seul ne dit pas sur combien de questions il porte :
+    // 50 % sur deux questions et 50 % sur vingt n'ont pas le meme sens. On
+    // garde donc le compte brut, qui est aussi ce que le formateur lit le
+    // plus vite — « 7 justes, 3 fausses ».
+    quizCorrect:         int("quiz_correct"),
+    quizTotal:           int("quiz_total"),
     completed:           boolean("completed").notNull().default(false),
     grantedBy:           fk("granted_by"),
     grantedAt:           timestamp("granted_at"),

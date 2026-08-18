@@ -179,6 +179,19 @@ export interface LessonAttachment {
   size?: number;    // octets, si connu
 }
 
+/** Niveau attendu de l'apprenant. */
+export type NiveauFormation = "BEGINNER" | "INTERMEDIATE" | "EXPERT";
+
+export const NIVEAUX: { code: NiveauFormation; label: string; description: string }[] = [
+  { code: "BEGINNER", label: "Débutant", description: "Aucun prérequis" },
+  { code: "INTERMEDIATE", label: "Intermédiaire", description: "Bases du domaine acquises" },
+  { code: "EXPERT", label: "Expert", description: "Pratique confirmée exigée" },
+];
+
+export function libelleNiveau(code: string | null | undefined): string | null {
+  return NIVEAUX.find((n) => n.code === code)?.label ?? null;
+}
+
 export interface Lesson {
   id: string;
   module_id: string;
@@ -302,6 +315,8 @@ export interface Course {
   voice?: CourseVoiceSettings;
   price?: number;
   currency?: string;
+  /** Niveau attendu de l'apprenant. Absent = non précisé. */
+  level?: NiveauFormation | null;
   is_published: boolean;
   created_at: string;
   modules: CourseModule[];

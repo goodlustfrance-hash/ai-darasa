@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, Layers, PlayCircle } from "lucide-react";
+import { BookOpen, Gauge, Layers, PlayCircle } from "lucide-react";
 import { TiltCard } from "@/components/animations";
 import { Badge } from "@/components/ui/badge";
+import { libelleNiveau } from "@/lib/types";
 import { Progress } from "@/components/ui/progress";
 import { countLessons } from "@/lib/demo-data";
 import type { Course } from "@/lib/types";
@@ -67,6 +68,13 @@ export function CourseCard({
             <span className="inline-flex items-center gap-1">
               <BookOpen className="h-3.5 w-3.5" /> {countLessons(course)} leçons
             </span>
+            {/* Le niveau se lit AVANT de cliquer : c'est là qu'il évite une
+                inscription qui finira en abandon. */}
+            {libelleNiveau(course.level) && (
+              <span className="inline-flex items-center gap-1">
+                <Gauge className="h-3.5 w-3.5" /> {libelleNiveau(course.level)}
+              </span>
+            )}
           </div>
           {typeof progress === "number" && (
             <div className="space-y-1.5 pt-1">

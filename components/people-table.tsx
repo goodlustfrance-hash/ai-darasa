@@ -578,7 +578,17 @@ export function PeopleTable({
                                       {e.last_active
                                         ? `Dernière activité : ${formatDate(e.last_active)}`
                                         : "Cours pas encore ouvert"}
-                                      {e.quiz_score != null && ` · Quiz : ${e.quiz_score} %`}
+                                      {/* Le détail plutôt que le seul pourcentage :
+                                          « 50 % » ne dit pas sur combien de questions,
+                                          et c'est le nombre de fautes qui indique où
+                                          l'étudiant a besoin d'aide. */}
+                                      {e.quiz_total
+                                        ? ` · QCM : ${e.quiz_correct ?? 0} juste${(e.quiz_correct ?? 0) > 1 ? "s" : ""}, ${
+                                            e.quiz_total - (e.quiz_correct ?? 0)
+                                          } fausse${e.quiz_total - (e.quiz_correct ?? 0) > 1 ? "s" : ""} sur ${e.quiz_total}`
+                                        : e.quiz_score != null
+                                          ? ` · Quiz : ${e.quiz_score} %`
+                                          : ""}
                                     </span>
                                   </span>
                                   <div className="flex items-center gap-2">

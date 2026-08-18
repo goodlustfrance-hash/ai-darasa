@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   CircleDollarSign,
+  Gauge,
   Image as ImageIcon,
   Loader2,
   Palette,
@@ -33,7 +34,8 @@ import {
   voixParDefaut,
 } from "@/lib/voices";
 import { COURSE_CATEGORIES, COVER_GRADIENTS, fondSansCouleur } from "@/lib/types";
-import type { Course, CourseTheme, CourseVoiceSettings } from "@/lib/types";
+import { NIVEAUX } from "@/lib/types";
+import type { Course, CourseTheme, CourseVoiceSettings, NiveauFormation } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 // ============================================================
@@ -45,6 +47,7 @@ export function CourseAppearance({
   onThemeChange,
   onVoiceChange,
   onCategoryChange,
+  onLevelChange,
   onPriceChange,
   onCoverChange,
 }: {
@@ -52,6 +55,7 @@ export function CourseAppearance({
   onThemeChange: (theme: CourseTheme) => void;
   onVoiceChange: (voice: CourseVoiceSettings) => void;
   onCategoryChange?: (category: string) => void;
+  onLevelChange?: (level: NiveauFormation | null) => void;
   onPriceChange?: (price: number, currency: string) => void;
   onCoverChange?: (patch: { cover_gradient?: string; badge_color?: string }) => void;
 }) {
@@ -64,6 +68,38 @@ export function CourseAppearance({
 
   return (
     <div className="space-y-3">
+      {/* Niveau attendu.
+          Un apprenant qui ouvre une formation trop avancée abandonne, et un
+          expert qui tombe sur des rappels s'ennuie : dans les deux cas la
+          formation est jugée mauvaise alors qu'elle s'adressait à quelqu'un
+          d'autre. Le niveau se déclare donc AVANT l'inscription.
+          Facultatif : mieux vaut aucune mention qu'une mention au hasard. */}
+      <Section icon={Gauge} title="Niveau attendu" defaultOpen>
+        <div className="flex flex-wrap gap-2">
+          {NIVEAUX.map((n) => (
+            <button
+              key={n.code}
+              type="button"
+              title={n.description}
+              onClick={() => onLevelChange?.(course.level === n.code ? null : n.code)}
+              className={cn(
+                "rounded-full border px-3 py-1 text-xs font-medium transition-all",
+                course.level === n.code
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background hover:border-primary/50 hover:bg-primary/5 text-muted-foreground"
+              )}
+            >
+              {n.label}
+            </button>
+          ))}
+        </div>
+        <p className="pt-1 text-[11px] text-muted-foreground">
+          {course.level
+            ? NIVEAUX.find((n) => n.code === course.level)?.description
+            : "Non précisé — la formation s'affichera sans mention de niveau."}
+        </p>
+      </Section>
+
       {/* Catégorie */}
       <Section icon={Tag} title="Catégorie du cours" defaultOpen>
         <div className="flex flex-wrap gap-2">

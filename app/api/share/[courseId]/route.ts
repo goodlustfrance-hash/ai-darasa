@@ -106,6 +106,9 @@ export async function GET(
               cover_gradient: row.coverGradient,
               is_published: row.isPublished,
               created_at: row.createdAt,
+              // Le niveau attendu : il aide le visiteur à décider AVANT de
+              // demander l'accès, ce qui est tout l'objet de cette fiche.
+              level: row.level ?? null,
               // Le sommaire seul, jamais le contenu : cette route est
               // publique. Elle renvoyait les leçons entières — texte, blocs,
               // quiz avec leurs bonnes réponses — si bien qu'un visiteur

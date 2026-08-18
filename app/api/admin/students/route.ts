@@ -69,6 +69,8 @@ export async function GET() {
           progressPercentage: schema.enrollments.progressPercentage,
           completed: schema.enrollments.completed,
           quizScore: schema.enrollments.quizScore,
+          quizCorrect: schema.enrollments.quizCorrect,
+          quizTotal: schema.enrollments.quizTotal,
           lastActiveAt: schema.enrollments.lastActiveAt,
         })
         .from(schema.enrollments),
@@ -98,6 +100,8 @@ export async function GET() {
         progress: e.progressPercentage,
         completed: e.completed,
         quiz_score: e.quizScore,
+        quiz_correct: e.quizCorrect,
+        quiz_total: e.quizTotal,
         // Ni la dernière connexion ni la date de création ne sont une
         // activité DANS le cours : les substituer faisait passer pour
         // assidu un étudiant qui ne l'avait jamais ouvert.

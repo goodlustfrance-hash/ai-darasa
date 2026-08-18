@@ -10,11 +10,13 @@ import {
   ChevronRight,
   Copy,
   Download,
+  Gauge,
   GraduationCap,
   Layers,
 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { libelleNiveau } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { CourseDocument, documentDepuisSommaire } from "@/components/course-document";
 import { encreSur, lisibleSur } from "@/lib/couleurs";
@@ -58,6 +60,8 @@ interface CoursPublic {
   is_published: boolean;
   price?: number;
   currency?: string;
+  /** Niveau attendu, tel que l'a déclaré le formateur. */
+  level?: string | null;
   modules: ModulePublic[];
 }
 
@@ -468,7 +472,12 @@ export default function FicheFormation({ courseId: fourni }: { courseId?: string
           {[
             { icon: Layers, value: course.modules.length, label: "Module", teinte: encrePrimaire },
             { icon: BookOpen, value: totalLessons(course), label: "Leçon", teinte: couleurSecondaire },
-            { icon: GraduationCap, value: "PDF", label: "Téléchargeable", teinte: "#16a34a" },
+            // Le niveau prend la place du « PDF téléchargeable » quand il est
+            // renseigné : il pèse davantage dans la décision de s'inscrire
+            // qu'un format de document.
+            libelleNiveau(course.level)
+              ? { icon: Gauge, value: libelleNiveau(course.level) as string, label: "Niveau attendu", teinte: "#16a34a" }
+              : { icon: GraduationCap, value: "PDF", label: "Téléchargeable", teinte: "#16a34a" },
           ].map(({ icon: Icon, value, label, teinte }) => (
             <div key={label} className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
               <span

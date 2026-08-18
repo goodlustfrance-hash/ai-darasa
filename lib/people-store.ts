@@ -17,6 +17,9 @@ export interface LearnerEnrollment {
   /** ISO — `null` tant que l'étudiant n'a pas ouvert le cours */
   last_active: string | null;
   quiz_score: number | null;
+  /** Nombre de réponses justes et de questions posées, tous quiz confondus. */
+  quiz_correct?: number | null;
+  quiz_total?: number | null;
   status?: string;       // "PENDING" | "APPROVED" | "REJECTED" (DB mode)
 }
 

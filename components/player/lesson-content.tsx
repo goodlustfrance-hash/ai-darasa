@@ -29,7 +29,9 @@ export function LessonContent({
   onPlayBlock,
 }: {
   blocks: LessonBlock[];
-  onQuizComplete?: (score: number, total: number) => void;
+  /** Le bloc est identifie : un cours compte plusieurs quiz, et refaire
+   *  l'un d'eux doit remplacer SON resultat, pas s'ajouter aux autres. */
+  onQuizComplete?: (blocId: string, justes: number, total: number) => void;
   speakingBlockId?: string | null;
   activeBlockId?: string | null;
   onPlayBlock?: (blockId: string, text: string) => void;
@@ -107,7 +109,9 @@ function BlockView({
   onPlayBlock,
 }: {
   block: LessonBlock;
-  onQuizComplete?: (score: number, total: number) => void;
+  /** Le bloc est identifie : un cours compte plusieurs quiz, et refaire
+   *  l'un d'eux doit remplacer SON resultat, pas s'ajouter aux autres. */
+  onQuizComplete?: (blocId: string, justes: number, total: number) => void;
   isPlaying?: boolean;
   onPlayBlock?: () => void;
 }) {
@@ -318,7 +322,7 @@ function BlockView({
         <div className={TEXT_COL}>
           <QuizView
             block={block}
-            onComplete={onQuizComplete}
+            onComplete={(justes, total) => onQuizComplete?.(block.id, justes, total)}
             containerStyle={
               block.style?.bgColor && block.style.bgColor !== "transparent"
                 ? { backgroundColor: block.style.bgColor, padding: "1.5rem", borderRadius: "0.75rem" }

@@ -61,6 +61,14 @@ export function CoursePlayer({
   const [focusMode, setFocusMode] = React.useState(false);
   const [showOutline, setShowOutline] = React.useState(false);
   const [completedIds, setCompletedIds] = React.useState<string[]>([]);
+  /**
+   * Résultats de quiz de la session, cumulés sur toute la formation.
+   *
+   * Par quiz et non par question : refaire un quiz remplace son résultat au
+   * lieu de s'ajouter au précédent, sans quoi s'entraîner ferait gonfler
+   * indéfiniment le nombre de réponses.
+   */
+  const [resultatsQuiz, setResultatsQuiz] = React.useState<Record<string, { justes: number; total: number }>>({});
   const [progress, setProgress] = React.useState(0);
 
   // ── Détection responsive : sidebar plan de cours visible sur lg+ ──
@@ -123,12 +131,53 @@ export function CoursePlayer({
   const isLast = lessonIndex === allLessons.length - 1;
   const courseComplete = progress >= 100;
 
+  /**
+   * Remonte l'avancement au serveur.
+   *
+   * Sans cela, la progression ne quittait jamais le navigateur de
+   * l'étudiant : le formateur lisait « 0 % » sur une formation terminée. Un
+   * échec est sans conséquence — l'avancement local reste juste, et le
+   * prochain envoi rattrapera.
+   */
+  const envoyerProgression = React.useCallback(
+    (avancement: number, terminees: string[], quiz: Record<string, { justes: number; total: number }>) => {
+      const cumul = Object.values(quiz).reduce(
+        (a, r) => ({ justes: a.justes + r.justes, total: a.total + r.total }),
+        { justes: 0, total: 0 }
+      );
+      fetch("/api/enrollments/progression", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          course_id: course.id,
+          progression: avancement,
+          lecons_terminees: terminees,
+          ...(cumul.total > 0 ? { quiz_justes: cumul.justes, quiz_total: cumul.total } : {}),
+        }),
+        keepalive: true,
+      }).catch(() => {});
+    },
+    [course.id]
+  );
+
   function completeAndNext() {
     if (!lesson) return;
     markLessonComplete(course.id, lesson.id);
-    setCompletedIds(loadProgress()[course.id]?.completedLessonIds ?? []);
-    setProgress(courseProgress(course));
+    const terminees = loadProgress()[course.id]?.completedLessonIds ?? [];
+    const avancement = courseProgress(course);
+    setCompletedIds(terminees);
+    setProgress(avancement);
+    envoyerProgression(avancement, terminees, resultatsQuiz);
     if (!isLast) setLessonId(allLessons[lessonIndex + 1].id);
+  }
+
+  /** Un quiz vient d'être validé. */
+  function enregistrerQuiz(blocId: string, justes: number, total: number) {
+    setResultatsQuiz((prec) => {
+      const suivant = { ...prec, [blocId]: { justes, total } };
+      envoyerProgression(courseProgress(course), completedIds, suivant);
+      return suivant;
+    });
   }
 
   // Vérifie si au moins un bloc de la leçon a la voix activée
@@ -345,6 +394,7 @@ export function CoursePlayer({
                       blocks={lesson.blocks}
                       activeBlockId={activeBlockId}
                       onPlayBlock={hasVoiceBlocks ? playBlock : undefined}
+                      onQuizComplete={enregistrerQuiz}
                     />
 
                     {/* Supports téléchargeables */}

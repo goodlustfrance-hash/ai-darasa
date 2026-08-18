@@ -56,6 +56,7 @@ function toCourse(
     objectives: row.objectives ?? [],
     cover_image: row.coverImage ?? undefined,
     cover_gradient: row.coverGradient ?? undefined,
+    level: (row.level as Course["level"]) ?? null,
     // La catégorie n'était ni lue ni écrite : choisie dans l'éditeur, elle
     // disparaissait au premier rechargement.
     category: (content.category as string) ?? undefined,
@@ -206,6 +207,7 @@ export async function POST(req: NextRequest) {
       objectives: course.objectives ?? [],
       coverImage: course.cover_image ?? null,
       coverGradient: course.cover_gradient ?? null,
+      level: course.level ?? null,
       isPublished: course.is_published ?? false,
       contentJson: {
         modules: course.modules ?? [],

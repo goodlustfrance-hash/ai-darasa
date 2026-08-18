@@ -27,6 +27,7 @@ function toCourse(row: typeof schema.courses.$inferSelect): Course {
     objectives: row.objectives ?? [],
     cover_image: row.coverImage ?? undefined,
     cover_gradient: row.coverGradient ?? undefined,
+    level: (row.level as Course["level"]) ?? null,
     category: (content.category as string) ?? undefined,
     badge_color: (content.badge_color as string) ?? undefined,
     theme: (content.theme as Course["theme"]) ?? undefined,
@@ -204,6 +205,7 @@ export async function PUT(
         objectives: course.objectives ?? [],
         coverImage: course.cover_image ?? null,
         coverGradient: course.cover_gradient ?? null,
+        level: course.level ?? null,
         isPublished: course.is_published ?? false,
         contentJson: {
           modules: course.modules ?? [],

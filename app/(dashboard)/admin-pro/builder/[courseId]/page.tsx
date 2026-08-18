@@ -470,6 +470,7 @@ export default function CourseEditorPage() {
             onThemeChange={(theme) => updateCourse((c) => ({ ...c, theme }))}
             onVoiceChange={(voice) => updateCourse((c) => ({ ...c, voice }))}
             onCategoryChange={(category) => updateCourse((c) => ({ ...c, category: category || undefined }))}
+            onLevelChange={(level) => updateCourse((c) => ({ ...c, level }))}
             onCoverChange={(patch) =>
               updateCourse((c) => ({
                 ...c,
