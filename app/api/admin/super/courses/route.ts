@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, requireSuperAdmin } from "@/lib/auth";
+import { idsMediaDans, supprimerMediasOrphelins } from "@/lib/db/menage-medias";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -62,8 +63,27 @@ export async function DELETE(req: NextRequest) {
     const courseId = req.nextUrl.searchParams.get("id");
     if (!courseId) return NextResponse.json({ error: "id manquant." }, { status: 400 });
 
+    // Mêmes précautions que sur la route du formateur : on relève les
+    // fichiers AVANT d'effacer la formation, et on ne supprime que ceux que
+    // plus rien ne cite.
+    const [avant] = await db
+      .select({ contenu: schema.courses.contentJson, couverture: schema.courses.coverImage })
+      .from(schema.courses)
+      .where(eq(schema.courses.id, courseId))
+      .limit(1);
+
     await db.delete(schema.courses).where(eq(schema.courses.id, courseId));
-    return NextResponse.json({ ok: true });
+
+    let menage = { supprimes: 0, octets: 0 };
+    if (avant) {
+      try {
+        menage = await supprimerMediasOrphelins(idsMediaDans(avant.contenu, avant.couverture));
+      } catch (err) {
+        console.error("menage medias apres suppression (super):", err);
+      }
+    }
+
+    return NextResponse.json({ ok: true, medias: menage });
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
     console.error("super/courses DELETE error:", e);

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { getDb, isDbConfigured } from "@/lib/db";
-import { AuthError, requireSuperAdmin } from "@/lib/auth";
+import { AuthError, audit, requireSuperAdmin } from "@/lib/auth";
+import { compacterMedias, supprimerMediasOrphelins } from "@/lib/db/menage-medias";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -76,5 +77,36 @@ export async function GET() {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
     console.error("super/storage error:", e);
     return NextResponse.json({ error: "Erreur serveur." }, { status: 500 });
+  }
+}
+
+// ============================================================
+// POST — libère l'espace des fichiers devenus orphelins.
+//
+// Les formations supprimées avant que le ménage n'existe ont laissé leurs
+// fichiers en base, sans plus rien pour les désigner. Cette action les
+// retrouve et les efface, puis demande à MySQL de rendre l'espace : sans
+// cette seconde étape, InnoDB garde le fichier de table à sa taille et le
+// quota de l'hébergeur ne bouge pas d'un octet.
+// ============================================================
+
+export async function POST() {
+  if (!isDbConfigured()) {
+    return NextResponse.json({ error: "Base de données non configurée." }, { status: 503 });
+  }
+
+  try {
+    const me = await requireSuperAdmin();
+
+    const bilan = await supprimerMediasOrphelins();
+    const compacte = bilan.supprimes > 0 ? await compacterMedias() : false;
+
+    await audit(me.id, "media.menage", "media", undefined, { ...bilan });
+
+    return NextResponse.json({ ...bilan, compacte });
+  } catch (e) {
+    if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
+    console.error("super/storage POST error:", e);
+    return NextResponse.json({ error: "Ménage impossible." }, { status: 500 });
   }
 }

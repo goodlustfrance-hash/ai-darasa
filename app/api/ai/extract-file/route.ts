@@ -3,6 +3,7 @@ import { ingestSource } from "@/lib/ai-parsers/ingest";
 import { imagesDuDocument } from "@/lib/ai-parsers/images-document";
 import { AuthError, requireProAdmin } from "@/lib/auth";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
+import { purgerBrouillons } from "@/lib/db/menage-medias";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -30,6 +31,15 @@ async function enregistrerImages(
 ): Promise<{ url: string; label: string }[]> {
   if (!isDbConfigured()) return [];
   try {
+    // Avant d'en ajouter : on retire les images des essais abandonnés de ce
+    // formateur. Sans cela, chaque génération tentée puis non enregistrée
+    // laisserait son lot en base, définitivement.
+    try {
+      await purgerBrouillons(auteur);
+    } catch (err) {
+      console.error("purge des brouillons:", err);
+    }
+
     const extraites = await imagesDuDocument(buffer, estPdf);
     if (!extraites.length) return [];
 

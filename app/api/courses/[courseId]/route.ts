@@ -6,6 +6,7 @@ import type { Course } from "@/lib/types";
 import { reglementEnRegle } from "@/lib/paiement-formation";
 import { normaliserModules } from "@/lib/normaliser-blocs";
 import { slugPourFormation } from "@/lib/lien-formation";
+import { idsMediaDans, supprimerMediasOrphelins } from "@/lib/db/menage-medias";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -256,11 +257,31 @@ export async function DELETE(
       return NextResponse.json({ error: "Accès refusé à ce cours." }, { status: 403 });
     }
 
+    // Les fichiers de la formation, relevés AVANT de l'effacer : après, plus
+    // rien ne permettrait de les retrouver.
+    const candidats = idsMediaDans(existing.contentJson, existing.coverImage);
+
     await db.delete(schema.courses).where(eq(schema.courses.id, params.courseId));
+
+    // Puis le ménage, une fois la formation partie — sinon ses propres
+    // fichiers se protégeraient eux-mêmes. Ceux qu'une autre formation, un
+    // logo d'organisation ou un réglage cite encore sont conservés.
+    //
+    // Un échec ici ne doit pas faire croire que la suppression a échoué :
+    // la formation, elle, est bien supprimée.
+    let menage = { supprimes: 0, octets: 0 };
+    try {
+      menage = await supprimerMediasOrphelins(candidats);
+    } catch (err) {
+      console.error("menage medias apres suppression:", err);
+    }
+
     await audit(me.id, "course.deleted", "course", params.courseId, {
       title: existing.title,
+      medias_supprimes: menage.supprimes,
+      octets_liberes: menage.octets,
     });
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, medias: menage });
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
     console.error("course DELETE error:", e);

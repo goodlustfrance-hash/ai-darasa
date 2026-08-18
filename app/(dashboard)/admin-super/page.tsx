@@ -12,6 +12,7 @@ import {
   Loader2,
   Mail,
   Pencil,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import { PageTransition, StaggerContainer, StaggerItem } from "@/components/animations";
@@ -50,6 +51,27 @@ export default function SuperAdminPage() {
   const [courses, setCourses] = React.useState<Course[]>([]);
   const [people, setPeople] = React.useState<Person[]>([]);
   const [stockage, setStockage] = React.useState<Stockage | null>(null);
+  /** null = jamais lancé, « en cours », sinon le compte rendu affiché. */
+  const [menage, setMenage] = React.useState<string | null>(null);
+
+  async function faireLeMenage() {
+    setMenage("en cours");
+    try {
+      const res = await fetch("/api/admin/super/storage", { method: "POST" });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error ?? "Ménage impossible.");
+      setMenage(
+        d.supprimes > 0
+          ? `${d.supprimes} fichier${d.supprimes > 1 ? "s" : ""} orphelin${d.supprimes > 1 ? "s" : ""} supprimé${d.supprimes > 1 ? "s" : ""}, ${octets(d.octets)} libéré${d.octets > 1 ? "s" : ""}.${d.compacte ? " Espace rendu à l'hébergeur." : " La table n'a pas pu être compactée : l'espace sera réutilisé sur place."}`
+          : "Aucun fichier orphelin — rien à libérer."
+      );
+      // Le tableau doit refléter la base après le ménage, pas avant.
+      const frais = await fetch("/api/admin/super/storage", { cache: "no-store" });
+      if (frais.ok) setStockage(await frais.json());
+    } catch (e) {
+      setMenage(e instanceof Error ? e.message : "Ménage impossible.");
+    }
+  }
   const [emailTo, setEmailTo] = React.useState("");
   const [emailStatus, setEmailStatus] = React.useState<null | { ok: boolean; message: string }>(null);
   const [emailLoading, setEmailLoading] = React.useState(false);
@@ -318,6 +340,38 @@ export default function SuperAdminPage() {
                     </div>
                   ))}
               </div>
+              {/* Entretien.
+                  Les formations supprimées AVANT que le ménage automatique
+                  n'existe ont laissé leurs fichiers en base. Ce bouton les
+                  retrouve : ils ne sont plus cités par aucune formation,
+                  aucun logo, aucun réglage. */}
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-medium">Fichiers orphelins</p>
+                  <p className="text-xs text-muted-foreground">
+                    Les fichiers d&apos;une formation sont désormais effacés avec elle. Ceux
+                    des suppressions passées sont encore là — ce ménage les retire et rend
+                    l&apos;espace à l&apos;hébergeur.
+                  </p>
+                </div>
+                <Button variant="outline" size="sm" onClick={faireLeMenage} disabled={menage === "en cours"}>
+                  {menage === "en cours" ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> Ménage…
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="h-3.5 w-3.5" /> Libérer l&apos;espace
+                    </>
+                  )}
+                </Button>
+              </div>
+              {menage && menage !== "en cours" && (
+                <p className="rounded-lg border border-emerald-400/40 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+                  {menage}
+                </p>
+              )}
+
               {/* La question « comment augmenter » revient sans cesse : la
                   réponse ne se trouve pas dans l'application. */}
               <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
