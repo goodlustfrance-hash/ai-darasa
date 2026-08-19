@@ -36,7 +36,10 @@ export type BlockType =
   | "quiz"
   | "code"
   | "embed"
-  | "slides";
+  | "slides"
+  | "quote"
+  | "accordion"
+  | "kpi";
 
 /** Mise en forme appliquée à un bloc par le créateur du cours. */
 export interface BlockStyle {
@@ -158,6 +161,71 @@ export interface SlidesBlock extends BaseBlock {
   width?: number;
 }
 
+/**
+ * Citation mise en avant.
+ *
+ * Un paragraphe en italique dans un bloc texte ne dit pas d'où vient la
+ * phrase. Ici, l'auteur et sa fonction font partie du bloc : c'est ce qui
+ * distingue une citation d'une simple emphase.
+ */
+export interface QuoteBlock extends BaseBlock {
+  type: "quote";
+  content: string;
+  author?: string;
+  /** Fonction de l'auteur — « Expert en opérations aéroportuaires ». */
+  role?: string;
+  /** Portrait de l'auteur (adresse ou fichier importé). */
+  avatar?: string;
+}
+
+/** Un volet d'accordéon. */
+export interface AccordionItem {
+  id: string;
+  title: string;
+  /** Texte enrichi : le formateur y met des listes, du gras, des liens. */
+  content: string;
+}
+
+/**
+ * Accordéon.
+ *
+ * Pour une matière faite de fiches — un métier, une procédure, une question
+ * fréquente — dérouler à la demande vaut mieux qu'une page interminable :
+ * l'étudiant voit la liste complète d'abord, puis choisit ce qu'il ouvre.
+ */
+export interface AccordionBlock extends BaseBlock {
+  type: "accordion";
+  items: AccordionItem[];
+  /** Ouvrir un volet referme les autres. */
+  exclusif?: boolean;
+}
+
+/** Un chiffre-clé. */
+export interface KpiItem {
+  id: string;
+  /** Pictogramme facultatif, sous forme d'émoji. */
+  icon?: string;
+  /** Le nombre lui-même, laissé en texte : « 87 », « 1,2 », « +300 ». */
+  value: string;
+  /** Unité accolée au nombre : « % », « min », « acteurs ». */
+  suffix?: string;
+  label: string;
+}
+
+/**
+ * Chiffres-clés.
+ *
+ * Les pictogrammes sont des émojis et non des icônes dessinées : le lecteur,
+ * l'export HTML et l'export SCORM affichent alors exactement la même chose,
+ * sans qu'aucun des trois n'ait à embarquer une bibliothèque d'icônes.
+ */
+export interface KpiBlock extends BaseBlock {
+  type: "kpi";
+  items: KpiItem[];
+  /** Nombre de colonnes sur grand écran. */
+  columns?: 2 | 3 | 4;
+}
+
 export type LessonBlock =
   | TextBlock
   | HeadingBlock
@@ -167,7 +235,10 @@ export type LessonBlock =
   | CodeBlock
   | QuizBlock
   | EmbedBlock
-  | SlidesBlock;
+  | SlidesBlock
+  | QuoteBlock
+  | AccordionBlock
+  | KpiBlock;
 
 // ---- Entités de cours ----
 

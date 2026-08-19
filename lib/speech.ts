@@ -54,6 +54,26 @@ export function blockSpeechText(block: LessonBlock): string | null {
     case "embed":
     case "slides":
       return block.title?.trim() || null;
+    case "quote":
+      // L'auteur fait partie de ce qui est lu : une citation anonyme perd
+      // ce qui lui donne son poids.
+      return [block.content.trim(), block.author?.trim(), block.role?.trim()]
+        .filter(Boolean)
+        .join(". ") || null;
+    case "accordion":
+      return (
+        block.items
+          .map((v) => `${v.title}. ${htmlToPlainText(v.content)}`)
+          .join(" ")
+          .trim() || null
+      );
+    case "kpi":
+      return (
+        block.items
+          .map((c) => `${c.value} ${c.suffix ?? ""}. ${c.label}.`.replace(/\s+/g, " "))
+          .join(" ")
+          .trim() || null
+      );
     case "code":
       return null; // on ne lit pas le code à voix haute
   }

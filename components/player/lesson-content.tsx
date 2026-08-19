@@ -3,7 +3,7 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { enTexte } from "@/lib/normaliser-blocs";
-import { CheckCircle2, FileText, Pause, Play, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, FileText, Pause, Play, XCircle } from "lucide-react";
 // AnimatePresence/motion used by QuizView
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import type { LessonBlock, QuizBlock } from "@/lib/types";
 import { blockMarginStyle, blockStyleToCss } from "@/lib/block-style";
 import { blockSpeechText } from "@/lib/speech";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { GRILLE_KPI } from "@/lib/blocs-riches";
 import { sourceVideo } from "@/lib/video";
 import { rayon, toutesLesImages } from "@/lib/medias-bloc";
 import { cn } from "@/lib/utils";
@@ -315,6 +316,97 @@ function BlockView({
           <pre className="scrollbar-thin overflow-x-auto bg-zinc-950 p-4 text-sm leading-relaxed text-emerald-300 dark:bg-black/60">
             <code>{block.content}</code>
           </pre>
+        </div>
+      );
+    case "quote":
+      return (
+        <div className={cn(TEXT_COL_SPEAKABLE, isPlaying && "bg-primary/5")}>
+          {onPlayBlock && <PlayButton isPlaying={isPlaying} onClick={onPlayBlock} />}
+          <blockquote
+            style={style}
+            className="rounded-xl border-l-4 border-primary/50 bg-secondary/40 p-5"
+          >
+            <p className="text-lg italic leading-relaxed text-foreground/90">
+              {block.content}
+            </p>
+            {(block.author || block.role) && (
+              <footer className="mt-4 flex items-center gap-3">
+                {block.avatar && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={block.avatar}
+                    alt=""
+                    className="h-10 w-10 shrink-0 rounded-full object-cover"
+                  />
+                )}
+                <span className="text-sm">
+                  {block.author && <span className="font-semibold">{block.author}</span>}
+                  {block.role && (
+                    <span className="block text-xs text-muted-foreground">{block.role}</span>
+                  )}
+                </span>
+              </footer>
+            )}
+          </blockquote>
+        </div>
+      );
+    case "accordion":
+      return (
+        <div className={cn(TEXT_COL_SPEAKABLE, isPlaying && "bg-primary/5")}>
+          {onPlayBlock && <PlayButton isPlaying={isPlaying} onClick={onPlayBlock} />}
+          <div style={style} className="divide-y overflow-hidden rounded-xl border">
+            {block.items.map((volet) => (
+              // <details> plutôt qu'un état React : le repli fonctionne alors
+              // sans JavaScript, au clavier, et à l'identique dans les exports
+              // HTML et SCORM — un seul comportement à entretenir.
+              //
+              // `name` regroupe les volets pour n'en garder qu'un ouvert. Les
+              // navigateurs qui ne le connaissent pas encore les laissent
+              // simplement indépendants : la page reste utilisable.
+              <details
+                key={volet.id}
+                name={block.exclusif === false ? undefined : `acc-${block.id}`}
+                className="group bg-card"
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-semibold hover:bg-secondary/50 [&::-webkit-details-marker]:hidden">
+                  {volet.title}
+                  <ChevronDown className="acc-chevron h-4 w-4 shrink-0 text-muted-foreground" />
+                </summary>
+                <div
+                  className="rich-content border-t px-4 pb-4 pt-3 text-sm leading-relaxed text-foreground/85"
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(volet.content) }}
+                />
+              </details>
+            ))}
+          </div>
+        </div>
+      );
+    case "kpi":
+      return (
+        <div className={cn(TEXT_COL_SPEAKABLE, isPlaying && "bg-primary/5")}>
+          {onPlayBlock && <PlayButton isPlaying={isPlaying} onClick={onPlayBlock} />}
+          <div
+            style={style}
+            className={cn("grid gap-4", GRILLE_KPI[block.columns ?? 2] ?? GRILLE_KPI[2])}
+          >
+            {block.items.map((c) => (
+              <div
+                key={c.id}
+                className="rounded-2xl border bg-card p-5 text-center shadow-sm"
+              >
+                {c.icon && <div className="mb-2 text-2xl">{c.icon}</div>}
+                <p className="text-3xl font-bold tracking-tight">
+                  {c.value}
+                  {c.suffix && (
+                    <span className="ml-1 text-base font-medium text-muted-foreground">
+                      {c.suffix}
+                    </span>
+                  )}
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">{c.label}</p>
+              </div>
+            ))}
+          </div>
         </div>
       );
     case "quiz":

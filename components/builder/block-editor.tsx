@@ -6,6 +6,7 @@ import {
   AlignCenter,
   AlignLeft,
   AlignRight,
+  BarChart3,
   Bold,
   CaseUpper,
   Check,
@@ -15,6 +16,8 @@ import {
   CodeSquare,
   Presentation,
   FileText,
+  Quote as QuoteIcon,
+  Rows3,
   GripVertical,
   Heading1,
   HelpCircle,
@@ -45,9 +48,26 @@ import { FONTS, FONT_CATEGORIES } from "@/lib/fonts";
 import { blockMarginStyle, blockStyleToCss } from "@/lib/block-style";
 import { MAX_UPLOAD_BYTES, uploadFile, type UploadedFile } from "@/lib/media-upload";
 import { origineCanonique } from "@/lib/origine";
-import type { BlockStyle, BlockType, LessonBlock, QuizBlock } from "@/lib/types";
+import type {
+  AccordionBlock,
+  AccordionItem,
+  BlockStyle,
+  BlockType,
+  KpiBlock,
+  KpiItem,
+  LessonBlock,
+  QuizBlock,
+  QuoteBlock,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ARRONDIS, rayon, toutesLesImages } from "@/lib/medias-bloc";
+import {
+  COLONNES_KPI,
+  GRILLE_KPI,
+  PICTOS_KPI,
+  nouveauChiffre,
+  nouveauVolet,
+} from "@/lib/blocs-riches";
 import { serviceVideo } from "@/lib/video";
 
 // ============================================================
@@ -64,11 +84,16 @@ const BLOCK_PALETTE: { type: BlockType; label: string; icon: React.ElementType }
   { type: "quiz", label: "Quiz", icon: HelpCircle },
   { type: "code", label: "Code", icon: Code2 },
   { type: "slides", label: "Diapositives", icon: Presentation },
+  { type: "quote", label: "Citation", icon: QuoteIcon },
+  { type: "accordion", label: "Accordéon", icon: Rows3 },
+  { type: "kpi", label: "Chiffres / KPI", icon: BarChart3 },
   { type: "embed", label: "HTML / Iframe", icon: CodeSquare },
 ];
 
 /** Blocs dont le contenu peut être lu par la voix off. */
-const VOICEABLE: BlockType[] = ["heading", "text", "quiz", "image"];
+const VOICEABLE: BlockType[] = [
+  "heading", "text", "quiz", "image", "quote", "accordion", "kpi",
+];
 
 /**
  * Adresse du site, pour rendre absolue celle d'un fichier importé.
@@ -103,6 +128,26 @@ function newBlock(type: BlockType): LessonBlock {
         title: "Contenu intégré",
         height: 400,
         html: `<!-- Collez ici votre iframe ou votre HTML/CSS/JS -->\n<div style="font-family:system-ui;text-align:center;padding:2rem">\n  <h2 style="color:#8b5cf6">Votre contenu interactif</h2>\n  <p>Remplacez ce code par le vôtre.</p>\n</div>`,
+      };
+    case "quote":
+      return {
+        id,
+        type,
+        content: "La phrase que vous voulez mettre en avant.",
+        author: "",
+        role: "",
+      };
+    case "accordion":
+      return { id, type, items: [nouveauVolet(), nouveauVolet()], exclusif: true };
+    case "kpi":
+      return {
+        id,
+        type,
+        columns: 2,
+        items: [
+          { id: `kpi-${Date.now()}-a`, icon: "👥", value: "10", suffix: "acteurs", label: "Acteurs par vol" },
+          { id: `kpi-${Date.now()}-b`, icon: "⏱️", value: "50", suffix: "min", label: "Temps d'escale" },
+        ],
       };
     case "quiz":
       return {
@@ -1143,9 +1188,264 @@ function BlockFields({
           )}
         </div>
       );
+    case "quote":
+      return <QuoteFields block={block} onUpdate={onUpdate} />;
+    case "accordion":
+      return <AccordionFields block={block} onUpdate={onUpdate} />;
+    case "kpi":
+      return <KpiFields block={block} onUpdate={onUpdate} />;
     case "quiz":
       return <QuizFields block={block} onUpdate={onUpdate} />;
   }
+}
+
+// ─── Citation ────────────────────────────────────────────────
+
+function QuoteFields({
+  block,
+  onUpdate,
+}: {
+  block: QuoteBlock;
+  onUpdate: (patch: Partial<QuoteBlock>) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      {/* Aperçu : une citation se juge à sa composition, pas à son texte
+          dans un champ de saisie. */}
+      <blockquote className="rounded-xl border-l-4 border-primary/50 bg-secondary/40 p-4">
+        <p className="text-base italic leading-relaxed">
+          {block.content.trim() || "Votre citation apparaîtra ici."}
+        </p>
+        {(block.author || block.role) && (
+          <footer className="mt-3 flex items-center gap-3">
+            {block.avatar && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={block.avatar} alt="" className="h-9 w-9 rounded-full object-cover" />
+            )}
+            <span className="text-sm">
+              <span className="font-semibold">{block.author}</span>
+              {block.role && (
+                <span className="block text-xs text-muted-foreground">{block.role}</span>
+              )}
+            </span>
+          </footer>
+        )}
+      </blockquote>
+
+      <Textarea
+        value={block.content}
+        onChange={(e) => onUpdate({ content: e.target.value })}
+        placeholder="La citation"
+        rows={3}
+      />
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Input
+          value={block.author ?? ""}
+          onChange={(e) => onUpdate({ author: e.target.value })}
+          placeholder="Auteur (optionnel)"
+        />
+        <Input
+          value={block.role ?? ""}
+          onChange={(e) => onUpdate({ role: e.target.value })}
+          placeholder="Fonction (optionnel)"
+        />
+      </div>
+      <div className="flex gap-2">
+        <Input
+          value={block.avatar ?? ""}
+          onChange={(e) => onUpdate({ avatar: e.target.value })}
+          placeholder="Portrait de l'auteur — adresse de l'image (optionnel)"
+        />
+        <UploadButton
+          accept="image/*"
+          label="Importer"
+          onFile={(url) => onUpdate({ avatar: url })}
+        />
+      </div>
+    </div>
+  );
+}
+
+// ─── Accordéon ───────────────────────────────────────────────
+
+function AccordionFields({
+  block,
+  onUpdate,
+}: {
+  block: AccordionBlock;
+  onUpdate: (patch: Partial<AccordionBlock>) => void;
+}) {
+  function modifier(i: number, patch: Partial<AccordionItem>) {
+    onUpdate({ items: block.items.map((v, j) => (j === i ? { ...v, ...patch } : v)) });
+  }
+
+  return (
+    <div className="space-y-3">
+      <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        <input
+          type="checkbox"
+          checked={block.exclusif ?? true}
+          onChange={(e) => onUpdate({ exclusif: e.target.checked })}
+          className="h-4 w-4"
+        />
+        Ouvrir un volet referme les autres
+      </label>
+
+      {block.items.map((volet, i) => (
+        <div key={volet.id} className="space-y-2 rounded-lg border p-3">
+          <div className="flex items-center gap-2">
+            <span className="shrink-0 text-xs font-semibold text-muted-foreground">
+              {i + 1}
+            </span>
+            <Input
+              value={volet.title}
+              onChange={(e) => modifier(i, { title: e.target.value })}
+              placeholder="Titre du volet"
+            />
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Retirer le volet ${i + 1}`}
+              disabled={block.items.length <= 1}
+              onClick={() => onUpdate({ items: block.items.filter((_, j) => j !== i) })}
+            >
+              <Trash2 className="h-4 w-4 text-destructive" />
+            </Button>
+          </div>
+          <RichTextEditor
+            html={volet.content}
+            plainText=""
+            minHeight={80}
+            placeholder="Contenu du volet"
+            onChange={({ html }) => modifier(i, { content: html })}
+          />
+        </div>
+      ))}
+
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => onUpdate({ items: [...block.items, nouveauVolet()] })}
+      >
+        <Plus className="h-3.5 w-3.5" /> Ajouter un volet
+      </Button>
+    </div>
+  );
+}
+
+// ─── Chiffres / KPI ──────────────────────────────────────────
+
+function KpiFields({
+  block,
+  onUpdate,
+}: {
+  block: KpiBlock;
+  onUpdate: (patch: Partial<KpiBlock>) => void;
+}) {
+  function modifier(i: number, patch: Partial<KpiItem>) {
+    onUpdate({ items: block.items.map((v, j) => (j === i ? { ...v, ...patch } : v)) });
+  }
+
+  const colonnes = block.columns ?? 2;
+
+  return (
+    <div className="space-y-3">
+      {/* Aperçu de la grille telle que l'étudiant la verra */}
+      <div className={cn("grid gap-3", GRILLE_KPI[colonnes])}>
+        {block.items.map((c) => (
+          <div key={c.id} className="rounded-xl border bg-card p-4 text-center">
+            {c.icon && <div className="mb-1 text-xl">{c.icon}</div>}
+            <p className="text-2xl font-bold tracking-tight">
+              {c.value || "—"}
+              {c.suffix && (
+                <span className="ml-0.5 text-sm font-medium text-muted-foreground">
+                  {c.suffix}
+                </span>
+              )}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{c.label}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-muted-foreground">Colonnes</span>
+        <select
+          value={colonnes}
+          onChange={(e) => onUpdate({ columns: Number(e.target.value) as 2 | 3 | 4 })}
+          className="h-8 rounded-md border border-input bg-transparent px-2 text-xs"
+        >
+          {COLONNES_KPI.map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {block.items.map((c, i) => (
+        <div key={c.id} className="space-y-2 rounded-lg border p-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-muted-foreground">
+              Chiffre {i + 1}
+            </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Retirer le chiffre ${i + 1}`}
+              disabled={block.items.length <= 1}
+              onClick={() => onUpdate({ items: block.items.filter((_, j) => j !== i) })}
+            >
+              <Trash2 className="h-4 w-4 text-destructive" />
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap gap-1">
+            {PICTOS_KPI.map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => modifier(i, { icon: c.icon === p ? "" : p })}
+                aria-pressed={c.icon === p}
+                className={cn(
+                  "rounded-md border px-1.5 py-1 text-base leading-none transition-colors",
+                  c.icon === p ? "border-primary bg-primary/10" : "hover:bg-secondary"
+                )}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Input
+              value={c.value}
+              onChange={(e) => modifier(i, { value: e.target.value })}
+              placeholder="Valeur — ex. 87"
+            />
+            <Input
+              value={c.suffix ?? ""}
+              onChange={(e) => modifier(i, { suffix: e.target.value })}
+              placeholder="Unité — ex. %, min"
+            />
+          </div>
+          <Input
+            value={c.label}
+            onChange={(e) => modifier(i, { label: e.target.value })}
+            placeholder="Intitulé — ce que le chiffre mesure"
+          />
+        </div>
+      ))}
+
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => onUpdate({ items: [...block.items, nouveauChiffre()] })}
+      >
+        <Plus className="h-3.5 w-3.5" /> Ajouter un chiffre
+      </Button>
+    </div>
+  );
 }
 
 /**

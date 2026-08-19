@@ -310,11 +310,32 @@ interface OptionsTexte {
   x?: number;
 }
 
+/**
+ * Texte centre.
+ *
+ * jsPDF centre sur la largeur du texte SANS l'espacement des lettres, puis
+ * ajoute cet espacement au trace : tout titre espace partait donc vers la
+ * droite — le nom de l'organisme et « CERTIFICAT DE REUSSITE » n'etaient pas
+ * dans l'axe du document. La largeur reelle est calculee ici, et le texte
+ * pose a gauche a la bonne abscisse.
+ */
 function centre(doc: TypeJsPdf, texte: string, y: number, o: OptionsTexte) {
   doc.setFont(o.police, o.style);
   doc.setFontSize(o.taille);
   doc.setTextColor(o.couleur[0], o.couleur[1], o.couleur[2]);
-  doc.text(texte, o.x ?? CX, y, { align: "center", charSpace: o.espacement ?? 0 });
+
+  const espacement = o.espacement ?? 0;
+  const milieu = o.x ?? CX;
+
+  if (!espacement) {
+    doc.text(texte, milieu, y, { align: "center" });
+    return;
+  }
+
+  // L'espacement s'ajoute APRES chaque lettre ; la derniere ne compte pas
+  // dans la largeur visible.
+  const largeur = doc.getTextWidth(texte) + espacement * Math.max(0, texte.length - 1);
+  doc.text(texte, milieu - largeur / 2, y, { charSpace: espacement });
 }
 
 /**

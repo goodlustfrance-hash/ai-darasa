@@ -312,6 +312,97 @@
   .rich-content a {
     @apply text-primary underline underline-offset-2;
   }
+
+  /*
+   * Titres, citations, tableaux et images insérés depuis l'éditeur.
+   *
+   * Les mêmes règles des deux côtés — zone d'édition et lecteur — sinon le
+   * formateur compose un tableau qui ne ressemble pas à ce que son étudiant
+   * verra. `.rich-editor` et `.rich-content` partagent donc tout ce bloc.
+   */
+  .rich-editor h1,
+  .rich-content h1 {
+    @apply mb-3 mt-5 text-3xl font-bold tracking-tight;
+  }
+  .rich-editor h2,
+  .rich-content h2 {
+    @apply mb-3 mt-5 text-2xl font-bold tracking-tight;
+  }
+  .rich-editor h3,
+  .rich-content h3 {
+    @apply mb-2 mt-4 text-xl font-semibold tracking-tight;
+  }
+  .rich-editor h4,
+  .rich-content h4 {
+    @apply mb-2 mt-4 text-lg font-semibold;
+  }
+  .rich-editor h1:first-child,
+  .rich-editor h2:first-child,
+  .rich-editor h3:first-child,
+  .rich-content h1:first-child,
+  .rich-content h2:first-child,
+  .rich-content h3:first-child {
+    margin-top: 0;
+  }
+  .rich-editor ul,
+  .rich-editor ol {
+    margin: 0 0 0.75rem 1.5rem;
+    list-style: revert;
+  }
+  .rich-editor blockquote,
+  .rich-content blockquote {
+    @apply my-4 border-l-4 border-primary/40 pl-4 italic text-foreground/80;
+  }
+  .rich-editor pre,
+  .rich-content pre {
+    @apply my-4 overflow-x-auto rounded-lg bg-secondary p-3 font-mono text-sm;
+  }
+  .rich-editor hr,
+  .rich-content hr {
+    @apply my-6 border-border;
+  }
+  .rich-editor img,
+  .rich-content img {
+    @apply my-3 h-auto max-w-full rounded-lg;
+  }
+
+  /*
+   * Un tableau large ne doit jamais pousser la page de côté : il défile
+   * dans sa propre boîte. `display: block` sur le tableau permet ce
+   * défilement sans conteneur supplémentaire — l'éditeur produit du HTML
+   * simple, et on ne peut pas lui demander d'emballer chaque tableau.
+   */
+  .rich-editor table,
+  .rich-content table {
+    @apply my-4 block w-full max-w-full overflow-x-auto border-collapse text-sm;
+  }
+  .rich-editor th,
+  .rich-editor td,
+  .rich-content th,
+  .rich-content td {
+    @apply border border-border px-3 py-2 align-top;
+    min-width: 4rem;
+  }
+  .rich-editor th,
+  .rich-content th {
+    @apply bg-secondary text-left font-semibold;
+  }
+
+  /*
+   * Chevron d'accordeon.
+   *
+   * Une regle explicite plutot que la variante `group-open:` de Tailwind :
+   * mesuree dans le navigateur, celle-ci laissait la transformation a
+   * l'identite alors que toutes ses variables etaient pourtant correctes.
+   * Deux lignes de CSS ordinaire ne laissent aucune place au doute — et ce
+   * sont exactement celles que l'export HTML embarque deja.
+   */
+  .acc-chevron {
+    transition: transform 0.2s;
+  }
+  details[open] > summary .acc-chevron {
+    transform: rotate(180deg);
+  }
 }
 
 @layer utilities {

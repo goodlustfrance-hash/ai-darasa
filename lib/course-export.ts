@@ -123,6 +123,54 @@ function renderBlock(block: LessonBlock, cle = "", origineExport = ""): string {
         <iframe class="embed" srcdoc="${esc(block.html)}" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation" style="${embedStyle}"></iframe>
       </div>`;
     }
+    case "quote": {
+      const pied =
+        block.author || block.role
+          ? `<footer class="q-foot">
+              ${block.avatar ? `<img class="q-ava" src="${esc(block.avatar)}" alt="" />` : ""}
+              <span>${block.author ? `<b>${esc(block.author)}</b>` : ""}${
+                block.role ? `<span class="q-role">${esc(block.role)}</span>` : ""
+              }</span>
+            </footer>`
+          : "";
+      return `<blockquote class="blk quote"${styleAttr}${voiceAttr} data-speech="${esc(block.content)}">
+        <p>${esc(block.content)}</p>
+        ${pied}
+      </blockquote>`;
+    }
+    case "accordion": {
+      // <details> plutôt qu'un script : le repli marche hors ligne, au
+      // clavier, et exactement comme dans le lecteur. `name` referme les
+      // autres volets là où le navigateur le gère.
+      const nom = block.exclusif === false ? "" : ` name="acc-${esc(block.id)}"`;
+      const volets = block.items
+        .map(
+          (v) => `<details class="acc-item"${nom}>
+            <summary>${esc(v.title)}<span class="acc-chev">⌄</span></summary>
+            <div class="acc-body">${sanitizeHtml(v.content)}</div>
+          </details>`
+        )
+        .join("");
+      const lu = block.items.map((v) => v.title).join(". ");
+      return `<div class="blk acc"${styleAttr}${voiceAttr} data-speech="${esc(lu)}">${volets}</div>`;
+    }
+    case "kpi": {
+      const cartes = block.items
+        .map(
+          (c) => `<div class="kpi-card">
+            ${c.icon ? `<div class="kpi-ico">${esc(c.icon)}</div>` : ""}
+            <p class="kpi-val">${esc(c.value)}${
+              c.suffix ? `<span class="kpi-suf">${esc(c.suffix)}</span>` : ""
+            }</p>
+            <p class="kpi-lab">${esc(c.label)}</p>
+          </div>`
+        )
+        .join("");
+      const lu = block.items.map((c) => `${c.value} ${c.suffix ?? ""}. ${c.label}.`).join(" ");
+      return `<div class="blk kpi" style="--kpi-cols:${block.columns ?? 2}${
+        styleAttr ? `;${blockStyleToInline(block.style)}` : ""
+      }"${voiceAttr} data-speech="${esc(lu)}">${cartes}</div>`;
+    }
     case "quiz":
       return `<div class="blk quiz" data-quiz='${JSON.stringify(block.questions).replace(/'/g, "&#39;")}'>
         <h3>${esc(block.title)}</h3>
@@ -309,6 +357,26 @@ export function buildStandaloneHtml(
   .files li{margin-bottom:.4rem}
   .files a{color:var(--primary);text-decoration:none;font-size:.9rem}
   .files a:hover{text-decoration:underline}
+  .quote{border-left:4px solid color-mix(in srgb,var(--primary) 60%,transparent);border-radius:12px;background:color-mix(in srgb,var(--fg) 5%,transparent);padding:1.25rem 1.5rem;margin:0 0 1.5rem}
+  .quote p{margin:0;font-size:1.1rem;font-style:italic;line-height:1.7}
+  .q-foot{display:flex;align-items:center;gap:.75rem;margin-top:1rem;font-size:.9rem}
+  .q-ava{width:40px;height:40px;border-radius:99px;object-fit:cover;flex:0 0 auto}
+  .q-role{display:block;font-size:.8rem;color:var(--muted)}
+  .acc{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--card)}
+  .acc-item+.acc-item{border-top:1px solid var(--border)}
+  .acc-item>summary{list-style:none;cursor:pointer;padding:1rem;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:.75rem}
+  .acc-item>summary::-webkit-details-marker{display:none}
+  .acc-chev{color:var(--muted);transition:transform .2s}
+  .acc-item[open]>summary .acc-chev{transform:rotate(180deg)}
+  .acc-body{border-top:1px solid var(--border);padding:.85rem 1rem 1rem;font-size:.92rem;line-height:1.7}
+  .acc-body p{margin:0 0 .75rem}
+  .acc-body ul,.acc-body ol{margin:0 0 .75rem 1.5rem}
+  .kpi{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+  .kpi-card{border:1px solid var(--border);border-radius:16px;background:var(--card);padding:1.25rem;text-align:center}
+  .kpi-ico{font-size:1.5rem;margin-bottom:.4rem}
+  .kpi-val{margin:0;font-size:1.9rem;font-weight:700;letter-spacing:-.02em}
+  .kpi-suf{font-size:1rem;font-weight:500;color:var(--muted);margin-left:.25rem}
+  .kpi-lab{margin:.25rem 0 0;font-size:.85rem;color:var(--muted)}
   .quiz{border:2px solid color-mix(in srgb,var(--primary) 30%,transparent);border-radius:14px;padding:1.5rem;background:var(--card)}
   .quiz h3{margin:0 0 1rem;font-size:1.1rem}
   .q{margin-bottom:1.25rem}
