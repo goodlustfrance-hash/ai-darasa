@@ -25,6 +25,8 @@ import {
 import { PageTransition } from "@/components/animations";
 import { useBranding } from "@/components/branding-provider";
 import { BlockEditor, UploadButton } from "@/components/builder/block-editor";
+import { RegenererIA, type ContexteIA, type ResultatIA } from "@/components/builder/regenerer-ia";
+import { contientBalisage, versHtml, versTextePlat } from "@/lib/texte-riche";
 import { CourseAppearance } from "@/components/builder/course-appearance";
 import { downloadCourseHtml } from "@/lib/course-export";
 import { downloadCourseScorm } from "@/lib/scorm-export";
@@ -36,7 +38,7 @@ import { Switch } from "@/components/ui/switch";
 import { fetchCourse, updateCourse as persistCourseToServer } from "@/lib/course-service";
 import { adminBaseFor, useRole } from "@/lib/role";
 import { uploadFile } from "@/lib/media-upload";
-import type { Course, Lesson, LessonAttachment } from "@/lib/types";
+import type { Course, Lesson, LessonAttachment, LessonBlock } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { construireVtt } from "@/lib/vtt";
 
@@ -110,6 +112,60 @@ export default function CourseEditorPage() {
     }
     return null;
   }, [course, selectedLessonId]);
+
+  /**
+   * De quoi parle la leçon ouverte.
+   *
+   * L'IA a besoin du cours, du module et de la leçon pour rester dans le
+   * sujet, et du texte déjà écrit comme matière : régénérer un accordéon
+   * sans savoir ce que la leçon raconte produirait des volets hors sujet.
+   */
+  const contexteIA = React.useMemo<ContexteIA | undefined>(() => {
+    if (!course || !selectedLesson) return undefined;
+    const mod = course.modules.find((m) => m.lessons.some((l) => l.id === selectedLesson.id));
+    // La matière vient des blocs de texte : c'est là que vit le cours, plus
+    // sûrement que dans `text_content`, qui peut dater d'avant les retouches.
+    const matiere = selectedLesson.blocks
+      .map((b) => (b.type === "text" || b.type === "heading" ? b.content : ""))
+      .filter(Boolean)
+      .join("\n\n")
+      .slice(0, 6_000);
+    return {
+      cours: course.title,
+      module: mod?.title ?? "",
+      lecon: selectedLesson.title,
+      matiere: matiere || selectedLesson.text_content,
+    };
+  }, [course, selectedLesson]);
+
+  /**
+   * Refaire le TEXTE de la leçon d'un coup.
+   *
+   * On ne touche qu'aux blocs de texte, et on les remplace par un seul.
+   * Les images, vidéos, quiz et documents déjà en place sont conservés : ce
+   * sont eux que le formateur a choisis, et les balayer pour un texte à
+   * reprendre lui coûterait tout son travail de mise en scène.
+   */
+  function appliquerIALecon(r: ResultatIA) {
+    if (!selectedLesson || !r.texte) return;
+    const enrichi = contientBalisage(r.texte);
+    const nouveau = {
+      id: `blk-${Date.now()}`,
+      type: "text" as const,
+      content: enrichi ? versTextePlat(r.texte) : r.texte,
+      ...(enrichi ? { html: versHtml(r.texte) } : {}),
+    };
+
+    // Typé explicitement : `filter` restreint l'union aux blocs NON textuels,
+    // et le tableau refuserait alors le bloc de texte qu'on vient de créer.
+    const autres: LessonBlock[] = selectedLesson.blocks.filter((b) => b.type !== "text");
+    const position = selectedLesson.blocks.findIndex((b) => b.type === "text");
+    const blocs: LessonBlock[] = [...autres];
+    // Le texte reprend la place qu'il occupait, pas la fin de la leçon.
+    blocs.splice(position < 0 ? blocs.length : Math.min(position, blocs.length), 0, nouveau);
+
+    updateLesson(selectedLesson.id, { blocks: blocs, text_content: nouveau.content });
+  }
 
   function updateCourse(updater: (c: Course) => Course) {
     setCourse((prev) => {
@@ -655,10 +711,19 @@ export default function CourseEditorPage() {
                   className="max-w-sm font-semibold"
                   placeholder="Titre de la leçon"
                 />
+                {contexteIA && (
+                  <RegenererIA
+                    cible="texte"
+                    contexte={contexteIA}
+                    actuel={contexteIA.matiere}
+                    libelle="Régénérer la leçon"
+                    onResultat={appliquerIALecon}
+                    className="ml-auto h-9 rounded-md border px-3"
+                  />
+                )}
                 <Button
                   variant="outline"
                   size="sm"
-                  className="ml-auto"
                   disabled={ttsLoading || !selectedLesson.text_content}
                   onClick={generateVoiceOver}
                 >
@@ -683,6 +748,7 @@ export default function CourseEditorPage() {
 
               <BlockEditor
                 blocks={selectedLesson.blocks}
+                contexte={contexteIA}
                 onChange={(blocks) => updateLesson(selectedLesson.id, { blocks })}
               />
             </>

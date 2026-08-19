@@ -44,6 +44,14 @@ import {
 } from "@/lib/slides";
 import { Textarea } from "@/components/ui/textarea";
 import { RichTextEditor } from "@/components/builder/rich-text-editor";
+import {
+  RegenererIA,
+  RegenererImageIA,
+  type CibleIA,
+  type ContexteIA,
+  type ResultatIA,
+} from "@/components/builder/regenerer-ia";
+import { contientBalisage, versHtml, versTextePlat } from "@/lib/texte-riche";
 import { FONTS, FONT_CATEGORIES } from "@/lib/fonts";
 import { blockMarginStyle, blockStyleToCss } from "@/lib/block-style";
 import { MAX_UPLOAD_BYTES, uploadFile, type UploadedFile } from "@/lib/media-upload";
@@ -89,6 +97,22 @@ const BLOCK_PALETTE: { type: BlockType; label: string; icon: React.ElementType }
   { type: "kpi", label: "Chiffres / KPI", icon: BarChart3 },
   { type: "embed", label: "HTML / Iframe", icon: CodeSquare },
 ];
+
+/**
+ * Ce que l'IA sait refaire, bloc par bloc.
+ *
+ * Une vidéo, un PDF, un fichier importé ou du code n'y figurent pas : ce
+ * sont des contenus que le formateur apporte, pas des textes à rédiger.
+ * Proposer un bouton qui ne produirait rien serait une fausse promesse.
+ */
+const CIBLE_IA: Partial<Record<BlockType, CibleIA>> = {
+  heading: "titre",
+  text: "texte",
+  quote: "citation",
+  accordion: "accordeon",
+  kpi: "chiffres",
+  quiz: "quiz",
+};
 
 /** Blocs dont le contenu peut être lu par la voix off. */
 const VOICEABLE: BlockType[] = [
@@ -170,9 +194,17 @@ function newBlock(type: BlockType): LessonBlock {
 export function BlockEditor({
   blocks,
   onChange,
+  contexte,
 }: {
   blocks: LessonBlock[];
   onChange: (blocks: LessonBlock[]) => void;
+  /**
+   * Cours, module et leçon dont ces blocs font partie.
+   *
+   * Sans lui, aucune régénération n'est proposée : refaire un accordéon sans
+   * savoir de quelle leçon il parle produirait des volets hors sujet.
+   */
+  contexte?: ContexteIA;
 }) {
   function updateBlock(id: string, patch: Partial<LessonBlock>) {
     onChange(
@@ -202,6 +234,7 @@ export function BlockEditor({
           <React.Fragment key={block.id}>
             <EditableBlock
               block={block}
+              contexte={contexte}
               onUpdate={(patch) => updateBlock(block.id, patch)}
               onRemove={() => removeBlock(block.id)}
             />
@@ -284,10 +317,12 @@ function InsertDivider({ onInsert }: { onInsert: (type: BlockType) => void }) {
 
 function EditableBlock({
   block,
+  contexte,
   onUpdate,
   onRemove,
 }: {
   block: LessonBlock;
+  contexte?: ContexteIA;
   onUpdate: (patch: Partial<LessonBlock>) => void;
   onRemove: () => void;
 }) {
@@ -295,6 +330,104 @@ function EditableBlock({
   const meta = BLOCK_PALETTE.find((p) => p.type === block.type);
   const [showStyle, setShowStyle] = React.useState(false);
   const canSpeak = VOICEABLE.includes(block.type);
+  const cibleIA = CIBLE_IA[block.type];
+
+  /**
+   * Ce que le bloc devient une fois l'IA passée.
+   *
+   * Chaque type a sa façon de recevoir le résultat : un texte devient du HTML
+   * enrichi ET du texte plat pour la voix off, un accordéon devient des
+   * volets, des chiffres deviennent des cartes. Une réponse vide ne touche à
+   * rien — mieux vaut garder l'ancien contenu qu'un bloc effacé.
+   */
+  function appliquerIA(r: ResultatIA) {
+    switch (block.type) {
+      case "heading": {
+        if (!r.texte) return;
+        // Le HTML est effacé avec le texte : un titre refait ne doit pas
+        // garder la mise en forme mot à mot de l'ancien.
+        onUpdate({ content: r.texte, html: undefined } as Partial<LessonBlock>);
+        return;
+      }
+      case "text": {
+        if (!r.texte) return;
+        onUpdate(
+          (contientBalisage(r.texte)
+            ? { content: versTextePlat(r.texte), html: versHtml(r.texte) }
+            : { content: r.texte, html: undefined }) as Partial<LessonBlock>
+        );
+        return;
+      }
+      case "quote": {
+        if (!r.citation?.texte) return;
+        onUpdate({
+          content: r.citation.texte,
+          author: r.citation.auteur ?? "",
+          role: r.citation.role ?? "",
+        } as Partial<LessonBlock>);
+        return;
+      }
+      case "accordion": {
+        if (!r.accordeon?.length) return;
+        onUpdate({
+          items: r.accordeon.map((v, i) => ({
+            id: `vol-${Date.now()}-${i}`,
+            title: v.titre,
+            content: versHtml(v.contenu),
+          })),
+        } as Partial<LessonBlock>);
+        return;
+      }
+      case "kpi": {
+        if (!r.chiffres?.length) return;
+        onUpdate({
+          columns: r.chiffres.length >= 4 ? 4 : r.chiffres.length === 3 ? 3 : 2,
+          items: r.chiffres.map((c, i) => ({
+            id: `kpi-${Date.now()}-${i}`,
+            icon: c.icone,
+            value: c.valeur,
+            suffix: c.unite,
+            label: c.libelle,
+          })),
+        } as Partial<LessonBlock>);
+        return;
+      }
+      case "quiz": {
+        if (!r.quiz?.length) return;
+        onUpdate({
+          questions: r.quiz.map((q, i) => ({
+            id: `q-${Date.now()}-${i}`,
+            question: q.question,
+            options: q.options,
+            correct_index: q.correct_index,
+            explanation: q.explanation,
+          })),
+        } as Partial<LessonBlock>);
+        return;
+      }
+      default:
+        return;
+    }
+  }
+
+  /** Le contenu actuel, tel que l'IA doit le lire pour le remplacer. */
+  function contenuActuel(): string {
+    switch (block.type) {
+      case "heading":
+      case "text":
+        return block.content;
+      case "quote":
+        return [block.content, block.author, block.role].filter(Boolean).join(" — ");
+      case "accordion":
+        return block.items.map((v) => `${v.title} : ${v.content}`).join("\n");
+      case "kpi":
+        return block.items.map((c) => `${c.value} ${c.suffix ?? ""} — ${c.label}`).join("\n");
+      case "quiz":
+        return block.questions.map((q) => q.question).join("\n");
+      default:
+        return "";
+    }
+  }
 
   return (
     <Reorder.Item
@@ -341,6 +474,16 @@ function EditableBlock({
               {block.voice ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
               {block.voice ? "Voix ON" : "Voix"}
             </Button>
+          )}
+          {/* Régénérer : seulement pour ce que l'IA sait réellement refaire,
+              et seulement quand on sait de quelle leçon il s'agit. */}
+          {cibleIA && contexte && (
+            <RegenererIA
+              cible={cibleIA}
+              contexte={contexte}
+              actuel={contenuActuel()}
+              onResultat={appliquerIA}
+            />
           )}
           <Button
             variant="ghost"
@@ -767,6 +910,11 @@ function BlockFields({
               accept="image/*"
               label="Importer"
               onFile={(dataUrl) => onUpdate({ url: dataUrl })}
+            />
+            <RegenererImageIA
+              urlActuelle={block.url || undefined}
+              legende={block.caption}
+              onImage={(dataUrl) => onUpdate({ url: dataUrl })}
             />
           </div>
           <Input

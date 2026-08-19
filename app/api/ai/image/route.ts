@@ -1,20 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AuthError, requireProAdmin } from "@/lib/auth";
 import { AucuneCleError, clesPour, executerAvecReplis } from "@/lib/ai/router";
-import { genererImage } from "@/lib/ai/image";
+import { SAIT_MODIFIER, genererImage } from "@/lib/ai/image";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 // ============================================================
-// POST /api/ai/image — { prompt, format? }
+// POST /api/ai/image — { prompt, format?, provider?, image_source? }
 //
-// Illustre une leçon. Le fournisseur n'est PAS choisi par le navigateur :
-// le routeur retient le meilleur générateur d'images parmi les clés que
-// l'administrateur a réellement enregistrées, et bascule sur le suivant si
-// celui-là refuse. Laisser le client désigner le fournisseur reviendrait à
-// lui laisser choisir quelle clé consommer.
+// Illustre une leçon, ou RETOUCHE une image existante.
+//
+// Le navigateur peut nommer un fournisseur : c'est son choix parmi les clés
+// que SON organisation a enregistrées, et il ne transmet jamais de clé. Le
+// nom demandé passe en tête ; les autres restent en secours, et la réponse
+// dit lequel a réellement produit l'image. Un nom inconnu est ignoré plutôt
+// que refusé — on retombe alors sur le classement du routeur.
+//
+// Avec `image_source`, la consigne décrit une TRANSFORMATION de l'image
+// fournie. Seuls certains services savent le faire ; les autres sont écartés
+// de la liste plutôt que de fabriquer une image neuve en silence, ce que le
+// formateur prendrait pour une retouche.
 // ============================================================
 
 const FORMATS = ["carre", "paysage", "portrait"] as const;
@@ -25,6 +32,16 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const prompt = String(body.prompt ?? "").trim();
+    const souhaite = String(body.provider ?? "").trim().toLowerCase();
+    const source = String(body.image_source ?? "").trim();
+    const retouche = source.startsWith("data:image/");
+
+    if (source && !retouche) {
+      return NextResponse.json(
+        { error: "L'image à retoucher doit être fournie encodée, pas par une adresse." },
+        { status: 400 }
+      );
+    }
     const formatDemande = String(body.format ?? "paysage");
     const format = (FORMATS as readonly string[]).includes(formatDemande)
       ? (formatDemande as (typeof FORMATS)[number])
@@ -39,10 +56,30 @@ export async function POST(req: NextRequest) {
 
     // Le Super Admin puise dans les clés de la plateforme, un Admin PRO dans
     // celles de son organisation : c'est `orgId` qui fait le cloisonnement.
-    const cles = await clesPour("image", me.role === "SUPER_ADMIN" ? null : me.orgId);
+    const toutes = await clesPour("image", me.role === "SUPER_ADMIN" ? null : me.orgId);
+
+    // Retouche : on écarte les services qui ne savent que produire du neuf.
+    const utilisables = retouche ? toutes.filter((c) => SAIT_MODIFIER.has(c.provider)) : toutes;
+    if (retouche && utilisables.length === 0) {
+      return NextResponse.json(
+        {
+          error:
+            "Aucune de vos clés d'image ne sait retoucher une image existante. Ajoutez une clé Gemini (modèle « gemini-…-image ») ou OpenAI dans Clés API.",
+        },
+        { status: 424 }
+      );
+    }
+
+    // Le fournisseur demandé passe devant ; les autres restent en secours.
+    const cles = souhaite
+      ? [
+          ...utilisables.filter((c) => c.provider.toLowerCase() === souhaite),
+          ...utilisables.filter((c) => c.provider.toLowerCase() !== souhaite),
+        ]
+      : utilisables;
 
     const { resultat, cle, tentatives } = await executerAvecReplis("image", cles, (c) =>
-      genererImage(c, { prompt, format })
+      genererImage(c, { prompt, format, imageSource: retouche ? source : undefined })
     );
 
     return NextResponse.json({
@@ -54,6 +91,10 @@ export async function POST(req: NextRequest) {
       // service alors que le premier est en panne mérite d'être signalée.
       replis: tentatives,
       via: cle.provider,
+      // Le formateur a peut-être choisi une IA : il doit savoir si c'est
+      // bien elle qui a répondu.
+      choixRespecte: !souhaite || cle.provider.toLowerCase() === souhaite,
+      retouche,
     });
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });

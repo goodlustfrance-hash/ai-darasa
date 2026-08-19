@@ -17,6 +17,30 @@ export interface ImageDemandee {
   prompt: string;
   /** Format demandé — respecté au mieux, chaque service a ses tailles */
   format?: "carre" | "paysage" | "portrait";
+  /**
+   * Image de départ à MODIFIER (data:URL).
+   *
+   * Absente, la consigne produit une image neuve. Présente, elle décrit la
+   * transformation à appliquer — « ajoute un gilet jaune », « passe le fond
+   * en bleu nuit ». Tous les services ne savent pas le faire : voir
+   * `SAIT_MODIFIER`.
+   */
+  imageSource?: string;
+}
+
+/**
+ * Services capables de RETOUCHER une image existante.
+ *
+ * Les autres ne savent que produire à partir de texte. Les proposer pour une
+ * retouche reviendrait à jeter l'image d'origine et à en fabriquer une autre
+ * sans le dire — le formateur croirait avoir modifié la sienne.
+ */
+export const SAIT_MODIFIER = new Set(["gemini", "openai"]);
+
+/** Découpe une data:URL en type MIME et données base64. */
+function decouperDataUrl(url: string): { mime: string; base64: string } | null {
+  const m = /^data:([^;,]+);base64,(.+)$/i.exec(url.trim());
+  return m ? { mime: m[1], base64: m[2] } : null;
 }
 
 export interface ImageProduite {
@@ -75,6 +99,43 @@ async function viaOpenAI(
   demande: ImageDemandee,
   format: string
 ): Promise<ImageProduite> {
+  // Retouche : OpenAI a un point d'entrée distinct, en multipart, qui prend
+  // l'image d'origine. `generations` l'ignorerait purement et simplement.
+  const source = demande.imageSource ? decouperDataUrl(demande.imageSource) : null;
+  if (source) {
+    const corps = new FormData();
+    corps.append("model", cle.model);
+    corps.append("prompt", demande.prompt);
+    corps.append("n", "1");
+    corps.append("size", TAILLES_OPENAI[format] ?? "1024x1024");
+    corps.append(
+      "image",
+      new Blob([Uint8Array.from(atob(source.base64), (c) => c.charCodeAt(0))], {
+        type: source.mime,
+      }),
+      "source.png"
+    );
+
+    const retouche = await fetchAvecDelai("https://api.openai.com/v1/images/edits", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cle.apiKey}` },
+      body: corps,
+    });
+    const brut = await retouche.json().catch(() => ({}));
+    if (!retouche.ok) {
+      throw new Error(brut?.error?.message ?? `OpenAI a répondu ${retouche.status}.`);
+    }
+    const b64 = brut?.data?.[0]?.b64_json;
+    const adresse = brut?.data?.[0]?.url;
+    if (b64) {
+      return { dataUrl: `data:image/png;base64,${b64}`, fournisseur: cle.label, modele: cle.model };
+    }
+    if (adresse) {
+      return { dataUrl: await enDataUrl(adresse), fournisseur: cle.label, modele: cle.model };
+    }
+    throw new Error("OpenAI n'a renvoyé aucune image retouchée.");
+  }
+
   const res = await fetchAvecDelai("https://api.openai.com/v1/images/generations", {
     method: "POST",
     headers: {
@@ -114,6 +175,14 @@ async function viaOpenAI(
  */
 async function viaGemini(cle: CleRoutee, demande: ImageDemandee): Promise<ImageProduite> {
   const parPredict = /^imagen/i.test(cle.model);
+  const sourceGemini = demande.imageSource ? decouperDataUrl(demande.imageSource) : null;
+  // Imagen ne prend que du texte : lui passer une image la ferait disparaître
+  // en silence, et le formateur croirait avoir retouché la sienne.
+  if (sourceGemini && parPredict) {
+    throw new Error(
+      "Ce modèle Imagen ne sait pas retoucher une image existante. Choisissez un modèle « gemini-…-image »."
+    );
+  }
   const base = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     cle.model
   )}`;
@@ -127,7 +196,18 @@ async function viaGemini(cle: CleRoutee, demande: ImageDemandee): Promise<ImageP
         parPredict
           ? { instances: [{ prompt: demande.prompt }], parameters: { sampleCount: 1 } }
           : {
-              contents: [{ parts: [{ text: demande.prompt }] }],
+              // L'image de départ voyage à côté de la consigne, dans les
+              // mêmes `parts` : c'est ainsi que ces modèles retouchent.
+              contents: [
+                {
+                  parts: [
+                    ...(sourceGemini
+                      ? [{ inlineData: { mimeType: sourceGemini.mime, data: sourceGemini.base64 } }]
+                      : []),
+                    { text: demande.prompt },
+                  ],
+                },
+              ],
               generationConfig: { responseModalities: ["IMAGE"] },
             }
       ),

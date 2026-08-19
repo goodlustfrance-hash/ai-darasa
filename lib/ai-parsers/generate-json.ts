@@ -51,6 +51,21 @@ export interface GenerateJsonParams {
   model?: string;
   prompt: string;
   maxTokens: number;
+  /**
+   * Fournisseur souhaité — « anthropic », « openai »…
+   *
+   * Le client nomme une IA, il n'en fournit pas la clé : celle-ci reste lue
+   * en base à partir de la session. Un nom inconnu, ou dont l'organisation
+   * n'a pas la clé, est simplement ignoré — on retombe sur le classement
+   * habituel plutôt que d'échouer.
+   *
+   * Le choix passe DEVANT, sans écarter les autres : si le fournisseur
+   * demandé tombe en panne, la génération aboutit quand même, et
+   * `surCle` dit avec quoi.
+   */
+  provider?: string;
+  /** Appelé avec le fournisseur qui a réellement répondu. */
+  surCle?: (info: { provider: string; label: string; model: string }) => void;
 }
 
 /**
@@ -86,7 +101,17 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
   // d'abord, puis priorité imposée, puis qualité du catalogue. Une
   // organisation qui a les siennes ne reçoit QUE les siennes — pas de report
   // silencieux sur celles de la plateforme.
-  const cles = await clesPour("texte", params.orgId);
+  const toutes = await clesPour("texte", params.orgId);
+
+  // Le fournisseur demandé passe en tête ; les autres restent en secours.
+  const souhaite = (params.provider ?? "").trim().toLowerCase();
+  const cles = souhaite
+    ? [
+        ...toutes.filter((c) => c.provider.toLowerCase() === souhaite),
+        ...toutes.filter((c) => c.provider.toLowerCase() !== souhaite),
+      ]
+    : toutes;
+
   const cloisonne = cles.length > 0 && cles.every((c) => c.source === "organization");
 
   // Une réponse mal formée n'est pas un défaut de clé, mais elle n'est pas
@@ -99,6 +124,7 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
   for (const cle of cles) {
     const nom = `${cle.label} / ${SOURCE_LABELS[cle.source]}`;
     try {
+      params.surCle?.({ provider: cle.provider, label: cle.label, model: cle.model });
       if (cle.provider === "gemini") {
         return await callGeminiJsonWithKeys<T>(
           [{ source: SOURCE_LABELS[cle.source], key: cle.apiKey }],
