@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { enTexte } from "@/lib/normaliser-blocs";
 import {
   AlignCenter,
@@ -412,7 +413,7 @@ export function RichTextEditor({
             setOpenPanel(openPanel === "emoji" ? null : "emoji");
           }}
         >
-          <div className="max-h-64 w-64 overflow-y-auto p-2">
+          <div className="max-h-[min(22rem,60vh)] w-72 overflow-y-auto p-2">
             {EMOJIS.map((groupe) => (
               <div key={groupe.titre} className="mb-2 last:mb-0">
                 <p className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -450,7 +451,7 @@ export function RichTextEditor({
           disabled={sansSelection}
           onToggle={() => setOpenPanel(openPanel === "font" ? null : "font")}
         >
-          <div className="max-h-64 w-56 overflow-y-auto p-1">
+          <div className="max-h-[min(22rem,60vh)] w-56 overflow-y-auto p-1">
             {FONT_CATEGORIES.map((cat) => (
               <div key={cat}>
                 <p className="px-2 pb-0.5 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -657,6 +658,25 @@ function Separateur() {
   return <span className="mx-1 h-5 w-px bg-border" />;
 }
 
+/**
+ * Bouton ouvrant un panneau (émoticônes, tableau, couleurs, police…).
+ *
+ * Le panneau est déporté dans `document.body` et positionné en `fixed`.
+ * Deux défauts le rendaient inutilisable autrement :
+ *
+ *   · il était ROGNÉ. Posé en `absolute` dans la barre d'outils, il se
+ *     faisait couper par le cadre du bloc, qui masque ce qui déborde. La
+ *     grille d'émojis sortait du carré et disparaissait au bord.
+ *
+ *   · il était TRANSPARENT. Son fond venait de `bg-popover`, une classe
+ *     qui n'existe pas dans ce projet — ni la couleur dans la configuration
+ *     Tailwind, ni la variable CSS. Elle ne produisait donc aucun fond, et
+ *     le texte de la leçon se lisait au travers.
+ *
+ * Étant hors de la barre d'outils, le panneau doit empêcher lui-même la
+ * perte du curseur au clic : sans quoi la sélection à habiller disparaît
+ * avant que la couleur ne soit appliquée.
+ */
 function PanelButton({
   icone: Icone,
   texte,
@@ -674,12 +694,74 @@ function PanelButton({
   onToggle: () => void;
   children: React.ReactNode;
 }) {
+  const boutonRef = React.useRef<HTMLButtonElement>(null);
+  const panneauRef = React.useRef<HTMLDivElement>(null);
+  const [pos, setPos] = React.useState<{ top: number; left: number } | null>(null);
+
+  // Placement : sous le bouton, puis rabattu s'il sort de l'écran.
+  React.useLayoutEffect(() => {
+    if (!open) {
+      setPos(null);
+      return;
+    }
+    const placer = () => {
+      const b = boutonRef.current?.getBoundingClientRect();
+      const p = panneauRef.current?.getBoundingClientRect();
+      if (!b) return;
+      const largeur = p?.width ?? 260;
+      const hauteur = p?.height ?? 240;
+      const marge = 8;
+      let left = b.left;
+      let top = b.bottom + 6;
+      if (left + largeur > window.innerWidth - marge) {
+        left = Math.max(marge, window.innerWidth - largeur - marge);
+      }
+      // Pas la place dessous : on passe au-dessus du bouton.
+      if (top + hauteur > window.innerHeight - marge) {
+        top = Math.max(marge, b.top - hauteur - 6);
+      }
+      setPos({ top, left });
+    };
+    placer();
+    // Deux passes : la première sans connaître la taille réelle du panneau,
+    // la seconde une fois qu'il est mesuré.
+    const t = window.setTimeout(placer, 0);
+    window.addEventListener("scroll", placer, true);
+    window.addEventListener("resize", placer);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("scroll", placer, true);
+      window.removeEventListener("resize", placer);
+    };
+  }, [open]);
+
+  // Fermeture au clic à côté et à la touche Échap.
+  React.useEffect(() => {
+    if (!open) return;
+    const dehors = (e: MouseEvent) => {
+      const cible = e.target as Node;
+      if (panneauRef.current?.contains(cible) || boutonRef.current?.contains(cible)) return;
+      onToggle();
+    };
+    const echap = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onToggle();
+    };
+    document.addEventListener("mousedown", dehors);
+    document.addEventListener("keydown", echap);
+    return () => {
+      document.removeEventListener("mousedown", dehors);
+      document.removeEventListener("keydown", echap);
+    };
+  }, [open, onToggle]);
+
   return (
-    <div className="relative">
+    <>
       <button
+        ref={boutonRef}
         type="button"
         title={label}
         aria-label={label}
+        aria-expanded={open}
         disabled={disabled}
         onClick={onToggle}
         className={cn(
@@ -689,15 +771,31 @@ function PanelButton({
       >
         {Icone ? <Icone className="h-3.5 w-3.5" /> : texte}
       </button>
-      {open && (
-        // `w-max` est indispensable : un element absolu sans largeur se
-        // reduit a la largeur de son parent positionne — ici un bouton de
-        // 28 px, ce qui ecrasait la grille du tableau en une colonne.
-        <div className="absolute left-0 top-9 z-50 w-max max-w-[90vw] rounded-lg border bg-popover shadow-xl">
-          {children}
-        </div>
-      )}
-    </div>
+
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={panneauRef}
+            role="dialog"
+            aria-label={label}
+            // `onMouseDown` empêché ici même : le panneau ne vit plus dans la
+            // barre d'outils, il ne bénéficie donc plus de sa protection.
+            onMouseDown={(e) => e.preventDefault()}
+            style={{
+              top: pos?.top ?? -9999,
+              left: pos?.left ?? -9999,
+              // Invisible tant que la position n'est pas calculée : sinon le
+              // panneau clignote une image dans le coin de l'écran.
+              visibility: pos ? "visible" : "hidden",
+            }}
+            className="fixed z-[90] w-max max-w-[calc(100vw-1rem)] rounded-lg border border-border bg-card text-card-foreground shadow-2xl"
+          >
+            {children}
+          </div>,
+          document.body
+        )}
+    </>
   );
 }
 
