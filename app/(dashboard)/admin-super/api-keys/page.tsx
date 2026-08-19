@@ -149,7 +149,7 @@ export default function ApiKeysPage() {
               ) : (
                 <XCircle className="h-5 w-5 shrink-0 text-amber-500" />
               )}
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 grow basis-full sm:basis-0">
                 <p className="font-medium">{s.name}</p>
                 <p className="text-xs text-muted-foreground">{s.detail}</p>
               </div>

@@ -441,6 +441,16 @@ export function PeopleTable({
                             <span className="block truncate text-xs text-muted-foreground">
                               {p.email}
                             </span>
+                            {/* Venu d'un autre organisme : il suit une de nos
+                                formations, son compte est ailleurs. */}
+                            {p.externe && (
+                              <span
+                                className="mt-0.5 block truncate text-[11px] text-amber-600 dark:text-amber-400"
+                                title={`Compte rattaché à ${p.org_name ?? "un autre organisme"}`}
+                              >
+                                Autre organisme{p.org_name ? ` · ${p.org_name}` : ""}
+                              </span>
+                            )}
                           </span>
                         </div>
                       </td>

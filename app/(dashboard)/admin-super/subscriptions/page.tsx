@@ -158,7 +158,7 @@ export default function SubscriptionsPage() {
             <div className="divide-y">
               {attente.map((l) => (
                 <div key={l.id} className="flex flex-wrap items-center gap-3 py-4">
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 grow basis-full sm:basis-0">
                     <p className="font-semibold">{l.org_name ?? "Organisation supprimée"}</p>
                     <p className="text-xs text-muted-foreground">
                       {planParId(l.plan, catalogue.plans)?.nom ?? l.plan} ·{" "}

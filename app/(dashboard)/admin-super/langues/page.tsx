@@ -167,7 +167,7 @@ export default function LanguesPage() {
                 <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-secondary text-xs font-bold">
                   {l.short}
                 </span>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 grow basis-full sm:basis-0">
                   <p className="font-semibold" dir={l.dir}>
                     {l.label}
                   </p>

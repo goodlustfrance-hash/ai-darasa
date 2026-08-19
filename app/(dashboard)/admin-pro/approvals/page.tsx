@@ -31,7 +31,7 @@ export default function ProApprovalsPage() {
       {slug && (
         <Card className="glass border-primary/30">
           <CardContent className="flex flex-wrap items-center gap-3 p-5">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 grow basis-full sm:basis-0">
               <p className="text-sm font-medium">Code d&apos;inscription de votre organisation</p>
               <p className="text-xs text-muted-foreground">
                 Communiquez-le à vos étudiants : ils le saisissent à l&apos;inscription pour que

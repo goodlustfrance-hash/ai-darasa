@@ -293,7 +293,7 @@ export function ApprovalsPanel() {
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
                       {account.name.slice(0, 2).toUpperCase()}
                     </span>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 grow basis-full sm:basis-0">
                       <p className="font-medium">{account.name}</p>
                       <p className="text-xs text-muted-foreground">{account.email}</p>
                       {account.organization && (
@@ -465,7 +465,7 @@ export function ApprovalsPanel() {
                   exit={{ opacity: 0, x: -20 }}
                   className="flex flex-wrap items-center gap-3 rounded-xl border p-4"
                 >
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 grow basis-full sm:basis-0">
                     <p className="font-medium">{d.student_name}</p>
                     <p className="text-xs text-muted-foreground">{d.student_email}</p>
                     <p className="mt-0.5 text-xs">

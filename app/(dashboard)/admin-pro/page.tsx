@@ -161,17 +161,17 @@ export default function AdminProPage() {
               course={course}
               href={`/admin-pro/builder/${course.id}`}
               footer={
-                <div className="flex gap-2 pt-1">
+                <div className="flex flex-wrap gap-2 pt-1">
                   <Button
                     variant="outline"
                     size="sm"
-                    className="flex-1 gap-1.5 text-xs"
+                    className="min-w-[7rem] flex-1 gap-1.5 text-xs"
                     onClick={(e) => { e.preventDefault(); shareUrl(course); }}
                   >
                     <Copy className="h-3.5 w-3.5" />
                     {copiedId === course.id ? "Copié !" : "Partager"}
                   </Button>
-                  <Button variant="outline" size="sm" className="flex-1 gap-1.5 text-xs" asChild>
+                  <Button variant="outline" size="sm" className="min-w-[7rem] flex-1 gap-1.5 text-xs" asChild>
                     <Link
                       href={cheminFormation({ id: course.id, slug: course.slug, organismeSlug: course.org_slug })}
                       target="_blank"

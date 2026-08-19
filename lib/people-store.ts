@@ -32,6 +32,13 @@ export interface Person {
   org_id: string | null;
   /** Nom de l'organisation, fourni par le serveur (jointure) */
   org_name?: string | null;
+  /**
+   * Compte rattaché à un AUTRE organisme, mais inscrit à nos formations.
+   *
+   * Sans cette mention, un nom inconnu apparaît dans la liste du formateur
+   * sans que rien n'explique d'où il sort.
+   */
+  externe?: boolean;
   /** Dernière connexion réelle — `null` si le compte ne s'est jamais connecté */
   last_login_at?: string | null;
   role: UserRole;

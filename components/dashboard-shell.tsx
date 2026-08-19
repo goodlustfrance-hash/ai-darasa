@@ -45,7 +45,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <img
               src={branding.logoUrl ?? "/logo.png"}
               alt={branding.name}
-              className="h-11 w-auto shrink-0 object-contain"
+              // Un logo de marque blanche peut avoir n'importe quel rapport :
+              // sans plafond de largeur, un bandeau tres allonge poussait le
+              // reste de l'en-tete hors de l'ecran. `object-contain` le place
+              // dans la boite sans le deformer.
+              className="h-11 w-auto max-w-[45vw] object-contain"
             />
           </Link>
           <div className="ml-2 flex shrink-0 items-center gap-1">

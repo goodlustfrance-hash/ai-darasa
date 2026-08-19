@@ -183,12 +183,12 @@ export default function SuperCoursesPage() {
                   </div>
 
                   {/* Réassigner */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <select
                       value={course.orgId}
                       disabled={reassigning === course.id}
                       onChange={(e) => reassignCourse(course.id, e.target.value)}
-                      className="h-8 w-48 rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                      className="h-8 w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring sm:w-48"
                     >
                       {orgs.map((org) => (
                         <option key={org.id} value={org.id}>{org.name}</option>

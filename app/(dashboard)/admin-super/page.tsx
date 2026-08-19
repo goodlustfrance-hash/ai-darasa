@@ -346,7 +346,7 @@ export default function SuperAdminPage() {
                   retrouve : ils ne sont plus cités par aucune formation,
                   aucun logo, aucun réglage. */}
               <div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 grow basis-full sm:basis-0">
                   <p className="text-xs font-medium">Fichiers orphelins</p>
                   <p className="text-xs text-muted-foreground">
                     Les fichiers d&apos;une formation sont désormais effacés avec elle. Ceux

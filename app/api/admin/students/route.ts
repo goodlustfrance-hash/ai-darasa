@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, eq, inArray, ne, or } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, requireUser } from "@/lib/auth";
 
@@ -36,10 +36,50 @@ export async function GET() {
     // d'aller voir leur espace — n'avait donc aucune ligne où se poser.
     // Un Admin PRO, lui, ne voit que ses étudiants : les autres
     // administrateurs ne le regardent pas.
+    // Un étudiant inscrit à MES formations est mon étudiant, même si son
+    // compte est rattaché à un autre organisme.
+    //
+    // Le filtre ne regardait que l'organisation du COMPTE. Un apprenant venu
+    // d'ailleurs, dont j'ai moi-même validé la demande et qui suit ma
+    // formation, restait donc invisible : « 0 étudiant inscrit » alors que je
+    // venais de lui ouvrir l'accès. Sa progression, ses QCM, son activité —
+    // rien n'était consultable par le seul formateur concerné.
+    let inscritsChezMoi: string[] = [];
+    if (me.role === "PRO_ADMIN" && me.orgId) {
+      const lignes = await db
+        .select({ userId: schema.enrollments.userId })
+        .from(schema.enrollments)
+        .innerJoin(schema.courses, eq(schema.courses.id, schema.enrollments.courseId))
+        .where(eq(schema.courses.orgId, me.orgId));
+      inscritsChezMoi = Array.from(new Set(lignes.map((l) => l.userId)));
+    }
+
     const whereClause =
       me.role === "PRO_ADMIN" && me.orgId
-        ? and(eq(schema.users.role, "STUDENT"), eq(schema.users.orgId, me.orgId), pasSupprime)
+        ? and(
+            eq(schema.users.role, "STUDENT"),
+            pasSupprime,
+            inscritsChezMoi.length > 0
+              ? or(
+                  eq(schema.users.orgId, me.orgId),
+                  inArray(schema.users.id, inscritsChezMoi)
+                )
+              : eq(schema.users.orgId, me.orgId)
+          )
         : and(inArray(schema.users.role, ["STUDENT", "PRO_ADMIN"]), pasSupprime);
+
+    const champsInscription = {
+      id: schema.enrollments.id,
+      userId: schema.enrollments.userId,
+      courseId: schema.enrollments.courseId,
+      status: schema.enrollments.status,
+      progressPercentage: schema.enrollments.progressPercentage,
+      completed: schema.enrollments.completed,
+      quizScore: schema.enrollments.quizScore,
+      quizCorrect: schema.enrollments.quizCorrect,
+      quizTotal: schema.enrollments.quizTotal,
+      lastActiveAt: schema.enrollments.lastActiveAt,
+    };
 
     const [students, enrollmentRows] = await Promise.all([
       // Le nom de l'organisation est joint ici : la colonne « Organisation »
@@ -60,20 +100,19 @@ export async function GET() {
         .from(schema.users)
         .leftJoin(schema.organizations, eq(schema.organizations.id, schema.users.orgId))
         .where(whereClause),
-      db
-        .select({
-          id: schema.enrollments.id,
-          userId: schema.enrollments.userId,
-          courseId: schema.enrollments.courseId,
-          status: schema.enrollments.status,
-          progressPercentage: schema.enrollments.progressPercentage,
-          completed: schema.enrollments.completed,
-          quizScore: schema.enrollments.quizScore,
-          quizCorrect: schema.enrollments.quizCorrect,
-          quizTotal: schema.enrollments.quizTotal,
-          lastActiveAt: schema.enrollments.lastActiveAt,
-        })
-        .from(schema.enrollments),
+      // Un formateur ne voit que les inscriptions à SES formations.
+      //
+      // Toutes les inscriptions de la plateforme étaient remontées puis
+      // rattachées à chaque compte. Pour un étudiant venu d'un autre
+      // organisme, cela aurait exposé les formations qu'il suit ailleurs —
+      // le catalogue et l'activité d'un confrère.
+      me.role === "PRO_ADMIN" && me.orgId
+        ? db
+            .select(champsInscription)
+            .from(schema.enrollments)
+            .innerJoin(schema.courses, eq(schema.courses.id, schema.enrollments.courseId))
+            .where(eq(schema.courses.orgId, me.orgId))
+        : db.select(champsInscription).from(schema.enrollments),
     ]);
 
     // Indexe les inscriptions par étudiant
@@ -92,6 +131,10 @@ export async function GET() {
       name: s.name,
       status: s.status,
       role: s.role,
+      // Compte rattaché à un AUTRE organisme, mais inscrit à nos formations.
+      // L'écran doit pouvoir le dire, sinon un nom inconnu apparaît sans
+      // que rien n'explique d'où il sort.
+      externe: me.role === "PRO_ADMIN" && Boolean(me.orgId) && s.orgId !== me.orgId,
       created_at: s.createdAt,
       last_login_at: s.lastLoginAt,
       enrollments: (enrollByUser.get(s.id) ?? []).map((e) => ({

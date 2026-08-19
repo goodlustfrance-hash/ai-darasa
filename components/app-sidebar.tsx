@@ -42,7 +42,7 @@ export function AppSidebar() {
           <img
             src={branding.logoUrl ?? "/logo.png"}
             alt={branding.name}
-            className="h-[7.5rem] w-auto object-contain"
+            className="h-[7.5rem] w-auto max-w-full object-contain"
           />
         </Link>
         <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">

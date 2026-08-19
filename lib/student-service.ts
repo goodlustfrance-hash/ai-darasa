@@ -37,6 +37,7 @@ interface ApiStudent {
   id: string;
   org_id: string | null;
   org_name?: string | null;
+  externe?: boolean;
   email: string;
   name: string;
   status: string;
@@ -60,6 +61,7 @@ function toPersonShape(s: ApiStudent): Person {
     id: s.id,
     org_id: s.org_id,
     org_name: s.org_name ?? null,
+    externe: s.externe ?? false,
     last_login_at: s.last_login_at,
     // Le rôle était figé à STUDENT : un Admin PRO renvoyé par le serveur
     // s'affichait comme étudiant, avec une colonne de progression qui n'a

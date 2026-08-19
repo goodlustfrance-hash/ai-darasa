@@ -57,7 +57,7 @@ export default function CertificatesPage() {
                   >
                     {unlocked ? <Award className="h-6 w-6" /> : <Lock className="h-5 w-5" />}
                   </span>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 grow basis-full sm:basis-0">
                     <p className="font-semibold leading-tight">{course.title}</p>
                     <div className="mt-2 flex items-center gap-3">
                       <Progress value={progress} className="h-1.5 max-w-[200px]" />
