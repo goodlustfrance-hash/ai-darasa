@@ -453,6 +453,15 @@ export interface AIGeneratedCourse {
       video_search?: string;
       /** Ids des médias fournis par le formateur à placer dans cette leçon */
       media_ids?: string[];
+      /**
+       * Blocs de mise en valeur, produits seulement quand la matière s'y
+       * prête. Le rédacteur en juge leçon par leçon : imposer un accordéon
+       * à une leçon de définitions ne ferait qu'ajouter des volets à ouvrir
+       * pour rien.
+       */
+      citation?: { texte: string; auteur?: string; role?: string };
+      accordeon?: { titre: string; contenu: string }[];
+      chiffres?: { icone?: string; valeur: string; unite?: string; libelle: string }[];
       exercise?: string;
       quiz?: {
         question: string;

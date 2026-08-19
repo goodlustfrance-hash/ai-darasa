@@ -25,17 +25,81 @@ function echapper(texte: string): string {
     .replace(/>/g, "&gt;");
 }
 
-/** Gras et italique, à l'intérieur d'une ligne déjà échappée. */
+/**
+ * Adresses acceptées dans un lien.
+ *
+ * Le texte vient d'un modèle : il peut proposer n'importe quelle chaîne. On
+ * n'accepte que ce qui mène quelque part de consultable — `javascript:` et
+ * `data:` sont exclus par construction.
+ */
+function lienSur(url: string): string | null {
+  const propre = url.trim();
+  if (!/^(https?:\/\/|mailto:|\/)/i.test(propre)) return null;
+  if (/["<>\s]/.test(propre)) return null;
+  return propre;
+}
+
+/** Gras, italique et liens, à l'intérieur d'une ligne déjà échappée. */
 function enrichirLigne(ligne: string): string {
   return (
     ligne
       // Le gras d'abord : `**` contient `*`, l'ordre inverse le couperait.
       .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
       .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s.,;:!?)]|$)/g, "$1<em>$2</em>")
+      // Liens `[libellé](adresse)`. Une adresse refusée ne fait pas perdre le
+      // libellé : il reste en texte, ce qui vaut mieux qu'un trou.
+      .replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (tout, libelle: string, url: string) => {
+        const cible = lienSur(url);
+        return cible
+          ? `<a href="${cible}" target="_blank" rel="noopener noreferrer">${libelle}</a>`
+          : libelle;
+      })
       // Le tiret cadratin isolé sert de séparateur typographique, pas de
       // liste : on ne le touche pas ici.
       .trim()
   );
+}
+
+/** Une ligne de tableau Markdown : `| a | b |`. */
+function estLigneTableau(ligne: string): boolean {
+  return ligne.startsWith("|") && ligne.endsWith("|") && ligne.length > 2;
+}
+
+/** La ligne de séparation sous l'en-tête : `| --- | :--: |`. */
+function estSeparateurTableau(ligne: string): boolean {
+  return estLigneTableau(ligne) && /^\|[\s:|-]+\|$/.test(ligne) && ligne.includes("-");
+}
+
+function cellules(ligne: string): string[] {
+  return ligne
+    .slice(1, -1)
+    .split("|")
+    .map((c) => enrichirLigne(c.trim()));
+}
+
+/**
+ * Assemble un tableau Markdown.
+ *
+ * Les styles en ligne accompagnent le balisage plutôt que d'être laissés à
+ * la feuille de style : ce HTML voyage aussi dans les exports autonomes, où
+ * les classes de l'application n'existent pas.
+ */
+function tableauHtml(lignes: string[]): string {
+  const avecEntete = lignes.length > 1 && estSeparateurTableau(lignes[1]);
+  const entete = avecEntete ? cellules(lignes[0]) : null;
+  const corps = (avecEntete ? lignes.slice(2) : lignes).map(cellules);
+
+  const bordure = "border: 1px solid #d1d5db; padding: 6px 10px";
+  const th = entete
+    ? `<thead><tr>${entete
+        .map((c) => `<th style="${bordure}; background-color: #f3f4f6; text-align: left">${c}</th>`)
+        .join("")}</tr></thead>`
+    : "";
+  const tb = `<tbody>${corps
+    .map((r) => `<tr>${r.map((c) => `<td style="${bordure}">${c || "<br>"}</td>`).join("")}</tr>`)
+    .join("")}</tbody>`;
+
+  return `<table style="width: 100%; border-collapse: collapse">${th}${tb}</table>`;
 }
 
 /**
@@ -68,8 +132,10 @@ export function versHtml(texte: string): string {
     liste = null;
   };
 
-  for (const brute of lignes) {
-    const ligne = brute.trim();
+  // Index explicite : un tableau consomme plusieurs lignes d'un coup, ce
+  // qu'une boucle `for…of` ne permet pas.
+  for (let index = 0; index < lignes.length; index++) {
+    const ligne = lignes[index].trim();
 
     if (!ligne) {
       viderParagraphe();
@@ -84,6 +150,20 @@ export function versHtml(texte: string): string {
       // ## → h3, ### → h4, #### → h4 (le nettoyeur s'arrête à h4).
       const niveau = Math.min(4, titre[1].length + 1);
       sortie.push(`<h${niveau}>${enrichirLigne(titre[2])}</h${niveau}>`);
+      continue;
+    }
+
+    // Tableau : on ramasse toutes les lignes consécutives qui commencent et
+    // finissent par une barre verticale.
+    if (estLigneTableau(ligne)) {
+      viderParagraphe();
+      viderListe();
+      const bloc: string[] = [ligne];
+      while (index + 1 < lignes.length && estLigneTableau(lignes[index + 1].trim())) {
+        index++;
+        bloc.push(lignes[index].trim());
+      }
+      sortie.push(tableauHtml(bloc));
       continue;
     }
 
@@ -123,6 +203,17 @@ export function versHtml(texte: string): string {
 export function versTextePlat(texte: string): string {
   return texte
     .replace(/\r\n/g, "\n")
+    // Séparateur de tableau : rien à prononcer.
+    .replace(/^\|[\s:|-]+\|$/gm, "")
+    // Les cellules deviennent une énumération lisible à voix haute.
+    .replace(/^\|(.+)\|$/gm, (_, contenu: string) =>
+      contenu
+        .split("|")
+        .map((c) => c.trim())
+        .filter(Boolean)
+        .join(", ")
+    )
+    .replace(/\[([^\]\n]+)\]\([^)\s]+\)/g, "$1")
     .replace(/^#{2,4}\s+/gm, "")
     .replace(/\*\*([^*\n]+)\*\*/g, "$1")
     .replace(/(^|[\s(])\*([^*\n]+)\*/g, "$1$2")
@@ -133,5 +224,11 @@ export function versTextePlat(texte: string): string {
 
 /** Le texte contient-il un balisage qui mérite une conversion ? */
 export function contientBalisage(texte: string): boolean {
-  return /^#{2,4}\s+/m.test(texte) || /\*\*[^*\n]+\*\*/.test(texte) || /^[-•]\s+/m.test(texte);
+  return (
+    /^#{2,4}\s+/m.test(texte) ||
+    /\*\*[^*\n]+\*\*/.test(texte) ||
+    /^[-•]\s+/m.test(texte) ||
+    /^\|.+\|$/m.test(texte) ||
+    /\[[^\]\n]+\]\((https?:\/\/|\/|mailto:)[^)\s]+\)/.test(texte)
+  );
 }

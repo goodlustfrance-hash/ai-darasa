@@ -220,9 +220,64 @@ export function aiCourseToEntity(
             });
           }
 
+          // ── Blocs de mise en valeur ────────────────────────────
+          //
+          // Ils suivent le texte : on lit d'abord la leçon, puis on retrouve
+          // ses chiffres, on déroule ses fiches, on retient sa formule. Les
+          // placer avant reviendrait à donner la conclusion en premier.
+          //
+          // Chacun n'apparaît que si le rédacteur l'a jugé utile — le prompt
+          // demande explicitement de laisser vide quand la matière ne s'y
+          // prête pas.
+          if (lesson.chiffres?.length) {
+            blocks.push({
+              id: uid("blk"),
+              type: "kpi",
+              columns: lesson.chiffres.length >= 4 ? 4 : lesson.chiffres.length === 3 ? 3 : 2,
+              items: lesson.chiffres.map((c) => ({
+                id: uid("kpi"),
+                icon: c.icone,
+                value: c.valeur,
+                suffix: c.unite,
+                label: c.libelle,
+              })),
+            });
+          }
+
+          if (lesson.accordeon?.length) {
+            blocks.push({
+              id: uid("blk"),
+              type: "accordion",
+              exclusif: true,
+              items: lesson.accordeon.map((v) => ({
+                id: uid("vol"),
+                title: v.titre,
+                // Le contenu d'un volet passe par le même convertisseur que
+                // la leçon : il peut donc porter du gras, une liste ou un
+                // lien, comme le reste du texte rédigé.
+                content: versHtml(enTexte(v.contenu)),
+              })),
+            });
+          }
+
+          if (lesson.citation?.texte) {
+            blocks.push({
+              id: uid("blk"),
+              type: "quote",
+              content: lesson.citation.texte,
+              author: lesson.citation.auteur,
+              role: lesson.citation.role,
+            });
+          }
+
           if (lesson.exercise) {
             blocks.push({ id: uid("blk"), type: "heading", content: "Exercice pratique", level: 3 });
-            blocks.push({ id: uid("blk"), type: "text", content: lesson.exercise });
+            const exo = enTexte(lesson.exercise);
+            blocks.push(
+              contientBalisage(exo)
+                ? { id: uid("blk"), type: "text", content: versTextePlat(exo), html: versHtml(exo) }
+                : { id: uid("blk"), type: "text", content: exo }
+            );
           }
           if (lesson.quiz?.length) {
             blocks.push({

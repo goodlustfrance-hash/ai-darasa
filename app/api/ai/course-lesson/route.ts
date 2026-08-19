@@ -23,6 +23,12 @@ export interface LessonContent {
   video_search?: string;
   /** Illustration réellement produite (data:URL), remplie après coup */
   image_url?: string;
+  /** Citation marquante, si la matière en porte une */
+  citation?: { texte: string; auteur?: string; role?: string };
+  /** Fiches à dérouler — un métier, une étape, une question fréquente */
+  accordeon?: { titre: string; contenu: string }[];
+  /** Chiffres-clés de la leçon */
+  chiffres?: { icone?: string; valeur: string; unite?: string; libelle: string }[];
   exercise?: string;
   quiz?: { question: string; options: string[]; correct_index: number; explanation: string }[];
 }
@@ -70,6 +76,9 @@ export async function POST(req: Request) {
       hasVideo
         ? null
         : `"video_search": "requête de recherche YouTube précise — UNIQUEMENT si besoin_video vaut true, sinon chaîne vide"`,
+      `"citation": { "texte": "…", "auteur": "…", "role": "…" } ou null — voir les règles de mise en valeur`,
+      `"accordeon": [{ "titre": "…", "contenu": "…" }] ou [] — voir les règles de mise en valeur`,
+      `"chiffres": [{ "icone": "📊", "valeur": "87", "unite": "%", "libelle": "…" }] ou [] — voir les règles de mise en valeur`,
       `"exercise": "Exercice pratique concret et détaillé, avec les étapes attendues"`,
       `"quiz": [{ "question": "Question à choix multiples", "options": ["A", "B", "C", "D"], "correct_index": 0, "explanation": "Explication détaillée de la bonne réponse" }]`,
     ].filter(Boolean);
@@ -136,7 +145,19 @@ MISE EN FORME de text_content — un mur de texte ne s'apprend pas :
 - Découpe en 2 à 4 sections introduites par un intertitre « ## Titre de section ».
 - Mets en **gras** les termes à retenir, les seuils, les obligations et les chiffres clés. Deux à cinq passages par section, pas davantage : tout souligner revient à ne rien souligner.
 - Emploie une liste à puces « - » quand tu énumères des critères, des étapes ou des points de contrôle.
-- Sépare les paragraphes par une ligne vide. Aucun autre balisage : pas de tableau, pas de HTML, pas de bloc de code.
+- TABLEAU : quand tu compares plusieurs éléments sur plusieurs critères — des zones et leurs règles, des équipements et leurs limites, des rôles et leurs responsabilités — emploie un tableau Markdown :
+  | Colonne | Colonne |
+  | --- | --- |
+  | valeur | valeur |
+  Un tableau vaut mieux qu'un paragraphe DÈS QUE deux dimensions se croisent. N'en mets pas pour une simple énumération : c'est le rôle de la liste à puces.
+- LIEN : pour renvoyer à un texte officiel ou à une ressource, écris [libellé](https://adresse). Uniquement des adresses que tu connais réellement — jamais d'adresse inventée.
+- ÉMOJI : au plus un en tête de certaines puces, pour marquer un danger ⚠️, une interdiction 🚫, un point de contrôle ✅ ou un point clé 💡. Jamais dans un titre, jamais pour décorer.
+- Sépare les paragraphes par une ligne vide. Aucun HTML, aucun bloc de code.
+
+BLOCS DE MISE EN VALEUR — trois formats à part, à n'employer QUE si la matière les appelle. Une leçon peut n'en avoir aucun ; c'est même le cas le plus fréquent.
+- "citation" : une phrase courte qui résume l'enjeu, attribuée à un rôle professionnel crédible (« Chef d'escale », « Responsable HSE »). N'invente PAS de personne réelle ni de citation attribuée à quelqu'un d'identifiable. Laisse null si la leçon n'a pas de formule forte à mettre en avant.
+- "accordeon" : de 3 à 8 fiches à dérouler, quand la leçon présente une SÉRIE d'éléments de même nature — des métiers, des étapes d'une procédure, des types d'équipement, des questions fréquentes. Chaque "contenu" fait 2 à 4 phrases. Tableau vide si la leçon n'a pas cette forme de liste.
+- "chiffres" : de 2 à 4 chiffres-clés VENANT DU SUPPORT, jamais inventés. "valeur" est le nombre seul (« 87 »), "unite" ce qui le suit (« % », « min »), "libelle" ce qu'il mesure. "icone" est un émoji unique. Tableau vide si le support ne fournit pas de chiffre.
 ${consigneFormateur}
 --- CONTENU SOURCE DU COURS ---
 
@@ -174,6 +195,43 @@ ${extraitPertinent(source, `${lessonTitle} ${moduleTitle} ${courseTitle}`, 16_00
       for (const champ of ["text_content", "exercise", "image_caption"] as const) {
         const v = lesson[champ];
         if (v != null && typeof v !== "string") lesson[champ] = enTexte(v);
+      }
+
+      // Les blocs de mise en valeur sont remis à plat et bornés ici.
+      //
+      // Un modèle rend volontiers une chaîne là où le contrat demande un
+      // objet, ou vingt volets là où trois suffisent. Sans ce filtre, un
+      // accordéon de quarante entrées ou une citation vide atterrissaient
+      // dans le cours.
+      if (lesson.citation) {
+        const texte = enTexte(lesson.citation.texte).trim();
+        lesson.citation = texte
+          ? {
+              texte,
+              auteur: enTexte(lesson.citation.auteur ?? "").trim() || undefined,
+              role: enTexte(lesson.citation.role ?? "").trim() || undefined,
+            }
+          : undefined;
+      }
+      if (Array.isArray(lesson.accordeon)) {
+        lesson.accordeon = lesson.accordeon
+          .map((v) => ({
+            titre: enTexte(v?.titre).trim(),
+            contenu: enTexte(v?.contenu).trim(),
+          }))
+          .filter((v) => v.titre && v.contenu)
+          .slice(0, 10);
+      }
+      if (Array.isArray(lesson.chiffres)) {
+        lesson.chiffres = lesson.chiffres
+          .map((c) => ({
+            icone: enTexte(c?.icone ?? "").trim().slice(0, 4) || undefined,
+            valeur: enTexte(c?.valeur).trim().slice(0, 12),
+            unite: enTexte(c?.unite ?? "").trim().slice(0, 16) || undefined,
+            libelle: enTexte(c?.libelle).trim(),
+          }))
+          .filter((c) => c.valeur && c.libelle)
+          .slice(0, 4);
       }
       if (Array.isArray(lesson.quiz)) {
         lesson.quiz = lesson.quiz.map((q) => ({
