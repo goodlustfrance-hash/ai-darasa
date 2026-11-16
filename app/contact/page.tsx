@@ -94,16 +94,16 @@ export default function PageContact() {
 
   return (
     <CoqueSite accent={accent}>
-      <section className="ad-page-tete">
-        <div className="ad-shell ad-entree">
-          <span className="ad-pastille ad-pastille--blanc">
+      <section className="drs-page-tete">
+        <div className="drs-shell drs-entree">
+          <span className="drs-pastille drs-pastille--blanc">
             <MessageSquare size={15} aria-hidden />
             Contactez-nous
           </span>
-          <h1 className="ad-h1" style={{ marginTop: "1.1rem", maxWidth: "14ch" }}>
+          <h1 className="drs-h1" style={{ marginTop: "1.1rem", maxWidth: "14ch" }}>
             Parlons de votre projet de formation.
           </h1>
-          <p className="ad-chapeau">
+          <p className="drs-chapeau">
             Notre équipe vous répond
             {ci?.responseTime ? ` ${ci.responseTime.toLowerCase()}` : " sous 24 h"}. Pour toute
             question sur la plateforme, un partenariat ou une formation sur mesure.
@@ -112,38 +112,38 @@ export default function PageContact() {
       </section>
 
       <section style={{ paddingBottom: "clamp(4rem, 8vw, 6.5rem)" }}>
-        <div className="ad-shell ad-contact">
+        <div className="drs-shell drs-contact">
           {/* ---- Formulaire ---- */}
-          <div className="ad-contact-formulaire">
+          <div className="drs-contact-formulaire">
             {envoye ? (
-              <div className="ad-contact-merci">
-                <span className="ad-tampon" style={{ position: "static" }} aria-hidden>
+              <div className="drs-contact-merci">
+                <span className="drs-tampon" style={{ position: "static" }} aria-hidden>
                   <span>
                     <CheckCircle2 size={24} />
                     Reçu
                   </span>
                 </span>
-                <h2 className="ad-h2">Message envoyé</h2>
-                <p className="ad-chapeau">
+                <h2 className="drs-h2">Message envoyé</h2>
+                <p className="drs-chapeau">
                   Merci. Notre équipe vous répondra à l&apos;adresse{" "}
                   <strong data-no-translate>{form.email}</strong>.
                 </p>
-                <Link href="/" className="ad-btn">
+                <Link href="/" className="drs-btn">
                   Retour à l&apos;accueil
                 </Link>
               </div>
             ) : (
               <form onSubmit={soumettre} style={{ display: "grid", gap: "1.3rem" }}>
-                <h2 className="ad-h3">Envoyez-nous un message</h2>
+                <h2 className="drs-h3">Envoyez-nous un message</h2>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="c-nom" className="ad-libelle">
-                      Nom complet <span style={{ color: "var(--ad-accent)" }}>*</span>
+                    <label htmlFor="c-nom" className="drs-libelle">
+                      Nom complet <span style={{ color: "var(--drs-accent)" }}>*</span>
                     </label>
                     <input
                       id="c-nom"
-                      className="ad-champ"
+                      className="drs-champ"
                       value={form.name}
                       onChange={(e) => set("name", e.target.value)}
                       placeholder="Marie Dupont"
@@ -152,13 +152,13 @@ export default function PageContact() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="c-email" className="ad-libelle">
-                      Adresse e-mail <span style={{ color: "var(--ad-accent)" }}>*</span>
+                    <label htmlFor="c-email" className="drs-libelle">
+                      Adresse e-mail <span style={{ color: "var(--drs-accent)" }}>*</span>
                     </label>
                     <input
                       id="c-email"
                       type="email"
-                      className="ad-champ"
+                      className="drs-champ"
                       value={form.email}
                       onChange={(e) => set("email", e.target.value)}
                       placeholder="vous@organisme.fr"
@@ -169,17 +169,17 @@ export default function PageContact() {
                 </div>
 
                 <div>
-                  <span className="ad-libelle" id="c-sujet">
+                  <span className="drs-libelle" id="c-sujet">
                     Sujet
                   </span>
-                  <div className="ad-filtres" style={{ marginTop: 0 }} role="group" aria-labelledby="c-sujet">
+                  <div className="drs-filtres" style={{ marginTop: 0 }} role="group" aria-labelledby="c-sujet">
                     {SUJETS.map((s) => {
                       const choisi = form.subject === s;
                       return (
                         <button
                           key={s}
                           type="button"
-                          className="ad-filtre"
+                          className="drs-filtre"
                           aria-pressed={choisi}
                           onClick={() => set("subject", choisi ? "" : s)}
                         >
@@ -191,12 +191,12 @@ export default function PageContact() {
                 </div>
 
                 <div>
-                  <label htmlFor="c-msg" className="ad-libelle">
-                    Message <span style={{ color: "var(--ad-accent)" }}>*</span>
+                  <label htmlFor="c-msg" className="drs-libelle">
+                    Message <span style={{ color: "var(--drs-accent)" }}>*</span>
                   </label>
                   <textarea
                     id="c-msg"
-                    className="ad-champ"
+                    className="drs-champ"
                     style={{ resize: "vertical" }}
                     value={form.message}
                     onChange={(e) => set("message", e.target.value)}
@@ -207,12 +207,12 @@ export default function PageContact() {
                 </div>
 
                 {erreur && (
-                  <p role="alert" className="ad-alerte">
+                  <p role="alert" className="drs-alerte">
                     {erreur}
                   </p>
                 )}
 
-                <button type="submit" disabled={envoiEnCours} className="ad-btn ad-btn--large">
+                <button type="submit" disabled={envoiEnCours} className="drs-btn drs-btn--large">
                   {envoiEnCours ? (
                     <>
                       <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden />
@@ -230,8 +230,8 @@ export default function PageContact() {
           </div>
 
           {/* ---- Coordonnées : saisies par le Super Admin, donc jamais traduites ---- */}
-          <aside className="ad-contact-fiche">
-            <h2 className="ad-h3">Informations de contact</h2>
+          <aside className="drs-contact-fiche">
+            <h2 className="drs-h3">Informations de contact</h2>
 
             <div style={{ display: "grid", gap: "1.2rem", marginTop: "1.4rem" }}>
               {(ci?.emails ?? [])
@@ -271,12 +271,12 @@ export default function PageContact() {
               {(ci?.linkedin || ci?.twitter) && (
                 <div className="flex gap-2 pt-2">
                   {ci?.linkedin && (
-                    <a href={ci.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="ad-contact-reseau">
+                    <a href={ci.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="drs-contact-reseau">
                       <Linkedin size={18} aria-hidden />
                     </a>
                   )}
                   {ci?.twitter && (
-                    <a href={ci.twitter} target="_blank" rel="noopener noreferrer" aria-label="X / Twitter" className="ad-contact-reseau">
+                    <a href={ci.twitter} target="_blank" rel="noopener noreferrer" aria-label="X / Twitter" className="drs-contact-reseau">
                       <Twitter size={18} aria-hidden />
                     </a>
                   )}
@@ -306,13 +306,13 @@ function Coordonnee({
   children: React.ReactNode;
 }) {
   return (
-    <div className="ad-contact-ligne">
+    <div className="drs-contact-ligne">
       <span aria-hidden>
         <Icone size={19} />
       </span>
       <div>
-        <p className="ad-contact-libelle">{libelle}</p>
-        <p className="ad-contact-valeur">{children}</p>
+        <p className="drs-contact-libelle">{libelle}</p>
+        <p className="drs-contact-valeur">{children}</p>
       </div>
     </div>
   );

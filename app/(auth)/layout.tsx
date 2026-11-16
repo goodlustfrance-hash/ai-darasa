@@ -35,18 +35,18 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   }, []);
 
   return (
-    <div className="ad-site ad-auth ad-quadrille flex min-h-screen flex-col">
-      <header className="ad-shell ad-entete-rang">
-        <Link href="/" className="ad-marque" aria-label="AI Darasa, accueil">
-          <Embleme className="ad-marque-embleme" />
-          <span className="ad-marque-nom" data-no-translate>
+    <div className="drs-site drs-auth drs-quadrille flex min-h-screen flex-col">
+      <header className="drs-shell drs-entete-rang">
+        <Link href="/" className="drs-marque" aria-label="AI Darasa, accueil">
+          <Embleme className="drs-marque-embleme" />
+          <span className="drs-marque-nom" data-no-translate>
             <b>AI</b> Darasa
           </span>
         </Link>
 
         <div className="flex items-center gap-2">
           <LanguageToggle />
-          <Link href="/" className="ad-entete-lien inline-flex items-center gap-1.5">
+          <Link href="/" className="drs-entete-lien inline-flex items-center gap-1.5">
             <ArrowLeft size={17} aria-hidden />
             <span className="hidden sm:inline">Accueil</span>
           </Link>

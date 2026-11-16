@@ -37,31 +37,31 @@ import type { HomepageSettings } from "@/lib/homepage-settings";
 export function ProgressionVisite() {
   const { scrollYProgress } = useScroll();
   const echelle = useSpring(scrollYProgress, { stiffness: 140, damping: 28, mass: 0.3 });
-  return <motion.div className="ad-progression" style={{ scaleX: echelle }} aria-hidden />;
+  return <motion.div className="drs-progression" style={{ scaleX: echelle }} aria-hidden />;
 }
 
 // ── Héros ────────────────────────────────────────────────────────────────
 
 export function Heros() {
   return (
-    <section className="ad-heros">
-      <div className="ad-shell ad-heros-grille">
-        <div className="ad-heros-texte ad-entree">
-          <h1 className="ad-h1">Vos documents deviennent des formations que l&apos;on termine.</h1>
-          <p className="ad-chapeau">
+    <section className="drs-heros">
+      <div className="drs-shell drs-heros-grille">
+        <div className="drs-heros-texte drs-entree">
+          <h1 className="drs-h1">Vos documents deviennent des formations que l&apos;on termine.</h1>
+          <p className="drs-chapeau">
             Déposez un PDF, un support de cours ou quelques notes. AI Darasa en tire le plan, rédige
             les leçons, prépare les quiz et la voix off. Vous relisez, vous corrigez, vous publiez
             sous votre marque.
           </p>
-          <div className="ad-actions">
-            <Link href="/register" className="ad-btn">
+          <div className="drs-actions">
+            <Link href="/register" className="drs-btn">
               Créer mon académie
             </Link>
-            <Link href="/formations" className="ad-btn ad-btn--clair">
+            <Link href="/formations" className="drs-btn drs-btn--clair">
               Voir les formations
             </Link>
           </div>
-          <ul className="ad-heros-preuves">
+          <ul className="drs-heros-preuves">
             <li>
               <Check size={17} strokeWidth={3} aria-hidden />
               Sans carte bancaire
@@ -73,7 +73,7 @@ export function Heros() {
           </ul>
         </div>
 
-        <div className="ad-entree-demo">
+        <div className="drs-entree-demo">
           <Demonstration />
         </div>
       </div>
@@ -132,51 +132,51 @@ function Demonstration() {
   };
 
   return (
-    <div className="ad-demo">
-      <div className="ad-demo-cadre">
-        <div className="ad-demo-onglets" role="tablist" aria-label="Démonstration en trois temps">
+    <div className="drs-demo">
+      <div className="drs-demo-cadre">
+        <div className="drs-demo-onglets" role="tablist" aria-label="Démonstration en trois temps">
           {ETAPES.map((nom, i) => (
             <button
               key={nom}
               type="button"
               role="tab"
-              id={`ad-onglet-${i}`}
+              id={`drs-onglet-${i}`}
               aria-selected={etape === i}
-              aria-controls="ad-scene"
-              className="ad-demo-onglet"
+              aria-controls="drs-scene"
+              className="drs-demo-onglet"
               data-fait={i < etape || (i === 2 && reussi)}
               data-minuteur={auto && !sansMouvement && etape === i && i < DUREES.length}
-              style={{ "--ad-duree": `${DUREES[i] ?? 0}ms` } as React.CSSProperties}
+              style={{ "--drs-duree": `${DUREES[i] ?? 0}ms` } as React.CSSProperties}
               onClick={() => choisir(i)}
             >
               <i aria-hidden>{i < etape || (i === 2 && reussi) ? <Check size={14} strokeWidth={3} /> : i + 1}</i>
               {nom}
-              <span className="ad-demo-jauge" aria-hidden />
+              <span className="drs-demo-jauge" aria-hidden />
             </button>
           ))}
         </div>
 
         {/* `key` : changer de scène relance ses animations d'entrée. */}
-        <div className="ad-demo-scene" id="ad-scene" role="tabpanel" aria-labelledby={`ad-onglet-${etape}`} key={etape}>
+        <div className="drs-demo-scene" id="drs-scene" role="tabpanel" aria-labelledby={`drs-onglet-${etape}`} key={etape}>
           {etape === 0 && (
             <>
-              <div className="ad-feuille">
-                <div className="ad-feuille-nom">
+              <div className="drs-feuille">
+                <div className="drs-feuille-nom">
                   <FileText size={16} aria-hidden />
                   <span data-no-translate>Securite-piste.pdf</span>
                 </div>
                 {[92, 100, 78, 96, 64, 100, 88, 54].map((largeur, i) => (
                   <div
                     key={i}
-                    className="ad-ligne"
+                    className="drs-ligne"
                     data-cle={i === 1 || i === 4 || i === 6}
                     style={{ width: `${largeur}%`, "--i": i === 1 ? 0 : i === 4 ? 1 : 2 } as React.CSSProperties}
                   />
                 ))}
               </div>
-              <div className="ad-releve">
+              <div className="drs-releve">
                 {["12 pages lues", "4 notions clés repérées", "2 QCM retrouvés"].map((t, i) => (
-                  <span key={t} className="ad-pastille" style={{ "--i": i } as React.CSSProperties}>
+                  <span key={t} className="drs-pastille" style={{ "--i": i } as React.CSSProperties}>
                     {t}
                   </span>
                 ))}
@@ -186,28 +186,28 @@ function Demonstration() {
 
           {etape === 1 && (
             <>
-              <div className="ad-plan-titre">
+              <div className="drs-plan-titre">
                 <strong>Sécurité sur piste</strong>
-                <span className="ad-note">3 modules, 9 leçons</span>
+                <span className="drs-note">3 modules, 9 leçons</span>
               </div>
               {MODULES.map((m, i) => (
-                <div key={m.titre} className="ad-module" style={{ "--i": i } as React.CSSProperties}>
-                  <span className="ad-module-rang">{i + 1}</span>
+                <div key={m.titre} className="drs-module" style={{ "--i": i } as React.CSSProperties}>
+                  <span className="drs-module-rang">{i + 1}</span>
                   <span>
                     <b>{m.titre}</b>
                     <small>{m.detail}</small>
                   </span>
-                  <span className="ad-module-outils" aria-hidden>
+                  <span className="drs-module-outils" aria-hidden>
                     <AudioLines size={17} />
                     <Presentation size={17} />
                     <ListChecks size={17} />
                   </span>
                 </div>
               ))}
-              <div className="ad-voix">
+              <div className="drs-voix">
                 <AudioLines size={18} aria-hidden />
                 <span>Voix off prête</span>
-                <span className="ad-onde" aria-hidden>
+                <span className="drs-onde" aria-hidden>
                   {Array.from({ length: 22 }, (_, i) => (
                     <i key={i} style={{ "--i": (i * 7) % 11 } as React.CSSProperties} />
                   ))}
@@ -218,15 +218,15 @@ function Demonstration() {
 
           {etape === 2 && (
             <>
-              <p className="ad-quiz-question" style={{ maxWidth: reussi ? "calc(100% - 104px)" : undefined }}>
+              <p className="drs-quiz-question" style={{ maxWidth: reussi ? "calc(100% - 104px)" : undefined }}>
                 Avant d&apos;approcher un avion à l&apos;arrêt, que vérifiez-vous en premier ?
               </p>
-              <div className="ad-quiz-choix">
+              <div className="drs-quiz-choix">
                 {CHOIX.map((choix, i) => (
                   <button
                     key={choix}
                     type="button"
-                    className="ad-choix"
+                    className="drs-choix"
                     disabled={reussi}
                     data-etat={reponse === i ? (i === BONNE_REPONSE ? "juste" : "faux") : undefined}
                     onClick={() => {
@@ -242,7 +242,7 @@ function Demonstration() {
               {/* Le retour est annoncé aux lecteurs d'écran : c'est lui, la réponse. */}
               <div aria-live="polite">
                 {reponse !== null && (
-                  <p className="ad-quiz-retour" key={reponse}>
+                  <p className="drs-quiz-retour" key={reponse}>
                     {reussi
                       ? "Exact. Tant que ces feux clignotent, les moteurs peuvent tourner : on n'approche pas. C'est ce que vivront vos apprenants."
                       : "Pas tout à fait. Regardez d'abord les feux anticollision : allumés, ils signalent des moteurs en marche. Essayez encore."}
@@ -251,13 +251,13 @@ function Demonstration() {
               </div>
               {reussi && (
                 <>
-                  <div className="ad-tampon" aria-hidden>
+                  <div className="drs-tampon" aria-hidden>
                     <span>
                       <Check size={22} strokeWidth={3} />
                       Leçon validée
                     </span>
                   </div>
-                  <div className="ad-confettis" aria-hidden>
+                  <div className="drs-confettis" aria-hidden>
                     {CONFETTIS.map((c, i) => (
                       <i key={i} style={{ "--x": c.x, "--y": c.y, "--r": c.r, "--c": c.c } as React.CSSProperties} />
                     ))}
@@ -270,12 +270,12 @@ function Demonstration() {
       </div>
 
       {etape === 2 && reponse === null && (
-        <div className="ad-demo-invite" aria-hidden>
+        <div className="drs-demo-invite" aria-hidden>
           <svg viewBox="0 0 44 40" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 36C8 22 18 12 36 8" />
             <path d="M27 4l10 4-5 9" />
           </svg>
-          <span className="ad-stylo">à vous de répondre</span>
+          <span className="drs-stylo">à vous de répondre</span>
         </div>
       )}
     </div>
@@ -325,30 +325,30 @@ const PROGRAMME = [
 
 export function Programme() {
   return (
-    <section id="fonctions" className="ad-section ad-section--blanche">
-      <div className="ad-shell">
-        <div className="ad-section-tete ad-section-tete--deux">
-          <h2 className="ad-h2">Le programme, de votre document au certificat.</h2>
-          <p className="ad-chapeau">
+    <section id="fonctions" className="drs-section drs-section--blanche">
+      <div className="drs-shell">
+        <div className="drs-section-tete drs-section-tete--deux">
+          <h2 className="drs-h2">Le programme, de votre document au certificat.</h2>
+          <p className="drs-chapeau">
             Six étapes, dans l&apos;ordre où vous les vivrez. Ouvrez celles qui vous intéressent.
           </p>
         </div>
 
-        <div className="ad-programme">
+        <div className="drs-programme">
           {PROGRAMME.map((chapitre, i) => (
-            <details key={chapitre.titre} className="ad-chapitre" name="ad-programme" open={i === 0}>
+            <details key={chapitre.titre} className="drs-chapitre" name="drs-programme" open={i === 0}>
               <summary>
-                <span className="ad-chapitre-rang" aria-hidden>
+                <span className="drs-chapitre-rang" aria-hidden>
                   {String(i + 1).padStart(2, "0")}
                 </span>
-                <span className="ad-chapitre-titre">{chapitre.titre}</span>
-                <span className="ad-chapitre-signe" aria-hidden>
+                <span className="drs-chapitre-titre">{chapitre.titre}</span>
+                <span className="drs-chapitre-signe" aria-hidden>
                   <Plus size={20} />
                 </span>
               </summary>
-              <div className="ad-chapitre-corps">
+              <div className="drs-chapitre-corps">
                 <p>{chapitre.texte}</p>
-                <ul className="ad-chapitre-points">
+                <ul className="drs-chapitre-points">
                   {chapitre.points.map((point) => (
                     <li key={point}>
                       <Check size={16} strokeWidth={3} aria-hidden />
@@ -382,22 +382,22 @@ export function AVosCouleurs() {
   const affiche = nom.trim() || "Votre académie";
 
   return (
-    <section id="experience" className="ad-section">
-      <div className="ad-shell ad-marque-jeu">
+    <section id="experience" className="drs-section">
+      <div className="drs-shell drs-marque-jeu">
         <div>
-          <h2 className="ad-h2">Votre académie porte votre nom, pas le nôtre.</h2>
-          <p className="ad-chapeau" style={{ marginTop: "1rem" }}>
+          <h2 className="drs-h2">Votre académie porte votre nom, pas le nôtre.</h2>
+          <p className="drs-chapeau" style={{ marginTop: "1rem" }}>
             Logo, couleurs, certificat : vos apprenants ne voient que votre marque. Essayez avec la
             vôtre.
           </p>
 
           <div style={{ marginTop: "1.8rem", maxWidth: "24rem" }}>
-            <label className="ad-libelle" htmlFor="ad-nom-academie">
+            <label className="drs-libelle" htmlFor="drs-nom-academie">
               Le nom de votre académie
             </label>
             <input
-              id="ad-nom-academie"
-              className="ad-champ"
+              id="drs-nom-academie"
+              className="drs-champ"
               value={nom}
               maxLength={40}
               autoComplete="off"
@@ -406,15 +406,15 @@ export function AVosCouleurs() {
           </div>
 
           <div style={{ marginTop: "1.4rem" }}>
-            <span className="ad-libelle" id="ad-nuancier">
+            <span className="drs-libelle" id="drs-nuancier">
               Sa couleur
             </span>
-            <div className="ad-nuancier" role="group" aria-labelledby="ad-nuancier">
+            <div className="drs-nuancier" role="group" aria-labelledby="drs-nuancier">
               {NUANCES.map((n) => (
                 <button
                   key={n.valeur}
                   type="button"
-                  className="ad-nuance"
+                  className="drs-nuance"
                   aria-label={n.nom}
                   title={n.nom}
                   aria-pressed={couleur === n.valeur}
@@ -428,24 +428,24 @@ export function AVosCouleurs() {
 
         {/* L'aperçu reprend ce que l'apprenant verra : la barre du lecteur, une
             leçon en cours, le certificat. Il suit les deux réglages. */}
-        <div className="ad-apercu" style={{ "--marque": couleur } as React.CSSProperties} aria-live="polite">
-          <div className="ad-apercu-barre">
-            <span className="ad-apercu-logo" aria-hidden data-no-translate>
+        <div className="drs-apercu" style={{ "--marque": couleur } as React.CSSProperties} aria-live="polite">
+          <div className="drs-apercu-barre">
+            <span className="drs-apercu-logo" aria-hidden data-no-translate>
               {affiche.charAt(0).toUpperCase()}
             </span>
             <b data-no-translate>{affiche}</b>
           </div>
-          <div className="ad-apercu-corps">
-            <div className="ad-apercu-lecon">
-              <span className="ad-note">Leçon 3 sur 5</span>
-              <div className="ad-h3" style={{ marginTop: "0.2rem" }}>
+          <div className="drs-apercu-corps">
+            <div className="drs-apercu-lecon">
+              <span className="drs-note">Leçon 3 sur 5</span>
+              <div className="drs-h3" style={{ marginTop: "0.2rem" }}>
                 Zones de danger et moteurs
               </div>
-              <div className="ad-apercu-jauge" aria-hidden>
+              <div className="drs-apercu-jauge" aria-hidden>
                 <i />
               </div>
             </div>
-            <div className="ad-apercu-diplome">
+            <div className="drs-apercu-diplome">
               <small>Certificat délivré par</small>
               <b data-no-translate>{affiche}</b>
               <small>à l&apos;issue de la formation</small>
@@ -503,37 +503,37 @@ export function ZeroCommission() {
   }, []);
 
   return (
-    <section className="ad-section ad-tableau">
-      <div className="ad-shell ad-tableau-grille">
+    <section className="drs-section drs-tableau">
+      <div className="drs-shell drs-tableau-grille">
         <div>
-          <span className="ad-zero" ref={ref} data-vu={vu} data-no-translate aria-hidden>
+          <span className="drs-zero" ref={ref} data-vu={vu} data-no-translate aria-hidden>
             0<small>%</small>
             <svg viewBox="0 0 300 30" fill="none" preserveAspectRatio="none">
               <path d="M4 20C60 6 120 26 178 12s86 2 118 6" stroke="currentColor" strokeWidth="7" strokeLinecap="round" />
             </svg>
           </span>
-          <h2 className="ad-h2" style={{ marginTop: "2.2rem" }}>
+          <h2 className="drs-h2" style={{ marginTop: "2.2rem" }}>
             Ce que vous vendez vous revient.
           </h2>
-          <p className="ad-chapeau" style={{ marginTop: "1rem" }}>
+          <p className="drs-chapeau" style={{ marginTop: "1rem" }}>
             Vous payez la plateforme pour la capacité dont vous avez besoin. AI Darasa ne prélève aucune
             commission sur les nouvelles ventes de vos formations.
           </p>
-          <p className="ad-note" style={{ marginTop: "1.2rem" }}>
+          <p className="drs-note" style={{ marginTop: "1.2rem" }}>
             Les frais de traitement Stripe restent applicables.
             <br />
             L’utilisation de vos fournisseurs d’IA est facturée séparément par ceux-ci.
           </p>
         </div>
 
-        <ul className="ad-tableau-points">
+        <ul className="drs-tableau-points">
           {POINTS_ACTIVITE.map((p) => (
             <li key={p.titre}>
               <span aria-hidden>
                 <p.icone size={22} strokeWidth={1.8} />
               </span>
               <div>
-                <h3 className="ad-h3">{p.titre}</h3>
+                <h3 className="drs-h3">{p.titre}</h3>
                 <p>{p.texte}</p>
               </div>
             </li>
@@ -549,13 +549,13 @@ export function ZeroCommission() {
 export function AvisFormateurs({ avis }: { avis: NonNullable<HomepageSettings["avis"]> }) {
   if (!avis.length) return null;
   return (
-    <section className="ad-section">
-      <div className="ad-shell">
-        <div className="ad-section-tete">
-          <h2 className="ad-h2">Ils enseignent avec AI Darasa.</h2>
+    <section className="drs-section">
+      <div className="drs-shell">
+        <div className="drs-section-tete">
+          <h2 className="drs-h2">Ils enseignent avec AI Darasa.</h2>
         </div>
         {/* Les avis sont saisis par le Super Admin : ils restent dans leur langue. */}
-        <div className="ad-avis" data-no-translate>
+        <div className="drs-avis" data-no-translate>
           {avis.map((a, i) => (
             <figure key={`${a.nom}-${i}`}>
               <blockquote>{a.texte}</blockquote>
@@ -595,18 +595,18 @@ export function Offres() {
   }, []);
 
   return (
-    <section id="tarifs" className="ad-section ad-section--blanche">
-      <div className="ad-shell">
-        <div className="ad-section-tete ad-section-tete--deux">
+    <section id="tarifs" className="drs-section drs-section--blanche">
+      <div className="drs-shell">
+        <div className="drs-section-tete drs-section-tete--deux">
           <div>
-            <h2 className="ad-h2">Une formule par taille d&apos;académie.</h2>
-            <p className="ad-chapeau" style={{ marginTop: "1rem" }}>
+            <h2 className="drs-h2">Une formule par taille d&apos;académie.</h2>
+            <p className="drs-chapeau" style={{ marginTop: "1rem" }}>
               Un abonnement pour votre académie. Aucune commission AI Darasa sur vos nouvelles ventes de
               formations.
             </p>
           </div>
-          <div className="ad-offres-reglages">
-            <div className="ad-bascule" role="group" aria-label="Période de facturation">
+          <div className="drs-offres-reglages">
+            <div className="drs-bascule" role="group" aria-label="Période de facturation">
               <button type="button" aria-pressed={!annuel} onClick={() => setAnnuel(false)}>
                 {catalogue.textes.mensuel}
               </button>
@@ -614,7 +614,7 @@ export function Offres() {
                 {catalogue.textes.annuel}
               </button>
             </div>
-            <label className="ad-devise">
+            <label className="drs-devise">
               <Globe2 size={16} aria-hidden />
               <select aria-label="Devise des tarifs" value={devise} onChange={(e) => setDevise(e.target.value as Devise)}>
                 {(Object.keys(DEVISES) as Devise[]).map((d) => (
@@ -627,25 +627,25 @@ export function Offres() {
           </div>
         </div>
 
-        <div className="ad-offres">
+        <div className="drs-offres">
           {catalogue.plans.map((p) => {
             const total = annuel ? p.annuel[devise] : p.mensuel[devise];
             return (
-              <article key={p.id} className={`ad-offre ${p.vedette ? "ad-offre--vedette" : ""}`}>
-                {p.vedette && <span className="ad-offre-badge">{catalogue.textes.vedette}</span>}
-                <h3 className="ad-h3">{p.nom}</h3>
-                <p className="ad-offre-accroche">{p.accroche}</p>
-                <div className="ad-offre-prix">
+              <article key={p.id} className={`drs-offre ${p.vedette ? "drs-offre--vedette" : ""}`}>
+                {p.vedette && <span className="drs-offre-badge">{catalogue.textes.vedette}</span>}
+                <h3 className="drs-h3">{p.nom}</h3>
+                <p className="drs-offre-accroche">{p.accroche}</p>
+                <div className="drs-offre-prix">
                   <strong data-no-translate>{montant(total, devise)}</strong>
                   <span>
                     <span data-no-translate>{DEVISES[devise].symbole}</span>
                     <small>/{annuel ? "an" : "mois"}</small>
                   </span>
                 </div>
-                <p className="ad-offre-facture">{annuel ? "Facturé une fois par an" : "Facturation mensuelle"}</p>
+                <p className="drs-offre-facture">{annuel ? "Facturé une fois par an" : "Facturation mensuelle"}</p>
                 <Link
                   href={`/register?plan=${encodeURIComponent(p.id)}&period=${annuel ? "yearly" : "monthly"}&currency=${devise}`}
-                  className={`ad-btn ad-btn--large ${p.vedette ? "" : "ad-btn--clair"}`}
+                  className={`drs-btn drs-btn--large ${p.vedette ? "" : "drs-btn--clair"}`}
                 >
                   Choisir {p.nom}
                 </Link>
@@ -663,9 +663,9 @@ export function Offres() {
         </div>
 
         {catalogue.lifetime.actif && (
-          <div className="ad-licence">
+          <div className="drs-licence">
             <div>
-              <h3 className="ad-h3">
+              <h3 className="drs-h3">
                 {catalogue.lifetime.nom}{" "}
                 <span data-no-translate>
                   — {montant(catalogue.lifetime.prix[devise], devise)} {DEVISES[devise].symbole}
@@ -673,15 +673,15 @@ export function Offres() {
               </h3>
               <p>{catalogue.lifetime.accroche}</p>
             </div>
-            <Link href={`/register?plan=illimite&period=lifetime&currency=${devise}`} className="ad-btn ad-btn--encre">
+            <Link href={`/register?plan=illimite&period=lifetime&currency=${devise}`} className="drs-btn drs-btn--encre">
               Découvrir la licence
             </Link>
           </div>
         )}
 
-        <p className="ad-note" style={{ marginTop: "1.6rem" }}>
+        <p className="drs-note" style={{ marginTop: "1.6rem" }}>
           La consommation de vos fournisseurs d’IA et les frais Stripe restent distincts de l’abonnement.{" "}
-          <Link href="/tarifs" className="ad-lien">
+          <Link href="/tarifs" className="drs-lien">
             Comparer les offres
           </Link>
         </p>
@@ -721,19 +721,19 @@ const QUESTIONS = [
 
 export function Questions() {
   return (
-    <section className="ad-section">
-      <div className="ad-shell ad-faq">
+    <section className="drs-section">
+      <div className="drs-shell drs-faq">
         <div>
-          <h2 className="ad-h2">Les questions qu&apos;on nous pose.</h2>
+          <h2 className="drs-h2">Les questions qu&apos;on nous pose.</h2>
           <p style={{ marginTop: "1.2rem" }}>
-            <Link href="/contact" className="ad-lien">
+            <Link href="/contact" className="drs-lien">
               Une question sur votre projet ?
             </Link>
           </p>
         </div>
         <div>
           {QUESTIONS.map((f) => (
-            <details key={f.q} className="ad-question">
+            <details key={f.q} className="drs-question">
               <summary>
                 {f.q}
                 <Plus size={20} aria-hidden />
@@ -751,39 +751,39 @@ export function Questions() {
 
 export function FinDeVisite() {
   return (
-    <section className="ad-fin ad-quadrille">
-      <div className="ad-shell">
-        <div className="ad-diplome">
-          <div className="ad-diplome-texte">
-            <span className="ad-pastille ad-pastille--peche">
+    <section className="drs-fin drs-quadrille">
+      <div className="drs-shell">
+        <div className="drs-diplome">
+          <div className="drs-diplome-texte">
+            <span className="drs-pastille drs-pastille--peche">
               <Award size={15} aria-hidden />
               Certificat de visite
             </span>
-            <h2 className="ad-h2">Vous avez fait le tour. À vous de transmettre.</h2>
-            <p className="ad-chapeau">
+            <h2 className="drs-h2">Vous avez fait le tour. À vous de transmettre.</h2>
+            <p className="drs-chapeau">
               Votre première formation peut être en ligne cet après-midi : déposez un document, relisez,
               publiez.
             </p>
-            <div className="ad-actions">
-              <Link href="/register" className="ad-btn">
+            <div className="drs-actions">
+              <Link href="/register" className="drs-btn">
                 Créer mon académie
               </Link>
-              <Link href="/contact" className="ad-btn ad-btn--clair">
+              <Link href="/contact" className="drs-btn drs-btn--clair">
                 Parlons de mon projet
               </Link>
             </div>
           </div>
 
           {/* Le sceau : le nom de la marque qui tourne autour de son emblème. */}
-          <div className="ad-diplome-sceau" aria-hidden data-no-translate>
+          <div className="drs-diplome-sceau" aria-hidden data-no-translate>
             <svg viewBox="0 0 200 200">
               <defs>
-                <path id="ad-cercle" d="M100 100m-82 0a82 82 0 1 1 164 0a82 82 0 1 1-164 0" />
+                <path id="drs-cercle" d="M100 100m-82 0a82 82 0 1 1 164 0a82 82 0 1 1-164 0" />
               </defs>
               <circle cx="100" cy="100" r="97" fill="none" stroke="#0b1f4b" strokeWidth="2" />
               <circle cx="100" cy="100" r="66" fill="none" stroke="#0b1f4b" strokeWidth="1" strokeDasharray="2 5" />
-              <text fill="#0b1f4b" fontSize="15.5" fontWeight="700" letterSpacing="3.4" style={{ fontFamily: "var(--ad-titre)" }}>
-                <textPath href="#ad-cercle">AI DARASA ✦ INTELLIGENT LEARNING PLATFORM ✦</textPath>
+              <text fill="#0b1f4b" fontSize="15.5" fontWeight="700" letterSpacing="3.4" style={{ fontFamily: "var(--drs-titre)" }}>
+                <textPath href="#drs-cercle">AI DARASA ✦ INTELLIGENT LEARNING PLATFORM ✦</textPath>
               </text>
             </svg>
             <span>

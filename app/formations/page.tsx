@@ -154,26 +154,26 @@ export default function PageFormations() {
   return (
     <CoqueSite accent={accent}>
       {/* ---- En-tête de page : le titre, puis de quoi chercher ---- */}
-      <section className="ad-page-tete">
-        <div className="ad-shell ad-entree">
-          <span className="ad-pastille ad-pastille--blanc">
+      <section className="drs-page-tete">
+        <div className="drs-shell drs-entree">
+          <span className="drs-pastille drs-pastille--blanc">
             <BookOpen size={15} aria-hidden />
             Catalogue public
           </span>
-          <h1 className="ad-h1" style={{ marginTop: "1.1rem", maxWidth: "15ch" }}>
+          <h1 className="drs-h1" style={{ marginTop: "1.1rem", maxWidth: "15ch" }}>
             Toutes les formations publiées.
           </h1>
-          <p className="ad-chapeau">
+          <p className="drs-chapeau">
             Chaque formation est conçue et délivrée par son organisme. Ouvrez une fiche pour voir le
             programme, la durée et les conditions d&apos;inscription.
           </p>
 
           <div style={{ marginTop: "2rem" }}>
-            <div className="ad-recherche">
+            <div className="drs-recherche">
               <Search size={19} aria-hidden />
               <input
                 type="search"
-                className="ad-champ"
+                className="drs-champ"
                 value={recherche}
                 onChange={(e) => setRecherche(e.target.value)}
                 placeholder="Chercher une formation, un thème, un organisme…"
@@ -187,15 +187,15 @@ export default function PageFormations() {
             </div>
 
             {organismes && organismes.length > 1 && (
-              <div className="ad-filtres">
-                <button type="button" className="ad-filtre" aria-pressed={!orgChoisi} onClick={() => setOrgChoisi(null)}>
+              <div className="drs-filtres">
+                <button type="button" className="drs-filtre" aria-pressed={!orgChoisi} onClick={() => setOrgChoisi(null)}>
                   Tous les organismes
                 </button>
                 {organismes.map((o) => (
                   <button
                     key={o.id}
                     type="button"
-                    className="ad-filtre"
+                    className="drs-filtre"
                     aria-pressed={orgChoisi === o.id}
                     onClick={() => setOrgChoisi(orgChoisi === o.id ? null : o.id)}
                     data-no-translate
@@ -211,7 +211,7 @@ export default function PageFormations() {
 
       {/* ---- Résultats ---- */}
       <section style={{ paddingBottom: "clamp(4rem, 8vw, 6.5rem)" }}>
-        <div className="ad-shell">
+        <div className="drs-shell">
           {filtres === null ? (
             <GrilleSquelette />
           ) : total === 0 ? (
@@ -226,7 +226,7 @@ export default function PageFormations() {
             <div style={{ display: "grid", gap: "3.5rem" }}>
               {filtres.map((o) => (
                 <div key={o.id}>
-                  <div className="ad-organisme">
+                  <div className="drs-organisme">
                     {o.logo_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={o.logo_url} alt="" />
@@ -236,16 +236,16 @@ export default function PageFormations() {
                       </span>
                     )}
                     <div>
-                      <h2 className="ad-h3" data-no-translate>
+                      <h2 className="drs-h3" data-no-translate>
                         {o.name}
                       </h2>
-                      <p className="ad-note">
+                      <p className="drs-note">
                         {o.courses.length} formation{o.courses.length > 1 ? "s" : ""}
                       </p>
                     </div>
                   </div>
 
-                  <div className="ad-grille-fiches">
+                  <div className="drs-grille-fiches">
                     {o.courses.map((c) => (
                       <CarteFormation key={c.id} formation={c} organismeSlug={o.slug} />
                     ))}
@@ -272,8 +272,8 @@ function CarteFormation({
   const gratuit = !formation.price || formation.price <= 0;
 
   return (
-    <Link href={cheminFormation({ ...formation, organismeSlug })} className="ad-fiche">
-      <div className="ad-fiche-image">
+    <Link href={cheminFormation({ ...formation, organismeSlug })} className="drs-fiche">
+      <div className="drs-fiche-image">
         {formation.cover_image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={formation.cover_image} alt="" loading="lazy" />
@@ -283,24 +283,24 @@ function CarteFormation({
           </div>
         )}
         {formation.category && (
-          <span className="ad-pastille ad-pastille--blanc ad-fiche-categorie" data-no-translate>
+          <span className="drs-pastille drs-pastille--blanc drs-fiche-categorie" data-no-translate>
             {formation.category}
           </span>
         )}
       </div>
 
       {/* Le titre et le résumé sont ceux du formateur : ils restent dans sa langue. */}
-      <div className="ad-fiche-corps">
-        <h3 className="ad-h3" data-no-translate>
+      <div className="drs-fiche-corps">
+        <h3 className="drs-h3" data-no-translate>
           {formation.title}
         </h3>
         {formation.description && (
-          <p className="ad-fiche-resume" data-no-translate>
+          <p className="drs-fiche-resume" data-no-translate>
             {formation.description}
           </p>
         )}
 
-        <div className="ad-fiche-meta">
+        <div className="drs-fiche-meta">
           <span>
             <Layers size={15} aria-hidden />
             {formation.modules} module{formation.modules > 1 ? "s" : ""}
@@ -311,11 +311,11 @@ function CarteFormation({
           </span>
         </div>
 
-        <div className="ad-fiche-pied">
-          <span className={cn("ad-pastille", !gratuit && "ad-pastille--peche")}>
+        <div className="drs-fiche-pied">
+          <span className={cn("drs-pastille", !gratuit && "drs-pastille--peche")}>
             {gratuit ? "Gratuit" : `${formation.price} ${formation.currency ?? "€"}`}
           </span>
-          <span className="ad-fiche-suite">Voir la fiche</span>
+          <span className="drs-fiche-suite">Voir la fiche</span>
         </div>
       </div>
     </Link>
@@ -330,7 +330,7 @@ function CarteFormation({
  */
 function GrilleSquelette() {
   return (
-    <div className="ad-grille-fiches" aria-hidden>
+    <div className="drs-grille-fiches" aria-hidden>
       {Array.from({ length: 6 }, (_, i) => (
         <div key={i} className="overflow-hidden rounded-[22px] border-2 border-encre/10 bg-white">
           <div className="aspect-[16/9] w-full animate-pulse bg-ciel" />
@@ -347,30 +347,30 @@ function GrilleSquelette() {
 
 function VideCatalogue({ filtre, onReinitialiser }: { filtre: boolean; onReinitialiser: () => void }) {
   return (
-    <div className="ad-carte" style={{ maxWidth: "30rem", padding: "2.5rem 2rem" }}>
-      <BookOpen size={30} aria-hidden style={{ color: "var(--ad-accent)" }} />
+    <div className="drs-carte" style={{ maxWidth: "30rem", padding: "2.5rem 2rem" }}>
+      <BookOpen size={30} aria-hidden style={{ color: "var(--drs-accent)" }} />
 
       {filtre ? (
         <>
-          <h2 className="ad-h3" style={{ marginTop: "1rem" }}>
+          <h2 className="drs-h3" style={{ marginTop: "1rem" }}>
             Aucun résultat.
           </h2>
-          <p style={{ margin: "0.5rem 0 1.5rem", color: "var(--ad-encre-2)" }}>
+          <p style={{ margin: "0.5rem 0 1.5rem", color: "var(--drs-encre-2)" }}>
             Aucune formation ne correspond à cette recherche.
           </p>
-          <button type="button" onClick={onReinitialiser} className="ad-btn ad-btn--clair ad-btn--petit">
+          <button type="button" onClick={onReinitialiser} className="drs-btn drs-btn--clair drs-btn--petit">
             Tout afficher
           </button>
         </>
       ) : (
         <>
-          <h2 className="ad-h3" style={{ marginTop: "1rem" }}>
+          <h2 className="drs-h3" style={{ marginTop: "1rem" }}>
             Le catalogue est encore vide.
           </h2>
-          <p style={{ margin: "0.5rem 0 1.5rem", color: "var(--ad-encre-2)" }}>
+          <p style={{ margin: "0.5rem 0 1.5rem", color: "var(--drs-encre-2)" }}>
             Les formations apparaîtront ici dès qu&apos;un organisme en publiera une.
           </p>
-          <Link href="/register" className="ad-btn ad-btn--petit">
+          <Link href="/register" className="drs-btn drs-btn--petit">
             Publier la vôtre
           </Link>
         </>

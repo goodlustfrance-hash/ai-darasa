@@ -43,17 +43,17 @@ export function PageStatique({
 
   return (
     <CoqueSite>
-      <section className="ad-page-tete">
-        <div className="ad-shell ad-entree">
-          <h1 className="ad-h1">{titre}</h1>
-          <p className="ad-chapeau">{sousTitre}</p>
+      <section className="drs-page-tete">
+        <div className="drs-shell drs-entree">
+          <h1 className="drs-h1">{titre}</h1>
+          <p className="drs-chapeau">{sousTitre}</p>
         </div>
       </section>
 
       {/* Rédigé par le Super Admin, le texte reste dans sa langue ; notre
           texte par défaut, lui, est traduit comme le reste du site. */}
       <section style={{ paddingBottom: "clamp(4rem, 8vw, 6.5rem)" }}>
-        <div className="ad-shell ad-contenu" data-no-translate={publiee ? "" : undefined}>
+        <div className="drs-shell drs-contenu" data-no-translate={publiee ? "" : undefined}>
           <BlockRenderer blocks={blocs} />
         </div>
       </section>

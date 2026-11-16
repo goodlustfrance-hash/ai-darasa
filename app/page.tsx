@@ -27,8 +27,8 @@ const ACCENTS_HERITES = new Set([DEFAULT_SETTINGS.accentColor.toLowerCase(), "#d
 function ZoneBlocs({ blocs }: { blocs: PageBlock[] }) {
   if (!blocs.length) return null;
   return (
-    <section className="ad-section">
-      <div className="ad-shell ad-prose" data-no-translate>
+    <section className="drs-section">
+      <div className="drs-shell drs-prose" data-no-translate>
         <BlockRenderer blocks={blocs} />
       </div>
     </section>

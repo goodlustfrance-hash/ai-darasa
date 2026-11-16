@@ -114,7 +114,7 @@ export function EnTeteSite(_: { accent?: string; premium?: boolean } = {}) {
   React.useEffect(() => {
     if (!ouvert) return;
     const origine = document.activeElement as HTMLElement | null;
-    const menu = document.getElementById("ad-menu");
+    const menu = document.getElementById("drs-menu");
     const atteignables = () =>
       Array.from(menu?.querySelectorAll<HTMLElement>("a[href], button") ?? []);
     atteignables()[0]?.focus();
@@ -146,16 +146,16 @@ export function EnTeteSite(_: { accent?: string; premium?: boolean } = {}) {
   const fermer = () => setOuvert(false);
 
   return (
-    <header className="ad-entete" data-defile={defile || ouvert}>
-      <div className="ad-shell ad-entete-rang">
-        <Link href="/" className="ad-marque" aria-label="AI Darasa, accueil" onClick={fermer}>
-          <Embleme className="ad-marque-embleme" />
-          <span className="ad-marque-nom" data-no-translate>
+    <header className="drs-entete" data-defile={defile || ouvert}>
+      <div className="drs-shell drs-entete-rang">
+        <Link href="/" className="drs-marque" aria-label="AI Darasa, accueil" onClick={fermer}>
+          <Embleme className="drs-marque-embleme" />
+          <span className="drs-marque-nom" data-no-translate>
             <b>AI</b> Darasa
           </span>
         </Link>
 
-        <nav className="ad-nav" aria-label="Navigation principale">
+        <nav className="drs-nav" aria-label="Navigation principale">
           {LIENS.map((l) => (
             <Link key={l.href} href={l.href} aria-current={chemin === l.href ? "page" : undefined}>
               {l.label}
@@ -163,26 +163,26 @@ export function EnTeteSite(_: { accent?: string; premium?: boolean } = {}) {
           ))}
         </nav>
 
-        <div className="ad-entete-actions">
+        <div className="drs-entete-actions">
           <LanguageToggle />
           {session ? (
             <>
-              <Link href={espacePour(session.role)} className="ad-btn ad-btn--petit">
+              <Link href={espacePour(session.role)} className="drs-btn drs-btn--petit">
                 <LayoutDashboard size={16} aria-hidden />
                 Mon espace
               </Link>
-              <button type="button" className="ad-entete-lien" onClick={seDeconnecter} aria-label="Se déconnecter" title="Se déconnecter">
+              <button type="button" className="drs-entete-lien" onClick={seDeconnecter} aria-label="Se déconnecter" title="Se déconnecter">
                 <LogOut size={17} aria-hidden />
               </button>
             </>
           ) : (
             // Invisible tant que la session n'est pas connue : la place est
             // réservée, donc la barre ne bouge pas à l'arrivée de la réponse.
-            <div className="ad-entete-actions" style={{ visibility: session === undefined ? "hidden" : "visible" }}>
-              <Link href="/login" className="ad-entete-lien">
+            <div className="drs-entete-actions" style={{ visibility: session === undefined ? "hidden" : "visible" }}>
+              <Link href="/login" className="drs-entete-lien">
                 Connexion
               </Link>
-              <Link href="/register" className="ad-btn ad-btn--petit">
+              <Link href="/register" className="drs-btn drs-btn--petit">
                 Créer mon académie
               </Link>
             </div>
@@ -191,9 +191,9 @@ export function EnTeteSite(_: { accent?: string; premium?: boolean } = {}) {
 
         <button
           type="button"
-          className="ad-menu-bouton"
+          className="drs-menu-bouton"
           aria-label={ouvert ? "Fermer le menu" : "Ouvrir le menu"}
-          aria-controls="ad-menu"
+          aria-controls="drs-menu"
           aria-expanded={ouvert}
           onClick={() => setOuvert((v) => !v)}
         >
@@ -202,8 +202,8 @@ export function EnTeteSite(_: { accent?: string; premium?: boolean } = {}) {
       </div>
 
       {ouvert && (
-        <div className="ad-menu" id="ad-menu">
-          <nav className="ad-shell" aria-label="Navigation mobile">
+        <div className="drs-menu" id="drs-menu">
+          <nav className="drs-shell" aria-label="Navigation mobile">
             {LIENS.map((l) => (
               <Link key={l.href} href={l.href} onClick={fermer}>
                 {l.label}
@@ -211,7 +211,7 @@ export function EnTeteSite(_: { accent?: string; premium?: boolean } = {}) {
             ))}
             {session ? (
               <>
-                <Link href={espacePour(session.role)} className="ad-btn" onClick={fermer}>
+                <Link href={espacePour(session.role)} className="drs-btn" onClick={fermer}>
                   Mon espace
                 </Link>
                 <button type="button" onClick={seDeconnecter}>
@@ -223,13 +223,13 @@ export function EnTeteSite(_: { accent?: string; premium?: boolean } = {}) {
                 <Link href="/login" onClick={fermer}>
                   Se connecter
                 </Link>
-                <Link href="/register" className="ad-btn" onClick={fermer}>
+                <Link href="/register" className="drs-btn" onClick={fermer}>
                   Créer mon académie
                 </Link>
               </>
             )}
-            <div className="ad-menu-pied">
-              <span className="ad-note">Langue</span>
+            <div className="drs-menu-pied">
+              <span className="drs-note">Langue</span>
               <LanguageToggle />
             </div>
           </nav>
@@ -241,11 +241,11 @@ export function EnTeteSite(_: { accent?: string; premium?: boolean } = {}) {
 
 export function PiedDePageSite(_: { societe?: string; premium?: boolean } = {}) {
   return (
-    <footer className="ad-pied">
-      <div className="ad-shell">
-        <div className="ad-pied-haut">
+    <footer className="drs-pied">
+      <div className="drs-shell">
+        <div className="drs-pied-haut">
           <div>
-            <Link href="/" className="ad-pied-marque" aria-label="AI Darasa, accueil">
+            <Link href="/" className="drs-pied-marque" aria-label="AI Darasa, accueil">
               <LogoComplet />
             </Link>
             <p>Votre expertise mérite une expérience à sa hauteur. Créez votre académie, transmettez à votre façon.</p>
@@ -273,7 +273,7 @@ export function PiedDePageSite(_: { societe?: string; premium?: boolean } = {}) 
         </div>
 
         {/* L'éditeur du site : qui est derrière le service, et où lui écrire. */}
-        <div className="ad-pied-societe">
+        <div className="drs-pied-societe">
           <address>
             <span>AI Darasa est un service édité par</span> <b data-no-translate>{SOCIETE.nom}</b>
             <br />
@@ -318,10 +318,10 @@ export function CoqueSite({
 
   return (
     <div
-      className={`ad-site ${className}`}
-      style={accent ? ({ "--ad-accent": accent } as React.CSSProperties) : undefined}
+      className={`drs-site ${className}`}
+      style={accent ? ({ "--drs-accent": accent } as React.CSSProperties) : undefined}
     >
-      <a className="ad-saut" href="#contenu">
+      <a className="drs-saut" href="#contenu">
         Aller au contenu
       </a>
       <EnTeteSite />
