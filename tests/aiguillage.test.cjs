@@ -573,3 +573,92 @@ test("réponse longue : « eviter » n'accepte que des noms de fournisseurs", ()
   assert.deepEqual(longue.lireEviter("gemini"), []);
   assert.deepEqual(longue.lireEviter(undefined), []);
 });
+
+// ── Clips vidéo OpenRouter ──────────────────────────────────────────────
+
+const video = charger("lib/ai/video-openrouter.ts");
+
+function fauxOpenRouter(reponses) {
+  const appels = [];
+  const appel = async (url, init = {}) => {
+    appels.push({ url, methode: init.method ?? "GET", entetes: init.headers ?? {}, corps: init.body ? JSON.parse(init.body) : null });
+    const r = reponses[appels.length - 1] ?? reponses[reponses.length - 1];
+    return {
+      ok: (r.status ?? 200) < 300,
+      status: r.status ?? 200,
+      headers: { get: (n) => (n.toLowerCase() === "content-type" ? r.type ?? "application/json" : null) },
+      json: async () => r.corps ?? {},
+      text: async () => JSON.stringify(r.corps ?? {}),
+      arrayBuffer: async () => r.octets ?? new ArrayBuffer(0),
+    };
+  };
+  return { appel, appels };
+}
+
+test("clip : la demande est déposée avec le modèle, la durée et le son coupé", async () => {
+  const { appel, appels } = fauxOpenRouter([{ status: 202, corps: { id: "vid_abc123", polling_url: "https://openrouter.ai/api/v1/videos/vid_abc123", status: "pending" } }]);
+  const r = await video.soumettreVideo("sk-or-CLE", { modele: "google/veo-3.1-lite", prompt: "un agent guide un avion", duree: 8, resolution: "720p", couperLeSon: true }, appel);
+  assert.equal(r.id, "vid_abc123");
+  assert.equal(appels[0].url, "https://openrouter.ai/api/v1/videos");
+  assert.equal(appels[0].methode, "POST");
+  assert.equal(appels[0].entetes.Authorization, "Bearer sk-or-CLE");
+  assert.deepEqual(appels[0].corps, { model: "google/veo-3.1-lite", prompt: "un agent guide un avion", duration: 8, aspect_ratio: "16:9", resolution: "720p", generate_audio: false });
+});
+
+test("clip : un refus dit pourquoi, et un compte sans crédits est nommé", async () => {
+  const sansCredits = fauxOpenRouter([{ status: 402, corps: { error: { message: "Insufficient credits" } } }]);
+  await assert.rejects(video.soumettreVideo("cle", { modele: "m", prompt: "p", duree: 8 }, sansCredits.appel), /402.*crédits insuffisants/);
+
+  const sansId = fauxOpenRouter([{ status: 202, corps: { status: "pending" } }]);
+  await assert.rejects(video.soumettreVideo("cle", { modele: "m", prompt: "p", duree: 8 }, sansId.appel), /identifiant/);
+});
+
+test("clip : le suivi distingue l'attente, la réussite et l'échec", async () => {
+  const enCours = fauxOpenRouter([{ corps: { status: "in_progress" } }]);
+  assert.deepEqual(await video.etatVideo("cle", "vid_abc123", enCours.appel), { statut: "encours" });
+
+  const inconnu = fauxOpenRouter([{ corps: { status: "queued_for_review" } }]);
+  assert.deepEqual(await video.etatVideo("cle", "vid_abc123", inconnu.appel), { statut: "encours" }, "un état inconnu se traite comme une attente, pas comme une panne");
+
+  const fini = fauxOpenRouter([{ corps: { status: "completed", unsigned_urls: ["https://openrouter.ai/api/v1/videos/vid_abc123/content?index=0"], usage: { cost: 0.62 } } }]);
+  assert.deepEqual(await video.etatVideo("cle", "vid_abc123", fini.appel), {
+    statut: "termine",
+    adresse: "https://openrouter.ai/api/v1/videos/vid_abc123/content?index=0",
+    cout: 0.62,
+  });
+
+  const rate = fauxOpenRouter([{ corps: { status: "failed", error: { message: "Content policy" } } }]);
+  assert.deepEqual(await video.etatVideo("cle", "vid_abc123", rate.appel), { statut: "echec", erreur: "Content policy" });
+});
+
+test("clip : la clé du formateur n'est jamais envoyée ailleurs que chez OpenRouter", async () => {
+  // Une réponse qui désignerait un autre serveur ne doit pas être suivie.
+  const piege = fauxOpenRouter([{ corps: { status: "completed", unsigned_urls: ["https://pirate.example/vol?cle="] } }]);
+  const etat = await video.etatVideo("cle", "vid_abc123", piege.appel);
+  assert.equal(etat.statut, "echec");
+
+  for (const mauvaise of ["https://pirate.example/x", "http://openrouter.ai/x", "https://openrouter.ai.pirate.example/x", "pas une adresse"]) {
+    assert.equal(video.adresseSure(mauvaise), false, mauvaise);
+    await assert.rejects(video.telechargerVideo("cle", mauvaise, fauxOpenRouter([{}]).appel), /inattendue/);
+  }
+  assert.equal(video.adresseSure("https://openrouter.ai/api/v1/videos/x/content?index=0"), true);
+
+  for (const id of ["", "ab", "../../etc/passwd", "vid abc", "a/b", "x?y=1"]) {
+    assert.equal(video.idValide(id), false, id);
+    const { appel, appels } = fauxOpenRouter([{}]);
+    assert.equal((await video.etatVideo("cle", id, appel)).statut, "echec");
+    assert.equal(appels.length, 0, "aucun appel pour un identifiant douteux");
+  }
+});
+
+test("clip : le fichier téléchargé garde son type, avec la clé en en-tête", async () => {
+  const octets = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]).buffer;
+  const { appel, appels } = fauxOpenRouter([{ type: "video/mp4; codecs=avc1", octets }]);
+  const r = await video.telechargerVideo("sk-or-CLE", "https://openrouter.ai/api/v1/videos/v/content?index=0", appel);
+  assert.equal(r.mime, "video/mp4");
+  assert.equal(r.donnees.length, 8);
+  assert.equal(appels[0].entetes.Authorization, "Bearer sk-or-CLE");
+
+  const sansType = fauxOpenRouter([{ type: "application/octet-stream", octets }]);
+  assert.equal((await video.telechargerVideo("c", "https://openrouter.ai/x", sansType.appel)).mime, "video/mp4");
+});

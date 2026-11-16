@@ -14,6 +14,7 @@ import {
   Check,
   CheckCircle2,
   Circle,
+  Clapperboard,
   Code2,
   CodeSquare,
   Presentation,
@@ -1086,6 +1087,14 @@ function BlockFields({
 
           {!videoAffichable(block.url) && <VideoAChoisir block={block} onUpdate={onUpdate} />}
 
+          <ClipIA
+            suggestion={(
+              requeteRechercheMorte(block.url) ||
+              (block.title ?? "").replace(/^(À choisir|Vidéo)\s*—\s*/i, "")
+            ).trim()}
+            onClip={(url, titre) => onUpdate({ url, title: titre || block.title })}
+          />
+
           {/* Le service reconnu est nommé.
               Coller un lien et ne rien voir ensuite ne dit pas si l'adresse
               est mauvaise ou si le service n'est pas géré. */}
@@ -1614,6 +1623,216 @@ function VideoAChoisir({
         </div>
       )}
       {message && <p>{message}</p>}
+    </div>
+  );
+}
+
+// ─── Clip vidéo produit par IA ───────────────────────────────
+
+interface DevisClip {
+  id: string;
+  duree: number;
+  resolution?: string;
+  coutEstime: number;
+  son: boolean;
+}
+
+/** « 0,64 $ » — le compte OpenRouter est tenu en dollars, on n'invente pas de conversion. */
+function prixClip(usd: number): string {
+  return `${usd.toFixed(2).replace(".", ",")} $`;
+}
+
+/**
+ * Produire un court clip avec OpenRouter, et le poser dans le bloc.
+ *
+ * Trois choses distinguent ce panneau des autres boutons d'IA de l'éditeur,
+ * et toutes trois tiennent au fait qu'ici on DÉPENSE :
+ *   · rien ne part sans un devis affiché — modèle, durée, prix estimé ;
+ *   · le bouton de lancement porte le prix ;
+ *   · ce que c'est est dit avant : quelques secondes d'image, sans voix.
+ */
+function ClipIA({
+  suggestion,
+  onClip,
+}: {
+  /** Ce que la leçon suggérait de montrer, pour amorcer la description. */
+  suggestion: string;
+  onClip: (url: string, titre: string) => void;
+}) {
+  const [ouvert, setOuvert] = React.useState(false);
+  const [devis, setDevis] = React.useState<DevisClip[] | null>(null);
+  const [modele, setModele] = React.useState("");
+  const [description, setDescription] = React.useState(suggestion);
+  const [phase, setPhase] = React.useState<"repos" | "devis" | "production">("repos");
+  const [secondes, setSecondes] = React.useState(0);
+  const [message, setMessage] = React.useState<string | null>(null);
+  // Fermer le panneau ou quitter la leçon arrête de suivre la production —
+  // le clip, lui, continue chez le fournisseur et reste facturé.
+  const vivant = React.useRef(true);
+  React.useEffect(() => {
+    vivant.current = true;
+    return () => {
+      vivant.current = false;
+    };
+  }, []);
+
+  async function appeler(corps: Record<string, unknown>) {
+    const res = await fetch("/api/ai/video-clip", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(corps),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? "Service indisponible.");
+    return data;
+  }
+
+  async function ouvrir() {
+    setOuvert(true);
+    if (devis) return;
+    setPhase("devis");
+    setMessage(null);
+    try {
+      const data = await appeler({ action: "devis" });
+      const choix = (data.choix ?? []) as DevisClip[];
+      setDevis(choix);
+      setModele(choix[0]?.id ?? "");
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Devis impossible.");
+    } finally {
+      setPhase("repos");
+    }
+  }
+
+  async function lancer() {
+    setPhase("production");
+    setMessage(null);
+    setSecondes(0);
+    const debut = Date.now();
+    const horloge = window.setInterval(() => {
+      if (vivant.current) setSecondes(Math.round((Date.now() - debut) / 1000));
+    }, 1000);
+    try {
+      const depot = await appeler({ action: "lancer", prompt: description.trim(), modele });
+      // Une interrogation toutes les six secondes, dix minutes au plus.
+      for (let i = 0; i < 100; i++) {
+        await new Promise((r) => setTimeout(r, 6_000));
+        if (!vivant.current) return;
+        const etat = await appeler({ action: "suivre", id: depot.id, titre: description.trim().slice(0, 60) });
+        if (etat.statut === "termine") {
+          onClip(String(etat.url), description.trim().slice(0, 80));
+          setOuvert(false);
+          return;
+        }
+        if (etat.statut === "echec") throw new Error(etat.error ?? "La production a échoué.");
+      }
+      throw new Error("Le clip n'était toujours pas prêt après dix minutes. Il a peut-être abouti chez le fournisseur : vérifiez votre compte OpenRouter avant de relancer.");
+    } catch (e) {
+      if (vivant.current) setMessage(e instanceof Error ? e.message : "Production impossible.");
+    } finally {
+      window.clearInterval(horloge);
+      if (vivant.current) setPhase("repos");
+    }
+  }
+
+  const choisi = devis?.find((d) => d.id === modele);
+
+  if (!ouvert) {
+    return (
+      <Button variant="outline" size="sm" className="h-8" onClick={ouvrir}>
+        <Clapperboard className="h-3.5 w-3.5" /> Créer un clip par IA
+      </Button>
+    );
+  }
+
+  return (
+    <div className="space-y-3 rounded-lg border p-3 text-xs">
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 flex-1">
+          <strong>Clip par IA.</strong> Quelques secondes d&apos;image, sans voix ni texte, pour{" "}
+          <em>montrer</em> un geste ou un lieu. Pour expliquer, le diaporama commenté fait mieux, et
+          gratuitement.
+        </p>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 shrink-0"
+          disabled={phase === "production"}
+          onClick={() => setOuvert(false)}
+        >
+          Fermer
+        </Button>
+      </div>
+
+      {phase === "devis" && <p className="text-muted-foreground">Lecture des tarifs…</p>}
+
+      {devis && devis.length > 0 && (
+        <>
+          <label className="block space-y-1">
+            <span className="font-medium text-muted-foreground">Que doit montrer le clip ?</span>
+            <Textarea
+              value={description}
+              rows={3}
+              disabled={phase === "production"}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="ex. un agent de piste guide un avion vers son poste avec des bâtons lumineux, vue large, de jour"
+            />
+          </label>
+
+          <fieldset className="space-y-1.5" disabled={phase === "production"}>
+            <legend className="mb-1 font-medium text-muted-foreground">
+              Modèle — facturé sur votre compte OpenRouter
+            </legend>
+            {devis.map((d) => (
+              <label
+                key={d.id}
+                className={cn(
+                  "flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-2",
+                  modele === d.id && "border-primary/60 bg-primary/5"
+                )}
+              >
+                <input
+                  type="radio"
+                  name="modele-clip"
+                  checked={modele === d.id}
+                  onChange={() => setModele(d.id)}
+                  className="h-3.5 w-3.5"
+                />
+                <span className="min-w-0 flex-1 truncate font-mono text-[11px]">{d.id}</span>
+                <span className="shrink-0 text-muted-foreground">
+                  {d.duree} s{d.resolution ? ` · ${d.resolution}` : ""}
+                </span>
+                <span className="shrink-0 font-semibold tabular-nums">≈ {prixClip(d.coutEstime)}</span>
+              </label>
+            ))}
+          </fieldset>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              disabled={phase === "production" || !choisi || description.trim().length < 8}
+              onClick={lancer}
+            >
+              {phase === "production"
+                ? `Production en cours… ${secondes} s`
+                : choisi
+                  ? `Lancer — environ ${prixClip(choisi.coutEstime)}`
+                  : "Lancer"}
+            </Button>
+            <span className="min-w-0 flex-1 basis-40 text-muted-foreground">
+              {phase === "production"
+                ? "Comptez une à trois minutes. Ne fermez pas cette leçon."
+                : "Prix estimé d'après le tarif public ; le montant exact est celui débité par OpenRouter."}
+            </span>
+          </div>
+        </>
+      )}
+
+      {message && (
+        <p className="rounded-md border border-destructive/40 bg-destructive/5 p-2 text-destructive">
+          {message}
+        </p>
+      )}
     </div>
   );
 }

@@ -120,6 +120,13 @@ export const FOURNISSEURS: Fournisseur[] = [
       // Derrière les fournisseurs branchés en direct : à qualité égale, un
       // intermédiaire de moins.
       image: { rang: 6, modeleDefaut: "auto" },
+      // Clips courts, à la demande et payants : lancés à la main depuis un
+      // bloc vidéo, jamais par la génération automatique d'un cours.
+      video: {
+        rang: 8,
+        modeleDefaut: "auto",
+        note: "Clips de quelques secondes, à la demande — facturés par OpenRouter.",
+      },
     },
     formatCle: { motif: /^sk-or-[A-Za-z0-9\-_]{20,}$/, attendu: "sk-or-…" },
     modeleLibre: true,
@@ -128,7 +135,7 @@ export const FOURNISSEURS: Fournisseur[] = [
     // ne génère plus rien.
     model_examples: ["auto", "openrouter/free"],
     models_url: "https://openrouter.ai/models",
-    operationnel: { texte: true, image: true },
+    operationnel: { texte: true, image: true, video: true },
   },
   {
     id: "groq",
