@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { LogoEnOrbite } from "@/components/landing/logo-anime";
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { ArrowDown, ArrowRight, ArrowUpRight, AudioLines, Award, BookOpen, Check, CheckCheck, FileText, Globe2, GraduationCap, Layers3, LayoutDashboard, Palette, Play, Plus, ShieldCheck, Sparkles, Users } from "lucide-react";
@@ -157,5 +158,5 @@ export function PremiumTestimonials({ avis }: { avis: NonNullable<HomepageSettin
 }
 
 export function PremiumFinalCta() {
-  return <section className="pd-final-cta"><div className="pd-final-orbit" aria-hidden /><Reveal className="pd-shell"><p className="pd-eyebrow">LE PROCHAIN CHAPITRE COMMENCE ICI.</p><h2>Vous avez tant<br /><em>à transmettre.</em></h2><p>Donnez à votre expertise l’espace qu’elle mérite.<br />Construisez votre académie avec AI Darasa.</p><div className="pd-actions"><Action>Créer mon académie</Action><Action href="/contact" secondary>Parlons de mon projet</Action></div><span className="pd-final-note">Votre marque. Vos formations. Votre avenir.</span></Reveal></section>;
+  return <section className="pd-final-cta"><div className="pd-final-orbit" aria-hidden /><Reveal className="pd-shell"><LogoEnOrbite /><p className="pd-eyebrow">LE PROCHAIN CHAPITRE COMMENCE ICI.</p><h2>Vous avez tant<br /><em>à transmettre.</em></h2><p>Donnez à votre expertise l’espace qu’elle mérite.<br />Construisez votre académie avec AI Darasa.</p><div className="pd-actions"><Action>Créer mon académie</Action><Action href="/contact" secondary>Parlons de mon projet</Action></div><span className="pd-final-note">Votre marque. Vos formations. Votre avenir.</span></Reveal></section>;
 }
