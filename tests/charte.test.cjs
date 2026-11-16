@@ -37,7 +37,8 @@ function fichiers(dossier, extensions, sortie = []) {
 test("aucune classe CSS ne commence comme une publicité", () => {
   const fautives = [];
   for (const f of fichiers(path.join(RACINE, "components"), [".css"]).concat(fichiers(path.join(RACINE, "app"), [".css"]))) {
-    const css = fs.readFileSync(f, "utf8");
+    // Sans les commentaires : celui qui met en garde cite justement ces noms.
+    const css = fs.readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     for (const m of css.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) {
       if (SUSPECTS.test(m[1])) fautives.push(`${path.relative(RACINE, f)} : .${m[1]}`);
     }

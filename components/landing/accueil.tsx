@@ -6,16 +6,22 @@ import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import {
   AudioLines,
   Award,
+  BookOpen,
   Check,
   FileText,
   Globe2,
+  Layers,
   LayoutDashboard,
   ListChecks,
+  PenLine,
   Plus,
   Presentation,
   ShieldCheck,
+  Star,
   Users,
+  Wallet,
 } from "lucide-react";
+import { cheminFormation } from "@/lib/slug";
 import { Embleme } from "@/components/landing/logo-anime";
 import { CATALOGUE_DEFAUT, DEVISES, fetchCatalogue, type Catalogue, type Devise } from "@/lib/plans";
 import type { HomepageSettings } from "@/lib/homepage-settings";
@@ -28,10 +34,311 @@ import type { HomepageSettings } from "@/lib/homepage-settings";
 // programme qu'on déplie, et un certificat au bout. Le visiteur fait ce que
 // feront ses apprenants — c'est la meilleure description du produit.
 //
-// Le mouvement est réservé à deux choses : l'entrée du héros, une fois, et la
-// réponse à un geste (onglet, quiz, couleur, question). Rien ne s'anime tout
-// seul au défilement, sauf le trait de craie sous le « 0 % ».
+// Le mouvement accompagne la lecture : chaque section arrive quand on y
+// parvient, la démonstration se penche sous le curseur, le bandeau défile,
+// le « 0 % » se décompte. Tout cela se tait pour qui a demandé moins de
+// mouvement, et rien n'est masqué tant que la page n'est pas vivante.
 // ============================================================
+
+// ── Mouvement ────────────────────────────────────────────────────────────
+
+/**
+ * Appelle `rappel` une fois, dès que l'élément entre dans la fenêtre.
+ *
+ * Trois guetteurs pour un seul signal, et ce n'est pas de trop. L'observateur
+ * d'intersection est le plus économe, mais il se tait dans une page que le
+ * navigateur ne dessine pas (onglet en arrière-plan, aperçu) : une section
+ * masquée en attendant son signal resterait alors masquée pour toujours. Le
+ * défilement et un contrôle différé rattrapent ce cas. Un contenu qui tarde à
+ * s'animer est sans importance ; un contenu qui n'apparaît jamais ne l'est pas.
+ */
+function quandVisible(el: Element, rappel: () => void, part = 0.92): () => void {
+  let fait = false;
+  let obs: IntersectionObserver | null = null;
+  let horloge = 0;
+
+  const arreter = () => {
+    obs?.disconnect();
+    window.removeEventListener("scroll", verifier);
+    window.removeEventListener("resize", verifier);
+    window.clearInterval(horloge);
+  };
+  const declencher = () => {
+    if (fait) return;
+    fait = true;
+    arreter();
+    rappel();
+  };
+  function verifier() {
+    const r = el.getBoundingClientRect();
+    if (r.top < window.innerHeight * part && r.bottom > 0) declencher();
+  }
+
+  if (typeof IntersectionObserver !== "undefined") {
+    obs = new IntersectionObserver((entrees) => {
+      if (entrees.some((e) => e.isIntersecting)) declencher();
+    }, { threshold: 0.1 });
+    obs.observe(el);
+  }
+  window.addEventListener("scroll", verifier, { passive: true });
+  window.addEventListener("resize", verifier, { passive: true });
+  // Le troisième guetteur : une horloge lente. Elle seule tourne encore quand
+  // le navigateur ne dessine plus la page, et elle rattrape aussi une mise en
+  // page qui bouge après le chargement (polices, images).
+  horloge = window.setInterval(verifier, 700);
+  return arreter;
+}
+
+/** Vrai dès que l'élément est entré dans la fenêtre, et pour de bon. */
+function useVu<T extends Element>(part = 0.8) {
+  const ref = React.useRef<T>(null);
+  const [vu, setVu] = React.useState(false);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) {
+      setVu(true);
+      return;
+    }
+    return quandVisible(el, () => setVu(true), part);
+  }, [part]);
+  return [ref, vu] as const;
+}
+
+/**
+ * Fait apparaître son contenu quand on arrive dessus.
+ *
+ * Le contenu est VISIBLE par défaut : sans JavaScript, avant son chargement,
+ * ou pour qui a demandé moins de mouvement, rien ne manque. Il n'est masqué
+ * qu'une fois la page vivante, et seulement s'il se trouve plus bas que
+ * l'écran — jamais sous les yeux du visiteur.
+ */
+export function Revele({
+  children,
+  delai = 0,
+  effet = "monte",
+  className = "",
+}: {
+  children: React.ReactNode;
+  /** Retard en millisecondes : pour faire arriver des voisins l'un après l'autre. */
+  delai?: number;
+  effet?: "monte" | "gauche" | "droite" | "grandit";
+  className?: string;
+}) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [etat, setEtat] = React.useState<"repos" | "cache" | "vu">("repos");
+
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return;
+    setEtat("cache");
+    return quandVisible(el, () => setEtat("vu"));
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={`drs-revele ${className}`}
+      data-etat={etat}
+      data-effet={effet}
+      style={{ "--drs-delai": `${delai}ms` } as React.CSSProperties}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Les étincelles du logo, autour de la démonstration. Décor pur. */
+const ETINCELLES = [
+  { x: "-7%", y: "6%", t: 26, c: "var(--drs-accent)", d: 0 },
+  { x: "96%", y: "-6%", t: 34, c: "var(--drs-azur-vif)", d: 0.8 },
+  { x: "104%", y: "58%", t: 20, c: "var(--drs-accent)", d: 1.6 },
+  { x: "-10%", y: "70%", t: 18, c: "var(--drs-azur-vif)", d: 2.2 },
+  { x: "42%", y: "-11%", t: 16, c: "var(--drs-accent)", d: 1.1 },
+  { x: "78%", y: "104%", t: 24, c: "var(--drs-azur-vif)", d: 0.4 },
+];
+
+function Etincelles() {
+  return (
+    <div className="drs-etincelles" aria-hidden>
+      {ETINCELLES.map((e, i) => (
+        <svg
+          key={i}
+          viewBox="0 0 24 24"
+          width={e.t}
+          height={e.t}
+          style={{ left: e.x, top: e.y, color: e.c, "--drs-delai": `${e.d}s` } as React.CSSProperties}
+        >
+          <path fill="currentColor" d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12Z" />
+        </svg>
+      ))}
+    </div>
+  );
+}
+
+// ── Le bandeau : ce qu'on dépose, ce qu'on obtient ───────────────────────
+
+const DEPOSES = ["PDF", "Word", "Page web", "Vidéo YouTube", "Notes libres", "Vos images"];
+const OBTENUS = ["Plan du cours", "Leçons rédigées", "Quiz corrigés", "Voix off", "Diaporama commenté", "Certificat PDF", "Export SCORM"];
+
+function Rang({ titre, elements, sens }: { titre: string; elements: string[]; sens: "aller" | "retour" }) {
+  // La suite est écrite deux fois, bout à bout : quand la première a défilé
+  // en entier, la seconde est exactement à sa place — la boucle ne se voit pas.
+  const suite = (copie: number) => (
+    <div className="drs-defilant-suite" aria-hidden={copie > 0}>
+      {[0, 1].map((tour) => (
+        <React.Fragment key={tour}>
+          <span className="drs-defilant-titre">{titre}</span>
+          {elements.map((e) => (
+            <span key={`${tour}-${e}`} className="drs-defilant-mot">
+              {sens === "aller" ? <FileText size={15} aria-hidden /> : <Check size={15} strokeWidth={3} aria-hidden />}
+              {e}
+            </span>
+          ))}
+        </React.Fragment>
+      ))}
+    </div>
+  );
+  return (
+    <div className="drs-defilant-rang" data-sens={sens}>
+      {suite(0)}
+      {suite(1)}
+    </div>
+  );
+}
+
+export function Bandeau() {
+  return (
+    <section className="drs-defilant" aria-label="Ce que vous déposez et ce que vous obtenez">
+      <Rang titre="Vous déposez" elements={DEPOSES} sens="aller" />
+      <Rang titre="Vous obtenez" elements={OBTENUS} sens="retour" />
+    </section>
+  );
+}
+
+// ── Les formations déjà publiées ─────────────────────────────────────────
+
+interface FormationPubliee {
+  id: string;
+  title: string;
+  slug?: string | null;
+  cover_image: string | null;
+  cover_gradient: string | null;
+  category?: string;
+  price?: number;
+  currency?: string;
+  modules: number;
+  lessons: number;
+  organisme: string;
+  organismeSlug: string | null;
+}
+
+/**
+ * Trois vraies formations du catalogue public.
+ *
+ * Rien n'est inventé : si aucune formation n'est publiée, la section ne
+ * s'affiche pas — une vitrine de faux cours se remarque, et se paie.
+ */
+export function FormationsALaUne() {
+  const [formations, setFormations] = React.useState<FormationPubliee[]>([]);
+
+  React.useEffect(() => {
+    let vivant = true;
+    fetch("/api/public/courses", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (!vivant || !Array.isArray(d?.orgs)) return;
+        const toutes: FormationPubliee[] = [];
+        for (const o of d.orgs) {
+          for (const c of o.courses ?? []) toutes.push({ ...c, organisme: o.name, organismeSlug: o.slug ?? null });
+        }
+        // Celles qui ont une image d'abord : ce sont elles qui donnent envie.
+        toutes.sort((a, b) => Number(Boolean(b.cover_image)) - Number(Boolean(a.cover_image)));
+        setFormations(toutes.slice(0, 3));
+      })
+      .catch(() => {});
+    return () => {
+      vivant = false;
+    };
+  }, []);
+
+  if (!formations.length) return null;
+
+  return (
+    <section className="drs-section">
+      <div className="drs-shell">
+        <Revele>
+          <div className="drs-section-tete drs-section-tete--deux">
+            <h2 className="drs-h2">Elles sont déjà en ligne.</h2>
+            <div>
+              <p className="drs-chapeau">
+                Des formations publiées sur AI Darasa par leurs organismes. Ouvrez-en une : c&apos;est ce
+                que verront vos apprenants.
+              </p>
+              <p style={{ margin: "0.9rem 0 0" }}>
+                <Link href="/formations" className="drs-lien">
+                  Voir tout le catalogue
+                </Link>
+              </p>
+            </div>
+          </div>
+        </Revele>
+
+        <div className="drs-grille-fiches">
+          {formations.map((f, i) => {
+            const gratuit = !f.price || f.price <= 0;
+            return (
+              <Revele key={f.id} delai={i * 110} effet="grandit">
+                <Link href={cheminFormation(f)} className="drs-fiche">
+                  <div className="drs-fiche-image">
+                    {f.cover_image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={f.cover_image} alt="" loading="lazy" />
+                    ) : (
+                      <div className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${f.cover_gradient || "from-blue-600 to-cyan-500"}`}>
+                        <BookOpen className="h-9 w-9 text-white/80" aria-hidden />
+                      </div>
+                    )}
+                    {f.category && (
+                      <span className="drs-pastille drs-pastille--blanc drs-fiche-categorie" data-no-translate>
+                        {f.category}
+                      </span>
+                    )}
+                  </div>
+                  <div className="drs-fiche-corps">
+                    <span className="drs-note" data-no-translate>
+                      {f.organisme}
+                    </span>
+                    <h3 className="drs-h3" data-no-translate>
+                      {f.title}
+                    </h3>
+                    <div className="drs-fiche-meta">
+                      <span>
+                        <Layers size={15} aria-hidden />
+                        {f.modules} module{f.modules > 1 ? "s" : ""}
+                      </span>
+                      <span>
+                        <BookOpen size={15} aria-hidden />
+                        {f.lessons} leçon{f.lessons > 1 ? "s" : ""}
+                      </span>
+                    </div>
+                    <div className="drs-fiche-pied">
+                      <span className={`drs-pastille ${gratuit ? "" : "drs-pastille--peche"}`}>
+                        {gratuit ? "Gratuit" : `${f.price} ${f.currency ?? "€"}`}
+                      </span>
+                      <span className="drs-fiche-suite">Voir la fiche</span>
+                    </div>
+                  </div>
+                </Link>
+              </Revele>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 /** La visite avance : la barre du haut le dit, comme dans un cours. */
 export function ProgressionVisite() {
@@ -74,10 +381,41 @@ export function Heros() {
         </div>
 
         <div className="drs-entree-demo">
-          <Demonstration />
+          <Inclinable>
+            <Etincelles />
+            <Demonstration />
+          </Inclinable>
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * Penche légèrement son contenu vers le curseur.
+ *
+ * Les valeurs sont écrites dans des variables CSS, sans passer par l'état :
+ * un rendu React par mouvement de souris ferait saccader la démonstration.
+ */
+function Inclinable({ children }: { children: React.ReactNode }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const bouger = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = ref.current;
+    if (!el || e.pointerType !== "mouse") return;
+    const r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    el.style.setProperty("--drs-rx", `${(-y * 5).toFixed(2)}deg`);
+    el.style.setProperty("--drs-ry", `${(x * 6).toFixed(2)}deg`);
+  };
+  const lacher = () => {
+    ref.current?.style.setProperty("--drs-rx", "0deg");
+    ref.current?.style.setProperty("--drs-ry", "0deg");
+  };
+  return (
+    <div ref={ref} className="drs-inclinable" onPointerMove={bouger} onPointerLeave={lacher}>
+      {children}
+    </div>
   );
 }
 
@@ -286,36 +624,42 @@ function Demonstration() {
 
 const PROGRAMME = [
   {
+    icone: FileText,
     titre: "Le plan sort de vos documents",
     texte:
       "PDF, Word, page web, vidéo ou simples notes : vous combinez vos sources, l'IA en tire modules et leçons. Vos consignes passent avant tout, du nombre de modules au ton employé.",
     points: ["PDF, Word, adresse web, vidéo, texte libre", "Vos instructions priment sur l'IA", "Un plan que vous réordonnez à la main"],
   },
   {
+    icone: PenLine,
     titre: "Chaque leçon arrive rédigée",
     texte:
       "Texte, exemples, exercice pratique et illustration. Tout se corrige dans un éditeur par blocs : vous réécrivez une phrase, ou vous faites refaire un passage par l'IA sans toucher au reste.",
     points: ["Éditeur par blocs", "Un seul bloc refait à la demande", "Images et vidéos placées au bon endroit"],
   },
   {
+    icone: AudioLines,
     titre: "La voix off et le diaporama suivent",
     texte:
       "Chaque leçon peut être lue à voix haute et résumée en diaporama commenté, dans la langue de vos apprenants.",
     points: ["Voix naturelles incluses", "Sous-titres synchronisés", "Diaporama commenté en un clic"],
   },
   {
+    icone: ListChecks,
     titre: "Les quiz vérifient ce qui a été compris",
     texte:
       "Des questions à choix multiples closent chaque leçon. Si vos supports contiennent déjà des QCM, ils sont repris tels quels, à leur place dans le cours.",
     points: ["Correction et explication immédiates", "QCM de vos supports repris", "Réponses à vérifier signalées"],
   },
   {
+    icone: Award,
     titre: "Vos apprenants repartent avec un certificat",
     texte:
       "À la fin du parcours, le certificat PDF est délivré à votre nom et à vos couleurs. Vous suivez la progression de chacun, leçon par leçon.",
     points: ["Certificat PDF à votre logo", "Suivi de chaque apprenant", "Exports SCORM et HTML"],
   },
   {
+    icone: Wallet,
     titre: "Vous encaissez, sans commission",
     texte:
       "Formations gratuites ou payantes, règlement en ligne ou déclaré par l'apprenant : vous validez les inscriptions, et vos ventes vous reviennent en entier.",
@@ -327,19 +671,22 @@ export function Programme() {
   return (
     <section id="fonctions" className="drs-section drs-section--blanche">
       <div className="drs-shell">
-        <div className="drs-section-tete drs-section-tete--deux">
-          <h2 className="drs-h2">Le programme, de votre document au certificat.</h2>
-          <p className="drs-chapeau">
-            Six étapes, dans l&apos;ordre où vous les vivrez. Ouvrez celles qui vous intéressent.
-          </p>
-        </div>
+        <Revele>
+          <div className="drs-section-tete drs-section-tete--deux">
+            <h2 className="drs-h2">Le programme, de votre document au certificat.</h2>
+            <p className="drs-chapeau">
+              Six étapes, dans l&apos;ordre où vous les vivrez. Ouvrez celles qui vous intéressent.
+            </p>
+          </div>
+        </Revele>
 
         <div className="drs-programme">
           {PROGRAMME.map((chapitre, i) => (
-            <details key={chapitre.titre} className="drs-chapitre" name="drs-programme" open={i === 0}>
+            <Revele key={chapitre.titre} delai={i * 70} effet="gauche">
+            <details className="drs-chapitre" name="drs-programme" open={i === 0}>
               <summary>
                 <span className="drs-chapitre-rang" aria-hidden>
-                  {String(i + 1).padStart(2, "0")}
+                  <chapitre.icone size={20} strokeWidth={2} />
                 </span>
                 <span className="drs-chapitre-titre">{chapitre.titre}</span>
                 <span className="drs-chapitre-signe" aria-hidden>
@@ -358,6 +705,7 @@ export function Programme() {
                 </ul>
               </div>
             </details>
+            </Revele>
           ))}
         </div>
       </div>
@@ -380,6 +728,20 @@ export function AVosCouleurs() {
   const [nom, setNom] = React.useState("Académie Horizon");
   const [couleur, setCouleur] = React.useState(NUANCES[0].valeur);
   const affiche = nom.trim() || "Votre académie";
+  // Tant que le visiteur n'a rien touché, les couleurs passent seules : on
+  // comprend d'un regard que l'aperçu se règle. Au premier geste, on lui rend
+  // la main.
+  const [touche, setTouche] = React.useState(false);
+  const [ref, vu] = useVu<HTMLDivElement>(0.85);
+  const sansMouvement = useReducedMotion();
+
+  React.useEffect(() => {
+    if (touche || !vu || sansMouvement) return;
+    const minuteur = window.setInterval(() => {
+      setCouleur((c) => NUANCES[(NUANCES.findIndex((n) => n.valeur === c) + 1) % NUANCES.length].valeur);
+    }, 2400);
+    return () => window.clearInterval(minuteur);
+  }, [touche, vu, sansMouvement]);
 
   return (
     <section id="experience" className="drs-section">
@@ -401,7 +763,10 @@ export function AVosCouleurs() {
               value={nom}
               maxLength={40}
               autoComplete="off"
-              onChange={(e) => setNom(e.target.value)}
+              onChange={(e) => {
+                setTouche(true);
+                setNom(e.target.value);
+              }}
             />
           </div>
 
@@ -419,7 +784,10 @@ export function AVosCouleurs() {
                   title={n.nom}
                   aria-pressed={couleur === n.valeur}
                   style={{ "--c": n.valeur } as React.CSSProperties}
-                  onClick={() => setCouleur(n.valeur)}
+                  onClick={() => {
+                    setTouche(true);
+                    setCouleur(n.valeur);
+                  }}
                 />
               ))}
             </div>
@@ -428,7 +796,12 @@ export function AVosCouleurs() {
 
         {/* L'aperçu reprend ce que l'apprenant verra : la barre du lecteur, une
             leçon en cours, le certificat. Il suit les deux réglages. */}
-        <div className="drs-apercu" style={{ "--marque": couleur } as React.CSSProperties} aria-live="polite">
+        <div
+          ref={ref}
+          className="drs-apercu"
+          style={{ "--marque": couleur } as React.CSSProperties}
+          aria-live={touche ? "polite" : "off"}
+        >
           <div className="drs-apercu-barre">
             <span className="drs-apercu-logo" aria-hidden data-no-translate>
               {affiche.charAt(0).toUpperCase()}
@@ -480,34 +853,46 @@ const POINTS_ACTIVITE = [
 ];
 
 export function ZeroCommission() {
-  const ref = React.useRef<HTMLSpanElement>(null);
-  const [vu, setVu] = React.useState(false);
+  const [ref, vu] = useVu<HTMLSpanElement>(0.75);
+  const sansMouvement = useReducedMotion();
+  // Le chiffre part de ce que prennent d'ordinaire les places de marché, et
+  // tombe à zéro sous les yeux du visiteur.
+  const DEPART = 30;
+  const [taux, setTaux] = React.useState(0);
 
   React.useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setVu(true);
+    if (sansMouvement) return;
+    if (!vu) {
+      setTaux(DEPART);
       return;
     }
-    const obs = new IntersectionObserver(
-      ([entree]) => {
-        if (entree.isIntersecting) {
-          setVu(true);
-          obs.disconnect();
-        }
-      },
-      { threshold: 0.6 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
+    const debut = performance.now();
+    const duree = 1500;
+    let image = 0;
+    const pas = (t: number) => {
+      const p = Math.min(1, (t - debut) / duree);
+      // Ralentit en arrivant : les derniers points se comptent un à un.
+      setTaux(Math.round(DEPART * Math.pow(1 - p, 3)));
+      if (p < 1) image = requestAnimationFrame(pas);
+    };
+    image = requestAnimationFrame(pas);
+    // Filet : si le navigateur ne dessine pas la page (onglet en arrière-plan),
+    // le décompte ne tourne pas — et « 30 % » ne doit JAMAIS rester affiché à
+    // la place de zéro.
+    const filet = window.setTimeout(() => setTaux(0), duree + 600);
+    return () => {
+      cancelAnimationFrame(image);
+      window.clearTimeout(filet);
+    };
+  }, [vu, sansMouvement]);
 
   return (
     <section className="drs-section drs-tableau">
       <div className="drs-shell drs-tableau-grille">
         <div>
-          <span className="drs-zero" ref={ref} data-vu={vu} data-no-translate aria-hidden>
-            0<small>%</small>
+          <span className="drs-zero" ref={ref} data-vu={vu && taux === 0} data-no-translate aria-hidden>
+            {taux}
+            <small>%</small>
             <svg viewBox="0 0 300 30" fill="none" preserveAspectRatio="none">
               <path d="M4 20C60 6 120 26 178 12s86 2 118 6" stroke="currentColor" strokeWidth="7" strokeLinecap="round" />
             </svg>
@@ -527,15 +912,17 @@ export function ZeroCommission() {
         </div>
 
         <ul className="drs-tableau-points">
-          {POINTS_ACTIVITE.map((p) => (
+          {POINTS_ACTIVITE.map((p, i) => (
             <li key={p.titre}>
-              <span aria-hidden>
-                <p.icone size={22} strokeWidth={1.8} />
-              </span>
-              <div>
-                <h3 className="drs-h3">{p.titre}</h3>
-                <p>{p.texte}</p>
-              </div>
+              <Revele delai={i * 120} effet="droite" className="drs-tableau-point">
+                <span aria-hidden>
+                  <p.icone size={22} strokeWidth={1.8} />
+                </span>
+                <div>
+                  <h3 className="drs-h3">{p.titre}</h3>
+                  <p>{p.texte}</p>
+                </div>
+              </Revele>
             </li>
           ))}
         </ul>
@@ -551,20 +938,43 @@ export function AvisFormateurs({ avis }: { avis: NonNullable<HomepageSettings["a
   return (
     <section className="drs-section">
       <div className="drs-shell">
-        <div className="drs-section-tete">
-          <h2 className="drs-h2">Ils enseignent avec AI Darasa.</h2>
-        </div>
-        {/* Les avis sont saisis par le Super Admin : ils restent dans leur langue. */}
-        <div className="drs-avis" data-no-translate>
-          {avis.map((a, i) => (
-            <figure key={`${a.nom}-${i}`}>
-              <blockquote>{a.texte}</blockquote>
-              <figcaption>
-                <b>{a.nom}</b>
-                {a.role}
-              </figcaption>
-            </figure>
-          ))}
+        <Revele>
+          <div className="drs-section-tete">
+            <h2 className="drs-h2">Ils enseignent avec AI Darasa.</h2>
+          </div>
+        </Revele>
+        <div className="drs-avis">
+          {avis.map((a, i) => {
+            const note = Math.max(1, Math.min(5, Math.round(a.note ?? 5)));
+            return (
+              <Revele key={`${a.nom}-${i}`} delai={(i % 2) * 130} effet="grandit">
+                <figure>
+                  <div className="drs-avis-etoiles" role="img" aria-label={`Note : ${note} sur 5`}>
+                    {Array.from({ length: 5 }, (_, e) => (
+                      <Star key={e} size={18} aria-hidden data-pleine={e < note} />
+                    ))}
+                  </div>
+                  {/* Saisi par le Super Admin : l'avis reste dans sa langue. Ses
+                      guillemets tapés à la main sont retirés, la mise en page en pose. */}
+                  <blockquote data-no-translate>{a.texte.trim().replace(/^["«“\s]+|["»”\s]+$/g, "")}</blockquote>
+                  <figcaption data-no-translate>
+                    <span className="drs-avis-initiales" aria-hidden>
+                      {a.nom
+                        .trim()
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((m) => m.charAt(0).toUpperCase())
+                        .join("")}
+                    </span>
+                    <span>
+                      <b>{a.nom.trim()}</b>
+                      {a.role?.trim()}
+                    </span>
+                  </figcaption>
+                </figure>
+              </Revele>
+            );
+          })}
         </div>
       </div>
     </section>
@@ -628,10 +1038,11 @@ export function Offres() {
         </div>
 
         <div className="drs-offres">
-          {catalogue.plans.map((p) => {
+          {catalogue.plans.map((p, i) => {
             const total = annuel ? p.annuel[devise] : p.mensuel[devise];
             return (
-              <article key={p.id} className={`drs-offre ${p.vedette ? "drs-offre--vedette" : ""}`}>
+              <Revele key={p.id} delai={i * 110} className="drs-revele--etire">
+              <article className={`drs-offre ${p.vedette ? "drs-offre--vedette" : ""}`}>
                 {p.vedette && <span className="drs-offre-badge">{catalogue.textes.vedette}</span>}
                 <h3 className="drs-h3">{p.nom}</h3>
                 <p className="drs-offre-accroche">{p.accroche}</p>
@@ -658,6 +1069,7 @@ export function Offres() {
                   ))}
                 </ul>
               </article>
+              </Revele>
             );
           })}
         </div>
@@ -753,6 +1165,7 @@ export function FinDeVisite() {
   return (
     <section className="drs-fin drs-quadrille">
       <div className="drs-shell">
+        <Revele effet="grandit">
         <div className="drs-diplome">
           <div className="drs-diplome-texte">
             <span className="drs-pastille drs-pastille--peche">
@@ -791,6 +1204,7 @@ export function FinDeVisite() {
             </span>
           </div>
         </div>
+        </Revele>
       </div>
     </section>
   );

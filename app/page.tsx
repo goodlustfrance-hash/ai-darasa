@@ -7,7 +7,9 @@ import { CoqueSite } from "@/components/landing/chrome";
 import {
   AVosCouleurs,
   AvisFormateurs,
+  Bandeau,
   FinDeVisite,
+  FormationsALaUne,
   Heros,
   Offres,
   ProgressionVisite,
@@ -72,8 +74,10 @@ export default function Accueil() {
       <ProgressionVisite />
       <ZoneBlocs blocs={blocs["homepage-before-hero"] ?? []} />
       <Heros />
+      <Bandeau />
       <ZoneBlocs blocs={blocs["homepage-top"] ?? []} />
       {sections.features && <Programme />}
+      {sections.courses && <FormationsALaUne />}
       {sections.how && <AVosCouleurs />}
       <ZoneBlocs blocs={blocs["homepage-after-courses"] ?? []} />
       {sections.builder && <ZeroCommission />}

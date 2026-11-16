@@ -10,7 +10,11 @@
    feuille quadrillée, l'annotation au stylo, le tampon du certificat.
 
    Une seule charte pour TOUTES les pages publiques. Les classes sont
-   préfixées « ad- » et ne s'appliquent que sous .drs-site.
+   préfixées « drs- » (Darasa) et ne s'appliquent que sous .drs-site.
+
+   ⚠️ Jamais « ad- » : les bloqueurs de publicité masquent d'office
+   .ad-section, .ad-btn, .ad-module… La page perdait toutes ses sections et
+   tous ses boutons chez quiconque en utilise un. Voir tests/charte.test.cjs.
    ============================================================ */
 
 .drs-site {
@@ -1041,14 +1045,21 @@
   padding-inline: 1rem;
 }
 .drs-chapitre-rang {
-  font-family: var(--drs-titre);
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--drs-encre-3);
-  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--drs-ciel);
+  color: var(--drs-azur);
+  transition: background-color 0.25s, color 0.25s, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.drs-chapitre > summary:hover .drs-chapitre-rang {
+  transform: rotate(-8deg) scale(1.08);
 }
 .drs-chapitre[open] .drs-chapitre-rang {
-  color: var(--drs-accent);
+  background: var(--drs-accent);
+  color: var(--drs-encre);
 }
 .drs-chapitre-titre {
   font-family: var(--drs-titre);
@@ -1316,12 +1327,12 @@
   padding: 0;
   list-style: none;
 }
-.drs-tableau-points li {
+.drs-tableau-point {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 1rem;
 }
-.drs-tableau-points span {
+.drs-tableau-point > span {
   display: grid;
   place-items: center;
   width: 46px;
@@ -1350,6 +1361,7 @@
   }
 }
 .drs-avis figure {
+  height: 100%;
   margin: 0;
   padding: 1.5rem;
   border: 2px solid var(--drs-encre);
@@ -1358,14 +1370,55 @@
   box-shadow: 6px 7px 0 var(--drs-ciel);
   transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.drs-avis figure:nth-child(odd) {
+.drs-avis > :nth-child(odd) figure {
   transform: rotate(-0.8deg);
 }
-.drs-avis figure:nth-child(even) {
+.drs-avis > :nth-child(even) figure {
   transform: rotate(0.7deg);
 }
-.drs-avis figure:hover {
-  transform: rotate(0deg) translateY(-4px);
+.drs-avis-etoiles {
+  display: flex;
+  gap: 0.15rem;
+  margin-bottom: 0.9rem;
+  color: var(--drs-trait-fort);
+}
+.drs-avis-etoiles svg[data-pleine="true"] {
+  color: var(--drs-accent);
+  fill: var(--drs-accent);
+}
+.drs-avis blockquote::before {
+  content: "“";
+  display: block;
+  height: 0.55em;
+  margin-bottom: 0.1em;
+  font-family: var(--drs-titre);
+  font-size: 3.4rem;
+  font-weight: 800;
+  line-height: 0.9;
+  color: var(--drs-ciel);
+}
+.drs-avis figcaption {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.drs-avis-initiales {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border: 2px solid var(--drs-encre);
+  border-radius: 50%;
+  background: var(--drs-peche);
+  color: var(--drs-encre);
+  font-family: var(--drs-titre);
+  font-size: 0.9rem;
+  font-weight: 750;
+}
+.drs-avis > * figure:hover {
+  transform: rotate(0deg) translateY(-5px);
+  box-shadow: 9px 11px 0 var(--drs-accent);
 }
 .drs-avis blockquote {
   margin: 0;
@@ -2122,7 +2175,165 @@
   font-weight: 600;
 }
 
+/* ── Mouvement au défilement ────────────────────────────────── */
+
+/* Visible par défaut ; masqué seulement une fois la page vivante, et plus bas
+   que l'écran (voir <Revele>). */
+.drs-revele[data-etat="cache"] {
+  opacity: 0;
+}
+.drs-revele[data-etat="cache"][data-effet="monte"] {
+  transform: translateY(34px);
+}
+.drs-revele[data-etat="cache"][data-effet="gauche"] {
+  transform: translateX(-38px);
+}
+.drs-revele[data-etat="cache"][data-effet="droite"] {
+  transform: translateX(38px);
+}
+.drs-revele[data-etat="cache"][data-effet="grandit"] {
+  transform: translateY(26px) scale(0.94);
+}
+.drs-revele[data-etat="vu"] {
+  transition: opacity 0.75s cubic-bezier(0.2, 0.75, 0.2, 1), transform 0.75s cubic-bezier(0.2, 0.85, 0.2, 1);
+  transition-delay: var(--drs-delai, 0ms);
+}
+.drs-revele--etire {
+  display: flex;
+}
+.drs-revele--etire > * {
+  flex: 1;
+}
+
+/* La démonstration se penche vers le curseur. */
+.drs-inclinable {
+  position: relative;
+  transform: perspective(1200px) rotateX(var(--drs-rx, 0deg)) rotateY(var(--drs-ry, 0deg));
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+
+/* Les étincelles du logo. */
+.drs-etincelles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+@keyframes drs-scintille {
+  0%,
+  100% {
+    transform: scale(0.5) rotate(0deg);
+    opacity: 0.3;
+  }
+  50% {
+    transform: scale(1) rotate(45deg);
+    opacity: 1;
+  }
+}
+.drs-etincelles svg {
+  position: absolute;
+  animation: drs-scintille 3.8s ease-in-out infinite;
+  animation-delay: var(--drs-delai, 0s);
+}
+
+/* Le bandeau qui défile : ce qu'on dépose, ce qu'on obtient. */
+.drs-defilant {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.1rem 0;
+  border-block: 2px solid var(--drs-encre);
+  background: var(--drs-blanc);
+  overflow: hidden;
+}
+@keyframes drs-defile {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes drs-defile-inverse {
+  to {
+    transform: translateX(50%);
+  }
+}
+.drs-defilant-rang {
+  display: flex;
+  width: max-content;
+  animation: drs-defile 46s linear infinite;
+}
+.drs-defilant-rang[data-sens="retour"] {
+  animation-direction: reverse;
+}
+[dir="rtl"] .drs-defilant-rang {
+  animation-name: drs-defile-inverse;
+}
+.drs-defilant:hover .drs-defilant-rang {
+  animation-play-state: paused;
+}
+.drs-defilant-suite {
+  display: flex;
+  flex: none;
+  gap: 0.7rem;
+  padding-inline-end: 0.7rem;
+}
+.drs-defilant-mot,
+.drs-defilant-titre {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: none;
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--drs-encre);
+  border-radius: 999px;
+  font-family: var(--drs-titre);
+  font-size: 1rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.drs-defilant-mot {
+  background: var(--drs-craie);
+}
+.drs-defilant-rang[data-sens="retour"] .drs-defilant-mot {
+  background: var(--drs-ciel);
+}
+.drs-defilant-rang[data-sens="retour"] .drs-defilant-mot svg {
+  color: var(--drs-juste);
+}
+.drs-defilant-titre {
+  background: var(--drs-encre);
+  color: #fff;
+}
+.drs-defilant-rang[data-sens="retour"] .drs-defilant-titre {
+  background: var(--drs-accent);
+  color: var(--drs-encre);
+}
+
+/* L'aperçu de marque flotte doucement. */
+@keyframes drs-flotte {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-0.4deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(0.4deg);
+  }
+}
+.drs-apercu {
+  animation: drs-flotte 6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .drs-defilant-rang {
+    animation: none !important;
+    flex-wrap: wrap;
+    width: auto;
+    justify-content: center;
+  }
+  .drs-defilant-suite[aria-hidden="true"] {
+    display: none;
+  }
+  .drs-inclinable {
+    transform: none;
+  }
   .drs-site *,
   .drs-site *::before,
   .drs-site *::after {
