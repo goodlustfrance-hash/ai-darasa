@@ -374,3 +374,38 @@ export type DbOrganization     = typeof organizations.$inferSelect;
 export type DbCourse           = typeof courses.$inferSelect;
 export type DbEnrollment       = typeof enrollments.$inferSelect;
 export type DbSubscription     = typeof subscriptions.$inferSelect;
+
+// Tables additionnelles : les règlements manuels existants restent indépendants.
+export const stripeAccounts = mysqlTable("stripe_accounts", {
+  orgId: fk("org_id").primaryKey(),
+  accountId: varchar("account_id", { length: 255 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (t) => ({ accountIdx: uniqueIndex("stripe_accounts_account_idx").on(t.accountId) }));
+
+export const stripePayments = mysqlTable("stripe_payments", {
+  // Une commande par inscription / demande d'abonnement, verrouillable en transaction.
+  targetId: fk("target_id").primaryKey(),
+  kind: mysqlEnum("kind", ["course", "subscription"]).notNull(),
+  orgId: fk("org_id").notNull(),
+  userId: fk("user_id").notNull(),
+  accountId: varchar("account_id", { length: 255 }),
+  /** Bénéficiaire d'un paiement encaissé par AI Darasa ; accountId reste null. */
+  destinationAccountId: varchar("destination_account_id", { length: 255 }),
+  /** Commission figée en unités mineures (centimes pour EUR/USD). */
+  applicationFeeAmount: int("application_fee_amount"),
+  amount: int("amount").notNull(),
+  currency: varchar("currency", { length: 8 }).notNull(),
+  title: text("title").notNull(),
+  email: varchar("email", { length: 255 }).notNull(),
+  attempt: int("attempt").notNull().default(0),
+  sessionId: varchar("session_id", { length: 255 }),
+  customerId: varchar("customer_id", { length: 255 }),
+  subscriptionId: varchar("subscription_id", { length: 255 }),
+  paymentIntentId: varchar("payment_intent_id", { length: 255 }),
+  status: mysqlEnum("status", ["pending", "paid", "failed", "refunded"]).notNull().default("pending"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (t) => ({
+  sessionIdx: uniqueIndex("stripe_payments_session_idx").on(t.sessionId),
+  subscriptionIdx: uniqueIndex("stripe_payments_subscription_idx").on(t.subscriptionId),
+  orgIdx: index("stripe_payments_org_idx").on(t.orgId),
+}));

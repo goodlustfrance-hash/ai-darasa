@@ -6,6 +6,7 @@ import { formaterMontant, montant, planParId, type Devise, type Periode } from "
 import { catalogueServeur } from "@/lib/plans-server";
 import { emailAbonnementRecu, emailDemandeAbonnement } from "@/lib/email";
 import { destinatairesOrg } from "@/lib/org-contacts";
+import { stripeConfigured } from "@/lib/stripe";
 
 const LIBELLE_PERIODE: Record<Periode, string> = {
   monthly: "Mensuel",
@@ -44,6 +45,7 @@ export async function GET() {
       .orderBy(desc(schema.subscriptions.createdAt));
 
     return NextResponse.json({
+      stripeEnabled: stripeConfigured(),
       subscription: rows.find((r) => r.status === "ACTIVE" && !estExpire(r)) ?? null,
       pending: rows.find((r) => r.status === "PENDING") ?? null,
       history: rows,
@@ -96,6 +98,11 @@ export async function PATCH(req: NextRequest) {
       .limit(1);
     if (!enAttente) {
       return NextResponse.json({ error: "Aucune demande en attente." }, { status: 404 });
+    }
+
+    if (stripeConfigured()) {
+      const [payment] = await db.select().from(schema.stripePayments).where(eq(schema.stripePayments.targetId, enAttente.id)).limit(1);
+      if (payment?.sessionId) return NextResponse.json({ error: "Un paiement Stripe existe déjà pour cette demande. Reprenez-le depuis le bouton de paiement." }, { status: 409 });
     }
 
     await db
@@ -222,7 +229,7 @@ export async function POST(req: NextRequest) {
       }),
     ]);
 
-    return NextResponse.json({ ok: true, amount: prix, currency: devise });
+    return NextResponse.json({ ok: true, subscriptionId: ligneId, amount: prix, currency: devise });
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
     console.error("subscription POST error:", e);

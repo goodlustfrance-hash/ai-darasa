@@ -13,14 +13,12 @@ import {
   type Catalogue, type Devise, type Periode, type Plan,
 } from "@/lib/plans";
 import { cn } from "@/lib/utils";
+import { redirectToStripe, StripeButton } from "@/components/stripe-button";
 
 // ============================================================
 // Abonnement de l'organisation.
 //
-// Le paiement en ligne n'est pas encore branché : la souscription crée une
-// demande, le client indique par quel moyen il règle, et le Super Admin
-// active à réception. Le circuit complet fonctionne dès aujourd'hui — les
-// passerelles viendront s'y greffer sans rien changer à ces écrans.
+// Stripe confirme les paiements en ligne ; les autres moyens restent manuels.
 // ============================================================
 
 interface Abonnement {
@@ -31,9 +29,9 @@ interface Abonnement {
   amount: number;
   currency: Devise;
   method: string;
-  started_at: string | null;
-  expires_at: string | null;
-  created_at: string;
+  startedAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
 }
 
 const MOYENS = [
@@ -71,6 +69,7 @@ export default function AbonnementPage() {
   const [moyen, setMoyen] = React.useState("transfer");
   const [reference, setReference] = React.useState("");
   const [envoi, setEnvoi] = React.useState(false);
+  const [stripeEnabled, setStripeEnabled] = React.useState(false);
 
   const charger = React.useCallback(async () => {
     setChargement(true);
@@ -82,6 +81,7 @@ export default function AbonnementPage() {
       setActif(data.subscription ?? null);
       setAttente(data.pending ?? null);
       setHistorique(data.history ?? []);
+      setStripeEnabled(Boolean(data.stripeEnabled));
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "Erreur inattendue.");
     } finally {
@@ -136,6 +136,9 @@ export default function AbonnementPage() {
       setChoix(null);
       setReference("");
       await charger();
+      if (moyen === "card" && stripeEnabled) {
+        await redirectToStripe("/api/stripe/checkout", { kind: "subscription", subscriptionId: data.subscriptionId });
+      }
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "Erreur inattendue.");
     } finally {
@@ -172,6 +175,9 @@ export default function AbonnementPage() {
       )}
 
       {/* État courant */}
+      {stripeEnabled && historique.some((h) => h.method === "stripe") && (
+        <StripeButton endpoint="/api/stripe/portal">Gérer la facturation et la résiliation</StripeButton>
+      )}
       {(actif || attente) && (
         <Card className={cn("border-0", actif ? "glass" : "border border-amber-300 bg-amber-50")}>
           <CardHeader className="pb-3">
@@ -186,12 +192,12 @@ export default function AbonnementPage() {
             <CardDescription>
               {actif ? (
                 actif.period === "lifetime" ? (
-                  <>Licence à vie — aucune échéance. Depuis le {formaterDate(actif.started_at)}.</>
+                  <>Licence à vie — aucune échéance. Depuis le {formaterDate(actif.startedAt)}.</>
                 ) : (
                   <>
                     {formaterMontant(actif.amount, actif.currency)}{" "}
                     {actif.period === "yearly" ? "par an" : "par mois"} — prochaine
-                    échéance le {formaterDate(actif.expires_at)}.
+                    échéance le {formaterDate(actif.expiresAt)}.
                   </>
                 )
               ) : (
@@ -204,10 +210,12 @@ export default function AbonnementPage() {
           </CardHeader>
           {attente && (
             <CardContent className="space-y-4">
+              {stripeEnabled && <StripeButton endpoint="/api/stripe/checkout" body={{ kind: "subscription", subscriptionId: attente.id }}>Payer avec Stripe</StripeButton>}
               <p className="flex items-start gap-2 text-sm text-amber-900">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0" />
-                Votre demande a été transmise. Vous recevrez les coordonnées de
-                paiement par email ; l&apos;accès s&apos;ouvre dès réception.
+                {stripeEnabled
+                  ? "Votre demande est enregistrée. Payez avec Stripe pour une activation automatique, ou indiquez un règlement externe pour une validation manuelle."
+                  : "Votre demande est enregistrée. Indiquez votre moyen de règlement pour une validation manuelle après réception."}
               </p>
 
               {/* Une formule choisie à l'inscription arrivait ici figée : la
@@ -310,10 +318,16 @@ export default function AbonnementPage() {
               </p>
             </div>
 
+            {moyen === "card" && stripeEnabled && (
+              <p className="text-sm text-muted-foreground">
+                {choix.periode === "lifetime" ? "Paiement unique sécurisé sur Stripe." : "L’abonnement se renouvelle automatiquement. Vous pourrez le résilier depuis le portail de facturation."}
+              </p>
+            )}
+
             <div className="flex flex-wrap gap-3">
               <Button onClick={souscrire} disabled={envoi}>
                 {envoi ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                {envoi ? "Envoi…" : "Confirmer la demande"}
+                {envoi ? "Envoi…" : moyen === "card" && stripeEnabled ? "Continuer vers Stripe" : "Confirmer la demande"}
               </Button>
               <Button variant="outline" onClick={() => setChoix(null)} disabled={envoi}>
                 Changer de formule
@@ -358,7 +372,7 @@ export default function AbonnementPage() {
                     {formaterMontant(h.amount, h.currency)}
                   </span>
                   <span className="ml-auto text-xs text-muted-foreground">
-                    {formaterDate(h.created_at)}
+                    {formaterDate(h.createdAt)}
                   </span>
                   <Badge variant={STATUTS[h.status].variant} className="text-[10px]">
                     {STATUTS[h.status].label}

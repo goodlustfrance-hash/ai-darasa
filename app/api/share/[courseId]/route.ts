@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { demoCourses } from "@/lib/demo-data";
+import { stripeConfigured } from "@/lib/stripe";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -95,7 +96,13 @@ export async function GET(
             }
           }
 
+          let stripeEnabled = false;
+          if (row.isPublished && stripeConfigured() && process.env.STRIPE_CONNECT_WEBHOOK_SECRET) {
+            const [account] = await db.select({ orgId: schema.stripeAccounts.orgId }).from(schema.stripeAccounts).where(eq(schema.stripeAccounts.orgId, row.orgId)).limit(1);
+            stripeEnabled = Boolean(account);
+          }
           return NextResponse.json({
+            stripeEnabled,
             brand,
             course: {
               id: row.id,

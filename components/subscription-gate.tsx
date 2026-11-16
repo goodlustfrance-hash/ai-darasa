@@ -23,7 +23,7 @@ import { useServerRole } from "@/lib/role";
 // ============================================================
 
 /** Écrans qu'une organisation sans abonnement doit garder. */
-const TOUJOURS_OUVERT = ["/admin-pro/abonnement", "/settings"];
+const TOUJOURS_OUVERT = ["/admin-pro/abonnement", "/admin-pro/paiements", "/settings"];
 
 export function SubscriptionGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

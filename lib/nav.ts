@@ -72,6 +72,7 @@ export const NAV: Record<NavSection, { title: string; items: NavItem[] }> = {
       { href: "/admin-pro/analytics", label: "Analytics", icon: BarChart3 },
       { href: "/admin-pro/api-keys", label: "Mes clés API", icon: Key },
       { href: "/admin-pro/abonnement", label: "Mon abonnement", icon: CreditCard },
+      { href: "/admin-pro/paiements", label: "Paiements des formations", icon: CreditCard },
       { href: "/admin-pro/export", label: "Export & Embed", icon: Globe },
       { href: "/settings", label: "Paramètres", icon: Settings },
     ],

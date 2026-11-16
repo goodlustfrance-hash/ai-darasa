@@ -4,6 +4,7 @@ import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, requireSuperAdmin } from "@/lib/auth";
 import { emailAbonnementActif } from "@/lib/email";
 import { destinatairesOrg } from "@/lib/org-contacts";
+import { stripeConfigured } from "@/lib/stripe";
 
 const LIBELLE_PERIODE: Record<string, string> = {
   monthly: "Mensuel",
@@ -77,6 +78,11 @@ export async function PATCH(req: NextRequest) {
       .where(eq(schema.subscriptions.id, id))
       .limit(1);
     if (!ligne) return NextResponse.json({ error: "Abonnement introuvable." }, { status: 404 });
+
+    if (stripeConfigured()) {
+      const [payment] = await db.select().from(schema.stripePayments).where(eq(schema.stripePayments.targetId, id)).limit(1);
+      if (payment?.sessionId) return NextResponse.json({ error: "Gérez cet abonnement dans Stripe. Les paiements et résiliations sont synchronisés automatiquement." }, { status: 409 });
+    }
 
     if (action === "activate") {
       const debut = new Date();

@@ -113,6 +113,11 @@ deploy/            installation VPS, nginx, script de déploiement
 
 ## Déploiement
 
+**Paiements Stripe :** abonnements récurrents AI Darasa, licences à vie et achats de
+formations encaissés par AI Darasa, avec le prix intégral transféré à l'organisme, sans
+commission AI Darasa. Les frais Stripe restent applicables. Configuration, migrations MySQL et recette :
+[deploy/STRIPE.md](deploy/STRIPE.md). Les paiements externes restent disponibles.
+
 Cible actuelle : **VPS Ubuntu + nginx + MySQL**, pas de plateforme serverless — la génération d'un cours dépasse les délais imposés par ces dernières.
 
 ```bash

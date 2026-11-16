@@ -22,6 +22,7 @@ import { CourseDocument, documentDepuisSommaire } from "@/components/course-docu
 import { encreSur, lisibleSur } from "@/lib/couleurs";
 import { cn } from "@/lib/utils";
 import { useModeSombre } from "@/lib/use-mode-sombre";
+import { StripeButton } from "@/components/stripe-button";
 
 function totalLessons(course: CoursPublic) {
   return course.modules.reduce((a, m) => a + (m.lessons?.length ?? 0), 0);
@@ -145,6 +146,7 @@ export default function FicheFormation({ courseId: fourni }: { courseId?: string
   // rien : l'étudiant paie l'organisme, puis dit ici comment il l'a fait.
   const [moyen, setMoyen] = React.useState("");
   const [reference, setReference] = React.useState("");
+  const [stripeEnabled, setStripeEnabled] = React.useState(false);
 
   React.useEffect(() => {
     fetch(`/api/share/${courseId}`)
@@ -152,6 +154,7 @@ export default function FicheFormation({ courseId: fourni }: { courseId?: string
       .then((d) => {
         setCourse(d.course ?? null);
         setBrand(d.brand ?? null);
+        setStripeEnabled(Boolean(d.stripeEnabled));
       })
       .catch(() => setCourse(null));
 
@@ -543,7 +546,13 @@ export default function FicheFormation({ courseId: fourni }: { courseId?: string
               ? `Accès à toutes les leçons pour ${course.price} ${course.currency ?? "€"}.`
               : "Inscrivez-vous gratuitement et accédez à toutes les leçons."}
           </p>
-          {/* Déclaration du règlement : la plateforme n'encaisse rien, elle
+            {stripeEnabled && etudiant && estPayant && demande !== "approved" && (
+              <div className="mb-6 space-y-2">
+                <StripeButton endpoint="/api/stripe/checkout" body={{ kind: "course", courseId }}>Payer AI Darasa avec Stripe</StripeButton>
+                <p className="text-xs text-white/70">Le paiement est encaissé par AI Darasa. Votre accès s’ouvre automatiquement après confirmation.</p>
+              </div>
+            )}
+            {/* Déclaration du règlement : la plateforme n'encaisse rien, elle
               transmet. L'étudiant paie l'organisme par ses moyens habituels,
               indique ici comment, et l'organisme constate avant d'ouvrir. */}
           {etudiant && estPayant && demande !== "approved" && demande !== "sent" && (
@@ -585,9 +594,8 @@ export default function FicheFormation({ courseId: fourni }: { courseId?: string
                 className="w-full rounded-lg border border-white/25 bg-white/10 px-3 py-2 text-xs text-white placeholder:text-white/50 focus:outline-none focus:ring-1 focus:ring-white/50"
               />
               <p className="text-[11px] leading-relaxed text-white/60">
-                Le paiement se fait auprès de {brand?.name ?? "l'organisme"}, jamais
-                sur cette page. Votre accès s&apos;ouvre dès qu&apos;il constate la
-                réception.
+                Pour un règlement effectué hors Stripe auprès de {brand?.name ?? "l'organisme"},
+                votre accès s&apos;ouvre dès qu&apos;il constate la réception.
               </p>
             </div>
           )}
