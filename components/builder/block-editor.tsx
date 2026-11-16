@@ -84,7 +84,7 @@ import {
   nouveauChiffre,
   nouveauVolet,
 } from "@/lib/blocs-riches";
-import { serviceVideo } from "@/lib/video";
+import { requeteRechercheMorte, serviceVideo, videoAffichable } from "@/lib/video";
 import {
   MAX_DIAPOS,
   dureeEstimee,
@@ -1084,12 +1084,12 @@ function BlockFields({
             placeholder="Titre de la vidéo (optionnel)"
           />
 
-          {!block.url.trim() && <VideoAChoisir block={block} onUpdate={onUpdate} />}
+          {!videoAffichable(block.url) && <VideoAChoisir block={block} onUpdate={onUpdate} />}
 
           {/* Le service reconnu est nommé.
               Coller un lien et ne rien voir ensuite ne dit pas si l'adresse
               est mauvaise ou si le service n'est pas géré. */}
-          {block.url && (
+          {videoAffichable(block.url) && (
             <p className="text-xs text-muted-foreground">
               {serviceVideo(block.url)
                 ? `Reconnu : ${serviceVideo(block.url)} — le lien de partage est converti en lien d'affichage.`
@@ -1554,7 +1554,12 @@ function VideoAChoisir({
   block: VideoBlock;
   onUpdate: (patch: Partial<LessonBlock>) => void;
 }) {
-  const requete = (block.title ?? "").replace(/^(À choisir|Vidéo)\s*—\s*/i, "").trim();
+  // Un cours généré avant novembre 2026 porte encore l'ancien lecteur
+  // « recherche » : la requête d'origine est dans son adresse.
+  const requete =
+    requeteRechercheMorte(block.url) ||
+    (block.title ?? "").replace(/^(À choisir|Vidéo)\s*—\s*/i, "").trim();
+  const ancienLecteur = requeteRechercheMorte(block.url) !== null;
   const [enCours, setEnCours] = React.useState(false);
   const [message, setMessage] = React.useState<string | null>(null);
 
@@ -1587,8 +1592,10 @@ function VideoAChoisir({
   return (
     <div className="space-y-2 rounded-lg border border-amber-400/50 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">
       <p>
-        <strong>Emplacement à compléter.</strong> Tant qu&apos;aucune vidéo n&apos;est
-        choisie, ce bloc n&apos;apparaît pas chez l&apos;étudiant.
+        <strong>Emplacement à compléter.</strong>{" "}
+        {ancienLecteur
+          ? "Ce bloc contenait une recherche YouTube, que YouTube n'affiche plus depuis 2020 : vos étudiants voyaient un cadre vide. Il est masqué chez eux tant qu'aucune vidéo n'est choisie."
+          : "Tant qu'aucune vidéo n'est choisie, ce bloc n'apparaît pas chez l'étudiant."}
       </p>
       {requete && (
         <div className="flex flex-wrap items-center gap-2">

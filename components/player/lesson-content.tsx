@@ -15,7 +15,7 @@ import { blockMarginStyle, blockStyleToCss } from "@/lib/block-style";
 import { blockSpeechText } from "@/lib/speech";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { GRILLE_KPI } from "@/lib/blocs-riches";
-import { sourceVideo } from "@/lib/video";
+import { sourceVideo, videoAffichable } from "@/lib/video";
 import { rayon, toutesLesImages } from "@/lib/medias-bloc";
 import { cn } from "@/lib/utils";
 
@@ -285,9 +285,10 @@ function BlockView({
       // traduction vit dans lib/video.ts, qui connaît YouTube, Vimeo,
       // FlexClip, Loom, Dailymotion et Google Drive.
       // Emplacement laissé à compléter par le formateur — la génération en
-      // pose un quand elle n'a pas pu retrouver de vidéo. L'étudiant n'a
-      // rien à voir d'un cadre vide.
-      if (!block.url.trim()) return null;
+      // pose un quand elle n'a pas pu retrouver de vidéo — ou ancien lecteur
+      // YouTube « recherche », mort depuis 2020, dont les cours déjà
+      // enregistrés sont pleins. L'étudiant n'a rien à voir d'un cadre vide.
+      if (!videoAffichable(block.url)) return null;
       const source = sourceVideo(block.url);
       const videoStyle: React.CSSProperties = {
         borderRadius: rayon(block.arrondi),

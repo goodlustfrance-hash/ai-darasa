@@ -341,3 +341,27 @@ test("blocs : une illustration n'existe que si elle a été produite", () => {
   assert.ok(!JSON.stringify([sans, avec, coursSansCle]).includes("pollinations"));
   assert.ok(coursSansCle.cover_image, "la couverture retombe sur une photo, pas sur rien");
 });
+
+// ── Cours déjà enregistrés ──────────────────────────────────────────────
+
+test("vidéo : l'ancien lecteur « recherche » des cours en base est reconnu", () => {
+  const video = charger("lib/video.ts");
+  const morte = "https://www.youtube.com/embed?listType=search&list=marshalling%20signals%20aircraft";
+
+  assert.equal(video.requeteRechercheMorte(morte), "marshalling signals aircraft");
+  assert.equal(video.videoAffichable(morte), false, "plus de cadre vide chez l'étudiant");
+  assert.equal(video.videoAffichable(""), false);
+  assert.equal(video.videoAffichable("   "), false);
+
+  // Tout ce qui se lit réellement reste affiché.
+  for (const bonne of [
+    "https://www.youtube.com/watch?v=qHzKDatUx-c",
+    "https://www.youtube.com/embed/qHzKDatUx-c",
+    "https://www.youtube.com/embed/videoseries?list=PLabc",
+    "https://vimeo.com/123456789",
+    "/api/media/11111111-2222-3333-4444-555555555555.mp4",
+  ]) {
+    assert.equal(video.requeteRechercheMorte(bonne), null, bonne);
+    assert.equal(video.videoAffichable(bonne), true, bonne);
+  }
+});

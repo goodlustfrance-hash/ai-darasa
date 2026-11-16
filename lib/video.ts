@@ -94,3 +94,40 @@ export function serviceVideo(url: string): string | null {
   if (/drive\.google\.com/i.test(brut)) return "Google Drive";
   return null;
 }
+
+// ============================================================
+// Les cadres morts des cours déjà enregistrés.
+//
+// Jusqu'en novembre 2026, la génération posait dans chaque bloc vidéo un
+// lecteur YouTube en mode « recherche » :
+//
+//     https://www.youtube.com/embed?listType=search&list=<requête>
+//
+// YouTube a retiré ce mode en 2020 : le cadre affiche « Cette vidéo n'est
+// pas disponible ». Les cours à venir n'en reçoivent plus, mais ceux qui
+// sont en base en sont pleins — et les corriger un par un n'est pas un
+// travail à demander aux formateurs.
+//
+// Ces adresses sont donc reconnues À LA LECTURE et traitées comme un
+// emplacement vide : rien chez l'étudiant, et dans l'éditeur la requête
+// d'origine, prête à être relancée. Aucune donnée n'est réécrite.
+// ============================================================
+
+/** Requête d'un ancien lecteur « recherche », ou `null` si ce n'en est pas un. */
+export function requeteRechercheMorte(url: string): string | null {
+  const brut = (url ?? "").trim();
+  if (!/youtube\.com\/embed\/?\?/i.test(brut)) return null;
+  try {
+    const params = new URL(brut).searchParams;
+    if (params.get("listType") !== "search") return null;
+    return params.get("list") ?? "";
+  } catch {
+    return null;
+  }
+}
+
+/** Le bloc a-t-il quelque chose à montrer à un étudiant ? */
+export function videoAffichable(url: string): boolean {
+  const brut = (url ?? "").trim();
+  return brut !== "" && requeteRechercheMorte(brut) === null;
+}

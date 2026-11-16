@@ -7,7 +7,7 @@ import { sanitizeHtml } from "./sanitize";
 import { DEFAULT_VOICE_SETTINGS } from "./speech";
 import type { Course, LessonBlock } from "./types";
 import { localeDeVoix } from "./voices";
-import { sourceVideo } from "./video";
+import { sourceVideo, videoAffichable } from "./video";
 import { rayon, toutesLesImages } from "./medias-bloc";
 import { genererAudioExport, type AvancementAudio } from "./export-audio";
 import { cleAudio } from "./export-voix";
@@ -76,8 +76,9 @@ function renderBlock(block: LessonBlock, cle = "", origineExport = ""): string {
       // Même traduction que dans le lecteur : un lien de partage FlexClip,
       // Vimeo ou Loom devient son adresse d'intégration. Sans cela, l'export
       // affichait un cadre vide là où la plateforme montrait la vidéo.
-      // Emplacement laissé à compléter par le formateur : rien à montrer.
-      if (!block.url.trim()) return "";
+      // Emplacement laissé à compléter, ou ancien lecteur « recherche »
+      // de YouTube qui n'affiche plus rien : rien à montrer.
+      if (!videoAffichable(block.url)) return "";
       const source = sourceVideo(block.url);
       return `<div class="blk frame" style="border-radius:${rayon(block.arrondi)}px">${
         source.kind === "fichier"
