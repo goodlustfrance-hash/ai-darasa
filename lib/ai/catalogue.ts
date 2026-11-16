@@ -245,6 +245,25 @@ export const FOURNISSEURS: Fournisseur[] = [
     aptitudes: { video: { rang: 6, modeleDefaut: "avatar" } },
   },
 
+  {
+    id: "youtube",
+    label: "YouTube (recherche de vidéos)",
+    purpose:
+      "Retrouve la démonstration filmée qu'une leçon appelle, et l'intègre au cours. Ce n'est PAS une IA : la clé donne accès à la recherche officielle de YouTube, qui ne rend que des vidéos publiques et intégrables. Clé gratuite — créez-la dans Google Cloud et activez « YouTube Data API v3 ». Environ 99 recherches par jour.",
+    console: "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
+    aptitudes: {
+      video: {
+        rang: 9,
+        // Vide à dessein : une recherche n'a pas de modèle, et le panneau
+        // Clés API n'affiche le champ « Modèle » que s'il y en a un.
+        modeleDefaut: "",
+        note: "Recherche de vidéos existantes — ne fabrique aucune vidéo.",
+      },
+    },
+    formatCle: { motif: /^AIza[A-Za-z0-9\-_]{20,}$/, attendu: "AIza…" },
+    operationnel: { video: true },
+  },
+
   // ── Voix ─────────────────────────────────────────────────────────────────
   {
     id: "elevenlabs",

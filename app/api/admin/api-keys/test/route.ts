@@ -76,6 +76,14 @@ const COMPTES_MEDIA: Record<
     }),
     quoi: "vidéos génératives",
   },
+  // Une lecture de fiche vidéo : l'appel le moins cher de l'API (1 unité sur
+  // 10 000 par jour), et il échoue exactement comme échouerait la recherche
+  // si « YouTube Data API v3 » n'était pas activée sur le projet.
+  youtube: {
+    url: "https://www.googleapis.com/youtube/v3/videos?part=id&id=dQw4w9WgXcQ",
+    entetes: (cle) => ({ "X-Goog-Api-Key": cle }),
+    quoi: "recherche de vidéos",
+  },
   heygen: {
     url: "https://api.heygen.com/v2/user/remaining_quota",
     entetes: (cle) => ({ "X-Api-Key": cle }),

@@ -6,6 +6,8 @@ import {
   AlignCenter,
   AlignLeft,
   AlignRight,
+  ArrowDown,
+  ArrowUp,
   BarChart3,
   Bold,
   CaseUpper,
@@ -18,11 +20,13 @@ import {
   FileText,
   Quote as QuoteIcon,
   Rows3,
+  Search,
   GripVertical,
   Heading1,
   HelpCircle,
   Image as ImageIcon,
   Italic,
+  MonitorPlay,
   Palette,
   Plus,
   Trash2,
@@ -61,6 +65,10 @@ import type {
   AccordionItem,
   BlockStyle,
   BlockType,
+  CourseVoiceSettings,
+  DiaporamaBlock,
+  Diapositive,
+  VideoBlock,
   KpiBlock,
   KpiItem,
   LessonBlock,
@@ -77,6 +85,15 @@ import {
   nouveauVolet,
 } from "@/lib/blocs-riches";
 import { serviceVideo } from "@/lib/video";
+import {
+  MAX_DIAPOS,
+  dureeEstimee,
+  dureeLisible,
+  nouvelleDiapositive,
+  paroleDe,
+  versDiapositives,
+} from "@/lib/diaporama";
+import { Diaporama } from "@/components/player/diaporama";
 
 // ============================================================
 // Éditeur de blocs drag & drop (leçon) — réorganisation à la
@@ -88,6 +105,7 @@ const BLOCK_PALETTE: { type: BlockType; label: string; icon: React.ElementType }
   { type: "text", label: "Texte", icon: Type },
   { type: "image", label: "Image", icon: ImageIcon },
   { type: "video", label: "Vidéo", icon: Video },
+  { type: "diaporama", label: "Diaporama commenté", icon: MonitorPlay },
   { type: "pdf", label: "PDF", icon: FileText },
   { type: "quiz", label: "Quiz", icon: HelpCircle },
   { type: "code", label: "Code", icon: Code2 },
@@ -112,6 +130,7 @@ const CIBLE_IA: Partial<Record<BlockType, CibleIA>> = {
   accordion: "accordeon",
   kpi: "chiffres",
   quiz: "quiz",
+  diaporama: "diaporama",
 };
 
 /** Blocs dont le contenu peut être lu par la voix off. */
@@ -163,6 +182,13 @@ function newBlock(type: BlockType): LessonBlock {
       };
     case "accordion":
       return { id, type, items: [nouveauVolet(), nouveauVolet()], exclusif: true };
+    case "diaporama":
+      return {
+        id,
+        type,
+        title: "L'essentiel en images",
+        slides: [nouvelleDiapositive(), nouvelleDiapositive()],
+      };
     case "kpi":
       return {
         id,
@@ -195,6 +221,7 @@ export function BlockEditor({
   blocks,
   onChange,
   contexte,
+  voix,
 }: {
   blocks: LessonBlock[];
   onChange: (blocks: LessonBlock[]) => void;
@@ -205,6 +232,8 @@ export function BlockEditor({
    * savoir de quelle leçon il parle produirait des volets hors sujet.
    */
   contexte?: ContexteIA;
+  /** Voix réglée sur le cours : l'aperçu d'un diaporama parle avec elle. */
+  voix?: CourseVoiceSettings;
 }) {
   function updateBlock(id: string, patch: Partial<LessonBlock>) {
     onChange(
@@ -235,6 +264,7 @@ export function BlockEditor({
             <EditableBlock
               block={block}
               contexte={contexte}
+              voix={voix}
               onUpdate={(patch) => updateBlock(block.id, patch)}
               onRemove={() => removeBlock(block.id)}
             />
@@ -318,11 +348,13 @@ function InsertDivider({ onInsert }: { onInsert: (type: BlockType) => void }) {
 function EditableBlock({
   block,
   contexte,
+  voix,
   onUpdate,
   onRemove,
 }: {
   block: LessonBlock;
   contexte?: ContexteIA;
+  voix?: CourseVoiceSettings;
   onUpdate: (patch: Partial<LessonBlock>) => void;
   onRemove: () => void;
 }) {
@@ -392,6 +424,20 @@ function EditableBlock({
         } as Partial<LessonBlock>);
         return;
       }
+      case "diaporama": {
+        if (!r.diaporama?.length) return;
+        // Les images déjà posées sont conservées, diapositive par
+        // diapositive : refaire le commentaire ne doit pas coûter au
+        // formateur les illustrations qu'il avait choisies.
+        const anciennes = block.slides;
+        onUpdate({
+          slides: versDiapositives(r.diaporama).map((d, i) => ({
+            ...d,
+            ...(anciennes[i]?.image ? { image: anciennes[i].image } : {}),
+          })),
+        } as Partial<LessonBlock>);
+        return;
+      }
       case "quiz": {
         if (!r.quiz?.length) return;
         onUpdate({
@@ -424,6 +470,10 @@ function EditableBlock({
         return block.items.map((c) => `${c.value} ${c.suffix ?? ""} — ${c.label}`).join("\n");
       case "quiz":
         return block.questions.map((q) => q.question).join("\n");
+      case "diaporama":
+        return block.slides
+          .map((d, i) => `Diapositive ${i + 1} — ${d.title}\n${d.points.join(" · ")}\n${d.narration}`)
+          .join("\n\n");
       default:
         return "";
     }
@@ -518,7 +568,7 @@ function EditableBlock({
 
       {/* Wrapper qui applique le fond + couleur définis dans StyleToolbar */}
       <div style={blockStyleToCss(block.style)}>
-        <BlockFields block={block} onUpdate={onUpdate} />
+        <BlockFields block={block} onUpdate={onUpdate} voix={voix} />
       </div>
     </Reorder.Item>
   );
@@ -850,9 +900,11 @@ function ChoixArrondi({
 function BlockFields({
   block,
   onUpdate,
+  voix,
 }: {
   block: LessonBlock;
   onUpdate: (patch: Partial<LessonBlock>) => void;
+  voix?: CourseVoiceSettings;
 }) {
   // Déclaré ici et non dans la branche « embed » : un hook appelé dans un
   // seul cas d'un switch changerait d'ordre selon le type de bloc.
@@ -1031,6 +1083,8 @@ function BlockFields({
             onChange={(e) => onUpdate({ title: e.target.value })}
             placeholder="Titre de la vidéo (optionnel)"
           />
+
+          {!block.url.trim() && <VideoAChoisir block={block} onUpdate={onUpdate} />}
 
           {/* Le service reconnu est nommé.
               Coller un lien et ne rien voir ensuite ne dit pas si l'adresse
@@ -1342,6 +1396,8 @@ function BlockFields({
       return <AccordionFields block={block} onUpdate={onUpdate} />;
     case "kpi":
       return <KpiFields block={block} onUpdate={onUpdate} />;
+    case "diaporama":
+      return <DiaporamaFields block={block} onUpdate={onUpdate} voix={voix} />;
     case "quiz":
       return <QuizFields block={block} onUpdate={onUpdate} />;
   }
@@ -1476,6 +1532,267 @@ function AccordionFields({
         onClick={() => onUpdate({ items: [...block.items, nouveauVolet()] })}
       >
         <Plus className="h-3.5 w-3.5" /> Ajouter un volet
+      </Button>
+    </div>
+  );
+}
+
+// ─── Vidéo à choisir ─────────────────────────────────────────
+
+/**
+ * Bloc vidéo laissé vide par la génération.
+ *
+ * L'IA sait dire qu'une démonstration filmée servirait la leçon, et quoi
+ * chercher ; elle ne connaît aucune adresse. Quand la recherche n'a pas pu
+ * être résolue, le bloc reste vide — invisible pour l'étudiant — et c'est
+ * ici que le formateur le complète, en un clic ou à la main.
+ */
+function VideoAChoisir({
+  block,
+  onUpdate,
+}: {
+  block: VideoBlock;
+  onUpdate: (patch: Partial<LessonBlock>) => void;
+}) {
+  const requete = (block.title ?? "").replace(/^(À choisir|Vidéo)\s*—\s*/i, "").trim();
+  const [enCours, setEnCours] = React.useState(false);
+  const [message, setMessage] = React.useState<string | null>(null);
+
+  async function trouver() {
+    setEnCours(true);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/ai/video-recherche", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requete }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.video?.url) {
+        onUpdate({ url: data.video.url, title: data.video.titre || requete });
+      } else {
+        setMessage(
+          res.ok
+            ? "Aucune vidéo convenable n'a été trouvée pour cette recherche. Reformulez le titre, ou collez un lien."
+            : (data.error ?? "Recherche impossible.")
+        );
+      }
+    } catch {
+      setMessage("Recherche impossible : le serveur n'a pas répondu.");
+    } finally {
+      setEnCours(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2 rounded-lg border border-amber-400/50 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">
+      <p>
+        <strong>Emplacement à compléter.</strong> Tant qu&apos;aucune vidéo n&apos;est
+        choisie, ce bloc n&apos;apparaît pas chez l&apos;étudiant.
+      </p>
+      {requete && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" className="h-8" disabled={enCours} onClick={trouver}>
+            <Search className="h-3.5 w-3.5" />
+            {enCours ? "Recherche…" : "Trouver la vidéo"}
+          </Button>
+          <a
+            href={`https://www.youtube.com/results?search_query=${encodeURIComponent(requete)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2"
+          >
+            ou chercher « {requete} » sur YouTube
+          </a>
+        </div>
+      )}
+      {message && <p>{message}</p>}
+    </div>
+  );
+}
+
+// ─── Diaporama commenté ──────────────────────────────────────
+
+function DiaporamaFields({
+  block,
+  onUpdate,
+  voix,
+}: {
+  block: DiaporamaBlock;
+  onUpdate: (patch: Partial<DiaporamaBlock>) => void;
+  voix?: CourseVoiceSettings;
+}) {
+  const [apercu, setApercu] = React.useState(false);
+  const slides = block.slides;
+
+  function modifier(i: number, patch: Partial<Diapositive>) {
+    onUpdate({ slides: slides.map((d, j) => (j === i ? { ...d, ...patch } : d)) });
+  }
+
+  function deplacer(i: number, sens: -1 | 1) {
+    const j = i + sens;
+    if (j < 0 || j >= slides.length) return;
+    const suivant = [...slides];
+    [suivant[i], suivant[j]] = [suivant[j], suivant[i]];
+    onUpdate({ slides: suivant });
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          value={block.title ?? ""}
+          onChange={(e) => onUpdate({ title: e.target.value })}
+          placeholder="Titre du diaporama (optionnel)"
+          className="min-w-0 flex-1 basis-56"
+        />
+        <Button
+          variant={apercu ? "secondary" : "outline"}
+          size="sm"
+          className="h-10"
+          onClick={() => setApercu((v) => !v)}
+        >
+          <MonitorPlay className="h-3.5 w-3.5" />
+          {apercu ? "Fermer l'aperçu" : "Aperçu avec la voix"}
+        </Button>
+      </div>
+
+      <p className="text-xs text-muted-foreground">
+        {slides.length} diapositive{slides.length > 1 ? "s" : ""} · environ{" "}
+        {dureeLisible(dureeEstimee(slides))} de voix off. Les points s&apos;affichent, le
+        commentaire est lu : évitez d&apos;écrire deux fois la même phrase.
+      </p>
+
+      {apercu && <Diaporama block={block} voix={voix} />}
+
+      {slides.map((d, i) => {
+        const mots = paroleDe(d).split(/\s+/).filter(Boolean).length;
+        return (
+          <div key={d.id} className="space-y-2 rounded-lg border p-3">
+            <div className="flex items-center gap-1">
+              <span className="mr-1 shrink-0 text-xs font-semibold text-muted-foreground">
+                Diapositive {i + 1}
+              </span>
+              <span className="flex-1" />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                aria-label={`Monter la diapositive ${i + 1}`}
+                disabled={i === 0}
+                onClick={() => deplacer(i, -1)}
+              >
+                <ArrowUp className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                aria-label={`Descendre la diapositive ${i + 1}`}
+                disabled={i === slides.length - 1}
+                onClick={() => deplacer(i, 1)}
+              >
+                <ArrowDown className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                aria-label={`Retirer la diapositive ${i + 1}`}
+                disabled={slides.length <= 1}
+                onClick={() => onUpdate({ slides: slides.filter((_, j) => j !== i) })}
+              >
+                <Trash2 className="h-4 w-4 text-destructive" />
+              </Button>
+            </div>
+
+            <Input
+              value={d.title}
+              onChange={(e) => modifier(i, { title: e.target.value })}
+              placeholder="Titre affiché"
+            />
+
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-muted-foreground">
+                Points affichés — un par ligne, courts
+              </span>
+              <Textarea
+                value={d.points.join("\n")}
+                rows={Math.max(2, Math.min(5, d.points.length + 1))}
+                onChange={(e) => modifier(i, { points: e.target.value.split("\n") })}
+                // Les lignes vides sont gardées pendant la frappe — sans
+                // cela, appuyer sur Entrée ne créerait jamais de ligne — et
+                // retirées quand on quitte le champ.
+                onBlur={() =>
+                  modifier(i, { points: d.points.map((p) => p.trim()).filter(Boolean) })
+                }
+                placeholder={"Premier point\nDeuxième point"}
+              />
+            </label>
+
+            <label className="block space-y-1">
+              <span className="flex items-baseline justify-between gap-2 text-xs font-medium text-muted-foreground">
+                <span>Commentaire lu par la voix off</span>
+                <span className="font-normal tabular-nums">
+                  {mots} mot{mots > 1 ? "s" : ""} · ≈ {dureeLisible(dureeEstimee([d]))}
+                </span>
+              </span>
+              <Textarea
+                value={d.narration}
+                rows={3}
+                onChange={(e) => modifier(i, { narration: e.target.value })}
+                placeholder="Ce que la voix explique pendant que la diapositive est à l'écran. Laissé vide, elle lit le titre et les points."
+              />
+            </label>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {d.image && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={d.image} alt="" className="h-10 w-16 shrink-0 rounded border object-cover" />
+              )}
+              <Input
+                value={d.image?.startsWith("data:") ? "" : (d.image ?? "")}
+                onChange={(e) => modifier(i, { image: e.target.value || undefined })}
+                placeholder={
+                  d.image?.startsWith("data:")
+                    ? "Image importée"
+                    : "Illustration (optionnelle) — adresse de l'image"
+                }
+                className="min-w-0 flex-1 basis-48"
+              />
+              <UploadButton
+                accept="image/*"
+                label="Importer"
+                onFile={(url) => modifier(i, { image: url })}
+              />
+              <RegenererImageIA
+                urlActuelle={d.image || undefined}
+                legende={d.title}
+                onImage={(url) => modifier(i, { image: url })}
+              />
+              {d.image && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9"
+                  aria-label={`Retirer l'image de la diapositive ${i + 1}`}
+                  onClick={() => modifier(i, { image: undefined })}
+                >
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={slides.length >= MAX_DIAPOS}
+        onClick={() => onUpdate({ slides: [...slides, nouvelleDiapositive()] })}
+      >
+        <Plus className="h-3.5 w-3.5" /> Ajouter une diapositive
       </Button>
     </div>
   );

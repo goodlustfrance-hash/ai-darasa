@@ -6,6 +6,7 @@
   "author": "Software4u LLC <contact@software4u.cloud>",
   "description": "Plateforme de formation en ligne en marque blanche, avec generation de cours par intelligence artificielle.",
   "scripts": {
+    "test:generation": "node --test tests/generation.test.cjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

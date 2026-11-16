@@ -49,7 +49,9 @@ export function blocsParlants(course: Course): { cle: string; texte: string }[] 
   course.modules.forEach((mod, mi) => {
     mod.lessons.forEach((les, li) => {
       les.blocks.forEach((bloc, bi) => {
-        if (!bloc.voice) return;
+        // Un diaporama parle toujours : son commentaire est sa raison
+        // d'être, il n'attend pas qu'on coche la voix sur le bloc.
+        if (!bloc.voice && bloc.type !== "diaporama") return;
         const texte = texteVoix(bloc).trim();
         if (!texte) return;
         sortie.push({ cle: cleAudio(mi, li, bi), texte });

@@ -76,7 +76,46 @@ export function blockSpeechText(block: LessonBlock): string | null {
       );
     case "code":
       return null; // on ne lit pas le code à voix haute
+    case "diaporama":
+      // Le diaporama a son propre lecteur, qui enchaîne les diapositives au
+      // rythme de la voix : lui poser en plus le bouton « Écouter » des
+      // blocs ferait deux commandes pour la même parole.
+      return null;
   }
+}
+
+// ============================================================
+// Une seule voix à la fois.
+//
+// Le lecteur de cours et chaque diaporama ont leur propre moteur. Sans
+// arbitre, lancer un diaporama pendant qu'un paragraphe est lu superposait
+// les deux voix — et rien, dans aucun des deux, ne savait que l'autre
+// parlait.
+//
+// Celui qui prend la parole coupe celui qui l'avait, et le prévient pour
+// qu'il remette ses boutons à l'état « arrêté ».
+// ============================================================
+
+export interface Orateur {
+  stop: () => void;
+  /** Appelé quand un AUTRE orateur lui a pris la parole. */
+  interrompu?: () => void;
+}
+
+let orateurActuel: Orateur | null = null;
+
+export function prendreLaParole(orateur: Orateur): void {
+  if (orateurActuel && orateurActuel !== orateur) {
+    const precedent = orateurActuel;
+    orateurActuel = null;
+    precedent.stop();
+    precedent.interrompu?.();
+  }
+  orateurActuel = orateur;
+}
+
+export function rendreLaParole(orateur: Orateur): void {
+  if (orateurActuel === orateur) orateurActuel = null;
 }
 
 /**
@@ -175,11 +214,20 @@ export function createSpeech(settings: CourseVoiceSettings): SpeechController {
 
 const audioCache = new Map<string, string>();
 
-async function fetchNeuralAudio(
+/**
+ * Extrait audio d'un texte, sous forme d'adresse lisible par `<audio>`.
+ *
+ * Exportée pour le diaporama, qui tient son propre élément audio : il a
+ * besoin de la position de lecture pour faire avancer sa barre et ses
+ * sous-titres, ce que la file d'attente ci-dessous ne laisse pas voir.
+ */
+export async function fetchNeuralAudio(
   text: string,
   settings: CourseVoiceSettings
 ): Promise<string> {
-  const key = `${settings.voice_id}|${settings.rate}|${settings.pitch}|${text.slice(0, 200)}`;
+  // La longueur entre dans la clé : deux commentaires qui commencent par
+  // les mêmes deux cents caractères ne doivent pas partager leur audio.
+  const key = `${settings.voice_id}|${settings.rate}|${settings.pitch}|${text.length}|${text.slice(0, 200)}`;
   const cached = audioCache.get(key);
   if (cached) return cached;
 

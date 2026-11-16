@@ -4,6 +4,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Loader2, Sparkles, Wand2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { rangerImage } from "@/lib/media-upload";
 
 // ============================================================
 // Régénérer une partie du cours avec l'IA de son choix.
@@ -29,6 +30,7 @@ export type CibleIA =
   | "accordeon"
   | "chiffres"
   | "quiz"
+  | "diaporama"
   | "image_prompt";
 
 export interface ContexteIA {
@@ -45,6 +47,7 @@ export interface ResultatIA {
   accordeon?: { titre: string; contenu: string }[];
   chiffres?: { icone?: string; valeur: string; unite?: string; libelle: string }[];
   quiz?: { question: string; options: string[]; correct_index: number; explanation: string }[];
+  diaporama?: { titre: string; points: string[]; narration: string; image_prompt?: string }[];
 }
 
 interface Fournisseur {
@@ -97,6 +100,7 @@ const EXEMPLES: Record<CibleIA, string> = {
   accordeon: "une fiche par métier, deux phrases chacune",
   chiffres: "les chiffres du support, pas d'estimation",
   quiz: "des questions plus difficiles, sur les cas limites",
+  diaporama: "cinq diapositives, ton plus direct, un exemple concret",
   image_prompt: "un schéma d'organisation vu de dessus",
 };
 
@@ -468,7 +472,10 @@ export function RegenererImageIA({
       const data = await res.json();
       if (!res.ok || !data.image) throw new Error(data.error ?? "Image non produite.");
 
-      onImage(data.image as string);
+      // Rangée comme un fichier importé : le bloc n'en garde que l'adresse.
+      // Posée encodée, chaque image retouchée ajoutait un à deux mégaoctets
+      // au cours, renvoyés en entier à chaque enregistrement.
+      onImage(await rangerImage(data.image as string, legende || consigne.trim() || "illustration"));
       setVia(
         data.choixRespecte === false
           ? `Produit par ${data.fournisseur} — l'IA demandée n'a pas abouti.`

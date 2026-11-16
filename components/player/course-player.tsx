@@ -30,6 +30,7 @@ import {
   DEFAULT_VOICE_SETTINGS,
   blockSpeechText,
   createSpeechEngine,
+  prendreLaParole,
 } from "@/lib/speech";
 import type { SpeechController } from "@/lib/speech";
 import {
@@ -136,6 +137,15 @@ export function CoursePlayer({
     const engine = createSpeechEngine(voiceSettings);
     engineRef.current = engine;
     setActiveBlockId(blockId);
+    // Un diaporama en cours de lecture se tait, et réciproquement : deux
+    // voix superposées ne s'écoutent ni l'une ni l'autre.
+    prendreLaParole({
+      stop: () => engine.stop(),
+      interrompu: () => {
+        if (engineRef.current === engine) engineRef.current = null;
+        setActiveBlockId((actuel) => (actuel === blockId ? null : actuel));
+      },
+    });
 
     engine.speak([text], (idx) => {
       if (idx < 0) setActiveBlockId(null);
@@ -476,6 +486,7 @@ export function CoursePlayer({
 
                     <LessonContent
                       blocks={lesson.blocks}
+                      voix={voiceSettings}
                       activeBlockId={activeBlockId}
                       onPlayBlock={hasVoiceBlocks ? playBlock : undefined}
                       onQuizComplete={enregistrerQuiz}

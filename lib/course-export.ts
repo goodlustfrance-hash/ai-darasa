@@ -12,6 +12,7 @@ import { rayon, toutesLesImages } from "./medias-bloc";
 import { genererAudioExport, type AvancementAudio } from "./export-audio";
 import { cleAudio } from "./export-voix";
 import { sourceDiapos } from "./slides";
+import { paroleDuDiaporama } from "./diaporama";
 
 // ============================================================
 // Export du cours en page HTML autonome (un seul fichier).
@@ -75,6 +76,8 @@ function renderBlock(block: LessonBlock, cle = "", origineExport = ""): string {
       // Même traduction que dans le lecteur : un lien de partage FlexClip,
       // Vimeo ou Loom devient son adresse d'intégration. Sans cela, l'export
       // affichait un cadre vide là où la plateforme montrait la vidéo.
+      // Emplacement laissé à compléter par le formateur : rien à montrer.
+      if (!block.url.trim()) return "";
       const source = sourceVideo(block.url);
       return `<div class="blk frame" style="border-radius:${rayon(block.arrondi)}px">${
         source.kind === "fichier"
@@ -170,6 +173,38 @@ function renderBlock(block: LessonBlock, cle = "", origineExport = ""): string {
       return `<div class="blk kpi" style="--kpi-cols:${block.columns ?? 2}${
         styleAttr ? `;${blockStyleToInline(block.style)}` : ""
       }"${voiceAttr} data-speech="${esc(lu)}">${cartes}</div>`;
+    }
+    case "diaporama": {
+      // Dans un export, le diaporama n'est pas animé : ses diapositives se
+      // suivent, fixes, et la voix lit tout le commentaire d'une traite.
+      //
+      // C'est un choix, pas une paresse. Le lecteur exporté tient dans un
+      // seul fichier sans dépendance, lu hors ligne et dans des LMS qui
+      // filtrent les scripts ; y loger un second lecteur synchronisé pour ce
+      // seul bloc doublerait ce qui peut y casser. Rien n'est perdu : chaque
+      // diapositive, son image et son commentaire sont là.
+      if (!block.slides.length) return "";
+      const diapos = block.slides
+        .map(
+          (d, i) => `<section class="dia">
+            <div class="dia-n">${i + 1} / ${block.slides.length}</div>
+            <div class="dia-corps">
+              <div class="dia-txt">
+                <h4>${esc(d.title)}</h4>
+                ${d.points.length ? `<ul>${d.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
+              </div>
+              ${d.image ? `<img src="${esc(d.image)}" alt="" loading="lazy" />` : ""}
+            </div>
+            ${d.narration.trim() ? `<p class="dia-voix">${esc(d.narration)}</p>` : ""}
+          </section>`
+        )
+        .join("");
+      // Toujours parlant, coché ou non : le commentaire est sa raison d'être.
+      const voix = ` data-voice="1"${cle ? ` data-audio="${cle}"` : ""}`;
+      return `<div class="blk dias"${voix} data-speech="${esc(paroleDuDiaporama(block.slides))}">
+        ${block.title ? `<div class="dias-titre">${esc(block.title)}</div>` : ""}
+        ${diapos}
+      </div>`;
     }
     case "quiz":
       return `<div class="blk quiz" data-quiz='${JSON.stringify(block.questions).replace(/'/g, "&#39;")}'>
@@ -377,6 +412,17 @@ export function buildStandaloneHtml(
   .kpi-val{margin:0;font-size:1.9rem;font-weight:700;letter-spacing:-.02em}
   .kpi-suf{font-size:1rem;font-weight:500;color:var(--muted);margin-left:.25rem}
   .kpi-lab{margin:.25rem 0 0;font-size:.85rem;color:var(--muted)}
+  .dias{display:grid;gap:.75rem}
+  .dias-titre{font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--primary)}
+  .dia{border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--card)}
+  .dia-n{padding:.5rem 1.25rem 0;font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+  .dia-corps{display:flex;gap:1.25rem;align-items:center;padding:.5rem 1.25rem 1.1rem;flex-wrap:wrap}
+  .dia-txt{flex:1 1 16rem;min-width:0}
+  .dia-txt h4{margin:0 0 .5rem;font-size:1.2rem;line-height:1.25}
+  .dia-txt ul{margin:0;padding-left:1.15rem}
+  .dia-txt li{margin:.25rem 0}
+  .dia-corps img{flex:0 1 15rem;max-width:100%;border-radius:10px;aspect-ratio:16/10;object-fit:cover}
+  .dia-voix{margin:0;padding:.8rem 1.25rem;border-top:1px solid var(--border);font-size:.88rem;line-height:1.55;color:var(--muted);background:color-mix(in srgb,var(--fg) 3%,transparent)}
   .quiz{border:2px solid color-mix(in srgb,var(--primary) 30%,transparent);border-radius:14px;padding:1.5rem;background:var(--card)}
   .quiz h3{margin:0 0 1rem;font-size:1.1rem}
   .q{margin-bottom:1.25rem}

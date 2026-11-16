@@ -1,5 +1,6 @@
 import { enTexte } from "./normaliser-blocs";
 import type { LessonBlock } from "./types";
+import { paroleDuDiaporama } from "./diaporama";
 
 // ============================================================
 // Ce que la voix off dit, et sous quelle clé on le range.
@@ -22,6 +23,10 @@ export function texteVoix(block: LessonBlock): string {
       return enTexte(block.content);
     case "image":
       return block.caption ?? "";
+    case "diaporama":
+      // Tout le commentaire d'une traite : dans un export, le diaporama est
+      // une suite de diapositives fixes, lues à la file par la même voix.
+      return paroleDuDiaporama(block.slides);
     default:
       return "";
   }

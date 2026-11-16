@@ -6,6 +6,15 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "ai-darasa-demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "process.env.DATABASE_URL='';process.argv=[process.argv[0],'next','dev','-p','3100'];require('./node_modules/next/dist/bin/next')"
+      ],
+      "port": 3100
     }
   ]
 }

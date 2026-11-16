@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { origineCanonique } from "@/lib/origine";
 import { sourceDiapos } from "@/lib/slides";
-import type { LessonBlock, QuizBlock } from "@/lib/types";
+import type { CourseVoiceSettings, LessonBlock, QuizBlock } from "@/lib/types";
+import { Diaporama } from "@/components/player/diaporama";
 import { blockMarginStyle, blockStyleToCss } from "@/lib/block-style";
 import { blockSpeechText } from "@/lib/speech";
 import { sanitizeHtml } from "@/lib/sanitize";
@@ -28,8 +29,11 @@ export function LessonContent({
   speakingBlockId,
   activeBlockId,
   onPlayBlock,
+  voix,
 }: {
   blocks: LessonBlock[];
+  /** Réglages de voix du cours, pour les diaporamas commentés. */
+  voix?: CourseVoiceSettings;
   /** Le bloc est identifie : un cours compte plusieurs quiz, et refaire
    *  l'un d'eux doit remplacer SON resultat, pas s'ajouter aux autres. */
   onQuizComplete?: (blocId: string, justes: number, total: number) => void;
@@ -55,6 +59,7 @@ export function LessonContent({
           >
             <BlockView
               block={block}
+              voix={voix}
               onQuizComplete={onQuizComplete}
               isPlaying={isPlaying}
               onPlayBlock={speechText && block.voice && onPlayBlock
@@ -108,8 +113,10 @@ function BlockView({
   onQuizComplete,
   isPlaying = false,
   onPlayBlock,
+  voix,
 }: {
   block: LessonBlock;
+  voix?: CourseVoiceSettings;
   /** Le bloc est identifie : un cours compte plusieurs quiz, et refaire
    *  l'un d'eux doit remplacer SON resultat, pas s'ajouter aux autres. */
   onQuizComplete?: (blocId: string, justes: number, total: number) => void;
@@ -277,6 +284,10 @@ function BlockView({
       // Une adresse de PARTAGE n'est pas une adresse d'intégration : la
       // traduction vit dans lib/video.ts, qui connaît YouTube, Vimeo,
       // FlexClip, Loom, Dailymotion et Google Drive.
+      // Emplacement laissé à compléter par le formateur — la génération en
+      // pose un quand elle n'a pas pu retrouver de vidéo. L'étudiant n'a
+      // rien à voir d'un cadre vide.
+      if (!block.url.trim()) return null;
       const source = sourceVideo(block.url);
       const videoStyle: React.CSSProperties = {
         borderRadius: rayon(block.arrondi),
@@ -407,6 +418,13 @@ function BlockView({
               </div>
             ))}
           </div>
+        </div>
+      );
+    case "diaporama":
+      if (!block.slides.length) return null;
+      return (
+        <div className="mx-auto max-w-4xl">
+          <Diaporama block={block} voix={voix} />
         </div>
       );
     case "quiz":

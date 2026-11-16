@@ -2,6 +2,7 @@ import { generateCourseJson } from "@/lib/ai-parsers/generate-json";
 import { exigerAccesGeneration, TropDAppels } from "@/lib/ai-parsers/garde-generation";
 import { AuthError } from "@/lib/auth";
 import { enTexte } from "@/lib/normaliser-blocs";
+import { assainirDiaporama, type DiapoIA } from "@/lib/diaporama";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -54,6 +55,18 @@ const CIBLES = {
     consigne:
       "Produis 2 à 4 questions à choix multiples, 4 options chacune, avec une explication détaillée de la bonne réponse.",
   },
+  diaporama: {
+    champs: `"diaporama": [{ "titre": "…", "points": ["…", "…"], "narration": "…", "image_prompt": "" }]`,
+    consigne: `Transforme la leçon en DIAPORAMA COMMENTÉ : une présentation de 4 à 6 diapositives, lue par une voix off, que l'apprenant regarde comme une courte vidéo avant de lire le détail.
+
+Pour CHAQUE diapositive :
+- "titre" : 3 à 8 mots, sans point final.
+- "points" : 2 à 4 points AFFICHÉS à l'écran, de 12 mots au plus chacun. Des repères, pas des phrases complètes.
+- "narration" : ce que la voix DIT pendant la diapositive — 45 à 80 mots, en phrases complètes, sur un ton oral et direct. Elle EXPLIQUE les points, elle ne les relit pas mot pour mot. Aucun balisage, aucune liste, aucun sigle non prononçable, aucune formule du type « sur cette diapositive » ou « passons à la suite ».
+- "image_prompt" : consigne EN ANGLAIS pour une illustration, UNIQUEMENT sur les deux diapositives au plus dont le propos est réellement visuel (un lieu, un équipement, un geste, un schéma). Chaîne vide partout ailleurs. Jamais de texte dans l'image.
+
+Progression : la première diapositive pose l'enjeu — pourquoi cette leçon compte pour l'apprenant ; les suivantes déroulent les idées dans l'ordre de la leçon ; la dernière s'intitule « À retenir » et reprend les trois points essentiels.`,
+  },
   image_prompt: {
     champs: `"texte": "English prompt for an educational illustration"`,
     consigne:
@@ -69,6 +82,7 @@ interface Reponse {
   accordeon?: { titre: string; contenu: string }[];
   chiffres?: { icone?: string; valeur: string; unite?: string; libelle: string }[];
   quiz?: { question: string; options: string[]; correct_index: number; explanation: string }[];
+  diaporama?: DiapoIA[];
 }
 
 const LIMITE_CONTEXTE = 6_000;
@@ -194,7 +208,13 @@ ${matiere}
         .slice(0, 6);
     }
 
+    if (brut.diaporama != null) {
+      const diapos = assainirDiaporama(brut.diaporama);
+      if (diapos.length) resultat.diaporama = diapos;
+    }
+
     const aQuelqueChose =
+      Boolean(resultat.diaporama?.length) ||
       Boolean(resultat.texte) ||
       Boolean(resultat.citation) ||
       Boolean(resultat.accordeon?.length) ||

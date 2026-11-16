@@ -39,7 +39,8 @@ export type BlockType =
   | "slides"
   | "quote"
   | "accordion"
-  | "kpi";
+  | "kpi"
+  | "diaporama";
 
 /** Mise en forme appliquée à un bloc par le créateur du cours. */
 export interface BlockStyle {
@@ -226,6 +227,45 @@ export interface KpiBlock extends BaseBlock {
   columns?: 2 | 3 | 4;
 }
 
+/** Une diapositive d'un diaporama commenté. */
+export interface Diapositive {
+  id: string;
+  title: string;
+  /**
+   * Ce qui s'affiche à l'écran : quelques points courts.
+   *
+   * Ils ne sont PAS le commentaire. Une diapositive qui affiche mot pour mot
+   * ce que la voix dit oblige à lire et à écouter la même phrase à deux
+   * vitesses différentes — on ne retient ni l'une ni l'autre.
+   */
+  points: string[];
+  /** Ce que la voix dit pendant que la diapositive est à l'écran. */
+  narration: string;
+  /** Illustration facultative (fichier importé ou adresse). */
+  image?: string;
+}
+
+/**
+ * Diaporama commenté.
+ *
+ * C'est la « vidéo » d'une leçon, sous une forme que le formateur peut
+ * encore corriger : chaque diapositive garde son titre, ses points et son
+ * commentaire en clair. Une vidéo rendue, elle, se refait en entier pour
+ * une virgule.
+ *
+ * La voix n'est pas un fichier attaché : elle est synthétisée à la lecture
+ * à partir de `narration`, avec la voix réglée sur le cours. Changer une
+ * phrase suffit donc à changer ce qui est dit.
+ *
+ * À ne pas confondre avec `SlidesBlock`, qui AFFICHE un support existant
+ * (PowerPoint, PDF, Canva) sans rien savoir de son contenu.
+ */
+export interface DiaporamaBlock extends BaseBlock {
+  type: "diaporama";
+  title?: string;
+  slides: Diapositive[];
+}
+
 export type LessonBlock =
   | TextBlock
   | HeadingBlock
@@ -238,7 +278,8 @@ export type LessonBlock =
   | SlidesBlock
   | QuoteBlock
   | AccordionBlock
-  | KpiBlock;
+  | KpiBlock
+  | DiaporamaBlock;
 
 // ---- Entités de cours ----
 
@@ -451,6 +492,15 @@ export interface AIGeneratedCourse {
       besoin_video?: boolean;
       /** Requête de recherche YouTube pour une vidéo pertinente */
       video_search?: string;
+      /**
+       * Vidéo réellement retrouvée pour `video_search` (adresse de partage).
+       *
+       * Absente quand la recherche n'a pas pu être résolue : le bloc est
+       * alors laissé à compléter par le formateur plutôt que rempli d'un
+       * cadre qui n'affiche rien.
+       */
+      video_url?: string;
+      video_titre?: string;
       /** Ids des médias fournis par le formateur à placer dans cette leçon */
       media_ids?: string[];
       /**
@@ -462,6 +512,19 @@ export interface AIGeneratedCourse {
       citation?: { texte: string; auteur?: string; role?: string };
       accordeon?: { titre: string; contenu: string }[];
       chiffres?: { icone?: string; valeur: string; unite?: string; libelle: string }[];
+      /**
+       * Diaporama commenté résumant la leçon. Produit par un appel à part,
+       * après la rédaction : s'il échoue, la leçon reste entière.
+       */
+      diaporama?: {
+        titre: string;
+        points: string[];
+        narration: string;
+        /** Consigne d'illustration EN ANGLAIS, pour deux diapositives au plus */
+        image_prompt?: string;
+        /** Illustration réellement produite */
+        image_url?: string;
+      }[];
       exercise?: string;
       quiz?: {
         question: string;

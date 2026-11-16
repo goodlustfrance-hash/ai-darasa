@@ -26,6 +26,7 @@ import { PageTransition } from "@/components/animations";
 import { useBranding } from "@/components/branding-provider";
 import { BlockEditor, UploadButton } from "@/components/builder/block-editor";
 import { RegenererIA, type ContexteIA, type ResultatIA } from "@/components/builder/regenerer-ia";
+import { versDiapositives } from "@/lib/diaporama";
 import { contientBalisage, versHtml, versTextePlat } from "@/lib/texte-riche";
 import { CourseAppearance } from "@/components/builder/course-appearance";
 import { downloadCourseHtml } from "@/lib/course-export";
@@ -165,6 +166,44 @@ export default function CourseEditorPage() {
     blocs.splice(position < 0 ? blocs.length : Math.min(position, blocs.length), 0, nouveau);
 
     updateLesson(selectedLesson.id, { blocks: blocs, text_content: nouveau.content });
+  }
+
+  /**
+   * Créer — ou refaire — le diaporama commenté de la leçon.
+   *
+   * Les cours écrits avant cette fonction, et les leçons rédigées à la main,
+   * n'en ont pas : ce bouton le leur donne à partir du texte déjà en place.
+   * S'il en existe un, ses diapositives sont remplacées mais leurs images
+   * gardées, pour ne pas faire payer au formateur une simple réécriture.
+   */
+  function appliquerDiaporamaLecon(r: ResultatIA) {
+    if (!selectedLesson || !r.diaporama?.length) return;
+    const blocs: LessonBlock[] = [...selectedLesson.blocks];
+    const existant = blocs.findIndex((b) => b.type === "diaporama");
+    const slides = versDiapositives(r.diaporama);
+
+    if (existant >= 0) {
+      const ancien = blocs[existant];
+      const anciennes = ancien.type === "diaporama" ? ancien.slides : [];
+      blocs[existant] = {
+        ...ancien,
+        type: "diaporama",
+        slides: slides.map((d, i) => ({
+          ...d,
+          ...(anciennes[i]?.image ? { image: anciennes[i].image } : {}),
+        })),
+      } as LessonBlock;
+    } else {
+      // Juste sous le titre de la leçon : le diaporama l'introduit.
+      const position = blocs[0]?.type === "heading" ? 1 : 0;
+      blocs.splice(position, 0, {
+        id: `blk-${Date.now()}`,
+        type: "diaporama",
+        title: "L'essentiel en images",
+        slides,
+      });
+    }
+    updateLesson(selectedLesson.id, { blocks: blocs });
   }
 
   function updateCourse(updater: (c: Course) => Course) {
@@ -721,6 +760,20 @@ export default function CourseEditorPage() {
                     className="ml-auto h-9 rounded-md border px-3"
                   />
                 )}
+                {/* Sans texte, il n'y a rien à mettre en diapositives. */}
+                {contexteIA?.matiere && (
+                  <RegenererIA
+                    cible="diaporama"
+                    contexte={contexteIA}
+                    libelle={
+                      selectedLesson.blocks.some((b) => b.type === "diaporama")
+                        ? "Refaire le diaporama"
+                        : "Créer le diaporama commenté"
+                    }
+                    onResultat={appliquerDiaporamaLecon}
+                    className="h-9 rounded-md border px-3"
+                  />
+                )}
                 <Button
                   variant="outline"
                   size="sm"
@@ -749,6 +802,7 @@ export default function CourseEditorPage() {
               <BlockEditor
                 blocks={selectedLesson.blocks}
                 contexte={contexteIA}
+                voix={course?.voice}
                 onChange={(blocks) => updateLesson(selectedLesson.id, { blocks })}
               />
             </>

@@ -1,8 +1,9 @@
 "use client";
 
 import { demoCourses } from "./demo-data";
-import type { AIGeneratedCourse, Course, LessonBlock } from "./types";
+import type { AIGeneratedCourse, Course, CourseVoiceSettings, LessonBlock } from "./types";
 import { enTexte } from "./normaliser-blocs";
+import { versDiapositives } from "./diaporama";
 import { contientBalisage, versHtml, versTextePlat } from "./texte-riche";
 
 // ============================================================
@@ -60,13 +61,19 @@ function uid(prefix: string) {
   return `${prefix}-${Date.now()}-${counter}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-/**
- * Image générée par IA (service gratuit Pollinations, sans clé API)
- * à partir du prompt anglais fourni par Gemini.
- */
-function aiImageUrl(prompt: string, width = 1280, height = 720): string {
-  return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=${width}&height=${height}&nologo=true`;
-}
+// Il n'y a plus d'image « de repli » fabriquée à l'affichage.
+//
+// Sans clé d'images, chaque illustration était une adresse du service gratuit
+// Pollinations, que le navigateur de CHAQUE étudiant appelait à CHAQUE
+// ouverture de la leçon. Mesuré le 16 novembre 2026 : ce service n'accorde
+// plus qu'une image toutes les 45 secondes par adresse IP, et répond sinon
+// 402 — ou, dans un navigateur, une affiche « At its limit right now ». Une
+// leçon avec une couverture, une illustration et deux diapositives imagées
+// en demandait quatre d'un coup : trois arrivaient cassées, chez tous les
+// apprenants, sans que le formateur ne voie rien depuis son poste.
+//
+// Une illustration existe donc si elle a été PRODUITE et rangée ; sinon la
+// leçon s'en passe, ce qui vaut mieux qu'un cadre cassé.
 
 type LeconIA = AIGeneratedCourse["modules"][number]["lessons"][number];
 
@@ -78,11 +85,8 @@ type LeconIA = AIGeneratedCourse["modules"][number]["lessons"][number];
  * fourni valait demande — pour ne pas dépouiller un cours déjà produit.
  */
 function veutImage(lesson: LeconIA): boolean {
-  if (lesson.image_url) return true;
-  if (typeof lesson.besoin_image === "boolean") {
-    return lesson.besoin_image && Boolean(lesson.image_prompt);
-  }
-  return Boolean(lesson.image_prompt);
+  // Seule une image réellement produite compte : voir la note plus haut.
+  return Boolean(lesson.image_url);
 }
 
 /** Même raisonnement pour la vidéo. */
@@ -93,9 +97,17 @@ function veutVideo(lesson: LeconIA): boolean {
   return Boolean(lesson.video_search);
 }
 
-/** Lecteur YouTube intégré affichant les résultats d'une recherche. */
-function youtubeSearchEmbed(query: string): string {
-  return `https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(query)}`;
+/** Options d'assemblage d'un cours généré. */
+export interface OptionsAssemblage {
+  /**
+   * Voix off du cours. Renseignée, elle est ACTIVÉE d'emblée : réglages
+   * posés sur le cours, lecture proposée sur chaque texte.
+   *
+   * Un cours généré sortait muet. La voix existait, mais il fallait la
+   * découvrir dans l'onglet Apparence puis l'activer bloc par bloc — sur un
+   * cours de quinze leçons, une trentaine de clics que personne ne faisait.
+   */
+  voix?: Pick<CourseVoiceSettings, "lang" | "voice_id"> | null;
 }
 
 /** Convertit la sortie JSON de Gemini en entité Course complète (blocs inclus).
@@ -104,8 +116,10 @@ function youtubeSearchEmbed(query: string): string {
 export function aiCourseToEntity(
   ai: AIGeneratedCourse,
   orgId = "org-acme",
-  userMedia: import("./types").UserMedia[] = []
+  userMedia: import("./types").UserMedia[] = [],
+  options: OptionsAssemblage = {}
 ): Course {
+  const avecVoix = Boolean(options.voix);
   const mediaById = new Map(userMedia.map((m) => [m.id, m]));
   const courseId = uid("course");
   const gradients = [
@@ -133,11 +147,25 @@ export function aiCourseToEntity(
     // Couverture générée par IA si Gemini a fourni un prompt, sinon photo par défaut
     // La couverture produite par le routeur prime ; sans clé d'images, le
     // service gratuit prend le relais, et à défaut une photo de la banque.
-    cover_image:
-      ai.cover_image_url ||
-      (ai.cover_image_prompt ? aiImageUrl(ai.cover_image_prompt, 1200, 640) : covers[pick]),
+    cover_image: ai.cover_image_url || covers[pick],
     is_published: false,
     created_at: new Date().toISOString(),
+    ...(options.voix
+      ? {
+          voice: {
+            enabled: true,
+            lang: options.voix.lang,
+            voice_id: options.voix.voice_id,
+            rate: 1,
+            pitch: 1,
+            // Jamais de lecture automatique : un cours qui se met à parler
+            // tout seul à l'ouverture, au bureau ou dans un train, est la
+            // première raison pour laquelle on coupe le son pour de bon.
+            autoplay: false,
+            engine: "neural" as const,
+          },
+        }
+      : {}),
     modules: ai.modules.map((mod, mi) => {
       const moduleId = uid("mod");
       return {
@@ -149,6 +177,18 @@ export function aiCourseToEntity(
           const blocks: LessonBlock[] = [
             { id: uid("blk"), type: "heading", content: lesson.title, level: 1 },
           ];
+
+          // Le diaporama commenté ouvre la leçon : deux minutes de vue
+          // d'ensemble, écoutées, avant le détail à lire. Placé après le
+          // texte il ne servirait plus qu'à répéter ce qu'on vient de lire.
+          if (lesson.diaporama?.length) {
+            blocks.push({
+              id: uid("blk"),
+              type: "diaporama",
+              title: "L'essentiel en images",
+              slides: versDiapositives(lesson.diaporama),
+            });
+          }
 
           // 1) Médias du formateur affectés à cette leçon par l'IA
           const assigned = (lesson.media_ids ?? [])
@@ -176,9 +216,7 @@ export function aiCourseToEntity(
             blocks.push({
               id: uid("blk"),
               type: "image",
-              // L'illustration produite par le routeur prime ; sans clé
-              // d'images, on retombe sur le service gratuit.
-              url: lesson.image_url || aiImageUrl(lesson.image_prompt ?? lesson.title),
+              url: lesson.image_url ?? "",
               caption: lesson.image_caption ?? "",
             });
           }
@@ -195,8 +233,9 @@ export function aiCourseToEntity(
                   type: "text",
                   content: versTextePlat(brut),
                   html: versHtml(brut),
+                  ...(avecVoix ? { voice: true } : {}),
                 }
-              : { id: uid("blk"), type: "text", content: brut }
+              : { id: uid("blk"), type: "text", content: brut, ...(avecVoix ? { voice: true } : {}) }
           );
 
           // 3) Vidéos du formateur, sinon recherche YouTube suggérée par l'IA
@@ -211,12 +250,21 @@ export function aiCourseToEntity(
             }
           }
           if (!hasUserVideo && veutVideo(lesson)) {
+            // Une vidéo RETROUVÉE, ou un emplacement à compléter.
+            //
+            // La requête était posée dans un lecteur YouTube en mode
+            // « recherche », retiré par YouTube en 2020 : chaque bloc vidéo
+            // généré affichait « Cette vidéo n'est pas disponible ». Sans
+            // adresse résolue, le bloc reste vide — le lecteur ne l'affiche
+            // pas à l'étudiant, l'éditeur le montre au formateur avec la
+            // requête à lancer.
             blocks.push({
               id: uid("blk"),
               type: "video",
-              // `veutVideo` a déjà vérifié la présence de la requête.
-              url: youtubeSearchEmbed(lesson.video_search ?? lesson.title),
-              title: `Vidéo — ${lesson.video_search ?? lesson.title}`,
+              url: lesson.video_url ?? "",
+              title: lesson.video_url
+                ? lesson.video_titre || `Vidéo — ${lesson.video_search}`
+                : `À choisir — ${lesson.video_search ?? lesson.title}`,
             });
           }
 
@@ -275,8 +323,14 @@ export function aiCourseToEntity(
             const exo = enTexte(lesson.exercise);
             blocks.push(
               contientBalisage(exo)
-                ? { id: uid("blk"), type: "text", content: versTextePlat(exo), html: versHtml(exo) }
-                : { id: uid("blk"), type: "text", content: exo }
+              ? {
+                  id: uid("blk"),
+                  type: "text",
+                  content: versTextePlat(exo),
+                  html: versHtml(exo),
+                  ...(avecVoix ? { voice: true } : {}),
+                }
+              : { id: uid("blk"), type: "text", content: exo, ...(avecVoix ? { voice: true } : {}) }
             );
           }
           if (lesson.quiz?.length) {

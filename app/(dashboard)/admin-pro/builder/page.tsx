@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
+  Check,
   FileText,
   FileUp,
   Globe,
@@ -28,7 +29,10 @@ import { purgerClesNavigateur } from "@/lib/api-keys-store";
 import { getActiveOrg, setActiveOrg, useRole } from "@/lib/role";
 import { loadOrgs } from "@/lib/org-store";
 import { aiCourseToEntity } from "@/lib/course-store";
-import { illustrer } from "@/lib/ai-parsers/illustrer";
+import { illustrer, trouverVideos } from "@/lib/ai-parsers/illustrer";
+import { assainirDiaporama } from "@/lib/diaporama";
+import { assemblerCours } from "@/lib/ai-parsers/assembler";
+import { VOICE_LANGS, voicesForLang, voixParDefaut, type VoiceLang } from "@/lib/voices";
 import { createCourse } from "@/lib/course-service";
 import type { AIGeneratedCourse, Organization, UserMedia } from "@/lib/types";
 
@@ -52,6 +56,40 @@ const SOURCE_ICON: Record<SourceTab, typeof Type> = {
   video: Video,
 };
 
+/** Une option de production : une vraie case, avec ce qu'elle coûte. */
+function ChoixProduction({
+  coche,
+  onChange,
+  titre,
+  detail,
+}: {
+  coche: boolean;
+  onChange: (v: boolean) => void;
+  titre: string;
+  detail: string;
+}) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3">
+      <input
+        type="checkbox"
+        checked={coche}
+        onChange={(e) => onChange(e.target.checked)}
+        className="peer sr-only"
+      />
+      <span
+        aria-hidden
+        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border border-input transition-colors peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2"
+      >
+        {coche && <Check className="h-3.5 w-3.5 text-primary-foreground" />}
+      </span>
+      <span className="min-w-0">
+        <span className="block text-sm font-medium">{titre}</span>
+        <span className="block text-xs text-muted-foreground">{detail}</span>
+      </span>
+    </label>
+  );
+}
+
 export default function BuilderPage() {
   const router = useRouter();
   const [tab, setTab] = React.useState<SourceTab>("text");
@@ -67,6 +105,16 @@ export default function BuilderPage() {
   const [result, setResult] = React.useState<AIGeneratedCourse | null>(null);
   const [isDemoResult, setIsDemoResult] = React.useState(false);
   const [progress, setProgress] = React.useState<{ done: number; total: number; label: string } | null>(null);
+
+  // ── Ce que la génération produit en plus du texte ──────────────────────
+  // Tout est coché d'emblée : un cours qui sort complet se retouche plus
+  // vite qu'un cours qui sort nu et qu'il faut habiller leçon par leçon.
+  const [avecDiaporama, setAvecDiaporama] = React.useState(true);
+  const [avecVoix, setAvecVoix] = React.useState(true);
+  const [langueVoix, setLangueVoix] = React.useState<VoiceLang>("fr");
+  const [voixId, setVoixId] = React.useState(voixParDefaut("fr"));
+  /** Ce que la dernière génération n'a pas pu produire, dit sans détour. */
+  const [bilan, setBilan] = React.useState<string[]>([]);
 
   const role = useRole();
   const [orgId, setOrgId] = React.useState("org-acme");
@@ -173,8 +221,10 @@ export default function BuilderPage() {
   async function generate() {
     setError(null);
     setResult(null);
+    setBilan([]);
     setGenerating(true);
     setProgress(null);
+    const manques: string[] = [];
     try {
       // L'IA ne reçoit que le manifeste (id, type, description) — jamais les
       // fichiers eux-mêmes : les URLs sont réinjectées localement après coup.
@@ -366,6 +416,52 @@ export default function BuilderPage() {
             throw new Error(`${lastError} — leçon « ${job.les.title} »`);
           }
 
+          // Diaporama commenté — demandé À PART, une fois le texte écrit.
+          //
+          // Le loger dans l'appel de rédaction aurait allongé la réponse la
+          // plus lente de toute la génération, celle qui frôle déjà la
+          // limite de 60 s sur les gros modèles. Séparé, il travaille sur le
+          // texte de la leçon plutôt que sur le support entier, et son échec
+          // ne coûte rien : la leçon est déjà là.
+          if (avecDiaporama) {
+            setProgress({
+              done: completed,
+              total,
+              label: `${completed} / ${total} leçons rédigées — diaporama de « ${job.les.title.slice(0, 50)} »`,
+            });
+            for (let essai = 0; essai < 2 && !lesson.diaporama; essai++) {
+              try {
+                const res = await fetch("/api/ai/regenerer", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    cible: "diaporama",
+                    cours: outline.title,
+                    module: job.mod.title,
+                    lecon: job.les.title,
+                    matiere: String(lesson.text_content ?? "").slice(0, 6_000),
+                    // Les consignes du formateur ne sont PAS jointes : elles
+                    // parlent du cours (« cinq modules de trois leçons ») et,
+                    // présentées ici comme prioritaires, elles égareraient un
+                    // appel qui ne doit produire que des diapositives. Le ton
+                    // demandé est déjà dans le texte de la leçon.
+                  }),
+                });
+                const data = await lireReponse<{ resultat?: { diaporama?: unknown } }>(res);
+                const diapos = assainirDiaporama(data.resultat?.diaporama);
+                if (res.ok && diapos.length >= 2) {
+                  lesson.diaporama = diapos;
+                  break;
+                }
+                // Quota à la minute : une seule attente, puis on renonce.
+                if (!/quota|429|patientez/i.test(data.error ?? "") || essai === 1) break;
+                await new Promise((r) => setTimeout(r, 20_000));
+              } catch {
+                break;
+              }
+            }
+          }
+
           lessonContents[idx] = lesson;
           completed += 1;
           setProgress({ done: completed, total, label: `${completed} / ${total} leçons rédigées` });
@@ -374,35 +470,45 @@ export default function BuilderPage() {
 
       await Promise.all(Array.from({ length: Math.min(CONCURRENCY, total) }, () => worker()));
 
-      // Assemblage final
-      const course: AIGeneratedCourse = {
-        title: outline.title,
-        description: outline.description,
-        objectives: outline.objectives ?? [],
-        cover_image_prompt: outline.cover_image_prompt,
-        modules: outline.modules.map((mod, mi) => ({
-          title: mod.title,
-          lessons: mod.lessons.map((les, li) => {
-            const idx = jobs.findIndex((j) => j.mi === mi && j.li === li);
-            const content = (lessonContents[idx] ?? {}) as Record<string, unknown>;
-            return {
-              title: les.title,
-              text_content: String(content.text_content ?? ""),
-              besoin_image: content.besoin_image as boolean | undefined,
-              image_prompt: content.image_prompt as string | undefined,
-              image_caption: content.image_caption as string | undefined,
-              besoin_video: content.besoin_video as boolean | undefined,
-              video_search: content.video_search as string | undefined,
-              exercise: content.exercise as string | undefined,
-              media_ids: les.media_ids,
-              quiz: content.quiz as AIGeneratedCourse["modules"][number]["lessons"][number]["quiz"],
-            };
-          }),
-        })),
-      };
+      // Assemblage final — voir lib/ai-parsers/assembler.ts : la recopie
+      // champ par champ qui vivait ici oubliait les citations, les
+      // accordéons et les chiffres-clés, que la route produisait pourtant.
+      // `lessonContents` est déjà dans l'ordre de lecture, celui de `jobs`.
+      const course = assemblerCours(outline, lessonContents);
 
       // Étape 3 — illustrations réelles, uniquement là où l'IA en a demandé.
-      await illustrer(course, setProgress);
+      const images = await illustrer(course, setProgress);
+      if (images.demandees > images.produites) {
+        const reste = images.demandees - images.produites;
+        manques.push(
+          images.sansCle
+            ? `${reste} illustration${reste > 1 ? "s" : ""} non produite${reste > 1 ? "s" : ""} : aucune clé d'images n'est enregistrée. Une clé Gemini suffit — la même que pour le texte — ou Replicate, OpenAI, Stability. Chaque image s'ajoute ensuite d'un clic sur « Image par IA ».`
+            : `${reste} illustration${reste > 1 ? "s" : ""} sur ${images.demandees} n'${reste > 1 ? "ont" : "a"} pas abouti : le bouton « Image par IA » du bloc concerné la refera.`
+        );
+      }
+
+      // Étape 4 — les démonstrations filmées : chaque requête suggérée par
+      // le rédacteur est résolue en une vraie vidéo, ou laissée à compléter.
+      const videos = await trouverVideos(course, setProgress);
+      if (videos.demandees > videos.trouvees) {
+        const reste = videos.demandees - videos.trouvees;
+        manques.push(
+          videos.sansCle
+            ? `${reste} démonstration${reste > 1 ? "s" : ""} vidéo à choisir vous-même : aucune clé YouTube n'est enregistrée dans Clés API. Les emplacements sont prêts dans l'éditeur, avec la recherche suggérée.`
+            : `${reste} démonstration${reste > 1 ? "s" : ""} vidéo sans résultat convenable : l'emplacement reste à compléter dans l'éditeur.`
+        );
+      }
+
+      if (avecDiaporama) {
+        const lecons = course.modules.flatMap((m) => m.lessons);
+        const sans = lecons.filter((l) => !l.diaporama?.length).length;
+        if (sans > 0) {
+          manques.push(
+            `${sans} leçon${sans > 1 ? "s" : ""} sur ${lecons.length} sans diaporama : l'IA n'a pas répondu à temps. Le bouton « Créer le diaporama commenté » de l'éditeur le refera en un clic.`
+          );
+        }
+      }
+      setBilan(manques);
 
       setResult(course);
       setIsDemoResult(false);
@@ -422,7 +528,9 @@ export default function BuilderPage() {
     setError(null);
     try {
       // Les médias du formateur sont réinjectés ici (URLs réelles)
-      const draft = aiCourseToEntity(result, orgId, media);
+      const draft = aiCourseToEntity(result, orgId, media, {
+        voix: avecVoix ? { lang: langueVoix, voice_id: voixId } : null,
+      });
       // createCourse renvoie le cours enregistré, avec son identifiant définitif
       const saved = await createCourse(draft, orgId);
       router.push(`/admin-pro/builder/${saved.id}`);
@@ -648,6 +756,68 @@ export default function BuilderPage() {
         </CardContent>
       </Card>
 
+      {/* 4 · Ce que la génération produit */}
+      <Card className="glass border-0">
+        <CardHeader>
+          <CardTitle>4 · Ce que l&apos;IA prépare pour vous</CardTitle>
+          <CardDescription>
+            Le texte, les exercices et les quiz sont toujours produits. Le reste se
+            choisit ici — et tout reste modifiable ensuite, bloc par bloc.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <ChoixProduction
+            coche={avecDiaporama}
+            onChange={setAvecDiaporama}
+            titre="Un diaporama commenté par leçon"
+            detail="Quatre à six diapositives qui résument la leçon, lues par la voix off : l'apprenant les regarde comme une courte vidéo avant de lire le détail. Compte un appel à l'IA de plus par leçon."
+          />
+          <ChoixProduction
+            coche={avecVoix}
+            onChange={setAvecVoix}
+            titre="La voix off, déjà activée"
+            detail="Chaque texte reçoit son bouton « Écouter » et le cours sa voix, sans réglage à faire. Gratuit : la voix est synthétisée à la lecture."
+          />
+          {(avecVoix || avecDiaporama) && (
+            <div className="flex flex-wrap items-center gap-2 pl-8">
+              <span className="text-xs font-medium text-muted-foreground">Voix :</span>
+              <select
+                aria-label="Langue de la voix"
+                value={langueVoix}
+                onChange={(e) => {
+                  const l = e.target.value as VoiceLang;
+                  setLangueVoix(l);
+                  setVoixId(voixParDefaut(l));
+                }}
+                className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+              >
+                {VOICE_LANGS.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.flag} {l.label}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Voix"
+                value={voixId}
+                onChange={(e) => setVoixId(e.target.value)}
+                className="h-9 min-w-0 max-w-full rounded-md border border-input bg-transparent px-2 text-sm"
+              >
+                {voicesForLang(langueVoix).map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.label} — {v.gender === "F" ? "voix féminine" : "voix masculine"}, {v.accent}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <p className="pl-8 text-xs text-muted-foreground">
+            Les illustrations et les démonstrations vidéo ne sont ajoutées que là où
+            elles servent la leçon — l&apos;IA en juge, leçon par leçon.
+          </p>
+        </CardContent>
+      </Card>
+
       {/* Quelle clé va servir ? La question se posait sans réponse : on
           l'affiche AVANT de lancer, plutôt qu'après un échec. */}
       {ordreCles.length > 0 && (
@@ -803,6 +973,16 @@ export default function BuilderPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           >
+            {bilan.length > 0 && (
+              <div className="mb-4 space-y-1.5 rounded-lg border border-amber-400/50 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">
+                <p className="font-semibold">Le cours est prêt. Ce qui reste à votre main :</p>
+                <ul className="list-disc space-y-1 pl-4">
+                  {bilan.map((ligne) => (
+                    <li key={ligne}>{ligne}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <Card className="glass border-primary/20">
               <CardContent className="pt-6">
                 {/* Même composant que la fiche publique : le visiteur verra
