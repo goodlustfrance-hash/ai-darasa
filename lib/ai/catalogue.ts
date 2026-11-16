@@ -106,20 +106,29 @@ export const FOURNISSEURS: Fournisseur[] = [
     id: "openrouter",
     label: "OpenRouter (passerelle multi-modèles)",
     purpose:
-      "Une seule clé pour des centaines de modèles (Claude, GPT, Llama, Mistral…). Le modèle s'écrit « fournisseur/modèle » — copiez l'identifiant exact depuis le catalogue OpenRouter, il ne s'invente pas.",
+      "Une seule clé pour des centaines de modèles — texte ET images. Laissez le modèle sur « auto » : la plateforme choisit alors, dans le catalogue du jour, un modèle rapide pour le plan et les diaporamas, un modèle qui écrit bien pour les leçons, et un générateur d'images pour les illustrations. Sans crédits sur le compte, elle se rabat d'elle-même sur les modèles gratuits. Pour imposer un modèle de texte précis, écrivez son identifiant « éditeur/modèle ».",
     console: "https://openrouter.ai/keys",
-    aptitudes: { texte: { rang: 4, modeleDefaut: "openai/gpt-4o-mini" } },
+    aptitudes: {
+      // « auto » : voir lib/ai/openrouter-aiguillage.ts. Le défaut était un
+      // identifiant figé, « openai/gpt-4o-mini » — un seul modèle, d'une
+      // autre époque, pour tout faire.
+      texte: {
+        rang: 4,
+        modeleDefaut: "auto",
+        note: "auto = un modèle par tâche, choisi dans le catalogue du jour.",
+      },
+      // Derrière les fournisseurs branchés en direct : à qualité égale, un
+      // intermédiaire de moins.
+      image: { rang: 6, modeleDefaut: "auto" },
+    },
     formatCle: { motif: /^sk-or-[A-Za-z0-9\-_]{20,}$/, attendu: "sk-or-…" },
     modeleLibre: true,
-    model_examples: [
-      "openai/gpt-4o-mini",
-      "anthropic/claude-3.5-haiku",
-      "google/gemini-flash-1.5",
-      "mistralai/mistral-small",
-      "meta-llama/llama-3.3-70b-instruct",
-    ],
+    // Volontairement aucun identifiant de modèle ici : ils changent tous les
+    // mois, et un exemple périmé recopié par un formateur donne une clé qui
+    // ne génère plus rien.
+    model_examples: ["auto", "openrouter/free"],
     models_url: "https://openrouter.ai/models",
-    operationnel: { texte: true },
+    operationnel: { texte: true, image: true },
   },
   {
     id: "groq",

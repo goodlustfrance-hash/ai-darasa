@@ -204,7 +204,11 @@ export function RegenererIA({
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Régénération impossible.");
+      // La route garde la connexion ouverte pendant le travail : une erreur
+      // survenue en cours de route revient donc en 200, dans le corps.
+      if (!res.ok || data.error || !data.resultat) {
+        throw new Error(data.error ?? "Régénération impossible.");
+      }
 
       onResultat(data.resultat as ResultatIA);
 

@@ -34,6 +34,34 @@ const FALLBACK_MODELS = [
 const RETRYABLE = /quota|rate limit|429|503|unavailable|overloaded|high demand/i;
 const MODEL_GONE = /404|not found|no longer available|deprecated/i;
 
+/** En dessous, la réflexion du modèle ne laisse pas de place à la réponse. */
+const PLAFOND_MINIMAL = 8_192;
+
+/** Temps laissé à UN essai. Un plan ou une leçon qui n'est pas là en 70 s ne viendra pas. */
+const DELAI_PAR_ESSAI = 70_000;
+
+/** Modèles qui ont refusé le réglage de réflexion — retenus le temps du processus. */
+const SANS_NIVEAU_DE_REFLEXION = new Set<string>();
+
+export interface OptionsGemini {
+  /** Instant après lequel la réponse ne sert plus à rien. */
+  echeance?: number;
+  /** Fonction d'appel réseau — remplaçable pour éprouver la logique sans clé. */
+  appel?: typeof fetch;
+}
+
+/** Gemini n'a pas répondu dans le temps imparti. */
+export class DelaiGeminiError extends Error {
+  constructor(modele: string, dernier: string) {
+    super(
+      `Gemini (${modele}) n'a pas répondu à temps.${
+        dernier && dernier !== "Erreur inconnue" ? ` Dernier motif : ${dernier.slice(0, 140)}` : ""
+      }`
+    );
+    this.name = "DelaiGeminiError";
+  }
+}
+
 /** Clé refusée par Google : la source suivante mérite d'être essayée. */
 export class InvalidKeyError extends Error {
   constructor(message: string) {
@@ -50,36 +78,71 @@ export async function callGeminiJson<T>(
   apiKey: string,
   prompt: string,
   maxOutputTokens: number,
-  preferredModel?: string
+  preferredModel?: string,
+  options: OptionsGemini = {}
 ): Promise<T> {
   const models = [...(preferredModel ? [preferredModel] : []), ...FALLBACK_MODELS];
   let lastErr = "Erreur inconnue";
+  const appel = options.appel ?? fetch;
+  const reste = () => (options.echeance ? options.echeance - Date.now() : Infinity);
 
-  // Budget de sortie, doublé si la réponse est tronquée. Les modèles Gemini
-  // récents consomment aussi des tokens de « réflexion » invisibles, ce qui
-  // rend le besoin réel difficile à prévoir.
-  let budget = maxOutputTokens;
+  // ── Le plafond de réponse compte AUSSI la réflexion ───────────────────
+  //
+  // Les modèles Gemini récents réfléchissent avant d'écrire, et Google le
+  // dit : ces jetons de réflexion sont prélevés sur `maxOutputTokens`. Le
+  // plan du cours était plafonné à 4 096 jetons : la réflexion en mangeait
+  // l'essentiel, la réponse revenait coupée (MAX_TOKENS), et la boucle
+  // ci-dessous relançait avec un plafond doublé — 8 192, puis 16 384 —
+  // chaque essai coûtant vingt à quarante secondes. Trois essais pour un
+  // plan : la requête dépassait le délai du serveur et l'écran affichait
+  // « le fournisseur a mis trop de temps à répondre ».
+  //
+  // Deux corrections, celles que recommande la documentation : demander une
+  // réflexion COURTE plutôt que serrer le plafond, et partir d'un plafond
+  // qui laisse de la place aux deux.
+  let budget = Math.max(maxOutputTokens, PLAFOND_MINIMAL);
 
   for (const model of models) {
     // 4 tentatives : couvre les 429 transitoires du tier gratuit et laisse
-    // la place au doublement du budget (8192 → 16384 → 32768)
+    // la place au doublement du budget
     for (let attempt = 0; attempt < 4; attempt++) {
+      // Plus assez de temps pour qu'un appel aboutisse : on le dit, au lieu
+      // de lancer un essai que plus personne n'attendra.
+      if (reste() < 6_000) {
+        throw new DelaiGeminiError(model, lastErr);
+      }
       try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: {
-                temperature: 0.5,
-                responseMimeType: "application/json",
-                maxOutputTokens: budget,
-              },
-            }),
-          }
+        const reflexion = !SANS_NIVEAU_DE_REFLEXION.has(model);
+        const controle = new AbortController();
+        const minuteur = setTimeout(
+          () => controle.abort(),
+          Math.max(5_000, Math.min(DELAI_PAR_ESSAI, reste() - 2_000))
         );
+        let res: Response;
+        try {
+          res = await appel(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              signal: controle.signal,
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                  temperature: 0.5,
+                  responseMimeType: "application/json",
+                  maxOutputTokens: budget,
+                  ...(reflexion ? { thinkingConfig: { thinkingLevel: "LOW" } } : {}),
+                },
+              }),
+            }
+          );
+        } catch (e) {
+          if (controle.signal.aborted) throw new DelaiGeminiError(model, lastErr);
+          throw e;
+        } finally {
+          clearTimeout(minuteur);
+        }
 
         const data = (await res.json()) as {
           error?: { message?: string; status?: string };
@@ -89,6 +152,16 @@ export async function callGeminiJson<T>(
         if (!res.ok) {
           const msg = data.error?.message ?? `HTTP ${res.status}`;
           const statut = data.error?.status ?? "";
+
+          // `thinkingLevel` n'existe que depuis Gemini 3 : un modèle plus
+          // ancien refuse la requête entière à cause de ce seul champ. On le
+          // retient pour ce modèle et on repart aussitôt sans lui — un refus
+          // de forme ne doit pas coûter un essai.
+          if (reflexion && res.status === 400 && /thinking/i.test(msg)) {
+            SANS_NIVEAU_DE_REFLEXION.add(model);
+            attempt -= 1;
+            continue;
+          }
 
           // La nature de l'erreur se lit dans le CODE HTTP et le champ
           // `status`, jamais dans le texte du message.
@@ -162,6 +235,8 @@ export async function callGeminiJson<T>(
       } catch (e) {
         // Clé refusée : inutile de retenter, l'appelant essaiera une autre source
         if (e instanceof InvalidKeyError) throw e;
+        // Temps écoulé : rien de ce qui suit ne peut encore aboutir.
+        if (e instanceof DelaiGeminiError) throw e;
         const msg = e instanceof Error ? e.message : String(e);
         lastErr = msg;
         // Erreur définitive (JSON cassé…) → on remonte tout de suite
@@ -196,13 +271,14 @@ export async function callGeminiJsonWithKeys<T>(
   candidates: { source: string; key: string }[],
   prompt: string,
   maxOutputTokens: number,
-  preferredModel?: string
+  preferredModel?: string,
+  options: OptionsGemini = {}
 ): Promise<T> {
   const rejected: string[] = [];
 
   for (const candidate of candidates) {
     try {
-      return await callGeminiJson<T>(candidate.key, prompt, maxOutputTokens, preferredModel);
+      return await callGeminiJson<T>(candidate.key, prompt, maxOutputTokens, preferredModel, options);
     } catch (e) {
       if (e instanceof InvalidKeyError) {
         rejected.push(candidate.source);

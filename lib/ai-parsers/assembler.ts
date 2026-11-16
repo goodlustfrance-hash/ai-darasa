@@ -52,6 +52,9 @@ const PROVENANCE: Record<keyof Lecon, "redacteur" | "plan" | "plus-tard"> = {
   diaporama: "redacteur",
   exercise: "redacteur",
   quiz: "redacteur",
+  // Posé par la répartition des QCM du support, avant l'assemblage : il
+  // arrive donc avec le contenu de la leçon, comme les champs du rédacteur.
+  quiz_support: "redacteur",
   image_url: "plus-tard",
   video_url: "plus-tard",
   video_titre: "plus-tard",

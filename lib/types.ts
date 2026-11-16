@@ -125,6 +125,12 @@ export interface QuizQuestion {
   options: string[];
   correct_index: number;
   explanation: string;
+  /**
+   * Question reprise du support du formateur, dont le support ne donnait
+   * PAS la bonne réponse : l'IA l'a déduite. L'éditeur le signale tant que
+   * le formateur ne l'a pas confirmée ; le lecteur n'en montre rien.
+   */
+  a_verifier?: boolean;
 }
 
 export interface QuizBlock extends BaseBlock {
@@ -531,6 +537,21 @@ export interface AIGeneratedCourse {
         options: string[];
         correct_index: number;
         explanation: string;
+        /** Bonne réponse déduite par l'IA, à confirmer par le formateur. */
+        a_verifier?: boolean;
+      }[];
+      /**
+       * Questions du support que personne n'a rattachées à une leçon. Elles
+       * sont posées sur la dernière, sous leur propre titre : une question
+       * écrite par le formateur ne doit pas disparaître parce que le
+       * rédacteur n'a pas su où la ranger.
+       */
+      quiz_support?: {
+        question: string;
+        options: string[];
+        correct_index: number;
+        explanation: string;
+        a_verifier?: boolean;
       }[];
     }[];
   }[];

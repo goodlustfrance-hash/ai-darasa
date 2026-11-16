@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { corpsDErreur, reponseLongue } from "@/lib/ai-parsers/reponse-longue";
 import { AuthError, requireProAdmin } from "@/lib/auth";
 import { AucuneCleError, clesPour, executerAvecReplis } from "@/lib/ai/router";
 import { SAIT_MODIFIER, genererImage } from "@/lib/ai/image";
@@ -78,11 +79,28 @@ export async function POST(req: NextRequest) {
         ]
       : utilisables;
 
+    // Aucune clé d'images : dit AVANT d'ouvrir la réponse longue, avec son
+    // vrai code — l'appelant s'en sert pour ne pas reposer la question à
+    // chaque leçon.
+    if (cles.length === 0) {
+      return NextResponse.json(
+        {
+          error:
+            "Aucune clé d'images enregistrée. Une clé Gemini, OpenRouter, OpenAI, Replicate ou Stability suffit — voir Clés API.",
+        },
+        { status: 424 }
+      );
+    }
+
+    // Une image demande dix à quarante secondes, davantage quand un premier
+    // service échoue et que le suivant prend le relais : la réponse reste
+    // ouverte au lieu d'attendre en silence qu'un serveur la coupe.
+    return reponseLongue(async () => {
     const { resultat, cle, tentatives } = await executerAvecReplis("image", cles, (c) =>
       genererImage(c, { prompt, format, imageSource: retouche ? source : undefined })
     );
 
-    return NextResponse.json({
+    return {
       ok: true,
       image: resultat.dataUrl,
       fournisseur: resultat.fournisseur,
@@ -95,7 +113,8 @@ export async function POST(req: NextRequest) {
       // bien elle qui a répondu.
       choixRespecte: !souhaite || cle.provider.toLowerCase() === souhaite,
       retouche,
-    });
+    };
+    }, corpsDErreur);
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
     if (e instanceof AucuneCleError) {

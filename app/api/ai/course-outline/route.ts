@@ -3,6 +3,7 @@ import { generateCourseJson } from "@/lib/ai-parsers/generate-json";
 import { exigerAccesGeneration, TropDAppels } from "@/lib/ai-parsers/garde-generation";
 import { AuthError } from "@/lib/auth";
 import { normaliserSquelette } from "@/lib/normaliser-squelette";
+import { corpsDErreur, lireEviter, reponseLongue } from "@/lib/ai-parsers/reponse-longue";
 
 // Runtime Node (et non Edge) : la clé Gemini peut vivre chiffrée en base,
 // or mysql2 et node:crypto n'existent pas en Edge. Sans cet accès, un
@@ -85,54 +86,62 @@ export async function POST(req: Request) {
       return Response.json({ error: "Type de source invalide" }, { status: 400 });
     }
 
-    const source = await ingestEdge(
-      kind,
-      typeof body.text === "string" ? body.text : undefined,
-      typeof body.url === "string" ? body.url : undefined
-    );
-
-    if (source.trim().length < 20) {
-      return Response.json({ error: "Contenu source trop court ou illisible" }, { status: 400 });
-    }
-
     const instructions = typeof body.instructions === "string" ? body.instructions : undefined;
     const media = Array.isArray(body.media)
       ? (body.media as { id: string; kind: string; label: string }[])
       : undefined;
     const model = typeof body.model === "string" && body.model ? body.model : undefined;
+    const eviter = lireEviter(body.eviter);
 
-    const outline = await generateCourseJson<CourseOutline>({
-      orgId,
-      model,
-      prompt: buildOutlinePrompt(source, instructions, media),
-      // Un squelette — titres, objectifs, modules et leçons — tient largement
-      // dans 4 000 jetons. Au-delà, on ne gagne rien et on risque la limite
-      // de durée de la fonction.
-      maxTokens: 4096,
-    });
+    // À partir d'ici le travail peut durer : la réponse part tout de suite
+    // et reste ouverte. Voir lib/ai-parsers/reponse-longue.ts.
+    return reponseLongue(async () => {
+      const source = await ingestEdge(
+        kind,
+        typeof body.text === "string" ? body.text : undefined,
+        typeof body.url === "string" ? body.url : undefined
+      );
 
-    // Remise au contrat avant de rendre la main.
-    //
-    // Le modèle rend parfois les leçons comme de simples chaînes, ou sous des
-    // clés françaises. `lessons.map(l => l.title)` ne plante pas sur une
-    // chaîne : il donne `undefined`, et la génération partait leçon par leçon
-    // avec un titre vide pour échouer sur « leçon "undefined" ». La forme est
-    // donc vérifiée ici, une fois, plutôt que supposée à chaque usage.
-    const modules = normaliserSquelette(outline);
+      if (source.trim().length < 20) {
+        return { error: "Contenu source trop court ou illisible" };
+      }
 
-    if (!modules.length) {
-      return Response.json(
-        {
+      let via: { provider: string; label: string; model: string } | null = null;
+      const outline = await generateCourseJson<CourseOutline>({
+        orgId,
+        model,
+        prompt: buildOutlinePrompt(source, instructions, media),
+        // Un squelette — titres, objectifs, modules et leçons — tient largement
+        // dans 4 000 jetons. Le plafond réel est relevé pour les modèles qui
+        // réfléchissent avant d'écrire : voir gemini-edge.ts.
+        maxTokens: 4096,
+        tache: "plan",
+        eviter,
+        surCle: (info) => {
+          via = info;
+        },
+      });
+
+      // Remise au contrat avant de rendre la main.
+      //
+      // Le modèle rend parfois les leçons comme de simples chaînes, ou sous des
+      // clés françaises. `lessons.map(l => l.title)` ne plante pas sur une
+      // chaîne : il donne `undefined`, et la génération partait leçon par leçon
+      // avec un titre vide pour échouer sur « leçon "undefined" ». La forme est
+      // donc vérifiée ici, une fois, plutôt que supposée à chaque usage.
+      const modules = normaliserSquelette(outline);
+
+      if (!modules.length) {
+        return {
           error:
             "Le modèle n'a produit aucun module exploitable — réessayez, ou choisissez un autre modèle dans Clés API.",
-        },
-        { status: 502 }
-      );
-    }
+        };
+      }
 
-    // Le client renvoie `source` à chaque appel de leçon : on le retourne
-    // tronqué pour éviter de refaire l'ingestion (fetch URL/YouTube) 8 fois.
-    return Response.json({ outline: { ...outline, modules }, source: source.slice(0, 15_000) });
+      // Le client renvoie `source` à chaque appel de leçon : on le retourne
+      // tronqué pour éviter de refaire l'ingestion (fetch URL/YouTube) 8 fois.
+      return { outline: { ...outline, modules }, source: source.slice(0, 15_000), via };
+    }, corpsDErreur);
   } catch (e) {
     // Un refus d'accès ou un dépassement de débit ne sont pas des pannes :
     // renvoyés en 500, l'interface les affichait comme « erreur serveur » et

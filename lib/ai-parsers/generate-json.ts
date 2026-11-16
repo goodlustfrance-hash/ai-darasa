@@ -1,5 +1,7 @@
 import "server-only";
-import { callGeminiJsonWithKeys } from "./gemini-edge";
+import { callGeminiJsonWithKeys, DelaiGeminiError } from "./gemini-edge";
+import { modelesTextePour, noterSansCredits } from "@/lib/ai/openrouter-catalogue";
+import type { Tache } from "@/lib/ai/openrouter-aiguillage";
 import {
   generateText,
   parseJsonResponse,
@@ -66,7 +68,47 @@ export interface GenerateJsonParams {
   provider?: string;
   /** Appelé avec le fournisseur qui a réellement répondu. */
   surCle?: (info: { provider: string; label: string; model: string }) => void;
+  /**
+   * Ce qu'on demande au modèle. Sert à OpenRouter, qui choisit un modèle
+   * différent selon qu'il faut un plan vite fait ou une leçon bien écrite.
+   */
+  tache?: Tache;
+  /**
+   * Temps total accordé, tous fournisseurs confondus. Passé ce délai, on
+   * répond « personne n'a répondu à temps » avec le détail — la requête ne
+   * doit jamais rester pendue jusqu'à ce qu'un serveur intermédiaire la
+   * coupe et rende une page d'erreur à la place d'un message.
+   */
+  delaiMs?: number;
+  /**
+   * Fournisseurs à essayer EN DERNIER — ceux qui viennent de dépasser le
+   * délai sur ce même appel. Le navigateur les renvoie quand il réessaie :
+   * sans cela, le nouvel essai repartirait du même fournisseur lent, et
+   * échouerait de la même façon.
+   */
+  eviter?: string[];
 }
+
+/** Temps accordé par défaut à un appel de génération. */
+const DELAI_DEFAUT_MS = 100_000;
+
+/** En dessous, inutile de solliciter un fournisseur de plus : il n'aurait pas le temps de répondre. */
+const RESTE_UTILE_MS = 12_000;
+
+/**
+ * Aucun fournisseur n'a répondu dans le temps imparti.
+ *
+ * `lents` nomme ceux qui ont fait attendre : la route les rend au
+ * navigateur, qui les fera passer en dernier à l'essai suivant.
+ */
+export class DelaiDepasseError extends Error {
+  constructor(message: string, public lents: string[]) {
+    super(message);
+    this.name = "DelaiDepasseError";
+  }
+}
+
+const EST_UN_DELAI = /timeout|timed out|aborted|ETIMEDOUT|n'a pas répondu/i;
 
 /**
  * Abrège un message technique sans le rendre incompréhensible.
@@ -105,12 +147,25 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
 
   // Le fournisseur demandé passe en tête ; les autres restent en secours.
   const souhaite = (params.provider ?? "").trim().toLowerCase();
-  const cles = souhaite
+  const ordonnees = souhaite
     ? [
         ...toutes.filter((c) => c.provider.toLowerCase() === souhaite),
         ...toutes.filter((c) => c.provider.toLowerCase() !== souhaite),
       ]
     : toutes;
+
+  // Ceux qui viennent de faire attendre passent derrière — sans être
+  // écartés : s'ils sont les seuls, ils restent la seule chance.
+  const aEviter = new Set((params.eviter ?? []).map((p) => p.toLowerCase()));
+  const cles = aEviter.size
+    ? [
+        ...ordonnees.filter((c) => !aEviter.has(c.provider.toLowerCase())),
+        ...ordonnees.filter((c) => aEviter.has(c.provider.toLowerCase())),
+      ]
+    : ordonnees;
+
+  const echeance = Date.now() + (params.delaiMs ?? DELAI_DEFAUT_MS);
+  const lents: string[] = [];
 
   const cloisonne = cles.length > 0 && cles.every((c) => c.source === "organization");
 
@@ -123,6 +178,11 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
 
   for (const cle of cles) {
     const nom = `${cle.label} / ${SOURCE_LABELS[cle.source]}`;
+
+    // Le temps manque pour un fournisseur de plus : on s'arrête là, avec ce
+    // qu'on sait, plutôt que de lancer un appel voué à être abandonné.
+    if (tentatives.length > 0 && echeance - Date.now() < RESTE_UTILE_MS) break;
+
     try {
       params.surCle?.({ provider: cle.provider, label: cle.label, model: cle.model });
       if (cle.provider === "gemini") {
@@ -130,14 +190,27 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
           [{ source: SOURCE_LABELS[cle.source], key: cle.apiKey }],
           params.prompt,
           params.maxTokens,
-          cle.model || params.model
+          cle.model || params.model,
+          { echeance }
         );
       }
-      return await genererAvec<T>(cle, params);
+      return await genererAvec<T>(cle, params, echeance);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       complets.push(message);
       tentatives.push(`${nom} (${abrege(message)})`);
+
+      // Délai dépassé chez CE fournisseur. On le note, et on passe au
+      // suivant s'il reste du temps.
+      //
+      // Ce cas arrêtait tout : « inutile d'essayer un autre fournisseur, il
+      // ne resterait pas assez de temps ». C'était vrai quand un appel
+      // pouvait durer deux minutes ; chaque appel a maintenant sa propre
+      // échéance, et un fournisseur lent ne condamne plus les autres.
+      if (e instanceof DelaiGeminiError || EST_UN_DELAI.test(message)) {
+        lents.push(cle.provider);
+        continue;
+      }
 
       if (e instanceof ReponseInexploitableError) {
         // Le modèle a bien répondu : réessayer LE MÊME donnerait le même
@@ -158,6 +231,16 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
   if (!tentatives.length) {
     throw new Error(
       "Aucune clé API configurée. Ajoutez-en une dans Clés API — Gemini, Anthropic, OpenAI, OpenRouter, Groq, Mistral ou DeepSeek."
+    );
+  }
+
+  // Au moins un fournisseur a fait attendre jusqu'au bout : c'est un
+  // dépassement de délai, pas un défaut de clé. Le navigateur réessaiera en
+  // commençant par les autres.
+  if (lents.length) {
+    throw new DelaiDepasseError(
+      `Aucun fournisseur n'a répondu à temps. Tenté : ${tentatives.join(" · ")}`,
+      Array.from(new Set(lents))
     );
   }
 
@@ -199,30 +282,69 @@ export async function generateCourseJson<T>(params: GenerateJsonParams): Promise
   );
 }
 
-async function genererAvec<T>(cle: CleRoutee, params: GenerateJsonParams): Promise<T> {
-  let brut: string;
-  try {
-    brut = await generateText(
+async function genererAvec<T>(
+  cle: CleRoutee,
+  params: GenerateJsonParams,
+  echeance: number
+): Promise<T> {
+  // ── OpenRouter : le modèle dépend de la tâche ────────────────────────
+  //
+  // Les autres fournisseurs n'ont qu'un modèle, celui de Clés API.
+  // OpenRouter en a des centaines derrière une même clé : on y prend un
+  // modèle vif pour le plan et le diaporama, un modèle qui écrit bien pour
+  // la leçon — sauf si le formateur en a imposé un, auquel cas c'est le sien.
+  let modele = cle.model;
+  let secours: string[] = [];
+  let aiguille = false;
+  let gratuit = false;
+
+  const choisir = async (forcerGratuit = false) => {
+    const choix = await modelesTextePour(params.tache ?? "lecon", cle, { forcerGratuit });
+    modele = choix.modeles[0];
+    secours = choix.modeles.slice(1);
+    aiguille = choix.aiguille;
+    gratuit = choix.gratuit;
+    if (aiguille) params.surCle?.({ provider: cle.provider, label: cle.label, model: modele });
+  };
+  if (cle.provider === "openrouter") await choisir();
+
+  const appeler = () =>
+    generateText(
       {
         provider: cle.provider as Provider,
         apiKey: cle.apiKey,
-        model: cle.model,
+        model: modele,
         source: cle.source,
       },
       {
         system: SYSTEM_JSON,
         prompt: params.prompt,
         maxTokens: params.maxTokens,
+        echeance,
+        ...(aiguille ? { secours, reflexionCourte: true } : {}),
       }
     );
+
+  let brut: string;
+  try {
+    try {
+      brut = await appeler();
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      // Clé OpenRouter sans crédits sur un modèle payant : plutôt que de
+      // renoncer, on refait le choix parmi les modèles gratuits — et on
+      // s'en souvient, pour ne pas reposer la question à chaque leçon.
+      const sansCredits = /402|insufficient|credit|payment required|billing/i.test(message);
+      if (!(aiguille && !gratuit && sansCredits) || echeance - Date.now() < RESTE_UTILE_MS) throw e;
+      noterSansCredits(cle.apiKey);
+      await choisir(true);
+      brut = await appeler();
+    }
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    // Le délai est dépassé : inutile d'essayer un autre fournisseur, il ne
-    // resterait pas assez de temps avant que la plateforme n'interrompe la
-    // fonction. On nomme le coupable et on propose un modèle plus rapide.
-    if (/timeout|timed out|aborted|ETIMEDOUT/i.test(message)) {
+    if (EST_UN_DELAI.test(message)) {
       throw new Error(
-        `${cle.label} (${cle.model}) n'a pas répondu en moins de 2 minutes. Choisissez un modèle plus rapide dans Clés API — par exemple mistral-small-latest, llama-3.3-70b-versatile ou gemini-flash-latest.`
+        `${cle.label} (${modele}) n'a pas répondu à temps. Un modèle plus rapide éviterait l'attente — voir Clés API.`
       );
     }
     throw e;
@@ -230,7 +352,7 @@ async function genererAvec<T>(cle: CleRoutee, params: GenerateJsonParams): Promi
   if (!brut.trim()) {
     throw new Error(`Réponse vide de ${cle.label}`);
   }
-  return parseJsonResponse<T>(brut, cle.model);
+  return parseJsonResponse<T>(brut, modele);
 }
 
 /** Liste lisible des clés de TEXTE utilisables, pour le panneau Clés API. */

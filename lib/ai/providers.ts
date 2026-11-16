@@ -170,6 +170,28 @@ export interface GenerateOptions {
   system: string;
   prompt: string;
   maxTokens?: number;
+  /**
+   * Instant (ms depuis 1970) après lequel la réponse ne sert plus à rien.
+   *
+   * Chaque appel au fournisseur — y compris le second, quand la première
+   * réponse est coupée — reçoit le temps qu'il RESTE, pas un délai fixe.
+   * Sans cela, deux appels de deux minutes s'enchaînaient derrière une
+   * requête que plus personne n'attendait.
+   */
+  echeance?: number;
+  /**
+   * OpenRouter seulement : modèles à essayer si le premier échoue.
+   * OpenRouter fait lui-même la bascule, dans la même requête.
+   */
+  secours?: string[];
+  /** OpenRouter seulement : demander une réflexion courte aux modèles qui raisonnent. */
+  reflexionCourte?: boolean;
+}
+
+/** Temps laissé à un appel : ce qu'il reste avant l'échéance, borné. */
+function delaiPour(options: GenerateOptions): number {
+  if (!options.echeance) return PROVIDER_TIMEOUT_MS;
+  return Math.max(4_000, Math.min(PROVIDER_TIMEOUT_MS, options.echeance - Date.now()));
 }
 
 /**
@@ -218,10 +240,11 @@ export async function generateText(
 async function generateWithClaude(
   apiKey: string,
   model: string,
-  { system, prompt, maxTokens = 32000 }: GenerateOptions
+  options: GenerateOptions
 ): Promise<string> {
+  const { system, prompt, maxTokens = 32000 } = options;
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
-  const client = new Anthropic({ apiKey });
+  const client = new Anthropic({ apiKey, timeout: delaiPour(options), maxRetries: 0 });
 
   // Streaming : indispensable au-delà de ~16k tokens de sortie
   // pour ne pas heurter le délai d'expiration HTTP du SDK.
@@ -252,21 +275,25 @@ async function generateWithClaude(
 async function generateWithOpenAI(
   apiKey: string,
   model: string,
-  { system, prompt, maxTokens = 16000 }: GenerateOptions
+  options: GenerateOptions
 ): Promise<string> {
+  const { system, prompt, maxTokens = 16000 } = options;
   const { default: OpenAI } = await import("openai");
   const client = new OpenAI({ apiKey, timeout: PROVIDER_TIMEOUT_MS, maxRetries: 0 });
 
   const appeler = (budget: number) =>
-    client.chat.completions.create({
-      model,
-      max_completion_tokens: budget,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: prompt },
-      ],
-    });
+    client.chat.completions.create(
+      {
+        model,
+        max_completion_tokens: budget,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: prompt },
+        ],
+      },
+      { timeout: delaiPour(options) }
+    );
 
   // Même rattrapage que sur les passerelles : une réponse coupée au plafond
   // de jetons produit un JSON jamais refermé, donc illisible.
@@ -362,10 +389,11 @@ function refuseLeModeJson(e: unknown): boolean {
 async function generateWithOpenAICompat(
   apiKey: string,
   model: string,
-  { system, prompt, maxTokens = 16000 }: GenerateOptions,
+  options: GenerateOptions,
   baseURL: string,
   defaultHeaders?: Record<string, string>
 ): Promise<string> {
+  const { system, prompt, maxTokens = 16000 } = options;
   const { default: OpenAI } = await import("openai");
   const client = new OpenAI({
     apiKey,
@@ -384,6 +412,13 @@ async function generateWithOpenAICompat(
     // OpenAI, les passerelles compatibles ne le comprennent pas toutes.
     max_tokens: budget,
     ...(modeJson ? { response_format: { type: "json_object" as const } } : {}),
+    // Propres à OpenRouter, et envoyés à lui seul. `models` : la liste dans
+    // laquelle il bascule lui-même si le premier modèle est indisponible —
+    // un secours qui ne coûte ni requête ni temps de notre côté.
+    // `reasoning` : les modèles récents réfléchissent avant d'écrire, et
+    // cette réflexion compte dans la durée comme dans le plafond de réponse.
+    ...(options.secours?.length ? { models: [model, ...options.secours].slice(0, 3) } : {}),
+    ...(options.reflexionCourte ? { reasoning: { effort: "low" } } : {}),
     messages: [
       { role: "system" as const, content: system },
       { role: "user" as const, content: prompt },
@@ -391,7 +426,10 @@ async function generateWithOpenAICompat(
   });
 
   const appeler = async (modeJson: boolean, budget: number) =>
-    (await client.chat.completions.create(corps(modeJson, budget))) as ReponsePasserelle;
+    (await client.chat.completions.create(
+      corps(modeJson, budget) as Parameters<typeof client.chat.completions.create>[0],
+      { timeout: delaiPour(options) }
+    )) as ReponsePasserelle;
 
   let modeJson = true;
   let completion: ReponsePasserelle;

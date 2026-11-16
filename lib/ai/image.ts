@@ -1,5 +1,7 @@
 import "server-only";
 import type { CleRoutee } from "@/lib/ai/router";
+import { choisirImage, rapportImage } from "@/lib/ai/openrouter-aiguillage";
+import { catalogueImage } from "@/lib/ai/openrouter-catalogue";
 
 // ============================================================
 // Génération d'illustrations.
@@ -35,7 +37,7 @@ export interface ImageDemandee {
  * retouche reviendrait à jeter l'image d'origine et à en fabriquer une autre
  * sans le dire — le formateur croirait avoir modifié la sienne.
  */
-export const SAIT_MODIFIER = new Set(["gemini", "openai"]);
+export const SAIT_MODIFIER = new Set(["gemini", "openai", "openrouter"]);
 
 /** Découpe une data:URL en type MIME et données base64. */
 function decouperDataUrl(url: string): { mime: string; base64: string } | null {
@@ -89,6 +91,8 @@ export async function genererImage(
       return viaStability(cle, demande, format);
     case "replicate":
       return viaReplicate(cle, demande, format);
+    case "openrouter":
+      return viaOpenRouter(cle, demande, format);
     default:
       throw new Error(`${cle.label} ne sait pas produire d'image ici.`);
   }
@@ -333,4 +337,89 @@ async function enDataUrl(url: string): Promise<string> {
   const type = res.headers.get("content-type") ?? "image/png";
   const buffer = Buffer.from(await res.arrayBuffer());
   return `data:${type};base64,${buffer.toString("base64")}`;
+}
+
+// ============================================================
+// OpenRouter — POST /api/v1/images
+//
+// Vérifié dans la documentation d'OpenRouter le 16 novembre 2026 : les
+// images passent par un point d'entrée À PART, synchrone, et non plus par
+// l'appel de texte avec un paramètre « modalities » comme on le lit encore
+// un peu partout. La réponse porte l'image en base64 dans `data[0].b64_json`,
+// son type dans `media_type`.
+//
+// Le modèle n'est pas saisi : il est choisi dans le catalogue des
+// générateurs d'images du jour (lib/ai/openrouter-aiguillage.ts), avec deux
+// secours essayés tour à tour.
+// ============================================================
+
+async function viaOpenRouter(
+  cle: CleRoutee,
+  demande: ImageDemandee,
+  format: NonNullable<ImageDemandee["format"]>
+): Promise<ImageProduite> {
+  const catalogue = await catalogueImage();
+  const retouche = Boolean(demande.imageSource);
+  const candidats = choisirImage(catalogue, { retouche });
+  if (!candidats.length) {
+    throw new Error(
+      retouche
+        ? "OpenRouter ne propose en ce moment aucun modèle capable de retoucher une image."
+        : "Le catalogue d'images d'OpenRouter n'a pas pu être lu. Réessayez dans un instant."
+    );
+  }
+
+  let dernier = "";
+  for (const id of candidats) {
+    const fiche = catalogue.find((m) => m.id === id);
+    const rapport = rapportImage(fiche, format);
+
+    const res = await fetchAvecDelai("https://openrouter.ai/api/v1/images", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${cle.apiKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://aidarasa.com",
+        "X-Title": "AI Darasa",
+      },
+      body: JSON.stringify({
+        model: id,
+        prompt: demande.prompt,
+        ...(rapport ? { aspect_ratio: rapport } : {}),
+        ...(retouche
+          ? { input_references: [{ type: "image_url", image_url: { url: demande.imageSource } }] }
+          : {}),
+      }),
+    });
+
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => "")).slice(0, 200);
+      // La clé ou les crédits : aucun autre modèle n'y changera rien. Le code
+      // figure dans le message pour que l'appelant passe au fournisseur suivant.
+      if (res.status === 401 || res.status === 402 || res.status === 403) {
+        throw new Error(
+          res.status === 402
+            ? `OpenRouter (402) : crédits insuffisants pour produire une image. Les images ne font pas partie de l'offre gratuite. ${detail}`
+            : `OpenRouter (${res.status}) : clé refusée. ${detail}`
+        );
+      }
+      dernier = `${id} — HTTP ${res.status} ${detail}`;
+      continue;
+    }
+
+    const corps = (await res.json().catch(() => null)) as {
+      data?: { b64_json?: string; media_type?: string }[];
+    } | null;
+    const image = corps?.data?.[0];
+    if (image?.b64_json) {
+      return {
+        dataUrl: `data:${image.media_type || "image/png"};base64,${image.b64_json}`,
+        fournisseur: "OpenRouter",
+        modele: id,
+      };
+    }
+    dernier = `${id} — réponse sans image`;
+  }
+
+  throw new Error(`OpenRouter n'a produit aucune image (503). Dernier essai : ${dernier}`);
 }

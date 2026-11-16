@@ -10,6 +10,7 @@ import {
   type Provider,
 } from "@/lib/ai/providers";
 import { estFournisseurConnu } from "@/lib/ai/catalogue";
+import { modelesTextePour } from "@/lib/ai/openrouter-catalogue";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -204,7 +205,14 @@ export async function POST(req: NextRequest) {
 
     // Le modèle envoyé prime : on veut pouvoir essayer un identifiant AVANT
     // de l'enregistrer, plutôt que de le découvrir invalide en génération.
-    const model = String(body.model ?? "").trim() || ligne.model || DEFAULT_MODELS[provider];
+    let model = String(body.model ?? "").trim() || ligne.model || DEFAULT_MODELS[provider];
+    // OpenRouter en mode « auto » : on éprouve le modèle que l'aiguillage
+    // retiendrait pour un plan de cours, et on le NOMME dans la réponse —
+    // le formateur voit ainsi ce que « auto » veut dire aujourd'hui.
+    if (provider === "openrouter") {
+      const saisi = String(body.model ?? "").trim() || ligne.model;
+      model = (await modelesTextePour("plan", { apiKey, model: saisi })).modeles[0];
+    }
     const debut = Date.now();
 
     try {

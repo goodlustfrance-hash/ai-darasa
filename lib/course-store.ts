@@ -344,6 +344,24 @@ export function aiCourseToEntity(
                 options: q.options,
                 correct_index: q.correct_index,
                 explanation: q.explanation,
+                ...(q.a_verifier ? { a_verifier: true } : {}),
+              })),
+            });
+          }
+          // Les questions du support restées sans leçon : un quiz à part,
+          // nommé pour ce qu'il est.
+          if (lesson.quiz_support?.length) {
+            blocks.push({
+              id: uid("blk"),
+              type: "quiz",
+              title: "Questions de votre support",
+              questions: lesson.quiz_support.map((q) => ({
+                id: uid("q"),
+                question: q.question,
+                options: q.options,
+                correct_index: q.correct_index,
+                explanation: q.explanation,
+                ...(q.a_verifier ? { a_verifier: true } : {}),
               })),
             });
           }

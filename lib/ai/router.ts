@@ -177,6 +177,11 @@ function modeleUtile(
 ): string {
   const defaut = modeleDefaut(provider, modalite);
   if (!enregistre?.trim()) return defaut;
+  // OpenRouter sert maintenant le texte et les images, mais son champ
+  // « modèle » a toujours désigné un modèle de TEXTE. Il garde ce sens : le
+  // choix du formateur continue de s'appliquer à la rédaction, et les
+  // images sont aiguillées par la plateforme.
+  if (provider === "openrouter") return modalite === "texte" ? enregistre.trim() : defaut;
   // Un fournisseur mono-modalité n'a qu'un champ « modèle » : il vaut pour
   // elle, sans ambiguïté.
   const f = fournisseur(provider);

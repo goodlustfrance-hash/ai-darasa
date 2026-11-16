@@ -2101,6 +2101,22 @@ function QuizFields({
               <Trash2 className="h-3.5 w-3.5 text-destructive" />
             </Button>
           </div>
+          {q.a_verifier && (
+            <div className="ml-6 flex flex-wrap items-center gap-2 rounded-md border border-amber-400/50 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">
+              <span className="min-w-0 flex-1 basis-48">
+                <strong>Bonne réponse à confirmer.</strong> Cette question vient de votre
+                support, qui n&apos;indiquait pas la réponse : l&apos;IA l&apos;a déduite.
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 shrink-0"
+                onClick={() => updateQuestion(qi, { a_verifier: undefined })}
+              >
+                C&apos;est vérifié
+              </Button>
+            </div>
+          )}
           <p className="pl-6 text-xs text-muted-foreground">
             Cliquez sur <span className="font-semibold text-emerald-500">✓ Correcte</span> pour
             définir la bonne réponse de la question.
@@ -2111,7 +2127,7 @@ function QuizFields({
             <div key={oi} className="flex items-center gap-2 pl-6">
               <button
                 type="button"
-                onClick={() => updateQuestion(qi, { correct_index: oi })}
+                onClick={() => updateQuestion(qi, { correct_index: oi, a_verifier: undefined })}
                 title={isCorrect ? "Bonne réponse actuelle" : "Définir comme bonne réponse"}
                 className={cn(
                   "flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold transition-all",

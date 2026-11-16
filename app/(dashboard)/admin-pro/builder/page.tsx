@@ -16,7 +16,7 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import { PageTransition, ShimmerBlock } from "@/components/animations";
+import { PageTransition } from "@/components/animations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,6 +32,27 @@ import { aiCourseToEntity } from "@/lib/course-store";
 import { illustrer, trouverVideos } from "@/lib/ai-parsers/illustrer";
 import { assainirDiaporama } from "@/lib/diaporama";
 import { assemblerCours } from "@/lib/ai-parsers/assembler";
+import {
+  GenerationArretee,
+  appelerGeneration,
+  lireCorps,
+  type OptionsAppel,
+} from "@/lib/ai-parsers/appel-generation";
+import { extraitPertinent } from "@/lib/ai-parsers/extrait";
+import { ProgressionGeneration } from "@/components/builder/progression-generation";
+import {
+  etatsInitiaux,
+  type EtatPhase,
+  type Etats,
+  type Phase,
+} from "@/lib/progression-generation";
+import {
+  assainirQcm,
+  repartirQcm,
+  sommaireQcm,
+  zonesQcm,
+  type QcmSource,
+} from "@/lib/qcm-source";
 import { VOICE_LANGS, voicesForLang, voixParDefaut, type VoiceLang } from "@/lib/voices";
 import { createCourse } from "@/lib/course-service";
 import type { AIGeneratedCourse, Organization, UserMedia } from "@/lib/types";
@@ -104,7 +125,17 @@ export default function BuilderPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [result, setResult] = React.useState<AIGeneratedCourse | null>(null);
   const [isDemoResult, setIsDemoResult] = React.useState(false);
-  const [progress, setProgress] = React.useState<{ done: number; total: number; label: string } | null>(null);
+  // Avancement de la génération — voir lib/progression-generation.ts.
+  const [etats, setEtats] = React.useState<Etats>(etatsInitiaux);
+  const [action, setAction] = React.useState("");
+  const [via, setVia] = React.useState<string | null>(null);
+  const [debutGeneration, setDebutGeneration] = React.useState(0);
+  const [arretDemande, setArretDemande] = React.useState(false);
+  // Une référence et non un état : la boucle de génération doit lire la
+  // valeur DU MOMENT, pas celle du rendu où elle a démarré.
+  const arretRef = React.useRef(false);
+  /** Ce que la dernière génération a produit, en chiffres. */
+  const [resume, setResume] = React.useState<string[]>([]);
 
   // ── Ce que la génération produit en plus du texte ──────────────────────
   // Tout est coché d'emblée : un cours qui sort complet se retouche plus
@@ -196,35 +227,50 @@ export default function BuilderPage() {
     setSources((s) => s.filter((x) => x.id !== id));
   }
 
-  /**
-   * Lit une réponse d'API sans supposer qu'elle est du JSON.
-   *
-   * Quand une fonction serverless dépasse sa durée maximale, Vercel renvoie
-   * une page HTML d'erreur : `res.json()` échouait alors sur
-   * « Unexpected token 'A' », message qui ne disait rien de ce qui s'était
-   * réellement passé.
-   */
-  async function lireReponse<T>(res: Response): Promise<T & { error?: string }> {
-    const brut = await res.text();
-    try {
-      return JSON.parse(brut) as T & { error?: string };
-    } catch {
-      const delaiDepasse = res.status === 504 || /timeout|FUNCTION_INVOCATION/i.test(brut);
-      return {
-        error: delaiDepasse
-          ? "Le fournisseur a mis trop de temps à répondre (limite de 60 s). Essayez un modèle plus rapide — mistral-small-latest, gemini-flash-latest — ou réduisez le nombre de leçons demandées."
-          : `Réponse inattendue du serveur (HTTP ${res.status}). ${brut.slice(0, 120)}`,
-      } as T & { error?: string };
-    }
+  // ── Avancement ─────────────────────────────────────────────────────────
+  function majPhase(phase: Phase, patch: Partial<EtatPhase>) {
+    setEtats((prec) => ({ ...prec, [phase]: { ...prec[phase], ...patch } }));
+  }
+  const commencer = (phase: Phase, total: number) =>
+    majPhase(phase, { etat: "encours", fait: 0, total: Math.max(1, total), debut: Date.now() });
+  const finir = (phase: Phase) =>
+    setEtats((prec) => ({ ...prec, [phase]: { ...prec[phase], etat: "fini", fait: prec[phase].total } }));
+  const sauter = (phase: Phase) => majPhase(phase, { etat: "saute" });
+  /** Nomme l'IA qui vient de répondre : « auto » ne doit pas rester une boîte noire. */
+  const dire = (info?: { label?: string; model?: string } | null) => {
+    if (info?.label) setVia(info.model ? `${info.label} — ${info.model}` : info.label);
+  };
+
+  function arreter() {
+    arretRef.current = true;
+    setArretDemande(true);
   }
 
   async function generate() {
     setError(null);
     setResult(null);
     setBilan([]);
+    setResume([]);
     setGenerating(true);
-    setProgress(null);
+    setEtats(etatsInitiaux());
+    setAction("Préparation…");
+    setVia(null);
+    setArretDemande(false);
+    setDebutGeneration(Date.now());
+    arretRef.current = false;
+
     const manques: string[] = [];
+    const faits: string[] = [];
+    const verifierArret = () => {
+      if (arretRef.current) throw new GenerationArretee();
+    };
+    // Les mêmes règles de reprise pour toutes les étapes — voir
+    // lib/ai-parsers/appel-generation.ts.
+    const options: OptionsAppel = {
+      arret: () => arretRef.current,
+      surAttente: (motif, secondes) => setAction(`${motif} (${secondes} s)…`),
+    };
+
     try {
       // L'IA ne reçoit que le manifeste (id, type, description) — jamais les
       // fichiers eux-mêmes : les URLs sont réinjectées localement après coup.
@@ -236,19 +282,14 @@ export default function BuilderPage() {
         }));
 
       // Aucune clé n'est jointe à la requête : le serveur choisit lui-même,
-      // à partir de la SESSION, la clé chiffrée de l'organisation. Les clés
-      // transitaient auparavant depuis le localStorage du navigateur — en
-      // clair, à chaque appel, et prioritaires sur toutes les autres.
+      // à partir de la SESSION, la clé chiffrée de l'organisation.
 
-      // Un cours complet en un seul appel Gemini prend ~50 s : au-delà de
-      // toutes les limites Vercel. La génération est donc découpée en appels
-      // courts — squelette (~9 s) puis une leçon à la fois (~15 s).
-
-      // Étape 0 — chaque ressource est convertie en texte, puis toutes sont
+      // ── Étape 1 — lecture des ressources ────────────────────────────────
+      // Chaque ressource est convertie en texte, puis toutes sont
       // concaténées : c'est ce qui permet de combiner PDF, pages web, vidéos
-      // et texte collé dans un seul et même cours.
-      // La saisie en cours non encore ajoutée est prise en compte, pour ne
-      // jamais perdre le travail de quelqu'un qui oublie « Ajouter ».
+      // et texte collé dans un seul et même cours. La saisie en cours non
+      // encore ajoutée est prise en compte, pour ne jamais perdre le travail
+      // de quelqu'un qui oublie « Ajouter ».
       const pending: Source[] = [];
       if (pendingIsValid) {
         const id = "pending";
@@ -260,20 +301,16 @@ export default function BuilderPage() {
       const allSources = [...sources, ...pending];
       if (!allSources.length) throw new Error("Ajoutez au moins une ressource.");
 
+      commencer("ressources", allSources.length);
       const extracted: string[] = [];
       // Les illustrations trouvées DANS les documents importés. Elles
       // rejoignent les médias joints à la main : même manifeste, même
-      // répartition par l'IA. Jusqu'ici elles restaient dans le fichier, et
-      // le cours se retrouvait illustré d'infographies inventées pendant que
-      // les schémas du formateur dormaient dans son PDF.
+      // répartition par l'IA.
       const imagesDesDocuments: UserMedia[] = [];
       for (let i = 0; i < allSources.length; i++) {
+        verifierArret();
         const src = allSources[i];
-        setProgress({
-          done: i,
-          total: allSources.length,
-          label: `Lecture des ressources — ${i + 1} / ${allSources.length} : ${src.label.slice(0, 60)}`,
-        });
+        setAction(`Lecture de « ${src.label.slice(0, 60)} »`);
 
         let res: Response;
         if (src.kind === "file" && src.file) {
@@ -287,10 +324,10 @@ export default function BuilderPage() {
             body: JSON.stringify({ kind: src.kind, url: src.url, text: src.text }),
           });
         }
-        const data = await lireReponse<{
-          text?: string;
-          images?: { url: string; label: string }[];
-        }>(res);
+        const data = lireCorps<{ text?: string; images?: { url: string; label: string }[] }>(
+          await res.text(),
+          res.status
+        );
         if (!res.ok || data.error || !data.text) {
           throw new Error(data.error ?? `Impossible de lire « ${src.label} »`);
         }
@@ -303,7 +340,9 @@ export default function BuilderPage() {
             url: img.url,
           });
         }
+        majPhase("ressources", { fait: i + 1 });
       }
+      finir("ressources");
 
       // Ajoutées à la liste visible : le formateur voit ce qui a été trouvé
       // dans ses documents, et peut en retirer avant de relancer.
@@ -311,25 +350,47 @@ export default function BuilderPage() {
         setMedia((prec) => [...prec, ...imagesDesDocuments]);
       }
       const tousMedias = [...media, ...imagesDesDocuments];
-
       const combined = extracted.join("\n\n\n");
-      const sourcePayload: Record<string, string> = { kind: "text", text: combined };
 
-      // Étape 1 — squelette du cours
-      setProgress({ done: 0, total: 1, label: "Construction du plan de cours…" });
-      const outlineRes = await fetch("/api/ai/course-outline", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...sourcePayload,
-          instructions,
-          media: construireManifeste(tousMedias),
-          // Aucun `org_id` ni `api_key` : le portefeuille de clés vient de la
-          // session. Le sélecteur ci-dessus ne décide que du PROPRIÉTAIRE du
-          // cours.
-        }),
-      });
-      const outlineData = await lireReponse<{
+      // ── Étape 2 — les QCM que le support contient déjà ──────────────────
+      // Repérés sans IA : s'il n'y en a pas, l'étape est sautée et ne coûte
+      // rien. Un échec ici n'arrête pas la génération — le cours aura les
+      // questions de l'IA, et le bilan le dira.
+      const banque: QcmSource[] = [];
+      const zones = zonesQcm(combined);
+      if (!zones.length) {
+        sauter("qcm");
+      } else {
+        commencer("qcm", zones.length);
+        const dejaVues = new Set<string>();
+        let illisibles = 0;
+        for (let i = 0; i < zones.length; i++) {
+          setAction(`Relevé des questions de votre support — passage ${i + 1} / ${zones.length}`);
+          try {
+            const data = await appelerGeneration<{ qcm?: unknown }>(
+              "/api/ai/qcm-source",
+              { texte: zones[i], prefixe: `s${i + 1}` },
+              { ...options, essais: 2 }
+            );
+            banque.push(...assainirQcm(data.qcm, `s${i + 1}`, dejaVues));
+          } catch (e) {
+            if (e instanceof GenerationArretee) throw e;
+            illisibles += 1;
+          }
+          majPhase("qcm", { fait: i + 1 });
+        }
+        finir("qcm");
+        if (illisibles && !banque.length) {
+          manques.push(
+            "Votre support semble contenir des QCM, mais l'IA n'a pas pu les relever : les quiz du cours ont été rédigés par elle. Vous pouvez recopier les vôtres dans les blocs Quiz."
+          );
+        }
+      }
+
+      // ── Étape 3 — le plan ───────────────────────────────────────────────
+      commencer("plan", 1);
+      setAction("Construction du plan du cours…");
+      const outlineData = await appelerGeneration<{
         outline?: {
           title: string;
           description: string;
@@ -337,24 +398,45 @@ export default function BuilderPage() {
           cover_image_prompt?: string;
           modules: { title: string; lessons: { title: string; media_ids?: string[] }[] }[];
         };
-        source?: string;
-      }>(outlineRes);
-      if (!outlineRes.ok || outlineData.error || !outlineData.outline) {
-        throw new Error(outlineData.error ?? `Erreur ${outlineRes.status}`);
-      }
+        via?: { label?: string; model?: string } | null;
+      }>(
+        "/api/ai/course-outline",
+        {
+          kind: "text",
+          text: combined,
+          instructions,
+          media: construireManifeste(tousMedias),
+          // Aucun `org_id` ni `api_key` : le portefeuille de clés vient de la
+          // session. Le sélecteur ci-dessus ne décide que du PROPRIÉTAIRE du
+          // cours.
+        },
+        options
+      );
+      if (!outlineData.outline) throw new Error("Le plan du cours n'a pas pu être construit.");
       const outline = outlineData.outline;
-      const source = outlineData.source ?? "";
+      dire(outlineData.via);
+      finir("plan");
 
-      // Étape 2 — rédaction leçon par leçon.
+      // ── Étape 4 — rédaction leçon par leçon ─────────────────────────────
       // Concurrence limitée à 2 : le quota gratuit Gemini (~15 req/min)
       // rejette les rafales parallèles avec un HTTP 429.
       const jobs = outline.modules.flatMap((mod, mi) =>
         mod.lessons.map((les, li) => ({ mi, li, mod, les }))
       );
       const total = jobs.length;
-      let completed = 0;
-      setProgress({ done: 0, total, label: `0 / ${total} leçons rédigées` });
+      commencer("lecons", total);
 
+      // Une leçon compte pour 1 ; quand un diaporama la suit, l'écriture en
+      // vaut 0,7 et le diaporama 0,3 — la barre avance aux deux moments.
+      const partTexte = avecDiaporama ? 0.7 : 1;
+      let avancement = 0;
+      let redigees = 0;
+      const avancer = (part: number) => {
+        avancement += part;
+        majPhase("lecons", { fait: avancement });
+      };
+
+      const sommaire = sommaireQcm(banque);
       const lessonContents = new Array<Record<string, unknown>>(total);
       const CONCURRENCY = 2;
       let cursor = 0;
@@ -364,132 +446,132 @@ export default function BuilderPage() {
           const idx = cursor++;
           const job = jobs[idx];
           const mediaIds = job.les.media_ids ?? [];
+          const sujet = `${job.les.title} ${job.mod.title} ${outline.title}`;
+          setAction(`Rédaction — « ${job.les.title.slice(0, 70)} »`);
 
-          // Le quota gratuit Gemini se compte par minute : on patiente ici,
-          // dans le navigateur, plutôt que dans la fonction serverless qui
-          // serait tuée par sa propre limite de durée.
-          let lesson: Record<string, unknown> | null = null;
-          let lastError = "";
-          for (let attempt = 0; attempt < 4 && !lesson; attempt++) {
-            const res = await fetch("/api/ai/course-lesson", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
+          let data: { lesson?: Record<string, unknown>; via?: { label?: string; model?: string } | null };
+          try {
+            data = await appelerGeneration(
+              "/api/ai/course-lesson",
+              {
                 course_title: outline.title,
                 module_title: job.mod.title,
                 lesson_title: job.les.title,
-                source,
-                // La consigne du formateur suit jusqu'au rédacteur. Elle ne
-                // partait qu'avec le plan, qui ne produit que des titres :
-                // tout le texte était donc écrit sans elle.
+                // La portion du support qui parle de CETTE leçon, choisie
+                // dans le support ENTIER. Le serveur ne rendait que ses
+                // quinze mille premiers signes : sur un document de cent
+                // pages, le rédacteur de la dernière leçon n'en recevait
+                // que l'introduction.
+                source: extraitPertinent(combined, sujet, 15_000),
+                // La consigne du formateur suit jusqu'au rédacteur.
                 instructions,
                 has_image: mediaIds.some((id) => tousMedias.find((m) => m.id === id)?.kind === "image"),
                 has_video: mediaIds.some((id) => tousMedias.find((m) => m.id === id)?.kind === "video"),
-              }),
-            });
-            const data = await lireReponse<{ lesson?: Record<string, unknown> }>(res);
-
-            if (res.ok && data.lesson) {
-              lesson = data.lesson;
-              break;
-            }
-
-            lastError = data.error ?? `Erreur ${res.status}`;
-            const isQuota = /quota|429|patientez/i.test(lastError);
-            // Un dépassement de délai n'est pas une fatalité : le même appel
-            // repasse souvent du premier coup. Il ne coûtait qu'un abandon.
-            const isDelai = /n'a pas répondu|trop de temps|timeout|504/i.test(lastError);
-            if ((!isQuota && !isDelai) || attempt === 3) break;
-
-            const wait = isDelai ? 5 : 20 * (attempt + 1); // délai : reprise rapide
-            setProgress({
-              done: completed,
-              total,
-              label: isDelai
-                ? `Le fournisseur a été trop lent — nouvel essai dans ${wait} s (${completed} / ${total} leçons)`
-                : `Quota atteint — reprise dans ${wait} s (${completed} / ${total} leçons)`,
-            });
-            await new Promise((r) => setTimeout(r, wait * 1000));
+                ...(sommaire.length ? { qcm_source: sommaire } : {}),
+              },
+              { ...options, essais: 4 }
+            );
+          } catch (e) {
+            if (e instanceof GenerationArretee) throw e;
+            throw new Error(`${e instanceof Error ? e.message : "Erreur"} — leçon « ${job.les.title} »`);
           }
+          const lesson = data.lesson;
+          if (!lesson) throw new Error(`Leçon vide — « ${job.les.title} »`);
+          dire(data.via);
+          avancer(partTexte);
+          redigees += 1;
 
-          if (!lesson) {
-            throw new Error(`${lastError} — leçon « ${job.les.title} »`);
-          }
-
-          // Diaporama commenté — demandé À PART, une fois le texte écrit.
-          //
-          // Le loger dans l'appel de rédaction aurait allongé la réponse la
-          // plus lente de toute la génération, celle qui frôle déjà la
-          // limite de 60 s sur les gros modèles. Séparé, il travaille sur le
-          // texte de la leçon plutôt que sur le support entier, et son échec
-          // ne coûte rien : la leçon est déjà là.
+          // Diaporama commenté — demandé À PART, une fois le texte écrit :
+          // il travaille sur le texte de la leçon, et son échec ne coûte
+          // rien, la leçon est déjà là.
           if (avecDiaporama) {
-            setProgress({
-              done: completed,
-              total,
-              label: `${completed} / ${total} leçons rédigées — diaporama de « ${job.les.title.slice(0, 50)} »`,
-            });
-            for (let essai = 0; essai < 2 && !lesson.diaporama; essai++) {
-              try {
-                const res = await fetch("/api/ai/regenerer", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    cible: "diaporama",
-                    cours: outline.title,
-                    module: job.mod.title,
-                    lecon: job.les.title,
-                    matiere: String(lesson.text_content ?? "").slice(0, 6_000),
-                    // Les consignes du formateur ne sont PAS jointes : elles
-                    // parlent du cours (« cinq modules de trois leçons ») et,
-                    // présentées ici comme prioritaires, elles égareraient un
-                    // appel qui ne doit produire que des diapositives. Le ton
-                    // demandé est déjà dans le texte de la leçon.
-                  }),
-                });
-                const data = await lireReponse<{ resultat?: { diaporama?: unknown } }>(res);
-                const diapos = assainirDiaporama(data.resultat?.diaporama);
-                if (res.ok && diapos.length >= 2) {
-                  lesson.diaporama = diapos;
-                  break;
-                }
-                // Quota à la minute : une seule attente, puis on renonce.
-                if (!/quota|429|patientez/i.test(data.error ?? "") || essai === 1) break;
-                await new Promise((r) => setTimeout(r, 20_000));
-              } catch {
-                break;
-              }
+            setAction(`Diaporama — « ${job.les.title.slice(0, 70)} » (${redigees} / ${total} leçons rédigées)`);
+            try {
+              const d = await appelerGeneration<{ resultat?: { diaporama?: unknown } }>(
+                "/api/ai/regenerer",
+                {
+                  cible: "diaporama",
+                  cours: outline.title,
+                  module: job.mod.title,
+                  lecon: job.les.title,
+                  matiere: String(lesson.text_content ?? "").slice(0, 6_000),
+                  // Les consignes du formateur ne sont PAS jointes : elles
+                  // parlent du cours (« cinq modules de trois leçons ») et
+                  // égareraient un appel qui ne doit produire que des
+                  // diapositives. Le ton demandé est déjà dans le texte.
+                },
+                { ...options, essais: 2 }
+              );
+              const diapos = assainirDiaporama(d.resultat?.diaporama);
+              if (diapos.length >= 2) lesson.diaporama = diapos;
+            } catch (e) {
+              if (e instanceof GenerationArretee) throw e;
             }
+            avancer(1 - partTexte);
           }
 
           lessonContents[idx] = lesson;
-          completed += 1;
-          setProgress({ done: completed, total, label: `${completed} / ${total} leçons rédigées` });
         }
       };
 
       await Promise.all(Array.from({ length: Math.min(CONCURRENCY, total) }, () => worker()));
+      finir("lecons");
 
-      // Assemblage final — voir lib/ai-parsers/assembler.ts : la recopie
-      // champ par champ qui vivait ici oubliait les citations, les
-      // accordéons et les chiffres-clés, que la route produisait pourtant.
+      // Les questions du support rejoignent leurs leçons — avant
+      // l'assemblage, qui n'a ainsi rien de particulier à savoir d'elles.
+      const qcm = repartirQcm(lessonContents, banque);
+      if (qcm.reprises) {
+        faits.push(
+          `${qcm.reprises} question${qcm.reprises > 1 ? "s" : ""} reprise${qcm.reprises > 1 ? "s" : ""} de votre support${
+            qcm.enFin ? `, dont ${qcm.enFin} réunie${qcm.enFin > 1 ? "s" : ""} en fin de cours faute de leçon correspondante` : ""
+          }`
+        );
+        if (qcm.aVerifier) {
+          manques.push(
+            qcm.aVerifier > 1
+              ? `${qcm.aVerifier} questions de votre support n'avaient pas de corrigé : l'IA a déduit leur bonne réponse. L'éditeur les signale — confirmez-les avant de publier.`
+              : "1 question de votre support n'avait pas de corrigé : l'IA a déduit sa bonne réponse. L'éditeur la signale — confirmez-la avant de publier."
+          );
+        }
+      }
+
+      // Assemblage final — voir lib/ai-parsers/assembler.ts.
       // `lessonContents` est déjà dans l'ordre de lecture, celui de `jobs`.
       const course = assemblerCours(outline, lessonContents);
+      const lecons = course.modules.flatMap((m) => m.lessons);
+      faits.unshift(`${course.modules.length} modules, ${lecons.length} leçons rédigées`);
 
-      // Étape 3 — illustrations réelles, uniquement là où l'IA en a demandé.
-      const images = await illustrer(course, setProgress);
+      // ── Étape 5 — illustrations, là où l'IA en a demandé ────────────────
+      const images = await illustrer(course, (a) => {
+        verifierArret();
+        majPhase("images", { etat: "encours", fait: a.done, total: Math.max(1, a.total) });
+        setAction(a.label);
+      });
+      if (images.demandees === 0 || (images.sansCle && images.produites === 0)) sauter("images");
+      else finir("images");
+      if (images.produites) {
+        faits.push(`${images.produites} illustration${images.produites > 1 ? "s" : ""}`);
+      }
       if (images.demandees > images.produites) {
         const reste = images.demandees - images.produites;
         manques.push(
           images.sansCle
-            ? `${reste} illustration${reste > 1 ? "s" : ""} non produite${reste > 1 ? "s" : ""} : aucune clé d'images n'est enregistrée. Une clé Gemini suffit — la même que pour le texte — ou Replicate, OpenAI, Stability. Chaque image s'ajoute ensuite d'un clic sur « Image par IA ».`
+            ? `${reste} illustration${reste > 1 ? "s" : ""} non produite${reste > 1 ? "s" : ""} : aucune clé d'images n'est enregistrée. Une clé Gemini ou OpenRouter suffit. Chaque image s'ajoute ensuite d'un clic sur « Image par IA ».`
             : `${reste} illustration${reste > 1 ? "s" : ""} sur ${images.demandees} n'${reste > 1 ? "ont" : "a"} pas abouti : le bouton « Image par IA » du bloc concerné la refera.`
         );
       }
 
-      // Étape 4 — les démonstrations filmées : chaque requête suggérée par
-      // le rédacteur est résolue en une vraie vidéo, ou laissée à compléter.
-      const videos = await trouverVideos(course, setProgress);
+      // ── Étape 6 — les démonstrations filmées ────────────────────────────
+      const videos = await trouverVideos(course, (a) => {
+        verifierArret();
+        majPhase("videos", { etat: "encours", fait: a.done, total: Math.max(1, a.total) });
+        setAction(a.label);
+      });
+      if (videos.demandees === 0 || (videos.sansCle && videos.trouvees === 0)) sauter("videos");
+      else finir("videos");
+      if (videos.trouvees) {
+        faits.push(`${videos.trouvees} vidéo${videos.trouvees > 1 ? "s" : ""} de démonstration`);
+      }
       if (videos.demandees > videos.trouvees) {
         const reste = videos.demandees - videos.trouvees;
         manques.push(
@@ -500,23 +582,31 @@ export default function BuilderPage() {
       }
 
       if (avecDiaporama) {
-        const lecons = course.modules.flatMap((m) => m.lessons);
-        const sans = lecons.filter((l) => !l.diaporama?.length).length;
+        const avec = lecons.filter((l) => l.diaporama?.length).length;
+        if (avec) faits.push(`${avec} diaporama${avec > 1 ? "s" : ""} commenté${avec > 1 ? "s" : ""}`);
+        const sans = lecons.length - avec;
         if (sans > 0) {
           manques.push(
             `${sans} leçon${sans > 1 ? "s" : ""} sur ${lecons.length} sans diaporama : l'IA n'a pas répondu à temps. Le bouton « Créer le diaporama commenté » de l'éditeur le refera en un clic.`
           );
         }
       }
-      setBilan(manques);
 
+      setResume(faits);
+      setBilan(manques);
       setResult(course);
       setIsDemoResult(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur inattendue");
+      setError(
+        e instanceof GenerationArretee
+          ? "Génération arrêtée. Rien n'a été enregistré."
+          : e instanceof Error
+            ? e.message
+            : "Erreur inattendue"
+      );
     } finally {
-      setProgress(null);
       setGenerating(false);
+      setArretDemande(false);
     }
   }
 
@@ -870,7 +960,7 @@ export default function BuilderPage() {
         {error && <p className="text-sm text-destructive">{error}</p>}
       </div>
 
-      {/* Shimmer pendant la génération */}
+      {/* Avancement : pourcentage, temps restant, étape en cours */}
       <AnimatePresence>
         {generating && (
           <motion.div
@@ -881,38 +971,19 @@ export default function BuilderPage() {
             <Card className="glass border-0">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 animate-pulse text-primary" />
-                  L&apos;IA structure votre cours…
+                  <Sparkles className="h-5 w-5 text-primary" />
+                  Votre cours se construit
                 </CardTitle>
-                <CardDescription>
-                  {progress?.label ?? "Analyse du contenu…"}
-                </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-3">
-                {progress && progress.total > 1 && (
-                  <div className="space-y-1.5 pb-2">
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-                      <motion.div
-                        className="h-full rounded-full bg-primary"
-                        initial={{ width: 0 }}
-                        animate={{ width: `${(progress.done / progress.total) * 100}%` }}
-                        transition={{ duration: 0.4, ease: "easeOut" }}
-                      />
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Chaque leçon est rédigée séparément pour un contenu plus riche —
-                      comptez environ 15 secondes par leçon.
-                    </p>
-                  </div>
-                )}
-                <ShimmerBlock className="h-8 w-2/3" />
-                <ShimmerBlock className="h-4 w-full" />
-                <ShimmerBlock className="h-4 w-5/6" />
-                <div className="grid gap-3 pt-2 sm:grid-cols-3">
-                  <ShimmerBlock className="h-24" />
-                  <ShimmerBlock className="h-24" />
-                  <ShimmerBlock className="h-24" />
-                </div>
+              <CardContent>
+                <ProgressionGeneration
+                  etats={etats}
+                  debut={debutGeneration}
+                  action={action}
+                  via={via}
+                  onArreter={arreter}
+                  arretDemande={arretDemande}
+                />
               </CardContent>
             </Card>
           </motion.div>
@@ -973,9 +1044,15 @@ export default function BuilderPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           >
+            {resume.length > 0 && (
+              <p className="mb-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
+                <span className="font-semibold">Le cours est prêt.</span>{" "}
+                <span className="text-muted-foreground">{resume.join(" · ")}.</span>
+              </p>
+            )}
             {bilan.length > 0 && (
               <div className="mb-4 space-y-1.5 rounded-lg border border-amber-400/50 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">
-                <p className="font-semibold">Le cours est prêt. Ce qui reste à votre main :</p>
+                <p className="font-semibold">Ce qui reste à votre main :</p>
                 <ul className="list-disc space-y-1 pl-4">
                   {bilan.map((ligne) => (
                     <li key={ligne}>{ligne}</li>

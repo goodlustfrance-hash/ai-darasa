@@ -3,6 +3,7 @@ import { exigerAccesGeneration, TropDAppels } from "@/lib/ai-parsers/garde-gener
 import { AuthError } from "@/lib/auth";
 import { enTexte } from "@/lib/normaliser-blocs";
 import { assainirDiaporama, type DiapoIA } from "@/lib/diaporama";
+import { corpsDErreur, lireEviter, reponseLongue } from "@/lib/ai-parsers/reponse-longue";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -157,12 +158,17 @@ ${matiere}
         : ""
     }`;
 
+    return reponseLongue(async () => {
     let via: { provider: string; label: string; model: string } | null = null;
     const brut = await generateCourseJson<Reponse>({
       orgId,
       provider: typeof body.provider === "string" ? body.provider : undefined,
       prompt,
       maxTokens: 4_000,
+      // Un diaporama se tire d'un texte déjà écrit : un modèle vif suffit.
+      // Tout le reste est une réécriture, où la plume compte.
+      tache: cible === "diaporama" ? "diaporama" : "retouche",
+      eviter: lireEviter(body.eviter),
       surCle: (info) => {
         via = info;
       },
@@ -222,19 +228,17 @@ ${matiere}
       Boolean(resultat.quiz?.length);
 
     if (!aQuelqueChose) {
-      return Response.json(
-        {
-          error:
-            "L'IA n'a rien renvoyé d'exploitable pour ce bloc. Reformulez la consigne, ou choisissez une autre IA.",
-        },
-        { status: 502 }
-      );
+      return {
+        error:
+          "L'IA n'a rien renvoyé d'exploitable pour ce bloc. Reformulez la consigne, ou choisissez une autre IA.",
+      };
     }
 
     // Le fournisseur retenu est dit : le formateur a choisi une IA, il doit
     // savoir si c'est bien elle qui a répondu ou si un secours a pris le
     // relais.
-    return Response.json({ resultat, via });
+    return { resultat, via };
+    }, corpsDErreur);
   } catch (e) {
     if (e instanceof AuthError) return Response.json({ error: e.message }, { status: 401 });
     if (e instanceof TropDAppels) return Response.json({ error: e.message }, { status: 429 });

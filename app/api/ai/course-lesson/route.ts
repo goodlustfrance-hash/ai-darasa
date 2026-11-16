@@ -3,6 +3,8 @@ import { generateCourseJson } from "@/lib/ai-parsers/generate-json";
 import { exigerAccesGeneration, TropDAppels } from "@/lib/ai-parsers/garde-generation";
 import { AuthError } from "@/lib/auth";
 import { enTexte } from "@/lib/normaliser-blocs";
+import { corpsDErreur, lireEviter, reponseLongue } from "@/lib/ai-parsers/reponse-longue";
+import { MAX_PAR_LECON } from "@/lib/qcm-source";
 
 // Runtime Node : voir la note dans course-outline (clé chiffrée en base,
 // indispensable sur mobile). Un appel de leçon dure ~15 s.
@@ -31,6 +33,8 @@ export interface LessonContent {
   chiffres?: { icone?: string; valeur: string; unite?: string; libelle: string }[];
   exercise?: string;
   quiz?: { question: string; options: string[]; correct_index: number; explanation: string }[];
+  /** Questions du SUPPORT que le rédacteur rattache à cette leçon. */
+  qcm_source_ids?: string[];
 }
 
 export async function POST(req: Request) {
@@ -60,6 +64,18 @@ export async function POST(req: Request) {
     }
 
 
+    // Questions que le formateur a déjà écrites dans son support. Le
+    // rédacteur ne reçoit que leur énoncé : il n'a pas à les réécrire, juste
+    // à dire lesquelles portent sur cette leçon.
+    const qcmSource = (Array.isArray(body.qcm_source) ? body.qcm_source : [])
+      .map((q) => ({
+        id: String((q as { id?: unknown })?.id ?? "").slice(0, 40),
+        question: String((q as { question?: unknown })?.question ?? "").slice(0, 200),
+      }))
+      .filter((q) => q.id && q.question)
+      .slice(0, 60);
+    const eviter = lireEviter(body.eviter);
+
     // Le formateur a fourni ses propres médias pour cette leçon : l'IA ne doit
     // pas en inventer en doublon.
     const hasImage = body.has_image === true;
@@ -81,7 +97,20 @@ export async function POST(req: Request) {
       `"chiffres": [{ "icone": "📊", "valeur": "87", "unite": "%", "libelle": "…" }] ou [] — voir les règles de mise en valeur`,
       `"exercise": "Exercice pratique concret et détaillé, avec les étapes attendues"`,
       `"quiz": [{ "question": "Question à choix multiples", "options": ["A", "B", "C", "D"], "correct_index": 0, "explanation": "Explication détaillée de la bonne réponse" }]`,
+      qcmSource.length
+        ? `"qcm_source_ids": ["identifiant", …] — voir « QUESTIONS DU SUPPORT » plus bas`
+        : null,
     ].filter(Boolean);
+
+    const sectionQcm = qcmSource.length
+      ? `
+QUESTIONS DU SUPPORT — le formateur a DÉJÀ écrit des questions d'évaluation. Elles valent mieux que les tiennes : ce sont les siennes, validées par lui.
+- Dans "qcm_source_ids", liste les identifiants de celles qui portent sur CETTE leçon (${MAX_PAR_LECON} au plus). Ne retiens que celles dont la réponse se trouve dans ce que la leçon enseigne.
+- Tableau vide si aucune ne concerne cette leçon — c'est fréquent, et ce n'est pas une faute.
+- Écris tout de même tes 2 questions dans "quiz" : elles ne serviront que si le support n'en fournit pas assez pour cette leçon.
+${qcmSource.map((q) => `  [${q.id}] ${q.question}`).join("\n")}
+`
+      : "";
 
     // Une image et une vidéo étaient ajoutées à CHAQUE leçon, sans se
     // demander si elles servaient : un cours de quinze leçons se retrouvait
@@ -158,16 +187,23 @@ BLOCS DE MISE EN VALEUR — trois formats à part, à n'employer QUE si la mati�
 - "citation" : une phrase courte qui résume l'enjeu, attribuée à un rôle professionnel crédible (« Chef d'escale », « Responsable HSE »). N'invente PAS de personne réelle ni de citation attribuée à quelqu'un d'identifiable. Laisse null si la leçon n'a pas de formule forte à mettre en avant.
 - "accordeon" : de 3 à 8 fiches à dérouler, quand la leçon présente une SÉRIE d'éléments de même nature — des métiers, des étapes d'une procédure, des types d'équipement, des questions fréquentes. Chaque "contenu" fait 2 à 4 phrases. Tableau vide si la leçon n'a pas cette forme de liste.
 - "chiffres" : de 2 à 4 chiffres-clés VENANT DU SUPPORT, jamais inventés. "valeur" est le nombre seul (« 87 »), "unite" ce qui le suit (« % », « min »), "libelle" ce qu'il mesure. "icone" est un émoji unique. Tableau vide si le support ne fournit pas de chiffre.
-${consigneFormateur}
+${sectionQcm}${consigneFormateur}
 --- CONTENU SOURCE DU COURS ---
 
 ${extraitPertinent(source, `${lessonTitle} ${moduleTitle} ${courseTitle}`, 16_000)}`;
 
     const model = typeof body.model === "string" && body.model ? body.model : undefined;
+    return reponseLongue(async () => {
+    let via: { provider: string; label: string; model: string } | null = null;
     const lesson = await generateCourseJson<LessonContent>({
       orgId,
       model,
       prompt,
+      tache: "lecon",
+      eviter,
+      surCle: (info) => {
+        via = info;
+      },
       // Mesuré sur mistral-large-latest, leçon « Définition et Enjeux de la
       // Co-activité » : le modèle écrit 2 469 jetons quand on lui laisse la
       // place. Le plafond de 2 600 était donc frôlé à chaque leçon un peu
@@ -240,9 +276,18 @@ ${extraitPertinent(source, `${lessonTitle} ${moduleTitle} ${courseTitle}`, 16_00
           explanation: enTexte(q?.explanation),
         }));
       }
+
+      // Seuls les identifiants RÉELLEMENT proposés sont gardés : un modèle
+      // en invente volontiers un qui ressemble aux autres.
+      const connus = new Set(qcmSource.map((q) => q.id));
+      lesson.qcm_source_ids = (Array.isArray(lesson.qcm_source_ids) ? lesson.qcm_source_ids : [])
+        .map((id) => String(id).replace(/^\[|\]$/g, "").trim())
+        .filter((id, i, tous) => connus.has(id) && tous.indexOf(id) === i)
+        .slice(0, MAX_PAR_LECON);
     }
 
-    return Response.json({ lesson });
+    return { lesson, via };
+    }, corpsDErreur);
   } catch (e) {
     if (e instanceof AuthError) return Response.json({ error: e.message }, { status: 401 });
     if (e instanceof TropDAppels) return Response.json({ error: e.message }, { status: 429 });
