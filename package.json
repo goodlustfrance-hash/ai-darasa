@@ -7,7 +7,10 @@
   "description": "Plateforme de formation en ligne en marque blanche, avec generation de cours par intelligence artificielle.",
   "scripts": {
     "test:stripe": "node --test tests/stripe.test.cjs",
-    "test": "node --test tests/aiguillage.test.cjs tests/generation.test.cjs tests/stripe.test.cjs",
+    "test": "node --test tests/aiguillage.test.cjs tests/generation.test.cjs tests/i18n.test.cjs tests/stripe.test.cjs",
+    "test:i18n": "node --test tests/i18n.test.cjs",
+    "i18n:extraire": "node scripts/i18n-extraire.cjs",
+    "i18n:verifier": "node scripts/i18n-extraire.cjs --verifier",
     "test:generation": "node --test tests/generation.test.cjs",
     "dev": "next dev",
     "build": "next build",

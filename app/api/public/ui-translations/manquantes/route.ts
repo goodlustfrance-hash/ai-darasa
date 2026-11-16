@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
+import { connueNativement } from "@/lib/i18n-natif/serveur";
 import { getIp, rateLimit } from "@/lib/rate-limit";
 import {
   CLE_MANQUANTES,
@@ -53,6 +54,9 @@ export async function POST(req: NextRequest) {
           .map((s: string) => s.trim())
           .filter((s: string) => s.length > 1 && s.length <= 400)
           .slice(0, MAX_PAR_ENVOI)
+          // Le dictionnaire livré avec le site couvre déjà cette phrase : un
+          // navigateur resté sur une ancienne version peut encore la signaler.
+          .filter((s: string) => !connueNativement(lang, s))
       : [];
     if (!proposees.length) return NextResponse.json({ ok: true, ajoutees: 0 });
 

@@ -143,7 +143,7 @@ function BlockView({
         <div className={cn(TEXT_COL_SPEAKABLE, isPlaying && "bg-primary/5")}>
           {onPlayBlock && <PlayButton isPlaying={isPlaying} onClick={onPlayBlock} />}
           {block.html ? (
-            <Tag style={style} className={cls} dangerouslySetInnerHTML={{ __html: sanitizeHtml(block.html) }} />
+            <Tag style={style} className={cls} data-no-translate dangerouslySetInnerHTML={{ __html: sanitizeHtml(block.html) }} />
           ) : (
             <Tag style={style} className={cls}>{block.content}</Tag>
           )}
@@ -158,7 +158,7 @@ function BlockView({
             <div
               style={style}
               className="rich-content space-y-4 leading-relaxed text-foreground/90"
-              dangerouslySetInnerHTML={{ __html: sanitizeHtml(block.html) }}
+              data-no-translate dangerouslySetInnerHTML={{ __html: sanitizeHtml(block.html) }}
             />
           ) : (
             <div style={style} className="space-y-4 leading-relaxed text-foreground/90">
@@ -386,7 +386,7 @@ function BlockView({
                 </summary>
                 <div
                   className="rich-content border-t px-4 pb-4 pt-3 text-sm leading-relaxed text-foreground/85"
-                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(volet.content) }}
+                  data-no-translate dangerouslySetInnerHTML={{ __html: sanitizeHtml(volet.content) }}
                 />
               </details>
             ))}

@@ -105,6 +105,24 @@ export default function RootLayout({
   return (
     <html lang="fr" suppressHydrationWarning>
       <body className={`${inter.variable} font-sans`}>
+        {/* Langue du visiteur, AVANT le premier affichage.
+            La page arrive du serveur en français et n'est traduite qu'une
+            fois le code chargé : un visiteur anglophone voyait donc du
+            français pendant une seconde, à chaque page. Ce script — le même
+            choix que LangProvider, en plus court — pose la langue et le sens
+            de lecture tout de suite, et voile la page le temps que la
+            traduction arrive. Le voile se lève seul au bout de 1,8 s : une
+            page en français vaut mieux qu'une page blanche. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              '(function(){try{var c=["fr","en","es","pt","ar"],l=localStorage.getItem("ai-darasa-lang");' +
+              'if(c.indexOf(l)<0){l=null;var n=navigator.languages||[navigator.language];' +
+              'for(var i=0;i<n.length;i++){var p=String(n[i]||"").slice(0,2).toLowerCase();if(c.indexOf(p)>=0){l=p;break}}}' +
+              'if(l&&l!=="fr"){var d=document.documentElement;d.lang=l;d.dir=l==="ar"?"rtl":"ltr";' +
+              'd.classList.add("i18n-attente");setTimeout(function(){d.classList.remove("i18n-attente")},1800)}}catch(e){}})();',
+          }}
+        />
         {/* Données structurées.
             Elles ne changent rien à l'affichage : elles disent à Google, en
             clair, ce qu'est ce site et qui l'édite. C'est ce qui permet

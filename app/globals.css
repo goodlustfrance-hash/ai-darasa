@@ -445,3 +445,10 @@
     }
   }
 }
+
+/* Voile d'attente de la traduction — voir le script en tête de app/layout.tsx.
+   Posé avant le premier affichage pour un visiteur non francophone, levé dès
+   que la page est traduite. Hors de toute couche : il doit toujours gagner. */
+html.i18n-attente body {
+  opacity: 0;
+}

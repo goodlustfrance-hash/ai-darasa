@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, requireSuperAdmin } from "@/lib/auth";
 import { generateCourseJson } from "@/lib/ai-parsers/generate-json";
+import { connueNativement, tailleIntegree } from "@/lib/i18n-natif/serveur";
 import {
   CLE_MANQUANTES,
   CLE_TRADUCTION,
@@ -64,10 +65,14 @@ export async function GET(req: NextRequest) {
 
     const dico: Record<string, string> = lireJson(ligneDico?.value) ?? {};
     const brute = lireJson(ligneListe?.value);
-    const attente: string[] = Array.isArray(brute) ? brute.filter((s) => !dico[s]) : [];
+    // Ce que le dictionnaire intégré traduit déjà n'attend plus rien.
+    const attente: string[] = Array.isArray(brute)
+      ? brute.filter((s) => !dico[s] && !connueNativement(lang, s))
+      : [];
 
     return NextResponse.json({
       lang,
+      integrees: tailleIntegree(lang),
       total: Object.keys(dico).length,
       enAttente: attente.length,
       phrases: attente,
@@ -122,7 +127,10 @@ export async function POST(req: NextRequest) {
 
     // Ne traduire que l'inconnu : reprendre l'existant coûterait des jetons
     // pour un résultat identique — et risquerait de le dégrader.
-    const aFaire = proposees.filter((s) => !dico[s]).slice(0, TAILLE_LOT);
+    // … ni ce que le dictionnaire intégré traduit déjà, et mieux.
+    const aFaire = proposees
+      .filter((s) => !dico[s] && !connueNativement(lang, s))
+      .slice(0, TAILLE_LOT);
     if (!aFaire.length) {
       return NextResponse.json({ ok: true, traduites: 0, restantes: 0, total: Object.keys(dico).length });
     }
@@ -184,7 +192,9 @@ les traductions. N'utilise jamais la phrase française comme clé.`;
     const attenteSuivante = enAttente
       .concat(duNavigateur)
       .map((s) => s.trim())
-      .filter((s, i, tous) => s.length > 1 && !dico[s] && tous.indexOf(s) === i);
+      .filter(
+        (s, i, tous) => s.length > 1 && !dico[s] && !connueNativement(lang, s) && tous.indexOf(s) === i
+      );
 
     if (ligneListe) {
       await db

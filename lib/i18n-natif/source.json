@@ -1,0 +1,4318 @@
+{
+ "phrases": [
+  "— à l'inscription, indiquez le code",
+  "— colonne manquante : lancez `npm run db:push` pour mettre la base à jour.",
+  "— il vous sera rappelé par email. Votre compte sera validé par le formateur de cet organisme.",
+  "— la table platform_settings est absente : lancez `npm run db:push` pour mettre la base à jour.",
+  "— le cours est attribué à l'organisation choisie ci-dessus, mais la génération reste sur vos clés.",
+  "— les clés de la plateforme ne sont pas sollicitées.",
+  "— mais pas en JSON valide, la génération risque d'échouer",
+  "— paiement unique, aucune échéance",
+  ", puis réimportez le PDF ici. Seules les animations sont perdues.",
+  ", redémarrez avec",
+  ": formation terminée",
+  ". Ajoutez-en une dans",
+  ". Mot de passe :",
+  ". Vous pourrez aussi choisir votre formule après validation.",
+  ". Vous serez déconnecté et vos données anonymisées.",
+  ".env",
+  ".env.example",
+  "· en attente",
+  "« 1er » impose cette clé en tête pour cet usage, avant la clé principale. « Auto » laisse le classement de qualité décider. Les suivantes restent en secours en cas d'échec.",
+  "« Fais 4 modules progressifs, insiste sur les cas pratiques et ajoute un exercice chiffré par leçon. »",
+  "« Je veux exactement 5 modules sur la sécurité au travail, 3 leçons par module, pour des ouvriers du BTP, ton simple et concret. »",
+  "(.jpg, .webp, .png ou .jpeg). Elles sont reprises toutes seules, sans réglage. Une URL saisie ici reste prioritaire.",
+  "(Admin PRO)",
+  "(Annulable ensuite avec le bouton Annuler)",
+  "(connexion Google, bouton « Create API key »).",
+  "(déjà rempli si vous passez par le bouton ci-dessous).",
+  "(étudiant)",
+  "(facultatif)",
+  "(plateforme)",
+  ") puis relancez la génération.",
+  "/ an",
+  "/ mois",
+  "// votre code ici",
+  "// Votre code ici",
+  "#667eea",
+  "#764ba2",
+  "#93c5fd",
+  "#e5e7eb",
+  "#f0f4ff",
+  "#f8fafc",
+  "#fff7ed",
+  "#ffffff",
+  "• Améliorer nos services",
+  "• Générer vos certificats de formation",
+  "• Gérer votre compte et votre progression",
+  "← Gauche",
+  "→ Ce modèle ne peut pas produire une réponse assez longue pour une leçon complète. Choisissez-en un à réponse longue dans Clés API (google/gemini-2.0-flash ou openai/gpt-4o-mini sur OpenRouter), ou demandez une leçon plus courte. Vérifiez aussi que l'identifiant du modèle est exact : un identifiant inconnu est servi par un modèle de repli très limité.",
+  "→ Clé refusée par le fournisseur. Vérifiez qu'elle est active et recopiée en entier dans Clés API.",
+  "→ Droite",
+  "→ Le compte du fournisseur n'a pas de crédits. Approvisionnez-le (openrouter.ai/credits pour OpenRouter), ou ajoutez une clé Gemini : son offre gratuite suffit à générer un cours.",
+  "→ Le modèle répond, mais pas au format attendu. C'est courant sur les modèles gratuits : indiquez un modèle plus solide dans Clés API (par exemple openai/gpt-4o-mini ou mistralai/mistral-small sur OpenRouter), ou ajoutez une clé Gemini.",
+  "→ Quota atteint. Attendez quelques minutes, ou ajoutez la clé d'un autre fournisseur dans Clés API.",
+  "↔ Centre",
+  "<iframe src='…'></iframe> ou votre HTML/CSS/JS complet",
+  "<p>Écrivez votre contenu ici…</p>",
+  "○ Autre leçon",
+  "● Leçon active",
+  "⚡ Résultat de démonstration — activez la génération réelle",
+  "✓ Correcte",
+  "✓ Enregistré en base — les modifications sont visibles sur tous vos appareils.",
+  "✓ URL configurée — la vidéo sera embarquée sur la page publique.",
+  "✦ Powered by AI",
+  "⬜ Seule",
+  "⬜⬜ Côte à côte",
+  "🎨 Style du bloc",
+  "💡 Cliquez sur une page pour ouvrir l'éditeur de blocs. Les modifications sont sauvegardées en local et appliquées instantanément à la page publique.",
+  "0 leçon",
+  "0 module",
+  "1 — Vos documents deviennent un programme",
+  "1 · Sources du contenu",
+  "1 200 px",
+  "1 certificat",
+  "1 question de votre support n'avait pas de corrigé : l'IA a déduit sa bonne réponse. L'éditeur la signale — confirmez-la avant de publier.",
+  "1. Acceptation des conditions",
+  "1. Données collectées",
+  "10 caractères minimum",
+  "100 % votre identité",
+  "12 rue des Écoles, 75005 Paris",
+  "123 Avenue de l'Innovation",
+  "1er",
+  "2 — Chaque leçon prend la parole",
+  "2 · Vos consignes pour l'IA",
+  "2. Description du service",
+  "2. Utilisation des données",
+  "200 px",
+  "3 — Vos apprenants repartent avec une preuve",
+  "3 · Vos images et vidéos (optionnel)",
+  "3. Compte utilisateur",
+  "3. Cookies",
+  "30 formations publiées par mois",
+  "4 · Ce que l'IA prépare pour vous",
+  "4 modules",
+  "4. Contact",
+  "4. Vos droits",
+  "465 (défaut)",
+  "5 formations publiées par mois",
+  "5 modules de 3 leçons chacun",
+  "68 voix neurales — français, anglais, espagnol, portugais, arabe.",
+  "7 jours",
+  "À configurer",
+  "À la racine du projet, copiez",
+  "À propos",
+  "À propos de AI Darasa",
+  "À qui s’adresse AI Darasa ?",
+  "a suivi l'intégralité de la formation",
+  "à transmettre.",
+  "À valider",
+  "à venir",
+  "à vie",
+  "À vie",
+  "À votre marque",
+  "À votre rythme",
+  "Aa",
+  "abonnement annuel",
+  "Abonnement en cours de validation",
+  "Abonnement introuvable.",
+  "Abonnement manquant.",
+  "abonnement mensuel",
+  "Abonnement requis",
+  "Abonnements",
+  "Abonnements actifs",
+  "Académie",
+  "Accédez à votre espace AI Darasa.",
+  "Accent",
+  "Accès accordé — règlement en cours de vérification",
+  "Accès anticipé aux nouveautés",
+  "Accès aux formations payantes après règlement confirmé",
+  "Accès complet à tous les comptes de la plateforme, toutes organisations confondues",
+  "Accès déjà accordé — il ne manque que le constat du règlement. Tant qu'il manque, l'étudiant lit « En attente de validation ».",
+  "Accès refusé à ce cours.",
+  "Accès refusé à cette organisation",
+  "Accès refusé.",
+  "Accès Super Admin : édition et prévisualisation de n'importe quel cours",
+  "Accompagnez chaque progrès.",
+  "Accompagnez vos étudiants",
+  "Accordéon",
+  "Accorder l'accès",
+  "Accroche",
+  "Accroche courte",
+  "Accroche sous le titre",
+  "Accueil",
+  "Accueil — Après le héros",
+  "Accueil — Après les fonctions",
+  "Accueil — Après les tarifs",
+  "Accueil — Avant le héros",
+  "Accueil — Bas de page",
+  "Acme Formation",
+  "Acteurs par vol",
+  "Actif",
+  "Actifs (7 jours)",
+  "Action",
+  "Action impossible.",
+  "Action inconnue.",
+  "Actions",
+  "Activé ✓",
+  "Activer",
+  "Activer la voix off sur ce bloc",
+  "Activer le compte",
+  "Activez dès que le versement est constaté : l'abonnement démarre à cet instant.",
+  "Activez ensuite la voix",
+  "Activité",
+  "Activité des 7 derniers jours",
+  "Actualiser",
+  "AD",
+  "Admin PRO",
+  "Adresse",
+  "Adresse *",
+  "Adresse confirmée",
+  "Adresse confirmée. Votre compte doit maintenant être validé avant la première connexion.",
+  "Adresse de l'image, ou importez un fichier",
+  "Adresse de paiement invalide.",
+  "Adresse de téléchargement inattendue.",
+  "Adresse de test (laissez vide pour contact@aidarasa.com)",
+  "Adresse e-mail",
+  "Adresse email",
+  "Adresse email de contact invalide.",
+  "Adresse email invalide.",
+  "Adresse incomplète — une URL commence par « https:// ».",
+  "Adresse obligatoire.",
+  "Adresse publique du site non configurée.",
+  "Adresses email",
+  "Affiche",
+  "Affiché : Gratuit",
+  "Affichée sous les formules.",
+  "Affichées sous la grille, sur la page publique.",
+  "Afficher",
+  "Afficher les sous-titres",
+  "Affirmez votre marque",
+  "ai",
+  "AI Darasa",
+  "AI DARASA",
+  "AI Darasa — Intelligent Learning Platform",
+  "AI Darasa — Votre académie de formation en ligne, avec l'IA",
+  "AI Darasa Démo",
+  "AI Darasa est une plateforme d'apprentissage en ligne propulsée par l'intelligence artificielle, conçue pour rendre la formation accessible à tous, partout en Afrique et dans le monde.",
+  "AI Darasa est une plateforme de formation en ligne qui transforme vos documents en parcours pédagogiques complets grâce à l'intelligence artificielle.",
+  "AI Darasa est une plateforme de formation en ligne qui utilise l'intelligence artificielle pour créer et diffuser des contenus pédagogiques. Les services incluent la création de cours, le suivi de progression et la délivrance de certificats.",
+  "AI Darasa prend-elle une commission sur mes formations ?",
+  "AI Darasa, accueil",
+  "Ajouté !",
+  "Ajouter",
+  "Ajouter cette ressource",
+  "Ajouter un bloc",
+  "Ajouter un bloc à la fin",
+  "Ajouter un chiffre",
+  "Ajouter un module",
+  "Ajouter un volet",
+  "Ajouter une diapositive",
+  "Ajouter une formation",
+  "Ajouter une formule",
+  "Ajouter une image à côté",
+  "Ajouter une ligne",
+  "Ajouter une question",
+  "Ajoutez au moins un chiffre.",
+  "Ajoutez au moins une majuscule.",
+  "Ajoutez au moins une minuscule.",
+  "Ajoutez au moins une ressource.",
+  "Ajoutez une clé dans Clés API — Gemini suffit, son offre gratuite couvre la génération d'un cours.",
+  "Ajoutez une clé Replicate, OpenAI, Gemini ou Stability AI dans Clés API pour illustrer vos leçons.",
+  "Ajoutez votre premier bloc ci-dessous",
+  "Alignement :",
+  "Aligner à droite",
+  "Aligner à gauche",
+  "Aller à la connexion",
+  "Aller au contenu",
+  "Ambre",
+  "Améthyste",
+  "Amina Diallo",
+  "Amine B.",
+  "an",
+  "Analytics",
+  "Angle :",
+  "Angles vifs",
+  "Animer l’aperçu visuel de la voix off",
+  "annuel",
+  "Annuel",
+  "Annuler",
+  "Annuler (Ctrl+Z)",
+  "Anthracite",
+  "Anthropic Claude",
+  "Aperçu",
+  "Aperçu avec la voix",
+  "Aperçu de la bannière",
+  "Aperçu de la fiche",
+  "Aperçu de la formation",
+  "Aperçu de la plateforme",
+  "Aperçu en direct",
+  "Aperçu illustratif · cliquez sur les onglets pour explorer",
+  "Aperçu public",
+  "Apparence du cours",
+  "Appel à l'action final",
+  "Appliquer ce dégradé",
+  "Appliquer les notions via des exercices pratiques",
+  "Apprenant",
+  "Apprenants",
+  "APPRENDRE, À SON RYTHME.",
+  "Approuvé ✓",
+  "Approuver",
+  "Ardoise",
+  "Ardoise douce",
+  "Arial",
+  "Arrêt en cours…",
+  "Arrêter",
+  "Arrêter l’aperçu visuel de la voix off",
+  "Arrêter la lecture",
+  "Associez des contenus clairs, une voix off et des quiz à vos cours. Vos étudiants avancent à leur rythme dans un lecteur pensé pour apprendre, avec une progression visible.",
+  "Assombrie et fondue dans le noir — garde ses couleurs",
+  "Attestation",
+  "Au moins 10 caractères, une majuscule, une minuscule et un chiffre.",
+  "Aucun",
+  "Aucun avis. Le bandeau n'apparaît pas sur la page d'accueil.",
+  "Aucun client — créez le premier avec « Nouveau client ».",
+  "Aucun client PRO ne peut se connecter avant votre validation. Vous choisissez également les droits accordés à chacun.",
+  "Aucun compte de facturation Stripe pour cette organisation.",
+  "Aucun compte trouvé.",
+  "Aucun cours à exporter pour le moment.",
+  "Aucun cours pour le moment.",
+  "Aucun domaine déclaré : l'intégration est désactivée, et le code ci-dessous affichera un message de refus. Déclarez votre site dans Marque blanche → Domaines autorisés.",
+  "Aucun envoi enregistré. Le journal ne remonte pas dans le passé : il se remplit à partir des messages envoyés après sa mise en service.",
+  "Aucun fichier reçu.",
+  "Aucun modèle vidéo disponible.",
+  "Aucun numéro. Cliquez sur + Ajouter.",
+  "Aucun paiement n'est demandé pour l'instant. Dès votre compte validé, la formule vous attend dans « Mon abonnement », où vous choisirez votre moyen de règlement.",
+  "Aucun prérequis",
+  "Aucun renouvellement, aucune échéance",
+  "Aucun résultat.",
+  "Aucun support",
+  "Aucun support de présentation n'a encore été ajouté.",
+  "Aucune (plateforme)",
+  "Aucune adresse email. Cliquez sur + Ajouter.",
+  "Aucune base de données configurée : explorez les trois espaces sans compte.",
+  "Aucune clé — Edge-TTS (gratuit) prend le relais.",
+  "Aucune clé API configurée. Ajoutez-en une dans Clés API — Gemini, Anthropic, OpenAI, OpenRouter, Groq, Mistral ou DeepSeek.",
+  "Aucune clé API n'est enregistrée pour",
+  "Aucune clé d'images enregistrée. Une clé Gemini, OpenRouter, OpenAI, Replicate ou Stability suffit — voir Clés API.",
+  "Aucune clé de texte n'est configurée. Ajoutez-en une dans Clés API.",
+  "Aucune clé enregistrée pour ce fournisseur.",
+  "Aucune clé enregistrée pour cette modalité.",
+  "Aucune clé IA n'est configurée. Trois étapes (gratuit) :",
+  "Aucune clé YouTube enregistrée. Ajoutez-la dans Clés API pour que les démonstrations vidéo soient retrouvées automatiquement.",
+  "Aucune commission AI Darasa sur vos ventes.",
+  "Aucune consultation en cours.",
+  "Aucune de vos clés d'image ne sait retoucher une image existante. Ajoutez une clé Gemini (modèle « gemini-…-image ») ou OpenAI dans Clés API.",
+  "Aucune de vos clés ne sait retoucher une image. Il faut une clé Gemini (modèle « gemini-…-image ») ou OpenAI.",
+  "Aucune demande en attente.",
+  "Aucune formation dans votre organisation pour le moment.",
+  "Aucune formation ne correspond à cette recherche.",
+  "Aucune formation pour le moment.",
+  "Aucune organisation associée à ce compte : les réglages restent dans ce navigateur.",
+  "Aucune organisation associée à ce compte.",
+  "Aucune organisation associée.",
+  "Aucune organisation cible pour ce cours.",
+  "Aucune organisation enregistrée.",
+  "Aucune organisation ne correspond à ce code.",
+  "Aucune phrase à traduire.",
+  "Aucune vidéo convenable n'a été trouvée pour cette recherche. Reformulez le titre, ou collez un lien.",
+  "Augmenter le retrait",
+  "Aurore",
+  "Auteur (optionnel)",
+  "Auto",
+  "auto = un modèle par tâche, choisi dans le catalogue du jour.",
+  "Automatique",
+  "Autre",
+  "Autre…",
+  "Aux formateurs indépendants, organismes de formation et équipes pédagogiques qui souhaitent créer, publier et gérer leurs formations en ligne dans un espace à leur marque.",
+  "Avancé",
+  "Avancement de la génération du cours",
+  "Avancement des étudiants",
+  "Avancement global des étudiants",
+  "AVANÇONS AVEC CLARTÉ.",
+  "AVANÇONS ENSEMBLE",
+  "avant de générer.",
+  "Avantages listés",
+  "Avatars parlants — un formateur virtuel qui présente la leçon",
+  "Avatars parlants d'entreprise",
+  "avec le bouton « Voix » de chaque bloc. L'étudiant pourra seulement activer ou couper le son.",
+  "avez déjà déclaré votre règlement",
+  "avez déjà envoyé votre demande",
+  "Avis clients",
+  "Awa Diallo",
+  "Bannière",
+  "Barré",
+  "Bas",
+  "Basculer le thème",
+  "Base de données",
+  "Base de données non configurée",
+  "Base de données non configurée : le clip ne peut pas être rangé.",
+  "Base de données non configurée.",
+  "Base de données non configurée. Renseignez DATABASE_URL dans .env.",
+  "Bases du domaine acquises",
+  "Beige",
+  "Bichromie",
+  "Blanc",
+  "Bleu → Cyan",
+  "Bleu nuit",
+  "Bleu pâle",
+  "Bloc de code",
+  "bloc par bloc",
+  "Bon retour 👋",
+  "Bonne réponse à confirmer.",
+  "Bonne réponse actuelle",
+  "Book Antiqua",
+  "Bord franc — l'image reste un rectangle",
+  "Bordeaux",
+  "Bords",
+  "Bordure gauche :",
+  "Braise",
+  "Bravo pour votre engagement jusqu'au bout.",
+  "Brouillon",
+  "Brush Script",
+  "Buffer DOCX manquant",
+  "Buffer PDF manquant",
+  "Button",
+  "C'est déjà votre compte.",
+  "C'est parti",
+  "C'est vérifié",
+  "Calculée sur les inscriptions réelles",
+  "Cambria",
+  "Camille Dubois",
+  "Canva",
+  "Card",
+  "CardContent",
+  "CardDescription",
+  "CardFooter",
+  "CardHeader",
+  "CardTitle",
+  "Carré",
+  "Carte bancaire",
+  "Cascadia Code",
+  "catalogue complet",
+  "Catalogue des formations",
+  "Catalogue public",
+  "Catégorie",
+  "Catégorie :",
+  "Catégorie du cours",
+  "Ce bloc contenait une recherche YouTube, que YouTube n'affiche plus depuis 2020 : vos étudiants voyaient un cadre vide. Il est masqué chez eux tant qu'aucune vidéo n'est choisie.",
+  "Ce compte a déjà été traité.",
+  "Ce compte est suspendu.",
+  "Ce compte n'est pas actif : validez-le d'abord.",
+  "Ce compte n'est pas actif.",
+  "Ce cours a peut-être été supprimé, ou appartient à une autre organisation.",
+  "Ce cours n'a pas pu être chargé.",
+  "Ce cours n'est pas encore disponible.",
+  "Ce cours ne contient pas encore de leçon.",
+  "Ce fichier n'a pas pu être importé.",
+  "Ce fichier n'a pas pu être lu.",
+  "Ce format dépend d’un service extérieur",
+  "Ce lien a expiré. Demandez-en un nouveau ci-dessous.",
+  "Ce lien n'est pas valide. Il a peut-être déjà servi.",
+  "Ce modèle Imagen ne sait pas retoucher une image existante. Choisissez un modèle « gemini-…-image ».",
+  "Ce mot de passe figure dans des fuites de données connues. Choisissez-en un autre.",
+  "Ce mot de passe figure dans des fuites de données connues. Il est peut-être solide en apparence, mais il est déjà dans les dictionnaires d'attaque. Choisissez-en un autre.",
+  "Ce paiement a déjà été traité.",
+  "Ce paiement a été remboursé.",
+  "Ce plafond a été fixé sur mesure pour votre organisation — contactez-nous pour le relever.",
+  "Ce qu'ils en disent",
+  "Ce qu'on nous demande le plus souvent, et nos réponses.",
+  "Ce que comprend la formule",
+  "Ce que comprend la licence",
+  "Ce que fait la plateforme",
+  "Ce que fait la plateforme entre le document que vous déposez et l'attestation que reçoit votre apprenant.",
+  "Ce que la voix explique pendant que la diapositive est à l'écran. Laissé vide, elle lit le titre et les points.",
+  "Ce que montre l'image",
+  "Ce que nous collectons, pourquoi, et ce que vous pouvez en faire.",
+  "Ce que voient les organisations sur la page publique et dans leur espace",
+  "Ce que votre organisation paie pour diffuser ses formations. Les frais d'IA restent à part : ils passent par vos propres clés.",
+  "Ce que vous voyez n'est qu'un aperçu.",
+  "Ce qui reste à votre main :",
+  "Centré",
+  "Centrer",
+  "certificat",
+  "Certificat à votre logo",
+  "CERTIFICAT DE FORMATION",
+  "Certificats",
+  "Certificats PDF",
+  "Certificats PDF et exports selon votre formule",
+  "Ces blocs-là seront lus par la voix générique du navigateur, pas par la voix du cours.",
+  "Ces clés priment sur celles de la plateforme pour tous vos cours.",
+  "Ces étudiants ont déjà un compte validé et demandent une formation supplémentaire depuis le catalogue. Une formation payante n'est ouverte qu'une fois le règlement constaté ici.",
+  "Ces formations apparaissent sur la page d'accueil quand aucune vraie formation n'est publiée.",
+  "Ces formations payantes attendent",
+  "Cet abonnement a déjà été créé dans Stripe. Utilisez le portail de facturation pour régulariser le paiement.",
+  "Cet écran est réservé aux formateurs.",
+  "Cet organisme doit terminer sa configuration Stripe pour recevoir les reversements.",
+  "Cet organisme n'a pas encore activé le paiement en ligne.",
+  "Cet utilisateur n'appartient pas à votre organisation.",
+  "Cette action est",
+  "Cette adresse email est déjà utilisée par un autre compte.",
+  "Cette adresse est déjà confirmée. Vous pouvez vous connecter.",
+  "Cette adresse ne semble pas valide.",
+  "Cette clé contient un espace ou un retour à la ligne. Recopiez-la sans mise en forme.",
+  "Cette clé semble trop courte : elle a probablement été tronquée à la copie.",
+  "Cette demande n'est plus payable.",
+  "Cette formation est payante : elle ne s'intègre pas dans un autre site. Vos apprenants la suivent sur AI Darasa, une fois leur accès ouvert. Le téléchargement ci-dessous reste possible pour votre propre LMS.",
+  "Cette formation est payante : indiquez comment vous l'avez réglée.",
+  "Cette formation est payante : votre accès s'ouvre dès que votre organisme constate le règlement.",
+  "Cette formation n'est pas la vôtre.",
+  "Cette formation ne peut pas être affichée sur ce site",
+  "Cette formation payante attend",
+  "Cette formation se suit sur AI Darasa",
+  "Cette image n'a pas pu être importée.",
+  "Cette image n'a pas pu être relue pour la retouche.",
+  "Cette organisation",
+  "Cette organisation n'est pas encore active.",
+  "Cette page est faite pour être intégrée à un site",
+  "Cette question vient de votre support, qui n'indiquait pas la réponse : l'IA l'a déduite.",
+  "Champs obligatoires manquants.",
+  "Changer de formule",
+  "Changer de mot de passe",
+  "Changer la langue des sous-titres",
+  "Changer le mot de passe",
+  "Chaque compétence acquise est un pas de plus vers l'excellence.",
+  "Chaque demande est validée avant le premier accès",
+  "Chaque formation est conçue et délivrée par son organisme. Ouvrez une fiche pour voir le programme, la durée et les conditions d'inscription.",
+  "Chaque leçon prend la parole",
+  "Chaque leçon se met en voix, dans la langue de votre choix.",
+  "Chaque texte reçoit son bouton « Écouter » et le cours sa voix, sans réglage à faire. Gratuit : la voix est synthétisée à la lecture.",
+  "Chargement de votre abonnement…",
+  "Chargement des clés…",
+  "Chargement des cours…",
+  "Chargement des demandes…",
+  "Chargement des formations…",
+  "Chargement du cours…",
+  "Chargement impossible.",
+  "Chargement…",
+  "Chercher une formation",
+  "Chercher une formation, un thème, un organisme…",
+  "chiffrées (AES-256-GCM) avant d'être enregistrées",
+  "Chiffrement des secrets",
+  "Chiffres / KPI",
+  "Choisir cette formule",
+  "Choisir dans la liste",
+  "Choisir ma formule",
+  "Choisir un fichier",
+  "Choisissez la langue voulue dans le sélecteur, en haut du site.",
+  "Choisissez la taille",
+  "Choisissez votre formule selon le nombre d’étudiants et les besoins de votre organisme.",
+  "cinq diapositives, ton plus direct, un exemple concret",
+  "Citation",
+  "Clé API Gemini invalide — vérifiez GEMINI_API_KEY dans .env (clé gratuite sur aistudio.google.com/apikey).",
+  "Clé API Gemini invalide.",
+  "Clé ElevenLabs refusée.",
+  "Clé enregistrable et testable, génération pas encore branchée",
+  "Clé indéchiffrable — la variable ENCRYPTION_KEY a changé depuis son enregistrement. Ressaisissez la clé.",
+  "Clé refusée par le fournisseur (401/403). Vérifiez qu'elle est active et non révoquée.",
+  "Clé utilisée pour cette génération :",
+  "Clés API",
+  "Clés API de la plateforme",
+  "Clés de la plateforme",
+  "Clés de votre organisation",
+  "Clés présentes dans le fichier .env",
+  "Client marque blanche",
+  "Client supprimé",
+  "Clients PRO",
+  "Clip",
+  "Clip par IA.",
+  "Clips de quelques secondes, à la demande — facturés par OpenRouter.",
+  "Cliquez sur",
+  "Code",
+  "Code d'inscription :",
+  "Code d'inscription de votre organisation",
+  "Code fourni par votre formateur — laissez vide si vous n'en avez pas.",
+  "Code postal",
+  "Coins",
+  "Coller un lien à intégrer (https://…)",
+  "Coller une URL d'image",
+  "Collez ici votre contenu source : notes, article, support de formation… (min. 20 caractères)",
+  "Collez un lien ci-dessus (YouTube, Genially, Figma, Google Slides…), une iframe toute faite, ou écrivez directement du HTML/CSS/JS. Le rendu est isolé dans un cadre sécurisé.",
+  "Collez votre clé",
+  "Colonne de lecture",
+  "Colonnes",
+  "Combinez autant de ressources que vous voulez — PDF, DOCX, pages web, vidéos et texte brut. L'IA les croisera pour bâtir un seul cours.",
+  "Comic Sans",
+  "Commencer",
+  "Comment avez-vous réglé cette formation ?",
+  "Comment créer un cours ?",
+  "Comment créer une formation avec l'IA, importer vos documents, générer une voix off, délivrer des certificats : les réponses aux questions les plus posées sur AI Darasa.",
+  "Comment réglez-vous ?",
+  "Comment sont choisies les clés",
+  "Comment souhaitez-vous régler ?",
+  "Commentaire lu par la voix off",
+  "Communiquez-le à vos étudiants : ils le saisissent à l'inscription pour que leur demande vous parvienne.",
+  "Compact",
+  "Comparer les offres",
+  "Compléter vos propres textes",
+  "Comprendre les concepts clés du contenu importé",
+  "Compte",
+  "Compte cible manquant.",
+  "Compte créé pour",
+  "Compte en attente",
+  "Compte introuvable.",
+  "Compte manquant.",
+  "Compte non validé",
+  "Compte Super Admin créé et activé — vous êtes le propriétaire de la plateforme.",
+  "Compte supprimé",
+  "Compte temporairement verrouillé après plusieurs échecs. Réessayez dans quelques minutes.",
+  "Comptes",
+  "Comptes & progressions",
+  "Comptes admin",
+  "Comptes au total",
+  "Comptes cumulés sur 12 semaines",
+  "Comptes par organisation",
+  "Comptes rattachés à chaque client PRO",
+  "Comptez une à trois minutes. Ne fermez pas cette leçon.",
+  "CONÇU POUR LEURS AMBITIONS.",
+  "CONÇU POUR TRANSMETTRE.",
+  "Confidentialité",
+  "Confirmation en cours…",
+  "Confirmation impossible",
+  "Confirmation impossible pour l'instant.",
+  "Confirmation impossible.",
+  "Confirmer la demande",
+  "Confirmer le nouveau mot de passe",
+  "Confirmer le refus",
+  "Confirmez d'abord votre adresse email. Le lien vous a été envoyé à l'inscription ; vous pouvez en demander un nouveau.",
+  "Confirmez la suppression de votre compte",
+  "Conformément au RGPD, vous avez le droit d'accéder, rectifier ou supprimer vos données. Contactez-nous via la page Contact pour exercer ces droits.",
+  "Connecter mon organisme à Stripe",
+  "Connectez-vous à votre espace AI Darasa",
+  "Connectez-vous en tant qu'Admin PRO, accédez au Course Builder et entrez simplement votre sujet. L'IA génère le plan, le contenu et la voix off en quelques secondes.",
+  "Connexion",
+  "Connexion impossible.",
+  "Connexion…",
+  "Consolas",
+  "Constater le règlement",
+  "Construction du plan du cours…",
+  "Construire une formation",
+  "Construisez votre académie avec AI Darasa.",
+  "Consulter les tarifs",
+  "Contact",
+  "Contact général",
+  "Contactez-nous",
+  "Contenu du volet",
+  "Contenu intégré",
+  "Contenu source trop court ou illisible",
+  "Contenu, voix & quiz",
+  "Continuer l'apprentissage",
+  "Continuer le cours",
+  "Continuer vers Stripe",
+  "Continuez votre apprentissage ou découvrez de nouvelles formations",
+  "Coordonnées",
+  "Coordonnées de contact",
+  "Coordonnées enregistrées.",
+  "Coordonnées envoyées par email après la demande.",
+  "Copié",
+  "Copié !",
+  "Copier",
+  "Copier le lien",
+  "Copiez n'importe quelle URL : site web, carte, formulaire, vidéo, outil…",
+  "Corail",
+  "Correcte",
+  "Corrigé",
+  "Corrigé attendu",
+  "Coucher de soleil",
+  "Couleur",
+  "Couleur accent",
+  "Couleur accent / bordure",
+  "Couleur d'arrivée",
+  "Couleur de couverture",
+  "Couleur de départ",
+  "Couleur de fond du bloc",
+  "Couleur de la pastille",
+  "Couleur du texte",
+  "Couleur libre",
+  "Couleur personnalisée",
+  "Couleur primaire",
+  "Couleur question",
+  "Couleur réponse",
+  "Couleur secondaire",
+  "Couleur sous-titre",
+  "Couleur titre",
+  "Courier",
+  "Courier New",
+  "Cours",
+  "Cours à exporter",
+  "Cours court : 3 modules, 2 leçons par module",
+  "Cours de démonstration généré sans clé API Gemini. Ajoutez GEMINI_API_KEY dans .env pour une génération réelle.",
+  "Cours et illustrations (Imagen) — offre gratuite généreuse",
+  "Cours généré ✨",
+  "Cours introuvable.",
+  "Cours invalide.",
+  "Cours par organisation",
+  "Cours pas encore ouvert",
+  "Cours suivis",
+  "Cours supprimé",
+  "Cours sur la plateforme",
+  "Cours terminés",
+  "Cours vide",
+  "Cours, illustrations (DALL·E 3 / gpt-image-1) et voix off",
+  "Cours, inscriptions, suivi pédagogique et identité de marque : retrouvez les outils essentiels dans votre espace formateur.",
+  "Course Builder",
+  "Course Builder IA",
+  "courseId et orgId requis.",
+  "courseId requis.",
+  "Couverture",
+  "création de cours par IA",
+  "Création impossible.",
+  "Création…",
+  "Créé le",
+  "Créer",
+  "Créer ce cours pour :",
+  "Créer et modifier des cours",
+  "Créer l'organisation",
+  "Créer la formation",
+  "Créer le client",
+  "Créer le diaporama commenté",
+  "Créer ma première formation",
+  "Créer mes formations",
+  "Créer mon académie",
+  "Créer mon dégradé",
+  "Créer un clip par IA",
+  "Créer un compte",
+  "Créer un cours",
+  "créer un cours en ligne tutoriel",
+  "Créer une image",
+  "Créez avec l’IA",
+  "Créez des interfaces utilisateur modernes et accessibles.",
+  "Créez une clé API gratuite sur",
+  "Créez votre académie de formation en ligne à votre marque avec AI Darasa : cours assistés par IA, voix off, quiz, certificats et suivi des étudiants. Sans commission AI Darasa sur vos nouvelles ventes de formations.",
+  "Créez votre clé API Gemini et relancez la génération.",
+  "Créez, modifiez et supprimez les organisations en marque blanche",
+  "Croissance de la plateforme",
+  "Croissance des comptes",
+  "Croissance des inscriptions",
+  "D'un bord de l'écran à l'autre, fond compris",
+  "D'un document brut à une formation complète.",
+  "Dailymotion",
+  "Dans chaque file, la suivante n'est essayée que si la précédente échoue (quota atteint, clé révoquée, service indisponible). L'ordre suit votre clé principale, puis la qualité connue de chaque service.",
+  "Dans PowerPoint :",
+  "darasa",
+  "Date",
+  "Date de fin",
+  "DE COMMISSION",
+  "DE L’EXPERTISE À L’EXPÉRIENCE.",
+  "De la page blanche au certificat",
+  "De la première idée au parcours terminé, chaque étape trouve sa place. Et vous, vous retrouvez la vôtre : celle du formateur.",
+  "De vos documents à un parcours structuré.",
+  "Début",
+  "Débutant",
+  "Déconnexion",
+  "Découverte du sujet",
+  "Découvrez d'autres formations et demandez votre inscription.",
+  "Découvrez notre mission et notre vision",
+  "DÉCOUVRIR",
+  "Découvrir AI Darasa",
+  "Découvrir la licence",
+  "Décrivez ce que le clip doit montrer.",
+  "Décrivez cette image…",
+  "Décrivez en quelques lignes le contenu et les objectifs de cette formation…",
+  "Décrivez l'image à produire.",
+  "Décrivez votre projet, vos questions ou vos besoins en formation…",
+  "DeepSeek",
+  "Défaut",
+  "Définir comme bonne réponse",
+  "Dégradé",
+  "Dégradé — visible autour de l'image, et à sa place si aucune couverture",
+  "Dégradé d'effacement",
+  "Dégradé de couverture",
+  "déjà inscrit",
+  "Déjà un compte ?",
+  "Délai de réponse",
+  "Demande commerciale",
+  "Demande d'abonnement en attente introuvable.",
+  "Demande d'inscription envoyée. Votre formateur doit valider l'accès.",
+  "demande déjà envoyée",
+  "Demande en cours",
+  "Demande enregistrée",
+  "Demande enregistrée.",
+  "Demande enregistrée. Un Super Admin doit valider votre compte avant la première connexion.",
+  "Demande enregistrée. Votre compte est validé par l'équipe AI Darasa ; vous pourrez ensuite demander l'accès aux formations du catalogue.",
+  "Demande enregistrée. Votre formateur doit valider votre compte avant la première connexion.",
+  "Demande envoyée",
+  "Demande envoyée avec votre règlement. L'accès s'ouvre dès que le paiement est constaté.",
+  "Demande impossible.",
+  "Demander l'accès",
+  "Demandes d'accès à une formation",
+  "Demandes de comptes administrateurs",
+  "Demandes de comptes étudiants",
+  "Demandes des organisations et abonnements en cours",
+  "Démonstrations vidéo",
+  "Déposez un fichier PDF ou DOCX",
+  "Déposez un PDF, un support de cours ou quelques notes. La plateforme en tire un plan, puis rédige chaque leçon.",
+  "Déposez un PDF, un support de cours, une note interne. La plateforme en tire un plan structuré : modules, leçons, objectifs pédagogiques — que vous gardez la main de corriger.",
+  "Déposez un support, laissez la plateforme écrire, relisez. Le reste — voix, quiz, certificats, export — est déjà là.",
+  "Depuis votre compte PayPal.",
+  "Dernière mise à jour :",
+  "Des accès maîtrisés, des progrès visibles.",
+  "Des organismes qui forment déjà avec AI Darasa.",
+  "Dès qu'une clé est enregistrée ici, votre organisation génère exclusivement avec les siennes : celles de la plateforme ne prennent pas le relais.",
+  "des questions plus difficiles, sur les cas limites",
+  "Des réponses simples.",
+  "Désactivée — aucun bouton son ne sera proposé aux étudiants.",
+  "Descendre",
+  "Description",
+  "Description (lue par les lecteurs d'écran)",
+  "Description courte",
+  "Description du cours",
+  "Description trop longue.",
+  "Design",
+  "Design UX/UI Professionnel",
+  "Dessiné",
+  "Destinataire",
+  "Destination allocation mismatch",
+  "Destination payment mismatch",
+  "Détail",
+  "Deux mois offerts sur chaque formule payée à l'année.",
+  "Deuxième image",
+  "Deuxième point",
+  "Développement",
+  "Développement Web Full-Stack Moderne",
+  "Devis impossible.",
+  "Devise",
+  "Devise des tarifs",
+  "Devise inconnue.",
+  "Diagnostics SMTP",
+  "diaporama commenté",
+  "Diaporama commenté",
+  "Diapositive précédente",
+  "Diapositive suivante",
+  "Diapositives",
+  "Dictez la structure et l'angle du cours — ces instructions priment sur tout le reste",
+  "Dim",
+  "Diminuer le retrait",
+  "Disparition circulaire, sans aucune arête",
+  "Disposition :",
+  "document",
+  "Document",
+  "Document PDF",
+  "Dois-je savoir coder pour créer mon académie ?",
+  "Dollar US",
+  "Domaine autorisé (embed)",
+  "Domaine embed",
+  "Domaines autorisés à intégrer vos formations",
+  "Donner vie à mon projet",
+  "Donnez à votre expertise l’espace qu’elle mérite.",
+  "Droite",
+  "Droits accordés",
+  "Du catalogue au certificat.",
+  "Du plus récent au plus ancien. Un même message adressé à plusieurs personnes apparaît une fois par destinataire.",
+  "échec",
+  "Échec",
+  "Échec inconnu.",
+  "Échec.",
+  "Écouter",
+  "Écouter cette voix",
+  "Edge-TTS (14 voix neurales)",
+  "Éditer",
+  "Éditeur",
+  "Éditeur de contenu par blocs",
+  "Éditeur du site et conditions d'utilisation",
+  "Éditeur du site, conditions d'utilisation et responsabilités.",
+  "Éditeur du site, hébergement, conditions d'utilisation et responsabilités de la plateforme de formation AI Darasa.",
+  "Édition limitée",
+  "Educational illustration, clean flat design",
+  "Effacer",
+  "Effacer la mise en forme de la sélection",
+  "Effacer la recherche",
+  "Élégante",
+  "ElevenLabs",
+  "Elle n'existe pas, ou n'est pas publiée.",
+  "Elle nous permet de rapprocher votre versement plus vite.",
+  "Elles s'appliquent à tous les clients PRO qui n'ont pas défini les leurs.",
+  "Elles servent de dernier repli, après les clés enregistrées ci-dessus.",
+  "Email",
+  "Email *",
+  "Email de contact",
+  "Email ou mot de passe incorrect.",
+  "Émeraude",
+  "Émoticônes",
+  "Emplacement à compléter.",
+  "En accédant à la plateforme AI Darasa, vous acceptez d'être lié par les présentes conditions d'utilisation. Si vous n'acceptez pas ces conditions, veuillez ne pas utiliser nos services.",
+  "En attente",
+  "En attente de validation",
+  "en cours",
+  "En cours",
+  "En faire ma clé principale",
+  "ENCRYPTION_KEY doit faire 32 octets (64 caractères hex).",
+  "ENCRYPTION_KEY manquante : impossible d'enregistrer des clés",
+  "ENCRYPTION_KEY manquante. Générez-la avec : node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"",
+  "ENCRYPTION_KEY présente — les clés API sont chiffrées au repos",
+  "Enregistré !",
+  "Enregistré sur cet appareil uniquement — la base n'a pas répondu.",
+  "Enregistrée",
+  "Enregistrement impossible.",
+  "Enregistrement…",
+  "Enregistrer",
+  "Enregistrer et publier",
+  "Enregistrer le modèle",
+  "Enregistrer les modifications",
+  "Enregistrer ma marque",
+  "Enregistrer mes coordonnées",
+  "Enregistrez d'abord une clé pour ce fournisseur.",
+  "Enrollment missing",
+  "Entête",
+  "Entière",
+  "Entre la barre de navigation et le héros",
+  "Entre la grille des fonctions et les tarifs",
+  "Entre les tarifs et l'appel à l'action final",
+  "Entrer →",
+  "Envoi d'emails",
+  "Envoi en cours…",
+  "Envoi…",
+  "Envoie un message de test à votre adresse, par le chemin exact qu'empruntent les notifications de validation.",
+  "Envois",
+  "Envoyer le message",
+  "Envoyer ma demande",
+  "Envoyer un test",
+  "Envoyez-nous un message",
+  "Épaisseur :",
+  "Erreur",
+  "Erreur de chargement",
+  "Erreur de chargement.",
+  "Erreur de génération",
+  "Erreur de lecture de la ressource",
+  "Erreur inattendue",
+  "Erreur inattendue.",
+  "Erreur inconnue",
+  "Erreur lors de l'envoi. Veuillez réessayer.",
+  "Erreur lors de l'inscription.",
+  "Erreur lors de la connexion.",
+  "Erreur lors de la demande d'inscription.",
+  "Erreur lors de la mise à jour.",
+  "Erreur lors de la réassignation",
+  "Erreur lors de la suppression",
+  "Erreur lors de la suppression.",
+  "Erreur lors du changement.",
+  "Erreur réseau lors du test.",
+  "Erreur serveur.",
+  "Erreur TTS",
+  "Erreur TTS — vérifiez la connexion réseau du serveur",
+  "Espace de stockage du navigateur saturé (limite ~5 Mo). Configurez la base de données pour enregistrer vos cours sans limite, ou allégez les images importées.",
+  "Espace Étudiant",
+  "ESPACE FORMATEUR",
+  "Espace horizontal",
+  "Espace rendu à l'hébergeur.",
+  "Espace vertical",
+  "Espacement :",
+  "Espèces",
+  "Espèces, en main propre",
+  "Essentiel",
+  "estimation en cours…",
+  "et",
+  "et collez la clé :",
+  "et ne redescendent jamais vers le navigateur — seul un aperçu masqué est affiché. Les appels aux fournisseurs d'IA se font uniquement côté serveur.",
+  "Étape 1",
+  "Étape 2",
+  "Étape 3",
+  "Étapes",
+  "Étapes attendues",
+  "État réel du serveur. Après modification du fichier",
+  "êtes déjà inscrit",
+  "être",
+  "Étudiant",
+  "Étudiants",
+  "Étudiants actifs (7 j)",
+  "Étudiants inscrits",
+  "EUR",
+  "Euro",
+  "ex. 400",
+  "ex. ajoute un gilet haute visibilité sur l'agent au premier plan",
+  "ex. schéma des zones d'un aéroport vues de dessus, style plat",
+  "ex. un agent de piste guide un avion vers son poste avec des bâtons lumineux, vue large, de jour",
+  "Exemples :",
+  "Exercice — Analyser un plan de prévention réel",
+  "Exercice pratique",
+  "Expert",
+  "Expiré",
+  "Explication de la bonne réponse",
+  "Explication de la bonne réponse.",
+  "Explorer la plateforme",
+  "Export & Embed",
+  "Export multi-plateforme",
+  "Exporter et intégrer les cours",
+  "Exporter SCORM 1.2",
+  "Exports PDF, HTML et SCORM",
+  "Facturation mensuelle",
+  "Facturé une fois par an",
+  "Facturée à",
+  "Faites de chaque leçon une expérience.",
+  "Fantaisie",
+  "FAQ",
+  "Félicitations !",
+  "Félicitations ! 🎉",
+  "Fermer",
+  "Fermer l'aperçu",
+  "Fermer le menu",
+  "Fiche PDF",
+  "Fiches de formation partageables",
+  "Fichier",
+  "Fichier .html",
+  "Fichier → Enregistrer sous → PDF",
+  "Fichier importé",
+  "Fichier introuvable.",
+  "Fichier manquant",
+  "Fichier vide.",
+  "Fichier vidéo",
+  "Fichiers orphelins",
+  "Fin",
+  "Finance",
+  "FlexClip",
+  "Fonction · Nom de l'organisme",
+  "Fonction · Organisme",
+  "Fonction (optionnel)",
+  "Fonctionnalités clés",
+  "Fonctions",
+  "Fond",
+  "Fond :",
+  "Fond de la page",
+  "Fond des blocs",
+  "Fond du bloc",
+  "Forêt",
+  "Format",
+  "Format du paragraphe",
+  "Formation",
+  "Formation déjà réglée ou accès révoqué.",
+  "Formation demandée :",
+  "Formation dispensée par",
+  "Formation IA générative — Module 2 sur 4",
+  "Formation indisponible.",
+  "Formation intégrée",
+  "Formation introuvable",
+  "Formation introuvable ou non publiée.",
+  "Formation manquante.",
+  "Formation sur mesure",
+  "Formation terminée",
+  "Formations",
+  "Formations / mois",
+  "Formations accordées",
+  "Formations disponibles",
+  "Formations générées par intelligence artificielle",
+  "Formations populaires",
+  "Formations sans limite, chaque mois",
+  "Formatrice",
+  "Formule",
+  "Formule en cours",
+  "Formule inconnue.",
+  "Formule retenue",
+  "Fournisseur inconnu.",
+  "Fournissez vos propres visuels : l'IA les répartira dans les leçons adaptées plutôt que d'en générer",
+  "Franc CFA",
+  "Français, anglais, espagnol, portugais, arabe",
+  "France",
+  "Fuchsia",
+  "Garamond",
+  "Gardez le nom et la fonction réels de la personne, avec son accord : un témoignage anonyme ne rassure personne.",
+  "Gardez vos revenus",
+  "Gardez-la.",
+  "Gauche",
+  "Gemini indisponible",
+  "Gemini n'a renvoyé aucune image.",
+  "Gemini tronque sa réponse même au budget maximal — réduisez la taille du contenu source ou demandez moins de modules dans vos consignes.",
+  "GEMINI_API_KEY=AIza…",
+  "gemini-flash-latest (défaut)",
+  "Génération arrêtée.",
+  "Génération arrêtée. Rien n'a été enregistré.",
+  "Génération branchée",
+  "Génération de cours — Llama 3.3 70B, inférence ultra-rapide, gratuit",
+  "Génération de cours — qualité rédactionnelle maximale",
+  "Génération de cours — très performant et peu coûteux",
+  "Génération de cours ADOSSÉE À UNE RECHERCHE WEB : le modèle consulte des sources en ligne avant de rédiger, et les cite. Précieux pour un sujet qui bouge — réglementation, outils, chiffres de l'année. Contrepartie : chaque appel est plus lent qu'un modèle qui rédige de mémoire, et la réponse contient des renvois de source à relire.",
+  "Génération de cours. Préférez un modèle « small » : les gros modèles dépassent souvent la limite de 60 s d'une leçon.",
+  "Génération de la voix…",
+  "Génération de script IA",
+  "Génération en cours…",
+  "Génération IA avec vos propres clés",
+  "Génération impossible.",
+  "GenerationArretee",
+  "Générer avec l'IA",
+  "Générer la voix off (FR)",
+  "Générer le cours avec l'IA",
+  "Générer une question",
+  "Généreuse",
+  "Georgia",
+  "Gérer la facturation et la résiliation",
+  "Gérer les organisations →",
+  "Gérez cet abonnement dans Stripe. Les paiements et résiliations sont synchronisés automatiquement.",
+  "Gérez les cours et l'expérience de vos étudiants",
+  "Gérez votre compte et votre sécurité.",
+  "Gérez, supprimez ou réassignez les formations de toutes les organisations",
+  "Go",
+  "Google AI Studio fournit des clés API Gemini gratuites.",
+  "Google Drive",
+  "Google Gemini",
+  "Google Slides",
+  "Gras",
+  "Gras (Ctrl+B)",
+  "Gratuit",
+  "Gris perle",
+  "Groq (Llama ultra-rapide)",
+  "Halo",
+  "Hauteur",
+  "Hauteur :",
+  "Hauteur de voix",
+  "Hébergez-le ailleurs — Google Drive, OneDrive, Canva — et collez son lien de partage.",
+  "Helvetica",
+  "HeyGen",
+  "Historique",
+  "Hors ligne",
+  "Hors ligne, basique",
+  "HTML",
+  "HTML / Iframe",
+  "HTML autonome",
+  "https://… (laissez vide pour le dégradé)",
+  "https://… ou déposez un fichier",
+  "https://example.com ou URL YouTube, Google Maps, Calendly…",
+  "Hugo Martin",
+  "id manquant.",
+  "Identifiant de demande invalide.",
+  "Identifiant de page invalide.",
+  "Identité visuelle",
+  "Iframe",
+  "il fonctionne hors ligne, dans vos exports HTML et SCORM ;",
+  "il s’affiche partout, sans dépendre de personne ;",
+  "il s’ouvre plus vite pour l’étudiant.",
+  "Illimité",
+  "Illustration (optionnelle) — adresse de l'image",
+  "Illustration du lecteur · aperçu visuel sans audio",
+  "Illustration générée automatiquement par IA pour chaque leçon.",
+  "Illustrations",
+  "Illustrations — Stable Diffusion 3.5, rendu rapide et peu coûteux",
+  "Illustrations et vidéos — Flux, SDXL et des centaines de modèles",
+  "Ils défilent en continu sur la page d'accueil, juste avant les tarifs. Le bandeau reste masqué tant qu'aucun avis n'est renseigné — mieux vaut rien que des témoignages inventés, qui se voient et qui vous exposent.",
+  "Image",
+  "Image brute, sans retouche",
+  "Image de couverture (URL ou fichier)",
+  "Image importée",
+  "Image non produite.",
+  "Image par IA",
+  "Imagen n'a renvoyé aucune image.",
+  "Images",
+  "Images de la vitrine",
+  "images et vidéos",
+  "Images et vidéos premium (Flux, Veo) par une passerelle unique",
+  "Impact",
+  "Import impossible.",
+  "Importer",
+  "Importer des images",
+  "Importer un fichier",
+  "Importer un fichier depuis votre ordinateur",
+  "Importez une image ci-dessus pour voir l'aperçu du rendu.",
+  "Importez vos ressources — l'IA structure un cours complet : modules, leçons, exercices et quiz.",
+  "Importez vos supports PDF, Word ou texte. L’IA vous propose un programme, des modules et des leçons. Vous relisez, ajustez et apportez ce qui fait votre différence.",
+  "Impossible d'analyser la vidéo YouTube",
+  "Impossible d'enregistrer le cours dans ce navigateur.",
+  "Impossible d'enregistrer le cours.",
+  "Impossible de charger ce cours.",
+  "Impossible de charger les cours.",
+  "Impossible de charger les étudiants.",
+  "Impossible de charger les organisations.",
+  "Impossible de créer le cours.",
+  "Impossible de générer l'aperçu vocal (vérifiez la connexion réseau du serveur).",
+  "Impossible de supprimer le cours.",
+  "Inactif",
+  "Indépendants. Organismes de formation. Équipes pédagogiques.",
+  "Indigo",
+  "Indigo → Bleu",
+  "Indiquer mon règlement",
+  "Indiquez l'adresse de votre organisation.",
+  "Indiquez le nom de votre organisation.",
+  "Indiquez le pays de votre organisation.",
+  "Inès Moreau",
+  "Informations affichées sur la page Contact",
+  "Informations de contact",
+  "Informations et assistance",
+  "Informations générales",
+  "Infrastructure",
+  "Input",
+  "Inscription impossible.",
+  "Inscription introuvable.",
+  "Inscription sans organisme. Une fois validé, ce compte pourra demander l'accès aux formations du catalogue ; le formateur concerné ouvrira l'accès.",
+  "Inscriptions aux cours",
+  "Inscriptions cumulées sur 12 semaines",
+  "Inscrivez-vous gratuitement et accédez à toutes les leçons.",
+  "Insérer",
+  "Insérer trois exemples",
+  "Insérer un bloc",
+  "Insérer un bloc ici",
+  "Insérer un lien",
+  "Insérer un tableau",
+  "Insérer une image",
+  "Insiste sur les cas pratiques et exemples chiffrés",
+  "Intégration à la charte",
+  "Intégrer le lien",
+  "Intelligence Artificielle & Machine Learning",
+  "Intelligent Learning Platform",
+  "Inter / Système",
+  "Intermédiaire",
+  "Interne",
+  "Intitulé",
+  "Intitulé — ce que le chiffre mesure",
+  "Introduction au Marketing Digital",
+  "INVESTISSEZ DANS VOTRE PROCHAINE ÉTAPE.",
+  "irréversible",
+  "Italique",
+  "Italique (Ctrl+I)",
+  "Ivoire",
+  "J'ai un code",
+  "Jamais connecté",
+  "Java",
+  "JavaScript",
+  "Je ne sais pas encore",
+  "Jeu",
+  "John Smith",
+  "Journal des emails",
+  "Jusqu'à 1 000 étudiants",
+  "Jusqu'à 100 étudiants",
+  "Juste sous le héros, avant les fonctions",
+  "Justifier",
+  "Karim Benali",
+  "Kotlin",
+  "L’abonnement se renouvelle automatiquement. Vous pourrez le résilier depuis le portail de facturation.",
+  "L'accès à la plateforme est payant pour les organisations — vos étudiants, eux, restent gratuits.",
+  "L'adresse est obligatoire.",
+  "L'adresse et le pays sont exigés : ils figurent sur vos attestations et vos factures. Le reste est à votre convenance.",
+  "L'analyse des risques liés à la co-activité",
+  "L’APPRENTISSAGE",
+  "L’APPRENTISSAGE PREND TOUT SON SENS",
+  "L’art de",
+  "L'essentiel en images",
+  "L'export a échoué.",
+  "L'IA n'a rien renvoyé d'exploitable pour ce bloc. Reformulez la consigne, ou choisissez une autre IA.",
+  "L’IA prépare.",
+  "L'image à retoucher doit être fournie encodée, pas par une adresse.",
+  "L'intégration de cette formation n'est pas activée",
+  "l'organisme",
+  "L'organisme de formation",
+  "L’utilisation de vos fournisseurs d’IA est facturée séparément par ceux-ci.",
+  "La bonne formule.",
+  "La citation",
+  "La clé est valide mais « YouTube Data API v3 » n'est pas activée sur son projet Google Cloud (403).",
+  "La connexion SMTP échoue depuis le serveur alors qu'elle peut réussir depuis un poste personnel : Hostinger refuse probablement les IP de Vercel. Un service d'envoi transactionnel (Resend, Brevo, SendGrid) règle ce cas.",
+  "La consommation de vos fournisseurs d’IA et les frais Stripe restent distincts de l’abonnement.",
+  "LA CRÉATION",
+  "La curiosité est un point de départ.",
+  "La génération vidéo demande une clé Runway, HeyGen, Replicate ou kie.ai dans Clés API.",
+  "La licence à vie est-elle vraiment sans échéance ?",
+  "La licence à vie n'est pas proposée actuellement.",
+  "La page sera lue et son texte principal extrait automatiquement.",
+  "La phrase que vous voulez mettre en avant.",
+  "La place disponible dépend de votre offre d'hébergement, pas de la plateforme : elle s'augmente chez votre hébergeur de base de données. Les fichiers importés (images, PDF, vidéos) pèsent le plus lourd — chacun est limité à 20 Mo à l'envoi.",
+  "la plateforme",
+  "La plateforme",
+  "LA PLATEFORME",
+  "LA PLATEFORME DES FORMATEURS AMBITIEUX",
+  "La plateforme est-elle gratuite ?",
+  "La première ligne sert d'en-tête.",
+  "La production a échoué.",
+  "La production de clips passe par OpenRouter : enregistrez une clé OpenRouter dans Clés API, sur un compte crédité.",
+  "La production du clip a échoué chez le fournisseur.",
+  "La requête a été déclinée par les filtres de sûreté du modèle. Reformulez le contenu source.",
+  "La suppression de votre compte est irréversible. Toutes vos données seront anonymisées.",
+  "La table n'a pas pu être compactée : l'espace sera réutilisé sur place.",
+  "La voix off est générée pour toutes vos leçons, dans la langue de vos apprenants. Les quiz s'écrivent en même temps, à partir du contenu réel du cours.",
+  "La voix off, déjà activée",
+  "Lagon",
+  "Laissez vide pour afficher l'adresse",
+  "Lancer",
+  "Langue",
+  "Langue de la voix",
+  "Langue non prise en charge.",
+  "Langues",
+  "Langues de l'interface",
+  "Large",
+  "Largeur",
+  "Largeur :",
+  "Largeur d'un texte confortable à lire",
+  "Largeur du bloc",
+  "Largeur en pixels — vide = toute la largeur disponible",
+  "Largeur pleine",
+  "Lavande",
+  "Le bénéficiaire de cette commande doit être vérifié.",
+  "le bloc concerné est sans doute trop long pour une seule synthèse.",
+  "Le catalogue d'images d'OpenRouter n'a pas pu être lu. Réessayez dans un instant.",
+  "Le catalogue est encore vide.",
+  "Le catalogue vidéo d'OpenRouter n'a pas pu être lu. Réessayez dans un instant.",
+  "Le clip est prêt, mais OpenRouter n'a pas rendu d'adresse de téléchargement.",
+  "Le clip n'était toujours pas prêt après dix minutes. Il a peut-être abouti chez le fournisseur : vérifiez votre compte OpenRouter avant de relancer.",
+  "Le code d'inscription est engendré à partir du nom.",
+  "Le compte est créé actif, avec un mot de passe engendré pour vous.",
+  "Le compte Super Admin ne peut pas être supprimé depuis cette interface. Contactez le support.",
+  "Le contenu actuel est remplacé. Annulez avec Ctrl+Z si le résultat ne convient pas.",
+  "Le contenu source est trop volumineux pour Gemini. Réduisez la taille du document (essayez avec moins de 30 pages) ou raccourcissez votre texte.",
+  "Le cours est prêt.",
+  "Le document sera analysé et transformé en cours structuré",
+  "Le fond du bloc ira d'un bord de l'écran à l'autre ; le contenu garde une petite marge.",
+  "Le fournisseur a été trop lent — nouvel essai avec un autre",
+  "Le fournisseur n'a pas répondu en 15 s.",
+  "Le mode démonstration range les fichiers dans le navigateur, dont l'espace est limité.",
+  "Le modèle",
+  "Le modèle n'a produit aucun module exploitable — réessayez, ou choisissez un autre modèle dans Clés API.",
+  "Le mot de passe doit contenir au moins 10 caractères.",
+  "Le mot de passe ne doit pas dépasser 200 caractères.",
+  "Le mot de passe ne doit pas reprendre votre nom ni votre adresse email.",
+  "Le nom de l'organisation est obligatoire.",
+  "Le nom est obligatoire.",
+  "Le nom, le logo et les couleurs ne sont visibles que sur cet ordinateur tant que vous n'avez pas cliqué sur",
+  "Le paiement a échoué. Vous pouvez réessayer depuis votre espace.",
+  "Le paiement attend la confirmation de Stripe. Votre accès s’ouvrira après confirmation.",
+  "Le paiement en ligne doit d’abord être activé par l’administrateur de la plateforme.",
+  "Le paiement est encaissé par AI Darasa. Votre accès s’ouvre automatiquement après confirmation.",
+  "Le paiement exige une adresse HTTPS.",
+  "Le paiement Stripe n'est pas encore configuré.",
+  "Le pays est obligatoire.",
+  "Le PDF est plus sûr",
+  "Le plan du cours n'a pas pu être construit.",
+  "Le planning commercial du chantier",
+  "Le plus choisi",
+  "LE PROCHAIN CHAPITRE COMMENCE ICI.",
+  "Le relevé est conservé : il continue de se compléter à mesure que vos visiteurs consultent le site dans cette langue. Le contenu des formations, lui, n'est jamais traduit ici : il reste dans la langue où le formateur l'a rédigé.",
+  "Le savoir fait",
+  "LE SAVOIR N’A PAS DE FRONTIÈRES.",
+  "Le savoir se partage.",
+  "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+  "Le site est livré traduit dans ces langues. L'IA ne sert qu'à compléter les textes que vous avez saisis vous-même : accueil personnalisé, formules, pages du site.",
+  "Le Super Admin ne vous a pas accordé la création de cours.",
+  "Le Super Admin ne vous a pas accordé la gestion des clés API.",
+  "Le Super Admin ne vous a pas accordé la modification des cours.",
+  "Le Super Admin ne vous a pas accordé la publication des cours.",
+  "Le témoignage, deux à trois phrases.",
+  "Le texte, les exercices et les quiz sont toujours produits. Le reste se choisit ici — et tout reste modifiable ensuite, bloc par bloc.",
+  "Le titre, la description et la transcription disponible seront analysés.",
+  "Léa D.",
+  "Léa Fontaine",
+  "leçon",
+  "Leçon",
+  "LEÇON 01 · POSER LES FONDAMENTAUX",
+  "Leçon 1.2 — Identifier les risques de co-activité",
+  "Leçon 3 — Les gestes qui préviennent",
+  "Leçon active",
+  "Leçon terminée",
+  "Leçon validée ✓",
+  "leçons",
+  "Leçons",
+  "Leçons au total",
+  "Leçons terminées",
+  "Leçons, voix off et quiz avec l’IA",
+  "Lecture",
+  "Lecture de l'image impossible.",
+  "Lecture de la base…",
+  "Lecture de vos ressources",
+  "Lecture des QCM impossible.",
+  "Lecture des tarifs…",
+  "Légende (optionnel)",
+  "Léger",
+  "Les 200 dernières tentatives d'envoi, avec leur destinataire et leur résultat.",
+  "Les autres appareils (mobile, autre navigateur) continueront d'afficher l'ancienne version tant que l'enregistrement en base n'a pas abouti.",
+  "Les bonnes questions.",
+  "les chiffres du support, pas d'estimation",
+  "Les comptes Super Admin ne se consultent pas.",
+  "Les demandes d'inscription de vos étudiants y seront aussi envoyées.",
+  "Les demandes d'inscription y sont aussi envoyées — utile si plusieurs personnes suivent les validations.",
+  "Les deux champs sont requis.",
+  "Les étudiants pourront télécharger ces documents depuis le lecteur de cours. Fichiers jusqu'à 20 Mo ; au-delà, hébergez le document et collez son lien de partage.",
+  "Les étudiants suivent les formations auxquelles ils sont inscrits. Pour une formation payante, le règlement doit être confirmé.",
+  "Les expériences aussi.",
+  "Les fichiers d'une formation sont désormais effacés avec elle. Ceux des suppressions passées sont encore là — ce ménage les retire et rend l'espace à l'hébergeur.",
+  "Les formations apparaîtront ici dès qu'un organisme en publiera une.",
+  "Les formules AI Darasa pour organismes de formation et entreprises : nombre de formations, comptes administrateurs et fonctions incluses. Sans engagement.",
+  "Les frais d'IA sont-ils compris ?",
+  "Les frais de traitement Stripe restent applicables.",
+  "Les illustrations et les démonstrations vidéo ne sont ajoutées que là où elles servent la leçon — l'IA en juge, leçon par leçon.",
+  "Les inscriptions, les règlements et l’avancement de vos étudiants réunis au même endroit.",
+  "Les mots de passe ne correspondent pas.",
+  "Les offres",
+  "Les outils de création restent fermés tant qu'aucune formule n'est active pour votre organisation.",
+  "Les serveurs Gemini sont surchargés en ce moment — réessayez dans quelques secondes.",
+  "Les trois panneaux « Trois étapes » sont dessinés : ils pèsent zéro octet et ne vieillissent pas. Déposez une image pour en remplacer un — utile le jour où vous aurez de vraies photos de formation à montrer.",
+  "LEUR EXPÉRIENCE, LEURS MOTS.",
+  "Libellé « annuel »",
+  "Libellé « mensuel »",
+  "Libellé (ex: Support)",
+  "Libellé (ex: WhatsApp)",
+  "Libellé des boutons",
+  "Libérer l'espace",
+  "licence à vie",
+  "Licence à vie",
+  "Lien de partage public",
+  "Lien de partage YouTube, Vimeo, FlexClip, Loom… ou fichier vidéo",
+  "Lien Google Slides, Canva, PDF… ou importez un fichier",
+  "Lien incomplet.",
+  "Lien YouTube, Vimeo ou .mp4",
+  "Liens de la plateforme",
+  "Ligne de séparation",
+  "LinkedIn",
+  "Lire avec la voix off",
+  "Lire le diaporama",
+  "Lisibilité",
+  "Liste à puces",
+  "Liste numérotée",
+  "Local subscription missing",
+  "Logistique",
+  "Logo",
+  "Logo trop lourd. Importez-le comme fichier plutôt que de coller une image encodée.",
+  "Logo, couleurs et domaine autorisé pour l'intégration iframe",
+  "Longueur :",
+  "Loom",
+  "Lun",
+  "M'envoyer un nouveau lien",
+  "Ma marque",
+  "Maîtrisez les fondamentaux de l'IA et du ML appliqués aux métiers.",
+  "Management",
+  "Mar",
+  "Marc Petit",
+  "Marges",
+  "Marie Dupont",
+  "Marine",
+  "Marketing",
+  "Marque blanche",
+  "Marque enregistrée — elle apparaît sur vos fiches de formation et pour vos étudiants.",
+  "Marquer",
+  "Masquée",
+  "Masquée de la page.",
+  "Masquer",
+  "Masquer les sous-titres",
+  "Masquez ou affichez chaque bloc de la page d'accueil.",
+  "Matériel",
+  "Ménage impossible.",
+  "Ménage…",
+  "mensuel",
+  "Mensuel",
+  "Menthe",
+  "Menthe pâle",
+  "Mention du paiement unique",
+  "Mentions légales",
+  "Mentions légales et conditions d'utilisation",
+  "Mer",
+  "Merci. Notre équipe vous répondra à l'adresse",
+  "Mes apprenants",
+  "Mes certificats",
+  "Mes clés API",
+  "Mes cours",
+  "Mes étudiants",
+  "Mes étudiants peuvent-ils créer des formations ?",
+  "Mes formations",
+  "Message",
+  "Message envoyé",
+  "Mettre en avant",
+  "Minuit",
+  "Mise en avant",
+  "Mise en forme",
+  "Missing checkout URL",
+  "Mistral AI",
+  "Mobile",
+  "Mobile money",
+  "Modalité déclarée mais pas encore branchée",
+  "Mode aperçu",
+  "Mode démo — les formations sont gérées en localStorage par organisation. Configurez une base de données pour accéder à la gestion centralisée.",
+  "Mode démonstration",
+  "Mode focus",
+  "Modèle",
+  "Modèle — facturé sur votre compte OpenRouter",
+  "Modèle enregistré",
+  "modern flat design infographic about online learning, laptop with graduation cap, vibrant colors",
+  "Moderne",
+  "Modification impossible.",
+  "Modifier",
+  "Modifiez votre nom et votre adresse email.",
+  "Module",
+  "Module 01 / 03",
+  "Module 1 — Fondamentaux",
+  "Module 1 — Introduction",
+  "Module 1 — Les fondamentaux de la sécurité sur chantier",
+  "Module 1 · Introduction",
+  "Module 2 — Mise en pratique",
+  "Module 3 — Évaluation",
+  "Modules",
+  "Moins de friction.",
+  "mois",
+  "Mon abonnement",
+  "Mon espace",
+  "Mon espace apprenant",
+  "Mon profil",
+  "Monospace",
+  "Montant à régler :",
+  "Montant hors limites.",
+  "Montant ou devise non pris en charge par le paiement en ligne.",
+  "Monter",
+  "montrer",
+  "Moodle, 360Learning",
+  "Mot de passe",
+  "Mot de passe actuel",
+  "Mot de passe actuel incorrect.",
+  "Mot de passe incorrect.",
+  "Mot de passe modifié avec succès.",
+  "Mot de passe requis pour confirmer.",
+  "Motif du refus (communiqué au demandeur)",
+  "Moyen de paiement inconnu.",
+  "Moyenne calculée sur les inscrits réels",
+  "Mozilla/5.0",
+  "Mozilla/5.0 (compatible; AIDarasaBot/1.0)",
+  "Nadia Cherif",
+  "Navigateur",
+  "Navigation mobile",
+  "Navigation principale",
+  "Néon",
+  "Neon PostgreSQL",
+  "Nette",
+  "Neurale ✨",
+  "Niveau",
+  "Niveau attendu",
+  "Noir profond",
+  "Nom complet",
+  "Nom complet *",
+  "Nom de l'organisation",
+  "Nom de l'organisation *",
+  "Nom de l'organisation obligatoire.",
+  "Nom de la société",
+  "Nom de votre organisation",
+  "Nom du document (optionnel)",
+  "Nom du langage",
+  "Nom et email obligatoires.",
+  "Nombre d'étudiants par tranche",
+  "Nombre d'étudiants par tranche de progression",
+  "Non authentifié",
+  "Non authentifié.",
+  "Non configurée",
+  "Non configurée : données en localStorage (mode démonstration)",
+  "Non précisé — la formation s'affichera sans mention de niveau.",
+  "Non, aucune commission AI Darasa n’est prélevée sur les nouvelles commandes de formations. Vous définissez vos prix. Les frais de traitement Stripe restent applicables lorsque vous utilisez le paiement en ligne.",
+  "Non, et c'est volontaire : chaque organisation branche ses propres clés (Gemini, OpenAI, Mistral, OpenRouter…) et paie sa consommation directement au fournisseur, au prix coûtant. Vous ne payez ici que la plateforme.",
+  "Non. Les étudiants disposent d’un espace d’apprentissage : ils suivent leurs cours, répondent aux quiz et consultent leur progression. Pour accéder à une formation payante, leur règlement doit être confirmé.",
+  "Non. Vous préparez vos cours, personnalisez votre identité et gérez vos étudiants depuis l’interface. L’IA peut vous aider à structurer vos supports, mais vous gardez le contrôle sur le contenu publié.",
+  "Normal",
+  "Note",
+  "Notez-le maintenant — il ne sera plus affiché.",
+  "Notre mission est de démocratiser l'accès au savoir en combinant la puissance de l'IA avec des méthodes pédagogiques éprouvées.",
+  "Notre vision",
+  "Nous collectons uniquement les données nécessaires au fonctionnement de la plateforme : nom, adresse email, progression dans les cours. Aucune donnée sensible n'est collectée sans votre consentement explicite.",
+  "Nous croyons que chaque personne mérite d'accéder à une formation de qualité, quelle que soit sa localisation géographique ou sa situation économique.",
+  "Nous utilisons des cookies fonctionnels essentiels pour maintenir votre session. Aucun cookie de tracking tiers n'est utilisé.",
+  "Nouveau client",
+  "Nouveau client PRO",
+  "Nouveau compte",
+  "Nouveau cours",
+  "Nouveau message",
+  "Nouveau mot de passe",
+  "Nouveau numéro",
+  "Nouveau titre",
+  "Nouveau volet",
+  "Nouvel email",
+  "Nouvelle formation",
+  "Nouvelle leçon",
+  "Nouvelle organisation",
+  "Nouvelle question ?",
+  "NovaTech Academy",
+  "npm run dev",
+  "Nuit",
+  "Numéro de transaction, nom du titulaire…",
+  "Numéros de téléphone",
+  "Objectifs · leçons · activités",
+  "Objectifs de la formation",
+  "Objectifs pédagogiques",
+  "Objet",
+  "Obtenir une clé",
+  "Obtenu ce mois-ci",
+  "Océan",
+  "Offres & abonnements",
+  "Offres et tarifs",
+  "Ont terminé un cours",
+  "OpenAI",
+  "OpenAI n'a renvoyé aucune image retouchée.",
+  "OpenAI n'a renvoyé aucune image.",
+  "OpenRouter",
+  "OpenRouter (passerelle multi-modèles)",
+  "OpenRouter n'a pas rendu d'identifiant de demande.",
+  "OpenRouter ne propose en ce moment aucun modèle capable de retoucher une image.",
+  "Option",
+  "Option A",
+  "Option B",
+  "Option C",
+  "Or",
+  "Orange → Ambre",
+  "Orange Money, MTN, Wave, Moov.",
+  "Ordre d'utilisation, usage par usage",
+  "Organisation",
+  "Organisation :",
+  "Organisation active requise.",
+  "Organisation actuelle",
+  "Organisation inconnue.",
+  "Organisation manquante.",
+  "Organisation supprimée",
+  "Organisations enregistrées sur la plateforme",
+  "Organisme indisponible.",
+  "Origine de la requête refusée.",
+  "ou",
+  "Où obtenir une clé API Gemini gratuite ?",
+  "Ou saisir une catégorie personnalisée…",
+  "Oui, l'accès de base est entièrement gratuit pour les formateurs et les apprenants. Des formules avancées (marque blanche, analytics, export) sont disponibles pour les organisations.",
+  "Oui, via un simple code iframe ou Web Component disponible dans la section Export & Embed de votre tableau de bord.",
+  "Oui. Chaque formation a son prix et sa devise, ou reste gratuite. L'argent va à votre organisation.",
+  "Oui. Un paiement unique, aucun renouvellement, et toutes les évolutions futures comprises.",
+  "Oui. Vous pouvez partir de supports PDF, Word ou texte et personnaliser votre espace avec votre logo et vos couleurs. Les exports et les autres fonctionnalités disponibles dépendent de votre formule.",
+  "Ouverte seule, ou depuis un site qui masque son adresse, elle ne peut pas vérifier où elle s'affiche.",
+  "Ouverture impossible.",
+  "Ouvrez les pages où figurent vos textes : chacune dépose les phrases qu'elle ne sait pas encore traduire.",
+  "Ouvrez votre compte AI Darasa : rejoignez un organisme de formation ou créez le vôtre, et publiez votre première formation générée par l'IA.",
+  "Ouvrir",
+  "Ouvrir dans l'éditeur",
+  "Ouvrir dans un nouvel onglet",
+  "Ouvrir la formation",
+  "Ouvrir le menu",
+  "Ouvrir Stripe pour consulter les reversements et virements bancaires",
+  "Ouvrir un volet referme les autres",
+  "Ovale",
+  "Page d'accueil",
+  "Page HTML autonome (quiz, voix off, progression inclus), paquet SCORM 1.2 ou fiche PDF du programme.",
+  "Page intégrée",
+  "Page vide",
+  "Page web",
+  "Pages du site",
+  "Paiement en cours de confirmation. Actualisez la page dans quelques instants.",
+  "Paiement indisponible.",
+  "Paiement indisponible. Réessayez dans quelques instants.",
+  "Paiement introuvable.",
+  "Paiement unique sécurisé sur Stripe.",
+  "Paiements des formations",
+  "Palette de votre académie",
+  "Papier",
+  "Papyrus",
+  "Paquet SCORM 1.2",
+  "par an",
+  "Par défaut",
+  "par mois",
+  "Paragraphe",
+  "Paramètres",
+  "Paramètres de leçon manquants",
+  "Parcourez le catalogue complet des formations publiées sur AI Darasa : bureautique, sécurité, langues, métiers. Filtrez par organisme et inscrivez-vous en ligne.",
+  "Parcours accessible sur ordinateur et mobile",
+  "PARCOURS DE FORMATION",
+  "Paris",
+  "Parlons de mon projet",
+  "Parlons de votre académie",
+  "Parlons de votre projet",
+  "Parlons de votre projet de formation.",
+  "Partager",
+  "Partagez ce lien avec vos apprenants — aucun compte requis pour consulter le programme.",
+  "Partagez la fiche d'une formation, téléchargez-la pour votre LMS, ou intégrez vos formations gratuites sur vos propres sites.",
+  "Partenariat",
+  "Pas de compte ?",
+  "Passer à cette formule",
+  "Passer à la pratique",
+  "Pastille de la formule mise en avant",
+  "Patientez avant d'actualiser.",
+  "Pause",
+  "Payer AI Darasa avec Stripe",
+  "Payer avec Stripe",
+  "Payment amount mismatch",
+  "Payment order missing",
+  "Payment scope mismatch",
+  "PayPal",
+  "Pays",
+  "Pays *",
+  "Pays obligatoire.",
+  "Paysage",
+  "PDF",
+  "PDF / DOCX",
+  "PENSÉ POUR LES FORMATEURS.",
+  "Période de facturation",
+  "Période inconnue.",
+  "Perplexity",
+  "Perplexity (réponses sourcées sur le web)",
+  "Personnalisation visuelle en temps réel",
+  "Personnaliser la marque blanche",
+  "Personnalisez l'apparence de la plateforme pour votre organisation — les changements s'appliquent en direct.",
+  "Personnalisez votre espace, fixez vos tarifs et suivez vos apprenants. À la fin du parcours, leur certificat porte votre identité. Votre expertise devient une offre de formation cohérente.",
+  "Phrase d'économie annuelle",
+  "Pika",
+  "Plafond de comptes administrateurs",
+  "Plafond de formations par mois",
+  "Plage demandée hors du fichier.",
+  "Plan d'accès",
+  "Plan du cours",
+  "Plan modifiable ligne à ligne",
+  "Plein écran",
+  "Pleine largeur",
+  "Pleine page",
+  "plus court, avec un exemple chiffré",
+  "Plus de transmission.",
+  "plus direct, sans jargon",
+  "PNG ou SVG, fond transparent recommandé.",
+  "Points affichés — un par ligne, courts",
+  "Police",
+  "Police :",
+  "Police des questions",
+  "Politique de confidentialité",
+  "Politique de confidentialité & cookies",
+  "Portrait",
+  "Portrait de l'auteur — adresse de l'image (optionnel)",
+  "Poser les fondamentaux",
+  "pour confirmer",
+  "pour définir la bonne réponse de la question.",
+  "Pour lancer votre premier catalogue",
+  "Pour les réseaux et les grands centres",
+  "Pour rembourser une formation, contactez AI Darasa.",
+  "Pour toute question relative aux présentes CGU, veuillez nous contacter via la page Contact.",
+  "Pour un organisme qui forme au quotidien",
+  "Pour une vente de 100 €, votre organisme reçoit 100 €, sans commission AI Darasa. Les frais de traitement Stripe sont à la charge d’AI Darasa. Les virements vers votre banque suivent le calendrier de votre compte Stripe.",
+  "Pourquoi AI Darasa",
+  "PowerPoint",
+  "PowerPoint (via la visionneuse Microsoft)",
+  "Pratique confirmée exigée",
+  "Premier point",
+  "Prendre la licence à vie",
+  "Prénom Nom",
+  "Préparation de la voix…",
+  "Préparation…",
+  "Présentation de la plateforme AI Darasa",
+  "Prêt à commencer ?",
+  "Principal",
+  "Principal, WhatsApp, Service commercial…",
+  "Principale",
+  "Prix (0 = Gratuit)",
+  "Prix annuel",
+  "Prix de la formation",
+  "Prix estimé d'après le tarif public ; le montant exact est celui débité par OpenRouter.",
+  "Prix mensuel",
+  "Prix unique",
+  "Pro",
+  "Production du clip impossible.",
+  "Production impossible.",
+  "Production…",
+  "Produire l'image",
+  "Produire ou retoucher cette image avec l'IA",
+  "Profil mis à jour avec succès.",
+  "Profils (Formateur / Étudiant)",
+  "Progression",
+  "Progression moyenne",
+  "Progression moyenne de la promotion :",
+  "Progression moyenne par cours",
+  "Progression par cours",
+  "Progression suivie leçon par leçon, attestation PDF à votre marque au bout du parcours, exports SCORM et HTML pour les plateformes de vos clients.",
+  "Prononcé",
+  "Proposer la voix off",
+  "Propriétaire du site",
+  "Prune",
+  "Public débutant, ton simple et concret",
+  "public/vitrine/",
+  "Publication impossible.",
+  "Publié",
+  "Publié !",
+  "Publiée",
+  "Publier",
+  "Publier des cours",
+  "Publier la vôtre",
+  "Publier les modifications",
+  "Publiés",
+  "puis changez d'onglet pour en ajouter une autre",
+  "Puis-je faire payer mes formations à mes étudiants ?",
+  "Puis-je intégrer AI Darasa à mon site ?",
+  "Puis-je utiliser mes documents et ma propre marque ?",
+  "px",
+  "Python",
+  "Qu'est-ce qui ne va pas ? (facultatif)",
+  "Quatre à six diapositives qui résument la leçon, lues par la voix off : l'apprenant les regarde comme une courte vidéo avant de lire le détail. Compte un appel à l'IA de plus par leçon.",
+  "Que comprend mon abonnement ?",
+  "Que doit contenir un plan de prévention ?",
+  "Que doit montrer l'image ?",
+  "Que doit montrer le clip ?",
+  "Que faut-il changer ?",
+  "Que se passe-t-il si je dépasse les limites de ma formule ?",
+  "Quelle IA ?",
+  "Quelles données AI Darasa collecte, pourquoi, combien de temps elles sont conservées, et comment exercer vos droits d'accès et de suppression.",
+  "Quelques secondes d'image, sans voix ni texte, pour",
+  "Question",
+  "Question…",
+  "Questions",
+  "Questions de votre support",
+  "Questions fréquemment posées",
+  "Questions fréquentes",
+  "Questions, options et corrigés expliqués — générés depuis le contenu réel de la leçon.",
+  "qui fait la différence",
+  "Quitter le mode focus",
+  "Quitter le plein écran",
+  "Quiz",
+  "Quiz — 4 questions, corrigées et expliquées",
+  "Quiz & certificat",
+  "Quiz automatiques",
+  "Quiz construits depuis vos leçons",
+  "Quiz générés depuis la leçon",
+  "Quota du fournisseur atteint — reprise automatique",
+  "Quota Gemini dépassé — patientez une minute puis réessayez.",
+  "Quota Gemini gratuit dépassé — patientez une minute puis réessayez.",
+  "Quota Gemini gratuit épuisé pour aujourd'hui (limite journalière atteinte, tous modèles de repli compris). Activez la facturation sur votre projet Google, ou enregistrez la clé d'un autre fournisseur dans Clés API — elle prendra le relais automatiquement.",
+  "Quota Gemini momentanément dépassé — patientez une minute puis réessayez.",
+  "Quota YouTube du jour épuisé (429). Il se renouvelle à minuit, heure du Pacifique.",
+  "React, Node.js, bases de données et déploiement cloud.",
+  "Recevoir un nouveau lien",
+  "recherche de vidéos",
+  "Recherche de vidéos existantes — ne fabrique aucune vidéo.",
+  "Recherche impossible : le serveur n'a pas répondu.",
+  "Recherche impossible.",
+  "Recherche…",
+  "Rechercher un nom, un email…",
+  "Recommandé pour tout ce qui se lit.",
+  "Recommencer",
+  "Recommencer le quiz",
+  "Rédaction des leçons",
+  "Redémarrez le serveur (",
+  "Rédigez votre contenu…",
+  "Redirection…",
+  "Réessayer",
+  "Refaire ce contenu avec l'IA de votre choix",
+  "Refaire le diaporama",
+  "Référence :",
+  "Référence de paiement manquante.",
+  "Référence du paiement (facultatif)",
+  "Référence du paiement (optionnel)",
+  "Refusé",
+  "Refuser",
+  "Régénération impossible.",
+  "Régénération…",
+  "Régénérer",
+  "Régénérer avec l'IA",
+  "Régénérer la leçon",
+  "Règlement enregistré. L'accès s'ouvre dès que votre organisme l'aura constaté.",
+  "Réinitialiser",
+  "Réinitialiser les marges",
+  "Réinitialiser les valeurs par défaut",
+  "Rejoindre une formation",
+  "Relancer l'export suffit le plus souvent ; si l'échec revient au même endroit,",
+  "Relevé des QCM de votre support",
+  "Relevez son plafond depuis la fiche du client pour en ajouter un de plus.",
+  "Remis au serveur",
+  "Remplacez ce texte par un vrai retour de client. Deux ou trois phrases suffisent : ce qu'il faisait avant, ce qui a changé, et le résultat concret.",
+  "Rendu avec vos couleurs",
+  "Rendu exact de la page publique — même composant, mêmes calculs.",
+  "Renommage impossible.",
+  "Renommer cette organisation",
+  "Renommer le module",
+  "Réorganiser",
+  "Répartition des avancements",
+  "Répartition entre vos clients PRO",
+  "Répartition par organisation",
+  "Répartition par tranche de progression",
+  "Repères",
+  "Replicate",
+  "Replicate a échoué.",
+  "Replicate n'a pas rendu d'image dans le temps imparti.",
+  "Réponse",
+  "Réponse illisible.",
+  "Réponse vide de Gemini",
+  "Réponse vide.",
+  "Réponse…",
+  "Reprendre",
+  "Reprendre la lecture",
+  "Requête de recherche manquante.",
+  "Requête impossible",
+  "réseau",
+  "Réseaux sociaux",
+  "Réservé au Super Admin",
+  "Réservé au Super Admin.",
+  "Réservé aux administrateurs",
+  "Réservé aux étudiants.",
+  "Réservé aux formateurs.",
+  "Résilié",
+  "Résilier",
+  "Ressources humaines",
+  "Résultat",
+  "Résultat attendu",
+  "Rétablir",
+  "Rétablir (Ctrl+Y)",
+  "Reteintée dans la couleur d'accent, en une seule teinte",
+  "Reteintée en violet et cyan — rattrape une photo trop claire",
+  "Retirer",
+  "Retirer cette ligne",
+  "Retirer la question",
+  "Retirer le document",
+  "Retirer le fond",
+  "Retoucher celle-ci",
+  "Retoucher l'image",
+  "Retour",
+  "Retour à l'accueil",
+  "Retour à la connexion",
+  "Retour au tableau de bord",
+  "Retrouve la démonstration filmée qu'une leçon appelle, et l'intègre au cours. Ce n'est PAS une IA : la clé donne accès à la recherche officielle de YouTube, qui ne rend que des vidéos publiques et intégrables. Clé gratuite — créez-la dans Google Cloud et activez « YouTube Data API v3 ». Environ 99 recherches par jour.",
+  "Revenez ici et lancez la traduction de la langue.",
+  "Revenir à l'éditeur",
+  "Revenir à la couleur de votre marque",
+  "Revenir à mon compte",
+  "Revenir à mon espace",
+  "Revoir",
+  "Revoir le diaporama",
+  "Revoir mes résultats",
+  "Rien à compléter pour cette langue : tout ce qui a été affiché est déjà traduit.",
+  "Rien à enregistrer.",
+  "Rien à modifier.",
+  "Rien à régénérer : la leçon n'a ni titre ni contenu.",
+  "Rien n'est prélevé aujourd'hui : vous réglerez depuis votre espace, une fois le compte validé.",
+  "Rien ne s'efface. Vous êtes prévenu et vous pouvez passer à la formule supérieure ; le reliquat de la période en cours est déduit.",
+  "Rôle",
+  "Rose",
+  "Rose → Violet",
+  "Rose pâle",
+  "Rouge → Rose",
+  "Rubis",
+  "Ruby",
+  "Rue / Adresse",
+  "Runway",
+  "Rust",
+  "S'efface des quatre côtés — pour un sujet centré",
+  "S'efface vers le bas — pour un sujet haut placé",
+  "S'inscrire",
+  "S'inscrire gratuitement",
+  "Sable",
+  "Saisissez un titre",
+  "Saisissez une nouvelle clé pour la remplacer",
+  "Sam",
+  "Sam Lefèvre",
+  "Sans clé ElevenLabs ou OpenAI, la voix off utilise Edge-TTS, gratuit.",
+  "Sans commission AI Darasa",
+  "sans domaine",
+  "sans échéance",
+  "Sans organisme, votre compte est validé par l'équipe AI Darasa : vous pourrez ensuite demander l'accès aux formations du catalogue.",
+  "Sans-serif",
+  "Santé",
+  "Sarah M.",
+  "Score moyen aux quiz",
+  "SCORM",
+  "SCORM 1.2",
+  "Se connecter",
+  "Se déconnecter",
+  "Secret chiffré illisible",
+  "Sécurité",
+  "Segoe UI",
+  "Sélectionnez des lettres pour les styliser individuellement",
+  "Sélectionnez du texte pour l'habiller",
+  "Sélectionnez le cours puis copiez le code",
+  "Sélectionnez une leçon dans la structure du cours",
+  "Sens",
+  "Séparateur",
+  "Série d'apprentissage",
+  "Serif",
+  "Serveur injoignable. Vérifiez que",
+  "Service indisponible.",
+  "Service non reconnu : le lien sera affiché tel quel. Si le cadre reste vide, c'est que le service refuse d'être intégré — cherchez son lien « Intégrer » ou « Embed ».",
+  "Ses cours resteront visibles mais orphelins.",
+  "Ses inscriptions et certificats partiront avec lui.",
+  "Session absente.",
+  "Session expirée — reconnectez-vous puis réenregistrez.",
+  "Session expirée — reconnectez-vous.",
+  "Sessions d'apprentissage par jour",
+  "Seul un Super Admin peut valider un compte administrateur.",
+  "Seuls les étudiants peuvent demander l'accès à un cours.",
+  "Shell / Bash",
+  "Si rien n'arrive malgré ce succès, regardez les indésirables : l'expéditeur a besoin d'enregistrements SPF et DKIM sur le domaine.",
+  "Si un compte existe pour cette adresse et n'est pas confirmé, un lien vient d'être envoyé.",
+  "Signature invalide.",
+  "Signature requise.",
+  "signifie que le serveur d'envoi a accepté le message pour cette adresse — pas qu'il est arrivé dans la boîte de réception. Un message accepté puis classé en indésirables apparaît ici comme envoyé : c'est alors du côté du destinataire qu'il faut chercher.",
+  "Sinon, la génération tourne en mode démonstration",
+  "Sinon, les clés définies par le Super Admin pour la plateforme",
+  "Sinon, les variables d'environnement du serveur",
+  "SMTP absent",
+  "SMTP non configuré : aucune notification de validation ne part",
+  "Sofia Lambert",
+  "Sofia Martin",
+  "Solution simple : collez ce code dans votre page HTML.",
+  "Sommaire (colonne de gauche)",
+  "son chemin.",
+  "sonar cherche puis rédige ; sonar-pro cite davantage de sources.",
+  "Souligné",
+  "Souligné (Ctrl+U)",
+  "sous 24 h",
+  "Sous 24h ouvrées",
+  "sous les noms",
+  "Sous-domaine personnalisé",
+  "Sous-titre ou description",
+  "Sous-titre ou description (optionnel)",
+  "Sous-titres",
+  "Souscription impossible.",
+  "Souscrire",
+  "Spacieux",
+  "Stability AI",
+  "Stability n'a renvoyé aucune image.",
+  "Standard",
+  "Statistiques de progression détaillées",
+  "Statut",
+  "Stockage de la base",
+  "Stop",
+  "Stripe Connect n'est pas encore configuré.",
+  "Stripe indisponible.",
+  "Stripe vous demandera les informations de votre organisme et votre compte bancaire. Si le lien précédent a expiré, reprenez la configuration ci-dessous.",
+  "Structure",
+  "Structure du cours",
+  "Structure, leçons et objectifs pédagogiques",
+  "Studio",
+  "STUDIO ACADÉMIE",
+  "Studio vocal",
+  "Style",
+  "Subscription checkout not ready",
+  "Subscription mismatch",
+  "Subscription order missing",
+  "Subscription price mismatch",
+  "Suivi de progression détaillé",
+  "Suivi détaillé des comptes de votre organisation et de leur progression",
+  "Sujet",
+  "Sujet de la vidéo",
+  "Super Admin",
+  "Supervision de l'ensemble de la plateforme — accès complet à tous les clients et tous les cours",
+  "Support par email sous 48 h",
+  "Support prioritaire",
+  "Support technique",
+  "Supports de cours",
+  "Supports de cours téléchargeables",
+  "Suppression impossible.",
+  "Suppression…",
+  "Supprimer",
+  "Supprimer cet avis",
+  "Supprimer cette formation ? Cette action est irréversible.",
+  "Supprimer définitivement",
+  "Supprimer l'option",
+  "Supprimer la clé",
+  "Supprimer la leçon",
+  "Supprimer la leçon (annulable avec Ctrl+Z)",
+  "Supprimer la question",
+  "Supprimer le bloc",
+  "Supprimer le module",
+  "Supprimer le module (annulable avec Ctrl+Z)",
+  "Supprimer mon compte",
+  "Surlignage",
+  "Swift",
+  "Synthesia",
+  "Tableau de bord",
+  "Tahoma",
+  "Taille",
+  "Taille :",
+  "Taille du texte",
+  "Taille par défaut",
+  "Taille s.-titre :",
+  "Taille titre :",
+  "Tant qu'aucune vidéo n'est choisie, ce bloc n'apparaît pas chez l'étudiant.",
+  "Tapez exactement",
+  "Tarifs",
+  "Tarifs et formules",
+  "Teal → Vert",
+  "Technique",
+  "Téléchargeable",
+  "Télécharger",
+  "Télécharger en HTML autonome",
+  "Télécharger le cours entier",
+  "Télécharger le PDF",
+  "Télécharger mon certificat",
+  "Télécharger mon certificat PDF",
+  "Téléphone",
+  "Téléphone et email de contact",
+  "Témoignages",
+  "Temps d'escale",
+  "Temps total",
+  "terminé",
+  "Terminé",
+  "Terminer la configuration Stripe",
+  "Terminer le cours",
+  "Terminez un cours à 100 % pour débloquer son certificat de réussite",
+  "Tester la clé",
+  "Tester la clé et le modèle",
+  "Textarea",
+  "Texte",
+  "Texte affiché",
+  "Texte alternatif (accessibilité)",
+  "Texte alternatif 2ᵉ image",
+  "Texte brut",
+  "Texte collé",
+  "Texte et structure du cours",
+  "Texte manquant",
+  "Texte trop court",
+  "Textes de la page",
+  "Thème",
+  "Thomas Roux",
+  "Times",
+  "Times New Roman",
+  "Titre",
+  "Titre (pour accessibilité)",
+  "Titre *",
+  "Titre / sujet de la vidéo",
+  "Titre 1",
+  "Titre 2",
+  "Titre 3",
+  "Titre 4",
+  "Titre affiché",
+  "Titre de la diapositive",
+  "Titre de la formation",
+  "Titre de la leçon",
+  "Titre de la page",
+  "Titre de la section",
+  "Titre de la vidéo (optionnel)",
+  "Titre de section",
+  "Titre du contenu intégré",
+  "Titre du cours",
+  "Titre du diaporama (optionnel)",
+  "Titre du document",
+  "Titre du quiz",
+  "Titre du support",
+  "Titre du volet",
+  "Titre, accroche et libellés des boutons.",
+  "Titres de module",
+  "tourne.",
+  "Tous les abonnements",
+  "Tous les cours de la plateforme",
+  "Tous les organismes",
+  "Tout afficher",
+  "Tout en bas, juste avant le pied de page",
+  "Tout le contenu de l'offre Illimité",
+  "Toute l'interface (boutons, barres de progression, dégradés) s'adapte instantanément via les variables CSS.",
+  "Toute la largeur du site",
+  "Toutes les évolutions futures incluses",
+  "Toutes les formations",
+  "Toutes les formations publiées.",
+  "Toutes organisations confondues",
+  "Traduction impossible.",
+  "Traduction…",
+  "Traduire les phrases en attente",
+  "Traitement à réessayer.",
+  "Transférable en cas de changement de structure",
+  "Transformez votre savoir en formations que l’on a envie de suivre. L’IA vous aide à créer. Votre marque porte l’expérience. Vous gardez la main.",
+  "transmettre.",
+  "Transparent",
+  "Trebuchet",
+  "Trois étapes, et la formation existe.",
+  "Trop d'échecs depuis cette adresse. Réessayez dans quelques minutes.",
+  "Trop de clips lancés cette heure-ci. Réessayez plus tard.",
+  "Trop de demandes de synthèse vocale. Réessayez dans quelques minutes.",
+  "Trop de demandes. Réessayez dans quelques minutes.",
+  "Trop de générations lancées. Réessayez dans quelques minutes.",
+  "Trop de messages envoyés. Réessayez dans quelques minutes.",
+  "Trop de recherches de vidéos. Réessayez dans quelques minutes.",
+  "Trop de tentatives depuis cette adresse. Réessayez dans quelques minutes.",
+  "Trop de tentatives. Patientez une minute.",
+  "Trop de tentatives. Réessayez dans quelques minutes.",
+  "Trop de tentatives. Réessayez plus tard.",
+  "TropDAppels",
+  "Trouver la vidéo",
+  "Tu réponds uniquement par un objet JSON, sans aucun commentaire.",
+  "Twitter / X",
+  "Type de contenu inconnu.",
+  "Type de paiement inconnu.",
+  "Type de source invalide",
+  "TypeScript",
+  "Un abonnement adapté à votre audience",
+  "Un abonnement pour votre académie. Aucune commission AI Darasa sur vos nouvelles ventes de formations.",
+  "Un abonnement Stripe existe déjà. Utilisez le portail de facturation.",
+  "Un Admin PRO doit être rattaché à une organisation.",
+  "Un apprenant travaille sur sa formation depuis son ordinateur",
+  "Un autre compte utilise déjà cette adresse.",
+  "Un avis précis convainc mieux qu'un avis enthousiaste : citez un délai, un nombre de formations, un taux de réussite.",
+  "Un certificat à votre marque.",
+  "Un compte existe déjà avec cette adresse email.",
+  "Un diaporama commenté par leçon",
+  "Un espace pour piloter votre activité",
+  "un geste ou un lieu. Pour expliquer, le diaporama commenté fait mieux, et gratuitement.",
+  "Un lot compte au maximum 60 phrases, pour rester sous la limite de durée d'une requête. Relancez le bouton tant qu'il reste des phrases : rien n'est traduit deux fois.",
+  "Un paiement est déjà en cours pour une autre demande.",
+  "Un paiement Stripe existe déjà pour cette demande. Reprenez-le depuis le bouton de paiement.",
+  "Un paiement unique, la plateforme pour toujours",
+  "Un parcours accompli.",
+  "Un PowerPoint ne s’ouvre pas tout seul dans un navigateur : c’est Microsoft qui le convertit, après avoir téléchargé le fichier depuis votre site. S’il refuse — fichier réenregistré par un autre logiciel, service indisponible — le cadre reste vide, sans expliquer pourquoi.",
+  "Un programme que vous pouvez modifier",
+  "UN SAVOIR. MILLE FAÇONS DE LE TRANSMETTRE.",
+  "un schéma d'organisation vu de dessus",
+  "Un seul fichier",
+  "Une académie qui porte votre identité.",
+  "Une autre dimension.",
+  "UNE AUTRE FAÇON DE VOIR L’AVENIR.",
+  "Une demande d'abonnement est déjà en attente de validation.",
+  "Une demande est déjà en attente : elle doit être validée ou annulée avant d'en créer une autre.",
+  "Une erreur est survenue",
+  "Une erreur s'est produite. Veuillez réessayer.",
+  "UNE EXPÉRIENCE QUI VOUS RESSEMBLE",
+  "une fiche par métier, deux phrases chacune",
+  "Une formatrice prépare son programme dans un espace de travail lumineux",
+  "Une formule par taille d'organisme. Vos formations, votre marque, vos étudiants — et vos propres clés d'IA.",
+  "une formule qui parle à un agent de piste",
+  "Une image peut prendre une trentaine de secondes.",
+  "Une plateforme, à la hauteur de votre savoir.",
+  "Une question sur AI Darasa, une demande de démonstration ou un devis pour votre organisme de formation ? Écrivez-nous, nous répondons sous 48 heures ouvrées.",
+  "Une question sur votre projet ?",
+  "Une réussite qui porte votre signature.",
+  "Une seule clé pour des centaines de modèles — texte ET images. Laissez le modèle sur « auto » : la plateforme choisit alors, dans le catalogue du jour, un modèle rapide pour le plan et les diaporamas, un modèle qui écrit bien pour les leçons, et un générateur d'images pour les illustrations. Sans crédits sur le compte, elle se rabat d'elle-même sur les modèles gratuits. Pour imposer un modèle de texte précis, écrivez son identifiant « éditeur/modèle ».",
+  "UNE VUE SUR CHAQUE PARCOURS",
+  "Unexpected one-time subscription",
+  "Uni",
+  "Uniquement la liste des intervenants",
+  "Unité — ex. %, min",
+  "URL de l'image",
+  "URL de l'image (https://…)",
+  "URL de l'image de couverture",
+  "URL de l'image de fond",
+  "URL de la 2ᵉ image",
+  "URL de la page à intégrer",
+  "URL du document (PDF, DOCX, ZIP…)",
+  "URL du document PDF",
+  "URL Google Maps embed (optionnel)",
+  "URL vidéo manquante",
+  "URL web",
+  "URL YouTube, Vimeo ou directe (https://…)",
+  "Utile pour une grande image ou un tableau.",
+  "Utilisateur introuvable.",
+  "Utilisée sur les boutons, liens et éléments interactifs.",
+  "Utilisées par défaut pour toutes les organisations qui n'ont pas les leurs",
+  "Utiliser ses propres clés API",
+  "Valeur — ex. 87",
+  "Valeur automatique",
+  "Valeurs par défaut",
+  "Validation des comptes",
+  "Validation des étudiants",
+  "Validations",
+  "Valider",
+  "Valider et continuer",
+  "Valider le compte",
+  "Valider les acquis",
+  "Valider les comptes étudiants",
+  "Valider ses acquis avec des quiz",
+  "Validez le compte et choisissez les droits accordés à chaque client PRO.",
+  "Validez le compte et ouvrez l'accès aux formations concernées.",
+  "Variables SMTP incomplètes sur le serveur (SMTP_HOST, SMTP_USER et SMTP_PASS sont requises).",
+  "Ven",
+  "Vercel → Settings → Environment Variables",
+  "Verdana",
+  "Vérification de l'adresse email",
+  "Vérification de votre paiement…",
+  "Vérification du compte…",
+  "Vérification indisponible.",
+  "Vérification…",
+  "Vérifier l'envoi réel",
+  "Vérifiez la réception sur votre compte avant d'accorder l'accès — la plateforme n'encaisse rien.",
+  "Vérifiez que les emails transactionnels (inscriptions, validations) fonctionnent. Si les emails n'arrivent pas, assurez-vous que les variables SMTP sont bien configurées dans",
+  "Vérifiez vos acquis",
+  "vers",
+  "Vert → Teal",
+  "Vert forêt",
+  "Veuillez remplir tous les champs obligatoires.",
+  "Vide",
+  "Vidéo",
+  "VIDÉO",
+  "Vidéo reconnue (lecteur intégré)",
+  "Vidéos courtes génératives",
+  "Vidéos et avatars",
+  "vidéos génératives",
+  "Vidéos génératives — Gen-3 Alpha",
+  "Vignette de la formation",
+  "Ville",
+  "Vimeo",
+  "Violet",
+  "Violet · Cyan",
+  "Violet → Bleu",
+  "Violet nuit",
+  "Virement",
+  "Virement bancaire",
+  "Visa, Mastercard.",
+  "Visages",
+  "Visibilité des sections",
+  "Visible sur la page",
+  "Vitesse",
+  "Vitrine « Trois étapes »",
+  "Voir",
+  "Voir la fiche",
+  "Voir la formation",
+  "Voir la page",
+  "Voir la plateforme avec ses yeux",
+  "Voir les tarifs",
+  "Voir ma demande",
+  "voix",
+  "Voix",
+  "Voix :",
+  "Voix du navigateur — la voix du cours est momentanément indisponible",
+  "voix féminine",
+  "Voix humaines HD",
+  "voix masculine",
+  "Voix neurale · 4 min 12 s",
+  "Voix neurales naturelles",
+  "Voix off",
+  "Voix off activée sur ce bloc — cliquez pour désactiver",
+  "Voix off et contenus multilingues",
+  "Voix off générée",
+  "Voix off neurale et quiz",
+  "Voix off ultra-réalistes (sinon Edge-TTS, gratuit)",
+  "Voix ON",
+  "Volume de contenu produit par client",
+  "Vos apprenants repartent avec une preuve",
+  "Vos clés API",
+  "Vos clés ci-dessus, si vous en avez enregistré",
+  "Vos clés sont",
+  "Vos cours",
+  "Vos documents comme point de départ",
+  "Vos documents deviennent un programme",
+  "Vos données ne sont jamais vendues à des tiers.",
+  "Vos données sont utilisées exclusivement pour :",
+  "Vos étudiants ne peuvent se connecter qu'après votre validation. Vous choisissez aussi les formations auxquelles ils ont accès.",
+  "Vos étudiants règlent vos formations via Stripe. Le prix de chaque formation est intégralement transféré à votre compte connecté, sans commission AI Darasa. Les frais de traitement Stripe restent applicables. Votre abonnement AI Darasa couvre le nombre d’étudiants prévu par votre formule. Les étudiants ne créent pas de formations et accèdent aux formations payantes uniquement après confirmation de leur règlement.",
+  "Vos formations et vos étudiants déjà enregistrés ne sont pas touchés : rien n'est supprimé, ils vous attendent.",
+  "Vos formations gratuites ne s'afficheront en iframe que sur ces sites et leurs sous-domaines. Écrivez le nom du site seul, sans « https:// » ; séparez-en plusieurs par une virgule. Laissé vide, l'intégration est désactivée. Une formation payante ne s'intègre jamais : elle se suit sur AI Darasa, une fois l'accès ouvert.",
+  "Vos formations.",
+  "Vos images",
+  "Vos prix. Vos revenus.",
+  "Vos propres clés d'IA",
+  "Vos propres clés et fournisseurs d’IA",
+  "Vos propres clés IA, facturées au prix coûtant",
+  "Vos vidéos",
+  "VOTRE ACADÉMIE",
+  "Votre académie.",
+  "VOTRE ACTIVITÉ. VOS RÈGLES.",
+  "Votre adresse e-mail",
+  "Votre ambition.",
+  "Votre citation apparaîtra ici.",
+  "Votre communauté apprend",
+  "Votre compte attend la validation de votre formateur.",
+  "Votre compte attend la validation du Super Admin.",
+  "Votre compte est créé en quelques secondes.",
+  "Votre compte et votre organisation seront validés par le Super Admin.",
+  "Votre compte Stripe",
+  "Votre cours se construit",
+  "Votre demande d'accès partira automatiquement avec votre inscription.",
+  "Votre demande est enregistrée. Indiquez votre moyen de règlement pour une validation manuelle après réception.",
+  "Votre demande est enregistrée. L'accès s'ouvre dès que nous avons constaté votre règlement.",
+  "Votre demande est enregistrée. Payez avec Stripe pour une activation automatique, ou indiquez un règlement externe pour une validation manuelle.",
+  "Votre expertise mérite une expérience à sa hauteur. Créez votre académie, transmettez à votre façon.",
+  "Votre expertise, amplifiée.",
+  "Votre expertise.",
+  "Votre expertise.pdf",
+  "Votre formateur doit vous donner accès à cette formation.",
+  "Votre formation part vers n'importe quel LMS, ou vit seule dans un fichier. Voix off et quiz compris.",
+  "Votre formule donne accès à la plateforme avec une capacité d’étudiants, de formations et de comptes administrateurs définie. Consultez les avantages de chaque offre. La consommation de vos fournisseurs d’IA, avec vos propres clés, est facturée séparément par ces fournisseurs.",
+  "Votre identité",
+  "Votre logo et vos couleurs",
+  "Votre logo et vos couleurs habillent la fiche publique de vos formations, le catalogue et l'espace de vos étudiants.",
+  "Votre logo, vos couleurs et votre catalogue.",
+  "Votre logo, vos couleurs, vos prix",
+  "Votre marque",
+  "Votre marque, du premier cours au certificat.",
+  "Votre marque. Vos formations. Votre avenir.",
+  "Votre mot de passe actuel",
+  "Votre mot de passe doit contenir au moins 10 caractères, une majuscule, une minuscule et un chiffre.",
+  "Votre mot de passe est stocké sous forme de hash bcrypt — nous ne le connaissons jamais en clair.",
+  "Votre nom",
+  "Votre organisation génère avec ses propres clés : celles de la plateforme ne prennent pas le relais.",
+  "Votre organisme de formation",
+  "Votre organisme ouvre l'accès dès qu'il a constaté votre paiement.",
+  "Votre organisme peut recevoir les reversements d’AI Darasa.",
+  "Votre paiement",
+  "Votre paiement a été confirmé. Retrouvez votre accès dans votre espace.",
+  "VOTRE PLUS GRANDE VALEUR, C’EST VOUS.",
+  "Votre première formation, cet après-midi.",
+  "Votre prochain programme",
+  "Votre programme prend forme",
+  "Votre question ?",
+  "Votre regard, vos exemples, votre expérience : voilà ce que vos étudiants viennent chercher. AI Darasa vous aide à mettre ce savoir en forme, pour vous laisser plus de place pour le transmettre.",
+  "Votre réponse…",
+  "Votre savoir crée de la valeur.",
+  "VOTRE SAVOIR PREND FORME",
+  "Votre savoir.",
+  "Votre session a peut-être expiré.",
+  "Votre signature.",
+  "Votre support semble contenir des QCM, mais l'IA n'a pas pu les relever : les quiz du cours ont été rédigés par elle. Vous pouvez recopier les vôtres dans les blocs Quiz.",
+  "Votre support, votre point de départ.",
+  "votre-académie · AI Darasa",
+  "votre-site.fr, intranet.votre-site.fr",
+  "Vous avez complété",
+  "Vous avez déjà le savoir. Donnez-lui une structure.",
+  "Vous avez déjà un abonnement actif. Gérez-le avant de souscrire une autre formule.",
+  "Vous avez quitté le paiement. Vous pouvez le reprendre depuis votre espace.",
+  "Vous avez tant",
+  "Vous avez terminé tous les modules !",
+  "Vous consultez le compte de",
+  "Vous êtes responsable de maintenir la confidentialité de vos informations de connexion et de toutes les activités réalisées sous votre compte.",
+  "Vous gérez cet organisme ? Ajoutez referrerpolicy=\"strict-origin-when-cross-origin\" à la balise iframe : votre site demande au navigateur de taire son adresse.",
+  "Vous gérez cet organisme ? Déclarez ce site dans Marque blanche → Domaines autorisés.",
+  "Vous gérez cet organisme ? Déclarez votre site dans Marque blanche → Domaines autorisés.",
+  "Vous inspirez.",
+  "Vous maîtrisez les accès",
+  "Vous n'avez pas accès à cette formation.",
+  "Vous n'êtes pas autorisé à valider ce compte étudiant.",
+  "Vous ne pouvez pas supprimer votre propre compte.",
+  "Vous payez la plateforme pour la capacité dont vous avez besoin. AI Darasa ne prélève aucune commission sur les nouvelles ventes de vos formations.",
+  "Vous pourrez ajouter du contenu, des modules et des leçons dans l'éditeur.",
+  "Vous pouvez ajouter plusieurs emails avec des libellés distincts.",
+  "Vous pouvez aussi livrer les photos avec le code : posez-les dans",
+  "Vous pouvez laisser cet onglet ouvert et travailler ailleurs. Rien n'est enregistré tant que vous n'ouvrez pas le cours dans l'éditeur.",
+  "Vous relisez et validez avant publication.",
+  "Vous verrez exactement ses écrans. Un bandeau vous permettra de revenir au vôtre.",
+  "Vous voyez le cours tel que le verront vos étudiants. Aucune progression n'est enregistrée sur leur compte.",
+  "Vu aujourd'hui",
+  "Vu hier",
+  "Vue globale",
+  "Web Component",
+  "Widget encapsulé (HTML/CSS/JS) avec Shadow DOM, style isolé de votre site.",
+  "X / Twitter",
+  "Yanis Berger",
+  "YouTube",
+  "YouTube (recherche de vidéos)",
+  "Zone danger"
+ ],
+ "modeles": [
+  {
+   "cle": "- id \"{0}\" ({1:IMAGE|VIDÉO}) : {2}",
+   "simple": "- id \"{0}\" ({1}) : {2}",
+   "trous": [
+    "m.id",
+    "m.kind === \"image\" ? \"IMAGE\" : \"VIDÉO\"  → vaut \"IMAGE\" ou \"VIDÉO\"",
+    "m.label"
+   ]
+  },
+  {
+   "cle": "— facturé à {0}",
+   "simple": "— facturé à {0}",
+   "trous": [
+    "portefeuille"
+   ]
+  },
+  {
+   "cle": ", dont {0} réunie{1:s|} en fin de cours faute de leçon correspondante",
+   "simple": ", dont {0} réunie{1} en fin de cours faute de leçon correspondante",
+   "trous": [
+    "qcm.enFin",
+    "qcm.enFin > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "· {0} échec{1:s|}",
+   "simple": "· {0} échec{1}",
+   "trous": [
+    "a.echecs",
+    "a.echecs > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "· {0} en attente",
+   "simple": "· {0} en attente",
+   "trous": [
+    "etat.enAttente"
+   ]
+  },
+  {
+   "cle": "· {0} Mo",
+   "simple": "· {0} Mo",
+   "trous": [
+    "(a.octets / 1024 / 1024).toFixed(1)"
+   ]
+  },
+  {
+   "cle": "· QCM : {0} juste{1:s|}, {2} fausse{3:s|} sur {4}",
+   "simple": "· QCM : {0} juste{1}, {2} fausse{3} sur {4}",
+   "trous": [
+    "e.quiz_correct ?? 0",
+    "(e.quiz_correct ?? 0) > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "e.quiz_total - (e.quiz_correct ?? 0)",
+    "e.quiz_total - (e.quiz_correct ?? 0) > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "e.quiz_total"
+   ]
+  },
+  {
+   "cle": "· Quiz : {0} %",
+   "simple": "· Quiz : {0} %",
+   "trous": [
+    "e.quiz_score"
+   ]
+  },
+  {
+   "cle": "« {0} » ajouté — pensez à enregistrer le cours.",
+   "simple": "« {0} » ajouté — pensez à enregistrer le cours.",
+   "trous": [
+    "ajoute"
+   ]
+  },
+  {
+   "cle": "« {0} » n'a pas pu être importé.",
+   "simple": "« {0} » n'a pas pu être importé.",
+   "trous": [
+    "file.name"
+   ]
+  },
+  {
+   "cle": "« {0} » ne contient pas de texte exploitable (document scanné ou vide ?)",
+   "simple": "« {0} » ne contient pas de texte exploitable (document scanné ou vide ?)",
+   "trous": [
+    "file.name"
+   ]
+  },
+  {
+   "cle": "(vide = {0})",
+   "simple": "(vide = {0})",
+   "trous": [
+    "entry.default_model"
+   ]
+  },
+  {
+   "cle": "{0: (étudiant)| (Admin PRO)} — vos actions sont enregistrées à ce nom.",
+   "simple": "{0} — vos actions sont enregistrées à ce nom.",
+   "trous": [
+    "consultation.role === \"STUDENT\" ? \" (étudiant)\" : \" (Admin PRO)\"  → vaut \" (étudiant)\" ou \" (Admin PRO)\""
+   ]
+  },
+  {
+   "cle": "{0:Vidéo|Document} externe lié",
+   "simple": "{0} externe lié",
+   "trous": [
+    "kind === \"video\" ? \"Vidéo\" : \"Document\"  → vaut \"Vidéo\" ou \"Document\""
+   ]
+  },
+  {
+   "cle": "{0:Vidéo|Document} importé sur la plateforme",
+   "simple": "{0} importé sur la plateforme",
+   "trous": [
+    "kind === \"video\" ? \"Vidéo\" : \"Document\"  → vaut \"Vidéo\" ou \"Document\""
+   ]
+  },
+  {
+   "cle": "{0} — connectée",
+   "simple": "{0} — connectée",
+   "trous": [
+    "status.database.provider"
+   ]
+  },
+  {
+   "cle": "{0} — expéditeur {1}",
+   "simple": "{0} — expéditeur {1}",
+   "trous": [
+    "status.email.host",
+    "status.email.user"
+   ]
+  },
+  {
+   "cle": "{0} — Fiche de formation",
+   "simple": "{0} — Fiche de formation",
+   "trous": [
+    "brandName"
+   ]
+  },
+  {
+   "cle": "{0} — HTTP {1} {2}",
+   "simple": "{0} — HTTP {1} {2}",
+   "trous": [
+    "id",
+    "res.status",
+    "detail"
+   ]
+  },
+  {
+   "cle": "{0} — illustration {1#}",
+   "simple": "{0} — illustration {1}",
+   "trous": [
+    "base",
+    "sortie.length + 1"
+   ]
+  },
+  {
+   "cle": "{0} — leçon « {1} »",
+   "simple": "{0} — leçon « {1} »",
+   "trous": [
+    "e instanceof Error ? e.message : \"Erreur\"",
+    "job.les.title"
+   ]
+  },
+  {
+   "cle": "{0} — nous validons votre paiement puis l'abonnement démarre.",
+   "simple": "{0} — nous validons votre paiement puis l'abonnement démarre.",
+   "trous": [
+    "formaterMontant(attente!.amount, attente!.currency)"
+   ]
+  },
+  {
+   "cle": "{0} — réponse sans image",
+   "simple": "{0} — réponse sans image",
+   "trous": [
+    "id"
+   ]
+  },
+  {
+   "cle": "{0} : la clé se conserve et se vérifie, mais la génération correspondante n'est pas encore branchée dans le Course Builder.",
+   "simple": "{0} : la clé se conserve et se vérifie, mais la génération correspondante n'est pas encore branchée dans le Course Builder.",
+   "trous": [
+    "nonBranchees.map((m) => MODALITE_PASTILLE[m]).join(\" et \")"
+   ]
+  },
+  {
+   "cle": "{0} · {1:à vie|annuel|mensuel} · {2} · demandé le {3}",
+   "simple": "{0} · {1} · {2} · demandé le {3}",
+   "trous": [
+    "planParId(l.plan, catalogue.plans)?.nom ?? l.plan",
+    "l.period === \"lifetime\" ? \"à vie\" : l.period === \"yearly\" ? \"annuel\" :  → vaut \"à vie\" ou \"annuel\" ou \"mensuel\"",
+    "MOYENS[l.method] ?? l.method",
+    "date(l.created_at)"
+   ]
+  },
+  {
+   "cle": "{0} · {1#} modules · {2} leçons",
+   "simple": "{0} · {1} modules · {2} leçons",
+   "trous": [
+    "org?.name ?? \"Client supprimé\"",
+    "course.modules.length",
+    "countLessons(course)"
+   ]
+  },
+  {
+   "cle": "{0} ({1}) n'a pas répondu à temps. Un modèle plus rapide éviterait l'attente — voir Clés API.",
+   "simple": "{0} ({1}) n'a pas répondu à temps. Un modèle plus rapide éviterait l'attente — voir Clés API.",
+   "trous": [
+    "cle.label",
+    "modele"
+   ]
+  },
+  {
+   "cle": "{0} {1:par an|par mois} — prochaine échéance le {2}.",
+   "simple": "{0} {1} — prochaine échéance le {2}.",
+   "trous": [
+    "formaterMontant(actif.amount, actif.currency)",
+    "actif.period === \"yearly\" ? \"par an\" : \"par mois\"  → vaut \"par an\" ou \"par mois\"",
+    "formaterDate(actif.expiresAt)"
+   ]
+  },
+  {
+   "cle": "{0} a déjà ses {1} compte{2:s|} administrateur{3:s|}.",
+   "simple": "{0} a déjà ses {1} compte{2} administrateur{3}.",
+   "trous": [
+    "cible",
+    "q.limite",
+    "(q.limite ?? 0) > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "(q.limite ?? 0) > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "{0} a renvoyé une réponse vide.",
+   "simple": "{0} a renvoyé une réponse vide.",
+   "trous": [
+    "nomme"
+   ]
+  },
+  {
+   "cle": "{0} bloc{1:s|}",
+   "simple": "{0} bloc{1}",
+   "trous": [
+    "blockCount",
+    "blockCount > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "{0} bonne{1:s|} réponse{2:s|}",
+   "simple": "{0} bonne{1} réponse{2}",
+   "trous": [
+    "props.quiz.justes",
+    "props.quiz.justes > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "props.quiz.justes > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "{0} cours · {1} · depuis le {2}",
+   "simple": "{0} cours · {1} · depuis le {2}",
+   "trous": [
+    "orgCourses",
+    "org.domain ?? \"sans domaine\"",
+    "formatDate(org.created_at)"
+   ]
+  },
+  {
+   "cle": "{0} démonstration{1:s|} vidéo à choisir vous-même : aucune clé YouTube n'est enregistrée dans Clés API. Les emplacements sont prêts dans l'éditeur, avec la recherche suggérée.",
+   "simple": "{0} démonstration{1} vidéo à choisir vous-même : aucune clé YouTube n'est enregistrée dans Clés API. Les emplacements sont prêts dans l'éditeur, avec la recherche suggérée.",
+   "trous": [
+    "reste",
+    "reste > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "{0} démonstration{1:s|} vidéo sans résultat convenable : l'emplacement reste à compléter dans l'éditeur.",
+   "simple": "{0} démonstration{1} vidéo sans résultat convenable : l'emplacement reste à compléter dans l'éditeur.",
+   "trous": [
+    "reste",
+    "reste > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "{0} diaporama{1:s|} commenté{2:s|}",
+   "simple": "{0} diaporama{1} commenté{2}",
+   "trous": [
+    "avec",
+    "avec > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "avec > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "{0} diapositive{1:s|} · environ {2}",
+   "simple": "{0} diapositive{1} · environ {2}",
+   "trous": [
+    "total",
+    "total > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "dureeLisible(dureeEstimee(slides))"
+   ]
+  },
+  {
+   "cle": "{0} en attente",
+   "simple": "{0} en attente",
+   "trous": [
+    "org.student_pending"
+   ]
+  },
+  {
+   "cle": "{0} en échec",
+   "simple": "{0} en échec",
+   "trous": [
+    "echecs"
+   ]
+  },
+  {
+   "cle": "{0} étudiants",
+   "simple": "{0} étudiants",
+   "trous": [
+    "people.filter((p) => p.role === \"STUDENT\").length"
+   ]
+  },
+  {
+   "cle": "{0} fichier{1:s|} orphelin{2:s|} supprimé{3:s|}, {4} libéré{5:s|}.{6}",
+   "simple": "{0} fichier{1} orphelin{2} supprimé{3}, {4} libéré{5}.{6}",
+   "trous": [
+    "d.supprimes",
+    "d.supprimes > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "d.supprimes > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "d.supprimes > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "octets(d.octets)",
+    "d.octets > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "d.compacte ? \" Espace rendu à l'hébergeur.\" : \" La table n'a pas pu êt"
+   ]
+  },
+  {
+   "cle": "{0} Go",
+   "simple": "{0} Go",
+   "trous": [
+    "(v / 1073741824).toFixed(2).replace(\".\", \",\")"
+   ]
+  },
+  {
+   "cle": "{0} illustration{1:s|} non produite{2:s|} : aucune clé d'images n'est enregistrée. Une clé Gemini ou OpenRouter suffit. Chaque image s'ajoute ensuite d'un clic sur « Image par IA ».",
+   "simple": "{0} illustration{1} non produite{2} : aucune clé d'images n'est enregistrée. Une clé Gemini ou OpenRouter suffit. Chaque image s'ajoute ensuite d'un clic sur « Image par IA ».",
+   "trous": [
+    "reste",
+    "reste > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "reste > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "{0} illustration{1:s|} produite{2:s|}",
+   "simple": "{0} illustration{1} produite{2}",
+   "trous": [
+    "produites",
+    "produites > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "produites > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "{0} illustration{1:s|} sur {2} n'{3:ont|a} pas abouti : le bouton « Image par IA » du bloc concerné la refera.",
+   "simple": "{0} illustration{1} sur {2} n'{3} pas abouti : le bouton « Image par IA » du bloc concerné la refera.",
+   "trous": [
+    "reste",
+    "reste > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "images.demandees",
+    "reste > 1 ? \"ont\" : \"a\"  → vaut \"ont\" ou \"a\""
+   ]
+  },
+  {
+   "cle": "{0} inscrits",
+   "simple": "{0} inscrits",
+   "trous": [
+    "learners"
+   ]
+  },
+  {
+   "cle": "{0} Ko",
+   "simple": "{0} Ko",
+   "trous": [
+    "(att.size / 1024).toFixed(0)"
+   ]
+  },
+  {
+   "cle": "{0} leçon{1:s|}",
+   "simple": "{0} leçon{1}",
+   "trous": [
+    "course.lessons",
+    "course.lessons !== 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "{0} leçon{1:s|} sur {2#} sans diaporama : l'IA n'a pas répondu à temps. Le bouton « Créer le diaporama commenté » de l'éditeur le refera en un clic.",
+   "simple": "{0} leçon{1} sur {2} sans diaporama : l'IA n'a pas répondu à temps. Le bouton « Créer le diaporama commenté » de l'éditeur le refera en un clic.",
+   "trous": [
+    "sans",
+    "sans > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "lecons.length"
+   ]
+  },
+  {
+   "cle": "{0} leçons",
+   "simple": "{0} leçons",
+   "trous": [
+    "countLessons(course)"
+   ]
+  },
+  {
+   "cle": "{0} leçons · quiz inclus",
+   "simple": "{0} leçons · quiz inclus",
+   "trous": [
+    "l.lecons"
+   ]
+  },
+  {
+   "cle": "{0} Mo",
+   "simple": "{0} Mo",
+   "trous": [
+    "(v / 1048576).toFixed(1).replace(\".\", \",\")"
+   ]
+  },
+  {
+   "cle": "{0} module{1:s|}",
+   "simple": "{0} module{1}",
+   "trous": [
+    "course.modules",
+    "course.modules !== 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "{0} mot{1:s|} · ≈ {2}",
+   "simple": "{0} mot{1} · ≈ {2}",
+   "trous": [
+    "mots",
+    "mots > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "dureeLisible(dureeEstimee([d]))"
+   ]
+  },
+  {
+   "cle": "{0} n'a déclaré aucun site autorisé à l'afficher.",
+   "simple": "{0} n'a déclaré aucun site autorisé à l'afficher.",
+   "trous": [
+    "qui"
+   ]
+  },
+  {
+   "cle": "{0} n'a pas autorisé « {1} » à l'afficher.",
+   "simple": "{0} n'a pas autorisé « {1} » à l'afficher.",
+   "trous": [
+    "qui",
+    "hote"
+   ]
+  },
+  {
+   "cle": "{0} n'a pas autorisé ce site à l'afficher.",
+   "simple": "{0} n'a pas autorisé ce site à l'afficher.",
+   "trous": [
+    "qui"
+   ]
+  },
+  {
+   "cle": "{0} n'a pas répondu en JSON. Il a écrit : « {1} »",
+   "simple": "{0} n'a pas répondu en JSON. Il a écrit : « {1} »",
+   "trous": [
+    "nomme",
+    "lu.extrait"
+   ]
+  },
+  {
+   "cle": "{0} ne sait pas produire d'image ici.",
+   "simple": "{0} ne sait pas produire d'image ici.",
+   "trous": [
+    "cle.label"
+   ]
+  },
+  {
+   "cle": "{0} ne sait pas produire de voix ici.",
+   "simple": "{0} ne sait pas produire de voix ici.",
+   "trous": [
+    "cle.label"
+   ]
+  },
+  {
+   "cle": "{0} phrase{1:s|} traduite{2:s|} · {3} restante{4:s|} · {5} au total dans le dictionnaire.",
+   "simple": "{0} phrase{1} traduite{2} · {3} restante{4} · {5} au total dans le dictionnaire.",
+   "trous": [
+    "data.traduites",
+    "data.traduites > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "data.traduites > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "data.restantes",
+    "data.restantes > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "data.total"
+   ]
+  },
+  {
+   "cle": "{0} phrases intégrées · {1} complétée{2:s|} par l'IA",
+   "simple": "{0} phrases intégrées · {1} complétée{2} par l'IA",
+   "trous": [
+    "etat.integrees",
+    "etat.total",
+    "etat.total > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "{0} place{1:s|} restante{2:s|}",
+   "simple": "{0} place{1} restante{2}",
+   "trous": [
+    "compteur.restantes",
+    "compteur.restantes! > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "compteur.restantes! > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "{0} pour cent — {1}",
+   "simple": "{0} pour cent — {1}",
+   "trous": [
+    "pct",
+    "action"
+   ]
+  },
+  {
+   "cle": "{0} publiés",
+   "simple": "{0} publiés",
+   "trous": [
+    "published"
+   ]
+  },
+  {
+   "cle": "{0} px",
+   "simple": "{0} px",
+   "trous": [
+    "block.iframeHeight ?? 480"
+   ]
+  },
+  {
+   "cle": "{0} question{1:s|} reprise{2:s|} de votre support{3}",
+   "simple": "{0} question{1} reprise{2} de votre support{3}",
+   "trous": [
+    "qcm.reprises",
+    "qcm.reprises > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "qcm.reprises > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "qcm.enFin ? `, dont ${qcm.enFin} réunie${qcm.enFin > 1 ? \"s\" : \"\"} en "
+   ]
+  },
+  {
+   "cle": "{0} questions de votre support n'avaient pas de corrigé : l'IA a déduit leur bonne réponse. L'éditeur les signale — confirmez-les avant de publier.",
+   "simple": "{0} questions de votre support n'avaient pas de corrigé : l'IA a déduit leur bonne réponse. L'éditeur les signale — confirmez-les avant de publier.",
+   "trous": [
+    "qcm.aVerifier"
+   ]
+  },
+  {
+   "cle": "{0} répond en {1} s{2}",
+   "simple": "{0} répond en {1} s{2}",
+   "trous": [
+    "data.model",
+    "(data.duree_ms / 1000).toFixed(1)",
+    "data.json ? \"\" : \" — mais pas en JSON valide, la génération risque d'é"
+   ]
+  },
+  {
+   "cle": "{0} restantes",
+   "simple": "{0} restantes",
+   "trous": [
+    "restantHumain(restant)"
+   ]
+  },
+  {
+   "cle": "{0} s'est arrêté avant la fin de sa réponse : il a épuisé son budget de longueur. Demandez un contenu plus court, ou choisissez un modèle capable de réponses plus longues.",
+   "simple": "{0} s'est arrêté avant la fin de sa réponse : il a épuisé son budget de longueur. Demandez un contenu plus court, ou choisissez un modèle capable de réponses plus longues.",
+   "trous": [
+    "nomme"
+   ]
+  },
+  {
+   "cle": "{0} vidéo{1:s|} de démonstration",
+   "simple": "{0} vidéo{1} de démonstration",
+   "trous": [
+    "videos.trouvees",
+    "videos.trouvees > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "{0#} bloc{1:s|}",
+   "simple": "{0} bloc{1}",
+   "trous": [
+    "page.blocks.length",
+    "page.blocks.length !== 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "{0#} couleurs unies",
+   "simple": "{0} couleurs unies",
+   "trous": [
+    "SOLID_PRESETS.length"
+   ]
+  },
+  {
+   "cle": "{0#} dégradés prêts à l'emploi",
+   "simple": "{0} dégradés prêts à l'emploi",
+   "trous": [
+    "GRADIENT_PRESETS.length"
+   ]
+  },
+  {
+   "cle": "{0#} diapositive{1:s|} · environ {2} de voix off. Les points s'affichent, le commentaire est lu : évitez d'écrire deux fois la même phrase.",
+   "simple": "{0} diapositive{1} · environ {2} de voix off. Les points s'affichent, le commentaire est lu : évitez d'écrire deux fois la même phrase.",
+   "trous": [
+    "slides.length",
+    "slides.length > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "dureeLisible(dureeEstimee(slides))"
+   ]
+  },
+  {
+   "cle": "{0#} en place",
+   "simple": "{0} en place",
+   "trous": [
+    "org.admins.length"
+   ]
+  },
+  {
+   "cle": "{0#} formation{1:s|}",
+   "simple": "{0} formation{1}",
+   "trous": [
+    "o.courses.length",
+    "o.courses.length > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "{0#} images sur la ligne — au-delà, chacune devient difficile à lire.",
+   "simple": "{0} images sur la ligne — au-delà, chacune devient difficile à lire.",
+   "trous": [
+    "autres.length + 1"
+   ]
+  },
+  {
+   "cle": "{0#} média{1:s|} à assembler",
+   "simple": "{0} média{1} à assembler",
+   "trous": [
+    "media.length",
+    "media.length > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "{0#} modules",
+   "simple": "{0} modules",
+   "trous": [
+    "c.modules.length"
+   ]
+  },
+  {
+   "cle": "{0#} modules · {1} leçons",
+   "simple": "{0} modules · {1} leçons",
+   "trous": [
+    "course.modules.length",
+    "countLessons(course)"
+   ]
+  },
+  {
+   "cle": "{0#} modules, {1#} leçons rédigées",
+   "simple": "{0} modules, {1} leçons rédigées",
+   "trous": [
+    "course.modules.length",
+    "lecons.length"
+   ]
+  },
+  {
+   "cle": "{0#} ressource{1:s|} à combiner",
+   "simple": "{0} ressource{1} à combiner",
+   "trous": [
+    "sources.length",
+    "sources.length > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "{0#} voix neurales disponibles",
+   "simple": "{0} voix neurales disponibles",
+   "trous": [
+    "available.length"
+   ]
+  },
+  {
+   "cle": "© {0} {1}. Tous droits réservés.",
+   "simple": "© {0} {1}. Tous droits réservés.",
+   "trous": [
+    "new Date().getFullYear()",
+    "societe"
+   ]
+  },
+  {
+   "cle": "© {0} AI Darasa — Plateforme LMS propulsée par l'IA",
+   "simple": "© {0} AI Darasa — Plateforme LMS propulsée par l'IA",
+   "trous": [
+    "new Date().getFullYear()"
+   ]
+  },
+  {
+   "cle": "© {0} AI Darasa. Tous droits réservés.",
+   "simple": "© {0} AI Darasa. Tous droits réservés.",
+   "trous": [
+    "new Date().getFullYear()"
+   ]
+  },
+  {
+   "cle": "+ {0#} autre{1:s|}",
+   "simple": "+ {0} autre{1}",
+   "trous": [
+    "org.student_count - org.students.length",
+    "org.student_count - org.students.length > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "<iframe src=\"{0}\" width=\"100%\" height=\"{1}\" style=\"border:0;border-radius:12px\" allowfullscreen loading=\"lazy\"></iframe>",
+   "simple": "<iframe src=\"{0}\" width=\"100%\" height=\"{1}\" style=\"border:0;border-radius:12px\" allowfullscreen loading=\"lazy\"></iframe>",
+   "trous": [
+    "escape",
+    "hauteur"
+   ]
+  },
+  {
+   "cle": "✓ {0#} média{1:s|} fourni{2:s|} — l'IA les répartira dans les leçons les plus pertinentes au lieu d'en générer. Décrivez chaque média pour l'aider à bien le placer.",
+   "simple": "✓ {0} média{1} fourni{2} — l'IA les répartira dans les leçons les plus pertinentes au lieu d'en générer. Décrivez chaque média pour l'aider à bien le placer.",
+   "trous": [
+    "media.length",
+    "media.length > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "media.length > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "✓ Message envoyé à {0}.",
+   "simple": "✓ Message envoyé à {0}.",
+   "trous": [
+    "testResult.destinataire"
+   ]
+  },
+  {
+   "cle": "✗ Échec à l'étape « {0} »{1} : {2}",
+   "simple": "✗ Échec à l'étape « {0} »{1} : {2}",
+   "trous": [
+    "testResult.etape",
+    "testResult.code ? ` (${testResult.code})` : \"\"",
+    "testResult.error"
+   ]
+  },
+  {
+   "cle": "À choisir — {0}",
+   "simple": "À choisir — {0}",
+   "trous": [
+    "lesson.video_search ?? lesson.title"
+   ]
+  },
+  {
+   "cle": "Accès à toutes les leçons pour {0} {1}.",
+   "simple": "Accès à toutes les leçons pour {0} {1}.",
+   "trous": [
+    "course.price",
+    "course.currency ?? \"€\""
+   ]
+  },
+  {
+   "cle": "Affiché : {0} {1}",
+   "simple": "Affiché : {0} {1}",
+   "trous": [
+    "course.price",
+    "course.currency ?? \"€\""
+   ]
+  },
+  {
+   "cle": "AI Darasa — {0}",
+   "simple": "AI Darasa — {0}",
+   "trous": [
+    "sub.plan"
+   ]
+  },
+  {
+   "cle": "Aucun fichier orphelin. Les {0} fichier{1:s|} en base ({2}) sont tous utilisés — le ménage se fait aussi tout seul à chaque analyse de support.",
+   "simple": "Aucun fichier orphelin. Les {0} fichier{1} en base ({2}) sont tous utilisés — le ménage se fait aussi tout seul à chaque analyse de support.",
+   "trous": [
+    "d.restants",
+    "d.restants > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "octets(d.octets_restants)"
+   ]
+  },
+  {
+   "cle": "Aucun fournisseur n'a répondu à temps. Tenté : {0}",
+   "simple": "Aucun fournisseur n'a répondu à temps. Tenté : {0}",
+   "trous": [
+    "tentatives.join(\" · \")"
+   ]
+  },
+  {
+   "cle": "Aucun modèle Gemini disponible ({0})",
+   "simple": "Aucun modèle Gemini disponible ({0})",
+   "trous": [
+    "lastErr.slice(0, 150)"
+   ]
+  },
+  {
+   "cle": "Aucun modèle Gemini disponible (dernier essai : {0})",
+   "simple": "Aucun modèle Gemini disponible (dernier essai : {0})",
+   "trous": [
+    "lastMsg.slice(0, 200)"
+   ]
+  },
+  {
+   "cle": "Aucune clé disponible pour « {0} ». {1}",
+   "simple": "Aucune clé disponible pour « {0} ». {1}",
+   "trous": [
+    "modalite",
+    "CONSEIL_PAR_MODALITE[modalite]"
+   ]
+  },
+  {
+   "cle": "Aucune clé n'a abouti pour « {0} ». Tenté : {1}",
+   "simple": "Aucune clé n'a abouti pour « {0} ». Tenté : {1}",
+   "trous": [
+    "modalite",
+    "tentatives.join(\" · \")"
+   ]
+  },
+  {
+   "cle": "Aucune clé n'a abouti. Tenté : {0}{1}{2}",
+   "simple": "Aucune clé n'a abouti. Tenté : {0}{1}{2}",
+   "trous": [
+    "tentatives.join(\" · \")",
+    "conseil",
+    "cloisonnement"
+   ]
+  },
+  {
+   "cle": "Automatique — {0} d'abord",
+   "simple": "Automatique — {0} d'abord",
+   "trous": [
+    "fournisseurs[0]?.label ?? \"\""
+   ]
+  },
+  {
+   "cle": "Autre organisme{0}",
+   "simple": "Autre organisme{0}",
+   "trous": [
+    "p.org_name ? ` · ${p.org_name}` : \"\""
+   ]
+  },
+  {
+   "cle": "avec la référence {0}",
+   "simple": "avec la référence {0}",
+   "trous": [
+    "error.requestId"
+   ]
+  },
+  {
+   "cle": "Brouillon · {0}",
+   "simple": "Brouillon · {0}",
+   "trous": [
+    "level"
+   ]
+  },
+  {
+   "cle": "C'est la limite de la formule {0}. Relevez son plafond depuis la fiche du client, ou faites-la passer à la formule supérieure.",
+   "simple": "C'est la limite de la formule {0}. Relevez son plafond depuis la fiche du client, ou faites-la passer à la formule supérieure.",
+   "trous": [
+    "q.nomFormule"
+   ]
+  },
+  {
+   "cle": "Ce que le routeur choisira, modalité par modalité{0}",
+   "simple": "Ce que le routeur choisira, modalité par modalité{0}",
+   "trous": [
+    "portefeuille ? ` — facturé à ${portefeuille}` : \"\""
+   ]
+  },
+  {
+   "cle": "Chiffre {0#}",
+   "simple": "Chiffre {0}",
+   "trous": [
+    "i + 1"
+   ]
+  },
+  {
+   "cle": "Choisir {0}",
+   "simple": "Choisir {0}",
+   "trous": [
+    "p.nom"
+   ]
+  },
+  {
+   "cle": "Clé acceptée en {0} s",
+   "simple": "Clé acceptée en {0} s",
+   "trous": [
+    "(data.duree_ms / 1000).toFixed(1)"
+   ]
+  },
+  {
+   "cle": "Clé API Gemini refusée par Google (source{0:s|} essayée{1:s|} : {2}). Créez une clé sur aistudio.google.com/apikey puis enregistrez-la dans Clés API.",
+   "simple": "Clé API Gemini refusée par Google (source{0} essayée{1} : {2}). Créez une clé sur aistudio.google.com/apikey puis enregistrez-la dans Clés API.",
+   "trous": [
+    "rejected.length > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "rejected.length > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "rejected.join(\", \")"
+   ]
+  },
+  {
+   "cle": "Clé YouTube refusée ({0}). {1}",
+   "simple": "Clé YouTube refusée ({0}). {1}",
+   "trous": [
+    "status",
+    "e?.message?.slice(0, 140) ?? \"\""
+   ]
+  },
+  {
+   "cle": "Clés de {0}",
+   "simple": "Clés de {0}",
+   "trous": [
+    "orgName"
+   ]
+  },
+  {
+   "cle": "Clip IA — {0}.mp4",
+   "simple": "Clip IA — {0}.mp4",
+   "trous": [
+    "titre"
+   ]
+  },
+  {
+   "cle": "Compte rattaché à {0}",
+   "simple": "Compte rattaché à {0}",
+   "trous": [
+    "p.org_name ?? \"un autre organisme\""
+   ]
+  },
+  {
+   "cle": "Compte validé. {0} le constat du règlement : {1}. Ouvrez-{2:les|la} depuis « Demandes d'accès » ci-dessous.",
+   "simple": "Compte validé. {0} le constat du règlement : {1}. Ouvrez-{2} depuis « Demandes d'accès » ci-dessous.",
+   "trous": [
+    "enAttente.length > 1 ? \"Ces formations payantes attendent\" : \"Cette fo",
+    "enAttente.join(\", \")",
+    "enAttente.length > 1 ? \"les\" : \"la\"  → vaut \"les\" ou \"la\""
+   ]
+  },
+  {
+   "cle": "Connecté en tant que {0}",
+   "simple": "Connecté en tant que {0}",
+   "trous": [
+    "session.name"
+   ]
+  },
+  {
+   "cle": "Cours généré : {0}…",
+   "simple": "Cours généré : {0}…",
+   "trous": [
+    "preview.slice(0, 50)"
+   ]
+  },
+  {
+   "cle": "Cours niveau {0}",
+   "simple": "Cours niveau {0}",
+   "trous": [
+    "level"
+   ]
+  },
+  {
+   "cle": "Couverture — {0}",
+   "simple": "Couverture — {0}",
+   "trous": [
+    "course.title"
+   ]
+  },
+  {
+   "cle": "Demande enregistrée avec la formule {0} ({1}). Un Super Admin doit valider votre compte ; vous réglerez ensuite depuis « Mon abonnement ».",
+   "simple": "Demande enregistrée avec la formule {0} ({1}). Un Super Admin doit valider votre compte ; vous réglerez ensuite depuis « Mon abonnement ».",
+   "trous": [
+    "formuleDemandee.nom",
+    "formaterMontant(formuleDemandee.montant, formuleDemandee.devise)"
+   ]
+  },
+  {
+   "cle": "Demande enregistrée pour « {0} ». Votre formateur doit la valider : vous recevrez un email dès que votre accès sera ouvert.",
+   "simple": "Demande enregistrée pour « {0} ». Votre formateur doit la valider : vous recevrez un email dès que votre accès sera ouvert.",
+   "trous": [
+    "titreFormation"
+   ]
+  },
+  {
+   "cle": "Demande refusée{0}",
+   "simple": "Demande refusée{0}",
+   "trous": [
+    "user.rejectionReason ? ` : ${user.rejectionReason}` : \".\""
+   ]
+  },
+  {
+   "cle": "Dernier motif : {0}",
+   "simple": "Dernier motif : {0}",
+   "trous": [
+    "dernier.slice(0, 140)"
+   ]
+  },
+  {
+   "cle": "Dernière activité : {0}",
+   "simple": "Dernière activité : {0}",
+   "trous": [
+    "formatDate(e.last_active)"
+   ]
+  },
+  {
+   "cle": "Dernière mise à jour : {0}",
+   "simple": "Dernière mise à jour : {0}",
+   "trous": [
+    "new Date().toLocaleDateString(\"fr-FR\")"
+   ]
+  },
+  {
+   "cle": "Descendre la diapositive {0#}",
+   "simple": "Descendre la diapositive {0}",
+   "trous": [
+    "i + 1"
+   ]
+  },
+  {
+   "cle": "Diaporama — « {0} » ({1} / {2} leçons rédigées)",
+   "simple": "Diaporama — « {0} » ({1} / {2} leçons rédigées)",
+   "trous": [
+    "job.les.title.slice(0, 70)",
+    "redigees",
+    "total"
+   ]
+  },
+  {
+   "cle": "Diapositive {0#}",
+   "simple": "Diapositive {0}",
+   "trous": [
+    "i + 1"
+   ]
+  },
+  {
+   "cle": "Domaine non reconnu : « {0} ». Écrivez le nom du site seul, par exemple acme.fr — plusieurs sites se séparent par une virgule.",
+   "simple": "Domaine non reconnu : « {0} ». Écrivez le nom du site seul, par exemple acme.fr — plusieurs sites se séparent par une virgule.",
+   "trous": [
+    "invalides[0]"
+   ]
+  },
+  {
+   "cle": "Données réelles de vos {0#} étudiants sur {1#} cours",
+   "simple": "Données réelles de vos {0} étudiants sur {1} cours",
+   "trous": [
+    "students.length",
+    "myCourses.length"
+   ]
+  },
+  {
+   "cle": "écoulé : {0}",
+   "simple": "écoulé : {0}",
+   "trous": [
+    "dureeHumaine(ecoule)"
+   ]
+  },
+  {
+   "cle": "ElevenLabs a répondu {0}. {1}",
+   "simple": "ElevenLabs a répondu {0}. {1}",
+   "trous": [
+    "res.status",
+    "detail.slice(0, 160)"
+   ]
+  },
+  {
+   "cle": "Elle est payante : {0} en ouvre l'accès à ses apprenants inscrits. Elle ne s'affiche pas dans un autre site.",
+   "simple": "Elle est payante : {0} en ouvre l'accès à ses apprenants inscrits. Elle ne s'affiche pas dans un autre site.",
+   "trous": [
+    "qui"
+   ]
+  },
+  {
+   "cle": "Email envoyé à {0} avec succès.",
+   "simple": "Email envoyé à {0} avec succès.",
+   "trous": [
+    "emailTo || \"contact@aidarasa.com\""
+   ]
+  },
+  {
+   "cle": "Email: {0}",
+   "simple": "Email: {0}",
+   "trous": [
+    "email"
+   ]
+  },
+  {
+   "cle": "En cas d'échec (quota, crédits épuisés, clé refusée), la suite est essayée : {0}",
+   "simple": "En cas d'échec (quota, crédits épuisés, clé refusée), la suite est essayée : {0}",
+   "trous": [
+    "ordreCles.slice(1).join(\" · \")"
+   ]
+  },
+  {
+   "cle": "Enregistré sur cet appareil uniquement — la base a refusé : {0}",
+   "simple": "Enregistré sur cet appareil uniquement — la base a refusé : {0}",
+   "trous": [
+    "e.message"
+   ]
+  },
+  {
+   "cle": "Enregistré sur cet ordinateur, mais NON publié : {0}",
+   "simple": "Enregistré sur cet ordinateur, mais NON publié : {0}",
+   "trous": [
+    "pubErreur"
+   ]
+  },
+  {
+   "cle": "environ {0} min",
+   "simple": "environ {0} min",
+   "trous": [
+    "minutes"
+   ]
+  },
+  {
+   "cle": "Erreur {0}",
+   "simple": "Erreur {0}",
+   "trous": [
+    "res.status"
+   ]
+  },
+  {
+   "cle": "ex. {0}",
+   "simple": "ex. {0}",
+   "trous": [
+    "EXEMPLES[cible]"
+   ]
+  },
+  {
+   "cle": "Fichier trop volumineux ({0}, maximum {1}).",
+   "simple": "Fichier trop volumineux ({0}, maximum {1}).",
+   "trous": [
+    "enMo(file.size)",
+    "enMo(plafond)"
+   ]
+  },
+  {
+   "cle": "Fichier trop volumineux ({0}, maximum {1}). {2}",
+   "simple": "Fichier trop volumineux ({0}, maximum {1}). {2}",
+   "trous": [
+    "enMo(file.size)",
+    "enMo(plafond)",
+    "avecBase ? // Surtout pas « compressez-le » : c'est ce conseil qui a p"
+   ]
+  },
+  {
+   "cle": "Fichier trop volumineux ({0}, maximum {1}). Hébergez-le ailleurs — Google Drive, OneDrive, Canva — et collez son lien de partage.",
+   "simple": "Fichier trop volumineux ({0}, maximum {1}). Hébergez-le ailleurs — Google Drive, OneDrive, Canva — et collez son lien de partage.",
+   "trous": [
+    "enMo(file.size)",
+    "enMo(MAX_BYTES)"
+   ]
+  },
+  {
+   "cle": "Fichier trop volumineux (max {0#} Mo). Compressez le fichier, ou hébergez-le ailleurs et collez son URL.",
+   "simple": "Fichier trop volumineux (max {0} Mo). Compressez le fichier, ou hébergez-le ailleurs et collez son URL.",
+   "trous": [
+    "Math.round(maxBytes / 1024 / 1024)"
+   ]
+  },
+  {
+   "cle": "Formation « {0} » disponible en ligne sur {1} : leçons, quiz et certificat à la clé.",
+   "simple": "Formation « {0} » disponible en ligne sur {1} : leçons, quiz et certificat à la clé.",
+   "trous": [
+    "f.titre",
+    "SITE_NAME"
+   ]
+  },
+  {
+   "cle": "Formation non publiée : l'intégration ne s'affichera qu'à vous tant qu'elle reste en brouillon. Domaines autorisés : {0}.",
+   "simple": "Formation non publiée : l'intégration ne s'affichera qu'à vous tant qu'elle reste en brouillon. Domaines autorisés : {0}.",
+   "trous": [
+    "domaines.join(\", \")"
+   ]
+  },
+  {
+   "cle": "Formation proposée par {0}.",
+   "simple": "Formation proposée par {0}.",
+   "trous": [
+    "f.organisme"
+   ]
+  },
+  {
+   "cle": "Formule {0}",
+   "simple": "Formule {0}",
+   "trous": [
+    "n"
+   ]
+  },
+  {
+   "cle": "Formule retenue : {0} — {1} {2}",
+   "simple": "Formule retenue : {0} — {1} {2}",
+   "trous": [
+    "nomFormule",
+    "formaterMontant(prixFormule, devise)",
+    "rythme"
+   ]
+  },
+  {
+   "cle": "Gemini ({0}) n'a pas répondu à temps.{1}",
+   "simple": "Gemini ({0}) n'a pas répondu à temps.{1}",
+   "trous": [
+    "modele",
+    "dernier && dernier !== \"Erreur inconnue\" ? ` Dernier motif : ${dernier"
+   ]
+  },
+  {
+   "cle": "Gemini a répondu {0}.",
+   "simple": "Gemini a répondu {0}.",
+   "trous": [
+    "res.status"
+   ]
+  },
+  {
+   "cle": "Gemini n'a pas retourné un JSON valide. (Aperçu : {0})",
+   "simple": "Gemini n'a pas retourné un JSON valide. (Aperçu : {0})",
+   "trous": [
+    "lu.extrait.slice(0, 100)"
+   ]
+  },
+  {
+   "cle": "Gemini n'a pas retourné un JSON valide. Réessayez ou vérifiez votre clé API. (Aperçu : {0})",
+   "simple": "Gemini n'a pas retourné un JSON valide. Réessayez ou vérifiez votre clé API. (Aperçu : {0})",
+   "trous": [
+    "cleaned.slice(0, 120)"
+   ]
+  },
+  {
+   "cle": "Génération bloquée : {0}. Vérifiez le contenu source.",
+   "simple": "Génération bloquée : {0}. Vérifiez le contenu source.",
+   "trous": [
+    "reason"
+   ]
+  },
+  {
+   "cle": "Illustration : {0}",
+   "simple": "Illustration : {0}",
+   "trous": [
+    "s.label.toLowerCase()"
+   ]
+  },
+  {
+   "cle": "Illustration {0#} / {1#}",
+   "simple": "Illustration {0} / {1}",
+   "trous": [
+    "faites + 1",
+    "aFaire.length"
+   ]
+  },
+  {
+   "cle": "Image {0#}",
+   "simple": "Image {0}",
+   "trous": [
+    "i + 2"
+   ]
+  },
+  {
+   "cle": "Image inaccessible ({0}).",
+   "simple": "Image inaccessible ({0}).",
+   "trous": [
+    "res.status"
+   ]
+  },
+  {
+   "cle": "Impossible de charger l'URL ({0})",
+   "simple": "Impossible de charger l'URL ({0})",
+   "trous": [
+    "r.status"
+   ]
+  },
+  {
+   "cle": "Impossible de lire « {0} »",
+   "simple": "Impossible de lire « {0} »",
+   "trous": [
+    "src.label"
+   ]
+  },
+  {
+   "cle": "Inactif depuis {0#} mois",
+   "simple": "Inactif depuis {0} mois",
+   "trous": [
+    "Math.floor(jours / 30)"
+   ]
+  },
+  {
+   "cle": "inscrit le {0}",
+   "simple": "inscrit le {0}",
+   "trous": [
+    "formatDate(p.created_at)"
+   ]
+  },
+  {
+   "cle": "Insérer un bloc après la position {0#}",
+   "simple": "Insérer un bloc après la position {0}",
+   "trous": [
+    "pickerAt + 1"
+   ]
+  },
+  {
+   "cle": "Intégration réservée à {0} et à leurs sous-domaines. Partout ailleurs, l'iframe affiche un refus.",
+   "simple": "Intégration réservée à {0} et à leurs sous-domaines. Partout ailleurs, l'iframe affiche un refus.",
+   "trous": [
+    "domaines.join(\", \")"
+   ]
+  },
+  {
+   "cle": "jusqu'au {0}",
+   "simple": "jusqu'au {0}",
+   "trous": [
+    "date(l.expires_at)"
+   ]
+  },
+  {
+   "cle": "La clé {0} ne peut pas être éprouvée automatiquement : ce service n'expose pas d'appel de vérification gratuit. Elle sera essayée à la première génération.",
+   "simple": "La clé {0} ne peut pas être éprouvée automatiquement : ce service n'expose pas d'appel de vérification gratuit. Elle sera essayée à la première génération.",
+   "trous": [
+    "provider"
+   ]
+  },
+  {
+   "cle": "Lancer — environ {0}",
+   "simple": "Lancer — environ {0}",
+   "trous": [
+    "prixClip(choisi.coutEstime)"
+   ]
+  },
+  {
+   "cle": "Le clip produit pèse {0}, au-delà des {1} acceptés. Choisissez un modèle ou une durée plus modestes.",
+   "simple": "Le clip produit pèse {0}, au-delà des {1} acceptés. Choisissez un modèle ou une durée plus modestes.",
+   "trous": [
+    "enMo(donnees.length)",
+    "enMo(MAX_UPLOAD_BYTES)"
+   ]
+  },
+  {
+   "cle": "Le fichier est téléchargé, mais {0} bloc{1:s n'ont| n'a} pas reçu de voix off",
+   "simple": "Le fichier est téléchargé, mais {0} bloc{1} pas reçu de voix off",
+   "trous": [
+    "b.echecs",
+    "b.echecs > 1 ? \"s n'ont\" : \" n'a\"  → vaut \"s n'ont\" ou \" n'a\""
+   ]
+  },
+  {
+   "cle": "Le fournisseur répond {0}. {1}",
+   "simple": "Le fournisseur répond {0}. {1}",
+   "trous": [
+    "res.status",
+    "texte"
+   ]
+  },
+  {
+   "cle": "Le modèle « {0} »",
+   "simple": "Le modèle « {0} »",
+   "trous": [
+    "modele"
+   ]
+  },
+  {
+   "cle": "Le modèle « {0} » a atteint sa limite de longueur, même avec un budget doublé : sa réponse est coupée en cours de route. Demandez une leçon plus courte, ou choisissez un modèle capable de réponses plus longues.",
+   "simple": "Le modèle « {0} » a atteint sa limite de longueur, même avec un budget doublé : sa réponse est coupée en cours de route. Demandez une leçon plus courte, ou choisissez un modèle capable de réponses plus longues.",
+   "trous": [
+    "model"
+   ]
+  },
+  {
+   "cle": "Le modèle « {0} » n'a rien renvoyé. Vérifiez son identifiant et le quota de la clé.",
+   "simple": "Le modèle « {0} » n'a rien renvoyé. Vérifiez son identifiant et le quota de la clé.",
+   "trous": [
+    "model"
+   ]
+  },
+  {
+   "cle": "Le modèle « {0} » n'a rien renvoyé. Vérifiez son identifiant exact dans le catalogue du fournisseur, et qu'il reste du quota sur la clé.",
+   "simple": "Le modèle « {0} » n'a rien renvoyé. Vérifiez son identifiant exact dans le catalogue du fournisseur, et qu'il reste du quota sur la clé.",
+   "trous": [
+    "model"
+   ]
+  },
+  {
+   "cle": "Le serveur a coupé la requête avant la réponse (HTTP {0}).",
+   "simple": "Le serveur a coupé la requête avant la réponse (HTTP {0}).",
+   "trous": [
+    "status"
+   ]
+  },
+  {
+   "cle": "Le serveur n'a pas répondu ({0}).",
+   "simple": "Le serveur n'a pas répondu ({0}).",
+   "trous": [
+    "e instanceof Error ? e.message : \"réseau\""
+   ]
+  },
+  {
+   "cle": "Leçon vide — « {0} »",
+   "simple": "Leçon vide — « {0} »",
+   "trous": [
+    "job.les.title"
+   ]
+  },
+  {
+   "cle": "Lecture de « {0} »",
+   "simple": "Lecture de « {0} »",
+   "trous": [
+    "src.label.slice(0, 60)"
+   ]
+  },
+  {
+   "cle": "Licence à vie — aucune échéance. Depuis le {0}.",
+   "simple": "Licence à vie — aucune échéance. Depuis le {0}.",
+   "trous": [
+    "formaterDate(actif.startedAt)"
+   ]
+  },
+  {
+   "cle": "Lien : {0}",
+   "simple": "Lien : {0}",
+   "trous": [
+    "window.location.href"
+   ]
+  },
+  {
+   "cle": "max-width: 100%; height: auto{0}",
+   "simple": "max-width: 100%; height: auto{0}",
+   "trous": [
+    "largeur ? `; width: ${largeur}px` : \"\""
+   ]
+  },
+  {
+   "cle": "Modèle « {0} » : {1}",
+   "simple": "Modèle « {0} » : {1}",
+   "trous": [
+    "model",
+    "detail"
+   ]
+  },
+  {
+   "cle": "Modifié le {0}",
+   "simple": "Modifié le {0}",
+   "trous": [
+    "new Date(page.updatedAt).toLocaleDateString(\"fr-FR\")"
+   ]
+  },
+  {
+   "cle": "Modifier « {0} »",
+   "simple": "Modifier « {0} »",
+   "trous": [
+    "editing.name"
+   ]
+  },
+  {
+   "cle": "Module {0#}",
+   "simple": "Module {0}",
+   "trous": [
+    "c.modules.length + 1"
+   ]
+  },
+  {
+   "cle": "Module {0#} — {1}",
+   "simple": "Module {0} — {1}",
+   "trous": [
+    "mi + 1",
+    "mod.title"
+   ]
+  },
+  {
+   "cle": "Module {0#} · {1}",
+   "simple": "Module {0} · {1}",
+   "trous": [
+    "mi + 1",
+    "mod.title"
+   ]
+  },
+  {
+   "cle": "Monter la diapositive {0#}",
+   "simple": "Monter la diapositive {0}",
+   "trous": [
+    "i + 1"
+   ]
+  },
+  {
+   "cle": "Nom: {0}",
+   "simple": "Nom: {0}",
+   "trous": [
+    "name"
+   ]
+  },
+  {
+   "cle": "Notre équipe vous répond{0}. Pour toute question sur la plateforme, un partenariat ou une formation sur mesure.",
+   "simple": "Notre équipe vous répond{0}. Pour toute question sur la plateforme, un partenariat ou une formation sur mesure.",
+   "trous": [
+    "ci?.responseTime ? ` ${ci.responseTime.toLowerCase()}` : \" sous 24 h\""
+   ]
+  },
+  {
+   "cle": "occupés — {0} fichier{1:s|} importé{2:s|} ({3}) et {4} formation{5:s|} ({6}).",
+   "simple": "occupés — {0} fichier{1} importé{2} ({3}) et {4} formation{5} ({6}).",
+   "trous": [
+    "stockage.media.count",
+    "stockage.media.count > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "stockage.media.count > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "octets(stockage.media.bytes)",
+    "stockage.courses.count",
+    "stockage.courses.count > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "octets(stockage.courses.content_bytes + stockage.courses.cover_bytes)"
+   ]
+  },
+  {
+   "cle": "OpenAI a répondu {0}.",
+   "simple": "OpenAI a répondu {0}.",
+   "trous": [
+    "retouche.status"
+   ]
+  },
+  {
+   "cle": "OpenRouter ({0}) : clé refusée. {1}",
+   "simple": "OpenRouter ({0}) : clé refusée. {1}",
+   "trous": [
+    "res.status",
+    "detail"
+   ]
+  },
+  {
+   "cle": "OpenRouter (402) : crédits insuffisants pour produire ce clip. {0}",
+   "simple": "OpenRouter (402) : crédits insuffisants pour produire ce clip. {0}",
+   "trous": [
+    "detail"
+   ]
+  },
+  {
+   "cle": "OpenRouter (402) : crédits insuffisants pour produire une image. Les images ne font pas partie de l'offre gratuite. {0}",
+   "simple": "OpenRouter (402) : crédits insuffisants pour produire une image. Les images ne font pas partie de l'offre gratuite. {0}",
+   "trous": [
+    "detail"
+   ]
+  },
+  {
+   "cle": "OpenRouter a refusé la demande (400). {0}",
+   "simple": "OpenRouter a refusé la demande (400). {0}",
+   "trous": [
+    "detail"
+   ]
+  },
+  {
+   "cle": "OpenRouter a répondu {0}. {1}",
+   "simple": "OpenRouter a répondu {0}. {1}",
+   "trous": [
+    "status",
+    "detail"
+   ]
+  },
+  {
+   "cle": "OpenRouter n'a produit aucune image (503). Dernier essai : {0}",
+   "simple": "OpenRouter n'a produit aucune image (503). Dernier essai : {0}",
+   "trous": [
+    "dernier"
+   ]
+  },
+  {
+   "cle": "Option {0}",
+   "simple": "Option {0}",
+   "trous": [
+    "String.fromCharCode(65 + q.options.length)"
+   ]
+  },
+  {
+   "cle": "ou chercher « {0} » sur YouTube",
+   "simple": "ou chercher « {0} » sur YouTube",
+   "trous": [
+    "requete"
+   ]
+  },
+  {
+   "cle": "Ouvrir le compte de {0} ?",
+   "simple": "Ouvrir le compte de {0} ?",
+   "trous": [
+    "p.name || p.email"
+   ]
+  },
+  {
+   "cle": "Paiement indisponible. Contactez AI Darasa{0}.",
+   "simple": "Paiement indisponible. Contactez AI Darasa{0}.",
+   "trous": [
+    "error.requestId ? ` avec la référence ${error.requestId}` : \"\""
+   ]
+  },
+  {
+   "cle": "Par {0}",
+   "simple": "Par {0}",
+   "trous": [
+    "via"
+   ]
+  },
+  {
+   "cle": "phrase{0:s|} relevée{1:s|} dans cet onglet",
+   "simple": "phrase{0} relevée{1} dans cet onglet",
+   "trous": [
+    "relevees.length > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\"",
+    "relevees.length > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "Plafond invalide (0 à {0}).",
+   "simple": "Plafond invalide (0 à {0}).",
+   "trous": [
+    "PLAFOND_MAX.toLocaleString('fr-FR')"
+   ]
+  },
+  {
+   "cle": "pour {0}",
+   "simple": "pour {0}",
+   "trous": [
+    "orgName"
+   ]
+  },
+  {
+   "cle": "Pour un règlement effectué hors Stripe auprès de {0}, votre accès s'ouvre dès qu'il constate la réception.",
+   "simple": "Pour un règlement effectué hors Stripe auprès de {0}, votre accès s'ouvre dès qu'il constate la réception.",
+   "trous": [
+    "brand?.name ?? \"l'organisme\""
+   ]
+  },
+  {
+   "cle": "Production en cours… {0} s",
+   "simple": "Production en cours… {0} s",
+   "trous": [
+    "secondes"
+   ]
+  },
+  {
+   "cle": "Produit par {0} — {1} n'a pas abouti.",
+   "simple": "Produit par {0} — {1} n'a pas abouti.",
+   "trous": [
+    "rendu.label",
+    "demande.label"
+   ]
+  },
+  {
+   "cle": "Produit par {0} — l'IA demandée n'a pas abouti.",
+   "simple": "Produit par {0} — l'IA demandée n'a pas abouti.",
+   "trous": [
+    "data.fournisseur"
+   ]
+  },
+  {
+   "cle": "Produit par {0} ({1}).",
+   "simple": "Produit par {0} ({1}).",
+   "trous": [
+    "rendu.label",
+    "rendu.model"
+   ]
+  },
+  {
+   "cle": "Question {0#}. {1}.",
+   "simple": "Question {0}. {1}.",
+   "trous": [
+    "i + 1",
+    "q.question"
+   ]
+  },
+  {
+   "cle": "Question {0#}. {1}. {2}",
+   "simple": "Question {0}. {1}. {2}",
+   "trous": [
+    "i + 1",
+    "q.question",
+    "q.options.map((o, oi) => `${String.fromCharCode(65 + oi)}. ${o}.`).joi"
+   ]
+  },
+  {
+   "cle": "Recherche des démonstrations vidéo — {0#} / {1#}",
+   "simple": "Recherche des démonstrations vidéo — {0} / {1}",
+   "trous": [
+    "i + 1",
+    "aFaire.length"
+   ]
+  },
+  {
+   "cle": "Reconnu : {0} — le lien de partage est converti en lien d'affichage.",
+   "simple": "Reconnu : {0} — le lien de partage est converti en lien d'affichage.",
+   "trous": [
+    "serviceVideo(block.url)"
+   ]
+  },
+  {
+   "cle": "Rédaction — « {0} »",
+   "simple": "Rédaction — « {0} »",
+   "trous": [
+    "job.les.title.slice(0, 70)"
+   ]
+  },
+  {
+   "cle": "Règlement déclaré : {0} {1}{2}",
+   "simple": "Règlement déclaré : {0} {1}{2}",
+   "trous": [
+    "d.amount",
+    "d.currency ?? \"EUR\"",
+    "d.payment_method ? ` — ${MOYENS_LABEL[d.payment_method] ?? d.payment_m"
+   ]
+  },
+  {
+   "cle": "Relevé des questions de votre support — passage {0#} / {1#}",
+   "simple": "Relevé des questions de votre support — passage {0} / {1}",
+   "trous": [
+    "i + 1",
+    "zones.length"
+   ]
+  },
+  {
+   "cle": "Replicate a répondu {0}.",
+   "simple": "Replicate a répondu {0}.",
+   "trous": [
+    "res.status"
+   ]
+  },
+  {
+   "cle": "Réponse inattendue du serveur (HTTP {0}). {1}",
+   "simple": "Réponse inattendue du serveur (HTTP {0}). {1}",
+   "trous": [
+    "status",
+    "brut.trim().slice(0, 120)"
+   ]
+  },
+  {
+   "cle": "Réponse tronquée (budget {0} tokens)",
+   "simple": "Réponse tronquée (budget {0} tokens)",
+   "trous": [
+    "budget"
+   ]
+  },
+  {
+   "cle": "Réponse vide de {0}",
+   "simple": "Réponse vide de {0}",
+   "trous": [
+    "cle.label"
+   ]
+  },
+  {
+   "cle": "Retirer {0}",
+   "simple": "Retirer {0}",
+   "trous": [
+    "src.label"
+   ]
+  },
+  {
+   "cle": "Retirer l'image {0#}",
+   "simple": "Retirer l'image {0}",
+   "trous": [
+    "i + 2"
+   ]
+  },
+  {
+   "cle": "Retirer l'image de la diapositive {0#}",
+   "simple": "Retirer l'image de la diapositive {0}",
+   "trous": [
+    "i + 1"
+   ]
+  },
+  {
+   "cle": "Retirer la diapositive {0#}",
+   "simple": "Retirer la diapositive {0}",
+   "trous": [
+    "i + 1"
+   ]
+  },
+  {
+   "cle": "Retirer le chiffre {0#}",
+   "simple": "Retirer le chiffre {0}",
+   "trous": [
+    "i + 1"
+   ]
+  },
+  {
+   "cle": "Retirer le volet {0#}",
+   "simple": "Retirer le volet {0}",
+   "trous": [
+    "i + 1"
+   ]
+  },
+  {
+   "cle": "Rien d'exploitable n'a pu être lu depuis {0}",
+   "simple": "Rien d'exploitable n'a pu être lu depuis {0}",
+   "trous": [
+    "body.url"
+   ]
+  },
+  {
+   "cle": "soit {0} mois offerts",
+   "simple": "soit {0} mois offerts",
+   "trous": [
+    "moisOfferts(plan, devise)"
+   ]
+  },
+  {
+   "cle": "Stability a répondu {0}.",
+   "simple": "Stability a répondu {0}.",
+   "trous": [
+    "res.status"
+   ]
+  },
+  {
+   "cle": "Sujet: {0}",
+   "simple": "Sujet: {0}",
+   "trous": [
+    "subject || \"—\""
+   ]
+  },
+  {
+   "cle": "Supprimer « {0} » ? Cette action est irréversible.",
+   "simple": "Supprimer « {0} » ? Cette action est irréversible.",
+   "trous": [
+    "title"
+   ]
+  },
+  {
+   "cle": "Supprimer définitivement le compte de {0} ?",
+   "simple": "Supprimer définitivement le compte de {0} ?",
+   "trous": [
+    "p.name"
+   ]
+  },
+  {
+   "cle": "Supprimer la clé {0} ?",
+   "simple": "Supprimer la clé {0} ?",
+   "trous": [
+    "entry.label"
+   ]
+  },
+  {
+   "cle": "Supprimer la formule « {0} » ?",
+   "simple": "Supprimer la formule « {0} » ?",
+   "trous": [
+    "plan.nom"
+   ]
+  },
+  {
+   "cle": "Supprimer la leçon « {0} » ?",
+   "simple": "Supprimer la leçon « {0} » ?",
+   "trous": [
+    "lesson.title"
+   ]
+  },
+  {
+   "cle": "Supprimer le client « {0} » ?",
+   "simple": "Supprimer le client « {0} » ?",
+   "trous": [
+    "org.name"
+   ]
+  },
+  {
+   "cle": "Supprimer le module « {0} » et ses leçons ?",
+   "simple": "Supprimer le module « {0} » et ses leçons ?",
+   "trous": [
+    "mod.title"
+   ]
+  },
+  {
+   "cle": "sur {0}",
+   "simple": "sur {0}",
+   "trous": [
+    "compteur.total"
+   ]
+  },
+  {
+   "cle": "sur {0} question{1:s|} de QCM",
+   "simple": "sur {0} question{1} de QCM",
+   "trous": [
+    "props.quiz.total",
+    "props.quiz.total > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "sur {0}.",
+   "simple": "sur {0}.",
+   "trous": [
+    "b.total"
+   ]
+  },
+  {
+   "cle": "Tapez exactement : {0}",
+   "simple": "Tapez exactement : {0}",
+   "trous": [
+    "DELETE_PHRASE"
+   ]
+  },
+  {
+   "cle": "Téléchargement du clip impossible ({0}).",
+   "simple": "Téléchargement du clip impossible ({0}).",
+   "trous": [
+    "res.status"
+   ]
+  },
+  {
+   "cle": "Texte collé — {0} mots",
+   "simple": "Texte collé — {0} mots",
+   "trous": [
+    "words"
+   ]
+  },
+  {
+   "cle": "Une clé {0} commence normalement par « {1} ». Vérifiez que vous n'avez pas collé la clé d'un autre service.",
+   "simple": "Une clé {0} commence normalement par « {1} ». Vérifiez que vous n'avez pas collé la clé d'un autre service.",
+   "trous": [
+    "f.label",
+    "f.formatCle.attendu"
+   ]
+  },
+  {
+   "cle": "Utilisez vos propres clés{0} — vous maîtrisez la puissance de l'IA, la qualité des voix et votre facturation",
+   "simple": "Utilisez vos propres clés{0} — vous maîtrisez la puissance de l'IA, la qualité des voix et votre facturation",
+   "trous": [
+    "orgName ? ` pour ${orgName}` : \"\""
+   ]
+  },
+  {
+   "cle": "Vidéo — {0}",
+   "simple": "Vidéo — {0}",
+   "trous": [
+    "lesson.video_search"
+   ]
+  },
+  {
+   "cle": "Vidéo fournie : {0}",
+   "simple": "Vidéo fournie : {0}",
+   "trous": [
+    "url"
+   ]
+  },
+  {
+   "cle": "Votre formule {0} se recharge le 1er du mois prochain. Pour créer davantage dès maintenant, passez à la formule supérieure.",
+   "simple": "Votre formule {0} se recharge le 1er du mois prochain. Pour créer davantage dès maintenant, passez à la formule supérieure.",
+   "trous": [
+    "q.nomFormule"
+   ]
+  },
+  {
+   "cle": "Vous {0} à ce cours.",
+   "simple": "Vous {0} à ce cours.",
+   "trous": [
+    "label === \"déjà inscrit\" ? \"êtes déjà inscrit\" : label === \"demande dé"
+   ]
+  },
+  {
+   "cle": "Vous avez atteint votre plafond de {0} formation{1:s|} pour ce mois-ci.",
+   "simple": "Vous avez atteint votre plafond de {0} formation{1} pour ce mois-ci.",
+   "trous": [
+    "q.limite",
+    "(q.limite ?? 0) > 1 ? \"s\" : \"\"  → vaut \"s\" ou \"\""
+   ]
+  },
+  {
+   "cle": "Vous gérez cet organisme ? Ajoutez « {0} » dans Marque blanche → Domaines autorisés.",
+   "simple": "Vous gérez cet organisme ? Ajoutez « {0} » dans Marque blanche → Domaines autorisés.",
+   "trous": [
+    "hote.replace(/^www\\./, \"\")"
+   ]
+  },
+  {
+   "cle": "Vu il y a {0} j",
+   "simple": "Vu il y a {0} j",
+   "trous": [
+    "jours"
+   ]
+  },
+  {
+   "cle": "YouTube a répondu {0}. {1}",
+   "simple": "YouTube a répondu {0}. {1}",
+   "trous": [
+    "status",
+    "e?.message?.slice(0, 140) ?? \"\""
+   ]
+  }
+ ]
+}

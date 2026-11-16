@@ -12,9 +12,13 @@ import { LANGUES_TRADUISIBLES } from "@/lib/ui-translations-key";
 // ============================================================
 // Traduction de l'interface.
 //
-// Le navigateur relève les phrases qu'il rencontre et ne sait pas traduire ;
-// cette page les fait traduire par l'IA configurée, puis les enregistre pour
-// tous les visiteurs. Chaque phrase n'est traduite qu'une fois.
+// Le site est livré traduit : chaque langue a son dictionnaire intégré
+// (lib/i18n-natif), qui couvre toutes les phrases écrites dans le code.
+//
+// Cette page ne sert plus qu'au reste — les textes saisis dans
+// l'administration, que le code ne peut pas connaître. Le navigateur relève
+// ceux qu'il rencontre sans savoir les traduire ; cette page les fait traduire
+// par l'IA configurée, puis les enregistre pour tous les visiteurs.
 //
 // Le repérage se fait EN NAVIGUANT. Il ne vivait auparavant que dans
 // l'onglet ouvert : une page jamais consultée dans la langue voulue ne
@@ -26,6 +30,7 @@ import { LANGUES_TRADUISIBLES } from "@/lib/ui-translations-key";
 
 interface Etat {
   lang: string;
+  integrees: number;
   total: number;
   enAttente: number;
 }
@@ -51,11 +56,12 @@ export default function LanguesPage() {
         const data = await res.json();
         suite[code] = {
           lang: code,
+          integrees: data?.integrees ?? 0,
           total: data?.total ?? 0,
           enAttente: data?.enAttente ?? 0,
         };
       } catch {
-        suite[code] = { lang: code, total: 0, enAttente: 0 };
+        suite[code] = { lang: code, integrees: 0, total: 0, enAttente: 0 };
       }
     }
     setEtats(suite);
@@ -80,7 +86,7 @@ export default function LanguesPage() {
       const phrases = (window as unknown as { __i18nManquantes?: string[] }).__i18nManquantes ?? [];
       if (!phrases.length && !(etats[lang]?.enAttente ?? 0)) {
         setErreur(
-          "Rien à traduire pour cette langue. Passez le site dans la langue voulue, parcourez les écrans concernés, puis revenez ici."
+          "Rien à compléter pour cette langue : tout ce qui a été affiché est déjà traduit."
         );
         return;
       }
@@ -107,32 +113,32 @@ export default function LanguesPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Langues de l&apos;interface</h1>
         <p className="mt-1 text-muted-foreground">
-          Le français est la langue source. Les autres sont traduites par l&apos;IA
-          configurée, puis enregistrées une fois pour toutes.
+          Le site est livré traduit dans ces langues. L&apos;IA ne sert qu&apos;à compléter
+          les textes que vous avez saisis vous-même : accueil personnalisé, formules,
+          pages du site.
         </p>
       </div>
 
       <Card className="border border-primary/30 bg-primary/5">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
-            <Globe className="h-4 w-4" /> Comment procéder
+            <Globe className="h-4 w-4" /> Compléter vos propres textes
           </CardTitle>
         </CardHeader>
         <CardContent>
           <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">
             <li>Choisissez la langue voulue dans le sélecteur, en haut du site.</li>
             <li>
-              Parcourez les écrans à traduire : chaque page affichée dépose les
-              phrases qu&apos;elle ne sait pas encore traduire.
+              Ouvrez les pages où figurent vos textes : chacune dépose les phrases
+              qu&apos;elle ne sait pas encore traduire.
             </li>
             <li>Revenez ici et lancez la traduction de la langue.</li>
           </ol>
           <p className="mt-3 text-sm text-muted-foreground">
             Le relevé est conservé : il continue de se compléter à mesure que vos
-            visiteurs consultent le site dans cette langue. Un écran que personne
-            n&apos;a encore ouvert dans la langue voulue reste, lui, en français —
-            c&apos;est la seule façon d&apos;expliquer une page non traduite alors
-            que le dictionnaire semble complet.
+            visiteurs consultent le site dans cette langue. Le contenu des
+            formations, lui, n&apos;est jamais traduit ici : il reste dans la langue
+            où le formateur l&apos;a rédigé.
           </p>
           <p className="mt-3 flex items-center gap-2 text-sm">
             <Badge variant={relevees.length ? "success" : "secondary"}>
@@ -173,7 +179,7 @@ export default function LanguesPage() {
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {etat
-                      ? `${etat.total} phrase${etat.total > 1 ? "s" : ""} au dictionnaire`
+                      ? `${etat.integrees} phrases intégrées · ${etat.total} complétée${etat.total > 1 ? "s" : ""} par l'IA`
                       : "…"}
                     {etat && etat.enAttente > 0 && (
                       <span className="ml-1 font-medium text-amber-600 dark:text-amber-400">
