@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   // page qui déclare « Formations » s'affiche « Formations | AI Darasa ».
   // `default` sert aux pages qui ne déclarent rien.
   title: {
-    default: "AI Darasa — Créez vos formations en ligne avec l'IA",
+    default: "AI Darasa — Votre académie de formation en ligne, avec l'IA",
     template: `%s | ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
@@ -39,13 +39,13 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     locale: "fr_FR",
     url: SITE_URL,
-    title: "AI Darasa — Créez vos formations en ligne avec l'IA",
+    title: "AI Darasa — Votre académie de formation en ligne, avec l'IA",
     description: SITE_DESCRIPTION,
     images: [{ url: SITE_IMAGE, alt: SITE_NAME }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "AI Darasa — Créez vos formations en ligne avec l'IA",
+    title: "AI Darasa — Votre académie de formation en ligne, avec l'IA",
     description: SITE_DESCRIPTION,
     images: [SITE_IMAGE],
   },

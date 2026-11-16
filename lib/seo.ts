@@ -35,7 +35,7 @@ export const SITE_URL = (() => {
 export const SITE_NAME = "AI Darasa";
 
 export const SITE_DESCRIPTION =
-  "Créez des formations complètes en quelques minutes grâce à l'IA : import de vos documents, génération des leçons et des quiz, voix off et certificats.";
+  "Créez votre académie de formation en ligne à votre marque avec AI Darasa : cours assistés par IA, voix off, quiz, certificats et suivi des étudiants. Sans commission AI Darasa sur vos nouvelles ventes de formations.";
 
 /**
  * Image de partage. Faute d'un visuel dédié, le logo fait l'affaire.
@@ -46,7 +46,7 @@ export const SITE_DESCRIPTION =
  * en rien du tout pour Facebook, LinkedIn ou X. Écrire l'adresse en entier
  * supprime la question.
  */
-export const SITE_IMAGE = `${SITE_URL}/logo.png`;
+export const SITE_IMAGE = `${SITE_URL}/images/premium/ai-darasa-social.webp`;
 
 /**
  * Métadonnées d'une page publique.

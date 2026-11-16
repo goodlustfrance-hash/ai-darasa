@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, GraduationCap, Globe2, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import { LanguageToggle } from "@/components/language-toggle";
 import { clearLocalSession, fetchSessionUser } from "@/lib/role";
 
@@ -102,7 +102,7 @@ async function seDeconnecter() {
   window.location.assign("/");
 }
 
-export function EnTeteSite({ accent }: { accent: string }) {
+export function EnTeteSite({ accent, premium = false }: { accent: string; premium?: boolean }) {
   const [defile, setDefile] = React.useState(false);
   const [ouvert, setOuvert] = React.useState(false);
   const session = useSession();
@@ -129,6 +129,39 @@ export function EnTeteSite({ accent }: { accent: string }) {
       window.removeEventListener("keydown", surTouche);
     };
   }, [ouvert]);
+
+  React.useEffect(() => {
+    if (!premium || !ouvert) return;
+    const trigger = document.activeElement as HTMLElement | null;
+    const menu = document.getElementById("pd-menu");
+    const focusable = () => Array.from(menu?.querySelectorAll<HTMLElement>('a[href], button, select, [tabindex="0"]') ?? []);
+    focusable()[0]?.focus();
+    const trapFocus = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const items = focusable();
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+    };
+    document.addEventListener("keydown", trapFocus);
+    return () => { document.removeEventListener("keydown", trapFocus); trigger?.focus(); };
+  }, [premium, ouvert]);
+
+  if (premium) {
+    const links = [{ href: "/#experience", label: "La plateforme" }, { href: "/#fonctions", label: "Pourquoi AI Darasa" }, { href: "/#tarifs", label: "Les offres" }, { href: "/contact", label: "Contact" }];
+    return <header className="pd-header">
+      <div className="pd-header-inner pd-shell">
+        <Link href="/" className="pd-wordmark" aria-label="AI Darasa, accueil" onClick={() => setOuvert(false)}><span className="pd-wordmark-icon"><GraduationCap size={24} strokeWidth={1.4} /></span><strong>ai<span>darasa</span><span style={{ color: accent }}>.</span></strong></Link>
+        <nav className="pd-header-nav" aria-label="Navigation principale">{links.map(l => <Link key={l.href} href={l.href}>{l.label}</Link>)}</nav>
+        <div className="pd-header-actions"><LanguageToggle sombre />
+          {session ? <><Link href={espacePour(session.role)} className="pd-button pd-button-primary">Mon espace <LayoutDashboard size={14} /></Link><button type="button" className="pd-login-link" onClick={seDeconnecter} title="Se déconnecter"><LogOut size={15} /></button></> : <div className="pd-header-actions" style={{ visibility: session === undefined ? "hidden" : "visible" }}><Link href="/login" className="pd-login-link">Connexion</Link><Link href="/register" className="pd-button pd-button-primary">Créer mon académie <ArrowUpRight size={14} /></Link></div>}
+        </div>
+        <button className="pd-menu-button" type="button" aria-label={ouvert ? "Fermer le menu" : "Ouvrir le menu"} aria-controls="pd-menu" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>{ouvert ? <X size={21} /> : <Menu size={21} />}</button>
+      </div>
+      {ouvert && <div className="pd-mobile-menu" id="pd-menu"><nav aria-label="Navigation mobile">{links.map(l => <Link key={l.href} href={l.href} onClick={() => setOuvert(false)}>{l.label}</Link>)}<Link href="/formations" onClick={() => setOuvert(false)}>Le catalogue de formations</Link>{session ? <><Link className="pd-button pd-button-primary" href={espacePour(session.role)} onClick={() => setOuvert(false)}>Mon espace <ArrowUpRight size={16} /></Link><button type="button" onClick={seDeconnecter}>Se déconnecter</button></> : <><Link href="/login" onClick={() => setOuvert(false)}>Se connecter</Link><Link className="pd-button pd-button-primary" href="/register" onClick={() => setOuvert(false)}>Créer mon académie <ArrowUpRight size={16} /></Link></>}<LanguageToggle sombre className="pd-mobile-language" /></nav></div>}
+    </header>;
+  }
 
   return (
     <header
@@ -301,7 +334,8 @@ export function EnTeteSite({ accent }: { accent: string }) {
   );
 }
 
-export function PiedDePageSite({ societe = "AI Darasa" }: { societe?: string }) {
+export function PiedDePageSite({ societe = "AI Darasa", premium = false }: { societe?: string; premium?: boolean }) {
+  if (premium) return <footer className="pd-footer"><div className="pd-shell"><div className="pd-footer-top"><div className="pd-footer-brand"><Link href="/" className="pd-wordmark" aria-label="AI Darasa, accueil"><span className="pd-wordmark-icon"><GraduationCap size={24} strokeWidth={1.4} /></span><strong>ai<span>darasa.</span></strong></Link><p>Votre expertise mérite une expérience à sa hauteur. Créez votre académie, transmettez à votre façon.</p></div><div className="pd-footer-nav"><span>LA PLATEFORME</span><nav aria-label="Liens de la plateforme"><Link href="/#experience">Découvrir AI Darasa</Link><Link href="/formations">Catalogue des formations</Link><Link href="/#tarifs">Offres & abonnements</Link><Link href="/login">Mon espace</Link></nav></div><div className="pd-footer-nav"><span>AVANÇONS ENSEMBLE</span><nav aria-label="Informations et assistance"><Link href="/contact">Parlons de votre projet</Link><Link href="/faq">Questions fréquentes</Link><Link href="/terms">Mentions légales</Link><Link href="/privacy">Confidentialité</Link></nav></div></div><div className="pd-footer-bottom"><span>© {new Date().getFullYear()} {societe}. Tous droits réservés.</span><span>LE SAVOIR N’A PAS DE FRONTIÈRES. <Globe2 size={12} /></span></div></div></footer>;
   return (
     <footer className="border-t border-white/[0.08] bg-black py-12">
       <div className="mx-auto flex max-w-7xl flex-col items-center gap-6 px-6 text-[13px] text-white/40 md:flex-row md:justify-between">
