@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, getCurrentUser, requireUser } from "@/lib/auth";
 import type { Course } from "@/lib/types";
-import { reglementEnRegle } from "@/lib/paiement-formation";
-import { normaliserModules } from "@/lib/normaliser-blocs";
+import { accesAuCours, ligneVersCours } from "@/lib/db/acces-cours";
 import { slugPourFormation } from "@/lib/lien-formation";
 import { idsMediaDans, supprimerMediasOrphelins } from "@/lib/db/menage-medias";
 
@@ -17,28 +16,10 @@ export const dynamic = "force-dynamic";
 // DELETE /api/courses/[courseId]  → suppression
 // ============================================================
 
-function toCourse(row: typeof schema.courses.$inferSelect): Course {
-  const content = (row.contentJson ?? {}) as Record<string, unknown>;
-  return {
-    id: row.id,
-    org_id: row.orgId,
-    title: row.title,
-    description: row.description,
-    objectives: row.objectives ?? [],
-    cover_image: row.coverImage ?? undefined,
-    cover_gradient: row.coverGradient ?? undefined,
-    level: (row.level as Course["level"]) ?? null,
-    category: (content.category as string) ?? undefined,
-    badge_color: (content.badge_color as string) ?? undefined,
-    theme: (content.theme as Course["theme"]) ?? undefined,
-    voice: (content.voice as Course["voice"]) ?? undefined,
-    price: (content.price as number) ?? undefined,
-    currency: (content.currency as string) ?? undefined,
-    is_published: row.isPublished,
-    created_at: row.createdAt.toISOString(),
-    modules: normaliserModules((content.modules as Course["modules"]) ?? []),
-  };
-}
+// La conversion de la ligne et la règle d'accès vivent dans
+// lib/db/acces-cours.ts : la page d'intégration en iframe les applique
+// aussi, et deux copies d'une règle d'accès finissent par diverger.
+const toCourse = ligneVersCours;
 
 export async function GET(
   _req: NextRequest,
@@ -50,6 +31,26 @@ export async function GET(
   const db = getDb()!;
 
   try {
+    const me = await getCurrentUser();
+
+    // ── Aucune lecture sans session ──────────────────────────────────────
+    //
+    // Cette route rendait le cours ENTIER — leçons, médias, quiz avec leurs
+    // bonnes réponses — à toute requête anonyme sur une formation publiée,
+    // « pour l'iframe d'intégration ». Or les identifiants des formations
+    // sont publics (le catalogue les liste) : deux requêtes suffisaient à
+    // lire une formation payante sans compte, sans inscription et sans
+    // règlement. Tous les verrous posés plus bas étaient contournés par le
+    // simple fait de ne pas se connecter.
+    //
+    // L'iframe n'a plus besoin de cette porte : sa page décide côté serveur,
+    // d'après le site qui l'affiche, et reçoit le cours avec elle (voir
+    // app/embed/[courseId]/page.tsx). Ici, sans session, la formation
+    // n'existe pas — la réponse est la même qu'elle existe ou non.
+    if (!me) {
+      return NextResponse.json({ error: "Cours introuvable." }, { status: 404 });
+    }
+
     const [row] = await db
       .select()
       .from(schema.courses)
@@ -57,59 +58,14 @@ export async function GET(
       .limit(1);
     if (!row) return NextResponse.json({ error: "Cours introuvable." }, { status: 404 });
 
-    const me = await getCurrentUser();
-
-    // Un cours publié est lisible par l'iframe d'intégration (sans session)
-    if (!me) {
-      if (!row.isPublished) {
-        return NextResponse.json({ error: "Cours introuvable." }, { status: 404 });
-      }
-      return NextResponse.json({ course: toCourse(row) });
-    }
-
-    if (me.role === "SUPER_ADMIN") return NextResponse.json({ course: toCourse(row) });
-
-    if (me.role === "PRO_ADMIN") {
-      if (me.orgId !== row.orgId) {
-        return NextResponse.json({ error: "Cours introuvable." }, { status: 404 });
-      }
-      return NextResponse.json({ course: toCourse(row) });
-    }
-
-    // Étudiant : seulement si son formateur a approuvé son inscription
-    const [grant] = await db
-      .select({
-        id: schema.enrollments.id,
-        status: schema.enrollments.status,
-        paymentConfirmedAt: schema.enrollments.paymentConfirmedAt,
-      })
-      .from(schema.enrollments)
-      .where(
-        and(
-          eq(schema.enrollments.userId, me.id),
-          eq(schema.enrollments.courseId, row.id)
-        )
-      )
-      .limit(1);
-    if (!grant || grant.status !== "APPROVED" || !row.isPublished) {
-      return NextResponse.json(
-        { error: "Vous n'avez pas accès à cette formation." },
-        { status: 403 }
-      );
-    }
-
-    // Dernier verrou, et le seul qui compte vraiment : le prix est relu sur la
-    // formation, pas sur l'inscription. Une ligne APPROVED créée avant cette
-    // règle, ou par une validation de compte, n'ouvre donc rien tant que le
-    // règlement n'est pas constaté.
-    if (!reglementEnRegle(row.contentJson, grant.paymentConfirmedAt)) {
+    const acces = await accesAuCours(me, row);
+    if (!acces.ok) {
       return NextResponse.json(
         {
-          error:
-            "Cette formation est payante : votre accès s'ouvre dès que votre organisme constate le règlement.",
-          awaiting_payment: true,
+          error: acces.message,
+          ...(acces.attentePaiement ? { awaiting_payment: true } : {}),
         },
-        { status: 402 }
+        { status: acces.statut }
       );
     }
     return NextResponse.json({ course: toCourse(row) });

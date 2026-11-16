@@ -7,8 +7,9 @@ export const runtime = "nodejs";
 // - ?format=js  : script Web Component <ai-darasa-course> qui
 //   injecte l'iframe du cours avec Shadow DOM (style isolé).
 // - sinon       : redirection vers la page /embed/[courseId].
-// La restriction de domaine est vérifiée côté page embed via le
-// Referer et la colonne organizations.domain (voir schema.sql).
+// La restriction de domaine est appliquée par la page /embed elle-même,
+// côté serveur, d'après le site qui affiche l'iframe (en-tête Referer) et
+// les domaines déclarés par l'organisme — voir lib/domaines-embed.ts.
 // ============================================================
 
 export async function GET(
@@ -32,6 +33,11 @@ export async function GET(
       const iframe = document.createElement("iframe");
       iframe.src = ${JSON.stringify(origin)} + "/embed/" + encodeURIComponent(courseId);
       iframe.allow = "autoplay; fullscreen";
+      // Le site hôte peut demander au navigateur de taire son adresse
+      // (Referrer-Policy: no-referrer). L'iframe ne saurait alors plus dire
+      // où elle s'affiche, et serait refusée. Cet attribut ne vaut que pour
+      // elle, et n'envoie que l'origine du site — jamais l'adresse de la page.
+      iframe.referrerPolicy = "strict-origin-when-cross-origin";
       iframe.loading = "lazy";
       iframe.title = "Cours AI Darasa";
       shadow.append(style, iframe);

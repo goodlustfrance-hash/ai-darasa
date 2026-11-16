@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, requireProAdmin } from "@/lib/auth";
+import { ecrireDomaines, lireDomaines } from "@/lib/domaines-embed";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -99,7 +100,21 @@ export async function PUT(req: NextRequest) {
       patch.secondaryColor = body.secondaryColor;
     }
     if (typeof body.domain === "string") {
-      patch.domain = body.domain.trim().slice(0, 200) || null;
+      // Les domaines sont lus, nettoyés et réécrits sous leur forme
+      // canonique : « https://www.Acme.fr/ » devient « acme.fr ». Une saisie
+      // incompréhensible est REFUSÉE et non écartée — enregistrée telle
+      // quelle, elle ne correspondrait à aucun site, l'intégration resterait
+      // muette et rien ne dirait pourquoi.
+      const { domaines, invalides } = lireDomaines(body.domain.slice(0, 1_000));
+      if (invalides.length) {
+        return NextResponse.json(
+          {
+            error: `Domaine non reconnu : « ${invalides[0]} ». Écrivez le nom du site seul, par exemple acme.fr — plusieurs sites se séparent par une virgule.`,
+          },
+          { status: 400 }
+        );
+      }
+      patch.domain = domaines.length ? ecrireDomaines(domaines) : null;
     }
     // Adresse et pays sont exigés dès lors qu'ils sont envoyés : ils
     // figurent sur les attestations et les factures de l'organisme. Les

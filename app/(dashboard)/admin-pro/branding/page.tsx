@@ -164,14 +164,21 @@ export default function BrandingPage() {
             </div>
 
             <div className="space-y-2">
-              <Label>Domaine autorisé (embed)</Label>
+              <Label htmlFor="domaines-autorises">Domaines autorisés à intégrer vos formations</Label>
               <Input
+                id="domaines-autorises"
                 value={branding.domain}
                 onChange={(e) => setBranding({ domain: e.target.value })}
-                placeholder="votre-site.fr"
+                placeholder="votre-site.fr, intranet.votre-site.fr"
+                autoCapitalize="none"
+                spellCheck={false}
               />
               <p className="text-xs text-muted-foreground">
-                L&apos;iframe d&apos;export ne fonctionnera que sur ce domaine.
+                Vos formations gratuites ne s&apos;afficheront en iframe que sur ces sites
+                et leurs sous-domaines. Écrivez le nom du site seul, sans « https:// » ;
+                séparez-en plusieurs par une virgule. Laissé vide, l&apos;intégration est
+                désactivée. Une formation payante ne s&apos;intègre jamais : elle se suit
+                sur AI Darasa, une fois l&apos;accès ouvert.
               </p>
             </div>
 

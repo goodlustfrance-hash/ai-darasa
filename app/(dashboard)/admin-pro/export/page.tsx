@@ -1,10 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Check, Code2, Copy, Download, ExternalLink, FileText, Globe, Link2, Package, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Check, Code2, Copy, Download, ExternalLink, FileText, Globe, Link2, Package, ShieldCheck } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { useBranding } from "@/components/branding-provider";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -14,6 +13,7 @@ import { downloadCourseScorm } from "@/lib/scorm-export";
 import { fetchCourse, fetchCourses } from "@/lib/course-service";
 import { origineCanonique } from "@/lib/origine";
 import { cheminFormation } from "@/lib/slug";
+import { domainesDeclares } from "@/lib/domaines-embed";
 import type { Course } from "@/lib/types";
 
 export default function ExportPage() {
@@ -107,7 +107,33 @@ export default function ExportPage() {
     : "";
   const lienPartage = cheminPublic ? `${appUrl}${cheminPublic}` : "";
   const embedUrl = `${appUrl}/embed/${courseId}`;
-  const domain = branding.domain || "votre-site.fr";
+  // L'état RÉEL de l'intégration pour la formation choisie. Ce bandeau
+  // affichait un bouclier vert et « restreinte au domaine votre-site.fr »
+  // même quand aucun domaine n'était déclaré — et alors que rien, côté
+  // serveur, ne restreignait quoi que ce soit.
+  const domaines = domainesDeclares(branding.domain);
+  const payante = Number(choisie?.price ?? 0) > 0;
+  const integration: { ok: boolean; texte: string } = payante
+    ? {
+        ok: false,
+        texte:
+          "Cette formation est payante : elle ne s'intègre pas dans un autre site. Vos apprenants la suivent sur AI Darasa, une fois leur accès ouvert. Le téléchargement ci-dessous reste possible pour votre propre LMS.",
+      }
+    : domaines.length === 0
+      ? {
+          ok: false,
+          texte:
+            "Aucun domaine déclaré : l'intégration est désactivée, et le code ci-dessous affichera un message de refus. Déclarez votre site dans Marque blanche → Domaines autorisés.",
+        }
+      : choisie && !choisie.is_published
+        ? {
+            ok: false,
+            texte: `Formation non publiée : l'intégration ne s'affichera qu'à vous tant qu'elle reste en brouillon. Domaines autorisés : ${domaines.join(", ")}.`,
+          }
+        : {
+            ok: true,
+            texte: `Intégration réservée à ${domaines.join(", ")} et à leurs sous-domaines. Partout ailleurs, l'iframe affiche un refus.`,
+          };
 
   const iframeCode = `<iframe
   src="${embedUrl}"
@@ -115,6 +141,7 @@ export default function ExportPage() {
   height="720"
   style="border:0;border-radius:16px;overflow:hidden"
   allow="autoplay; fullscreen"
+  referrerpolicy="strict-origin-when-cross-origin"
   loading="lazy"
   title="Cours AI Darasa"
 ></iframe>`;
@@ -134,8 +161,8 @@ export default function ExportPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Export &amp; Embed</h1>
         <p className="mt-1 text-muted-foreground">
-          Intégrez vos cours sur n&apos;importe quel site — la progression des
-          étudiants reste synchronisée avec la plateforme.
+          Partagez la fiche d&apos;une formation, téléchargez-la pour votre LMS, ou
+          intégrez vos formations gratuites sur vos propres sites.
         </p>
       </div>
 
@@ -173,13 +200,19 @@ export default function ExportPage() {
               ))}
           </div>
 
-          <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" />
-            <span>
-              Intégration restreinte au domaine{" "}
-              <Badge variant="success" className="font-mono">{domain}</Badge> — configurable
-              dans <span className="font-medium">Marque blanche</span>.
-            </span>
+          <div
+            className={
+              integration.ok
+                ? "flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm"
+                : "flex items-start gap-2 rounded-lg border border-amber-400/50 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-100"
+            }
+          >
+            {integration.ok ? (
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+            ) : (
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            )}
+            <span>{integration.texte}</span>
           </div>
 
           {/* Lien de partage public */}

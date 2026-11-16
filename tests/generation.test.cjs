@@ -365,3 +365,82 @@ test("vidéo : l'ancien lecteur « recherche » des cours en base est reconnu", 
     assert.equal(video.videoAffichable(bonne), true, bonne);
   }
 });
+
+// ── Intégration en iframe : domaines déclarés ───────────────────────────
+
+const embed = charger("lib/domaines-embed.ts");
+
+test("iframe : la saisie d'un domaine est ramenée au nom du site", () => {
+  for (const [saisie, attendu] of [
+    ["acme.fr", "acme.fr"],
+    ["https://www.Acme.fr/", "acme.fr"],
+    ["http://acme.fr:8080/formations?x=1#y", "acme.fr"],
+    ["  FORMATION.acme.fr  ", "formation.acme.fr"],
+    ["*.acme.fr", "acme.fr"],
+    ["acme.fr.", "acme.fr"],
+    ["https://moi:secret@acme.fr/", "acme.fr"],
+  ]) {
+    assert.equal(embed.normaliserDomaine(saisie), attendu, saisie);
+  }
+  for (const faux of ["", "acme", "localhost", "*", "http://", "acme..fr", "-acme.fr", "ac me.fr", "192.168.1.10", "fr"]) {
+    assert.equal(embed.normaliserDomaine(faux), null, faux);
+  }
+});
+
+test("iframe : plusieurs domaines, doublons retirés, erreurs signalées", () => {
+  const lu = embed.lireDomaines("acme.fr, https://www.acme.fr\nintranet.acme.fr ; pas un domaine");
+  assert.deepEqual(lu.domaines, ["acme.fr", "intranet.acme.fr"]);
+  // Rien n'est écarté en silence : un domaine mal tapé qui disparaît, c'est
+  // une intégration muette et personne pour savoir pourquoi.
+  assert.deepEqual(lu.invalides, ["pas", "un", "domaine"]);
+  assert.equal(embed.ecrireDomaines(lu.domaines), "acme.fr, intranet.acme.fr");
+
+  assert.deepEqual(embed.lireDomaines(null), { domaines: [], invalides: [] });
+  assert.equal(
+    embed.lireDomaines(Array.from({ length: 30 }, (_, i) => `site${i}.fr`).join(",")).domaines.length,
+    embed.MAX_DOMAINES
+  );
+});
+
+test("iframe : un sous-domaine passe, un nom qui ressemble ne passe pas", () => {
+  const d = ["acme.fr"];
+  assert.equal(embed.hoteAutorise("acme.fr", d), true);
+  assert.equal(embed.hoteAutorise("www.acme.fr", d), true);
+  assert.equal(embed.hoteAutorise("formation.acme.fr", d), true);
+  assert.equal(embed.hoteAutorise("ACME.FR", d), true);
+
+  assert.equal(embed.hoteAutorise("mechant-acme.fr", d), false, "pas de frontière de point");
+  assert.equal(embed.hoteAutorise("acme.fr.pirate.com", d), false, "le domaine déclaré en préfixe");
+  assert.equal(embed.hoteAutorise("acme.com", d), false);
+  assert.equal(embed.hoteAutorise("fr", d), false);
+  assert.equal(embed.hoteAutorise("", d), false);
+  assert.equal(embed.hoteAutorise("acme.fr", []), false);
+});
+
+test("iframe : la décision, cas par cas", () => {
+  const base = { payante: false, domaines: ["acme.fr"] };
+  const refus = (demande) => {
+    const r = embed.deciderIntegration(demande);
+    return r.autorise ? "autorisé" : r.motif;
+  };
+
+  assert.equal(refus({ ...base, referent: "https://acme.fr/" }), "autorisé");
+  assert.equal(refus({ ...base, referent: "https://formation.acme.fr/page?x=1" }), "autorisé");
+
+  // Un site tiers qui recopie le code d'intégration : son navigateur dit qui il est.
+  assert.equal(refus({ ...base, referent: "https://pirate.com/" }), "domaine-non-autorise");
+  // … ou se tait, s'il le lui demande : le silence est refusé lui aussi.
+  assert.equal(refus({ ...base, referent: null }), "origine-inconnue");
+  assert.equal(refus({ ...base, referent: "" }), "origine-inconnue");
+  assert.equal(refus({ ...base, referent: "about:blank" }), "origine-inconnue");
+  assert.equal(refus({ ...base, referent: "javascript:alert(1)" }), "origine-inconnue");
+
+  // Aucun domaine déclaré : l'intégration n'est pas activée, même chez soi.
+  assert.equal(refus({ payante: false, domaines: [], referent: "https://acme.fr/" }), "aucun-domaine");
+
+  // Le prix passe AVANT tout : un domaine déclaré n'ouvre pas une formation payante.
+  assert.equal(refus({ payante: true, domaines: ["acme.fr"], referent: "https://acme.fr/" }), "payante");
+
+  // Le site vu par le serveur est restitué : c'est lui que l'administrateur doit déclarer.
+  assert.equal(embed.deciderIntegration({ ...base, referent: "https://www.autre.fr/x" }).hote, "www.autre.fr");
+});
