@@ -3,10 +3,13 @@
 import * as React from "react";
 import { PageStatique } from "@/components/landing/page-statique";
 import type { PageBlock } from "@/lib/site-pages";
+import { ADRESSE_SOCIETE, SOCIETE } from "@/lib/societe";
 
 const DEFAULT_CONTENT: PageBlock[] = [
   { id: "d1", type: "heading" as const, level: 2 as const, text: "Mentions légales et conditions d'utilisation" },
   { id: "d2", type: "text" as const, text: "Dernière mise à jour : " + new Date().toLocaleDateString("fr-FR") },
+  { id: "e1", type: "heading" as const, level: 3 as const, text: "Éditeur du site" },
+  { id: "e2", type: "text" as const, text: `AI Darasa est un service édité par ${SOCIETE.nom}, ${ADRESSE_SOCIETE}, ${SOCIETE.pays}.` },
   { id: "d3", type: "heading" as const, level: 3 as const, text: "1. Acceptation des conditions" },
   { id: "d4", type: "text" as const, text: "En accédant à la plateforme AI Darasa, vous acceptez d'être lié par les présentes conditions d'utilisation. Si vous n'acceptez pas ces conditions, veuillez ne pas utiliser nos services." },
   { id: "d5", type: "heading" as const, level: 3 as const, text: "2. Description du service" },

@@ -201,6 +201,9 @@ ${extraitPertinent(source, `${lessonTitle} ${moduleTitle} ${courseTitle}`, 16_00
       prompt,
       tache: "lecon",
       eviter,
+      // L'IA que le formateur a choisie pour cette étape, parmi SES clés :
+      // elle passe devant, les autres restent en secours.
+      provider: typeof body.provider === "string" ? body.provider : undefined,
       surCle: (info) => {
         via = info;
       },

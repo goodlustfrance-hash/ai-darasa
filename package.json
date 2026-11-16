@@ -11,6 +11,7 @@
     "test:i18n": "node --test tests/i18n.test.cjs",
     "i18n:extraire": "node scripts/i18n-extraire.cjs",
     "i18n:verifier": "node scripts/i18n-extraire.cjs --verifier",
+    "i18n:completer": "node scripts/i18n-completer.cjs",
     "test:generation": "node --test tests/generation.test.cjs",
     "dev": "next dev",
     "build": "next build",

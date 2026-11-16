@@ -2,16 +2,15 @@
 // Le logo AI Darasa dans la page d'accueil.
 //
 // Le fichier d'origine (public/logo.png, 1056 × 576, fond transparent) est
-// dessiné pour un fond CLAIR : son nom est écrit en bleu nuit, la couleur
-// même du fond de cette page. Posé tel quel sur le bleu nuit, il perdrait
-// son texte.
+// dessiné pour un fond CLAIR : son nom est écrit en bleu nuit. Sur le bleu
+// nuit du pied de page, il est donc posé sur une plaque blanche.
 //
-// Deux présentations, donc, toutes deux tirées du MÊME fichier — aucune
+// Deux présentations, toutes deux tirées du MÊME fichier — aucune
 // copie retouchée du logo ne traîne dans le projet, et remplacer logo.png
 // suffit à tout mettre à jour :
 //
-//   · l'emblème seul (le livre et son « D »), sur une plaque ivoire ;
-//   · le logo complet, sur une plaque ivoire elle aussi.
+//   · l'emblème seul (le livre et son « D »), dans l'en-tête ;
+//   · le logo complet, dans le pied de page.
 //
 // Le recadrage se fait par la fenêtre de vue d'un SVG : pas de second
 // fichier à produire, et l'image reste nette à toutes les tailles.
@@ -57,28 +56,5 @@ export function LogoComplet({ className }: { className?: string }) {
         <image href="/logo.png" width={LARGEUR} height={HAUTEUR} />
       </svg>
     </svg>
-  );
-}
-
-/**
- * L'emblème au centre de deux orbites.
- *
- * Les deux points qui tournent reprennent les nœuds bleus et orange du
- * logo — c'est son propre motif qui s'anime, pas un effet ajouté. Purement
- * décoratif ; immobile pour qui a demandé moins de mouvement.
- */
-export function LogoEnOrbite() {
-  return (
-    <div className="pd-logo-orbite" aria-hidden>
-      <span className="pd-logo-anneau pd-logo-anneau-1">
-        <i />
-      </span>
-      <span className="pd-logo-anneau pd-logo-anneau-2">
-        <i />
-      </span>
-      <span className="pd-logo-disque">
-        <Embleme />
-      </span>
-    </div>
   );
 }

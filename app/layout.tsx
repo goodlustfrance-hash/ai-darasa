@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Bricolage_Grotesque, Caveat, Instrument_Sans, Inter } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { BrandingProvider } from "@/components/branding-provider";
 import { LangProvider } from "@/lib/i18n";
@@ -8,6 +8,12 @@ import { SITE_DESCRIPTION, SITE_IMAGE, SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
+// Les polices du site public (components/landing/darasa.css). Le tableau de
+// bord garde Inter : on y lit des tableaux, pas des titres.
+const titre = Bricolage_Grotesque({ subsets: ["latin", "latin-ext"], variable: "--font-titre", display: "swap" });
+const texte = Instrument_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-texte", display: "swap" });
+// L'annotation au stylo — deux ou trois mots par page, jamais plus.
+const main = Caveat({ subsets: ["latin", "latin-ext"], variable: "--font-main", weight: ["600"], display: "swap" });
 
 export const metadata: Metadata = {
   // Sans `metadataBase`, Next construit les images de partage en adresses
@@ -104,7 +110,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="fr" suppressHydrationWarning>
-      <body className={`${inter.variable} font-sans`}>
+      <body className={`${inter.variable} ${titre.variable} ${texte.variable} ${main.variable} font-sans`}>
         {/* Langue du visiteur, AVANT le premier affichage.
             La page arrive du serveur en français et n'est traduite qu'une
             fois le code chargé : un visiteur anglophone voyait donc du

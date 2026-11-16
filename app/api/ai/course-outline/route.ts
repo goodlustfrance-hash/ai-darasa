@@ -116,6 +116,9 @@ export async function POST(req: Request) {
         // réfléchissent avant d'écrire : voir gemini-edge.ts.
         maxTokens: 4096,
         tache: "plan",
+        // L'IA que le formateur a choisie pour cette étape, parmi SES clés :
+        // elle passe devant, les autres restent en secours.
+        provider: typeof body.provider === "string" ? body.provider : undefined,
         eviter,
         surCle: (info) => {
           via = info;

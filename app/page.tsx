@@ -3,17 +3,36 @@
 import * as React from "react";
 import { BlockRenderer } from "@/components/block-renderer";
 import type { PageBlock } from "@/lib/site-pages";
-import { EnTeteSite, PiedDePageSite } from "@/components/landing/chrome";
-import { PREMIUM_ACCENT, PremiumBusiness, PremiumEditorial, PremiumExperience, PremiumFaq, PremiumFinalCta, PremiumHero, PremiumPricing, PremiumTestimonials, PremiumValue, ScrollProgress } from "@/components/landing/premium";
+import { CoqueSite } from "@/components/landing/chrome";
+import {
+  AVosCouleurs,
+  AvisFormateurs,
+  FinDeVisite,
+  Heros,
+  Offres,
+  ProgressionVisite,
+  Programme,
+  Questions,
+  ZeroCommission,
+} from "@/components/landing/accueil";
 import { DEFAULT_SETTINGS, fetchHomepageSettings, loadHomepageSettings, type HomepageSettings } from "@/lib/homepage-settings";
-import "@/components/landing/premium.css";
 
+// Les zones où le Super Admin glisse ses propres blocs, entre nos sections.
 const ZONES = ["homepage-before-hero", "homepage-top", "homepage-after-courses", "homepage-after-builder", "homepage"] as const;
 type Zone = (typeof ZONES)[number];
 
+/** Couleurs d'accent des chartes précédentes : elles ne valent plus un choix du Super Admin. */
+const ACCENTS_HERITES = new Set([DEFAULT_SETTINGS.accentColor.toLowerCase(), "#d5ee8d"]);
+
 function ZoneBlocs({ blocs }: { blocs: PageBlock[] }) {
   if (!blocs.length) return null;
-  return <section className="pd-custom-blocks"><div className="prose prose-invert max-w-none"><BlockRenderer blocks={blocs} /></div></section>;
+  return (
+    <section className="ad-section">
+      <div className="ad-shell ad-prose" data-no-translate>
+        <BlockRenderer blocks={blocs} />
+      </div>
+    </section>
+  );
 }
 
 export default function Accueil() {
@@ -21,52 +40,49 @@ export default function Accueil() {
   const [blocs, setBlocs] = React.useState<Partial<Record<Zone, PageBlock[]>>>({});
 
   React.useEffect(() => {
-    let alive = true;
+    let vivant = true;
     setReglages(loadHomepageSettings());
-    fetchHomepageSettings().then(s => { if (alive) setReglages(s); }).catch(() => {});
-    fetch("/api/public/pages", { cache: "no-store" }).then(r => r.json()).then(data => {
-      if (!alive) return;
-      const pages = (data?.pages ?? {}) as Record<string, { blocks?: PageBlock[] }>;
-      const found: Partial<Record<Zone, PageBlock[]>> = {};
-      for (const zone of ZONES) if (Array.isArray(pages[zone]?.blocks)) found[zone] = pages[zone].blocks;
-      setBlocs(found);
-    }).catch(() => {});
-    return () => { alive = false; };
+    fetchHomepageSettings()
+      .then((s) => {
+        if (vivant) setReglages(s);
+      })
+      .catch(() => {});
+    fetch("/api/public/pages", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!vivant) return;
+        const pages = (data?.pages ?? {}) as Record<string, { blocks?: PageBlock[] }>;
+        const trouves: Partial<Record<Zone, PageBlock[]>> = {};
+        for (const zone of ZONES) if (Array.isArray(pages[zone]?.blocks)) trouves[zone] = pages[zone].blocks;
+        setBlocs(trouves);
+      })
+      .catch(() => {});
+    return () => {
+      vivant = false;
+    };
   }, []);
 
-  React.useEffect(() => {
-    const html = document.documentElement;
-    const { body } = document;
-    const previous = { html: html.style.backgroundColor, body: body.style.backgroundColor };
-    html.style.backgroundColor = "#101e25";
-    body.style.backgroundColor = "#101e25";
-    return () => { html.style.backgroundColor = previous.html; body.style.backgroundColor = previous.body; };
-  }, []);
-
-  // Replace the former default orange; preserve other custom admin accents.
-  const accent = reglages.accentColor && reglages.accentColor !== DEFAULT_SETTINGS.accentColor ? reglages.accentColor : PREMIUM_ACCENT;
+  // L'orange du logo par défaut ; la couleur du Super Admin s'il en a choisi une.
+  const choisie = reglages.accentColor?.toLowerCase();
+  const accent = choisie && !ACCENTS_HERITES.has(choisie) ? reglages.accentColor : undefined;
   const sections = { ...DEFAULT_SETTINGS.sections, ...reglages.sections };
 
-  return <div className="premium-site" style={{ "--pd-accent": accent } as React.CSSProperties}>
-    <a className="pd-skip-link" href="#main-content">Aller au contenu</a>
-    <ScrollProgress />
-    <EnTeteSite accent={accent} premium />
-    <main id="main-content">
+  return (
+    <CoqueSite accent={accent}>
+      <ProgressionVisite />
       <ZoneBlocs blocs={blocs["homepage-before-hero"] ?? []} />
-      <PremiumHero />
+      <Heros />
       <ZoneBlocs blocs={blocs["homepage-top"] ?? []} />
-      {sections.features && <PremiumValue />}
-      {sections.how && <PremiumExperience settings={reglages} />}
+      {sections.features && <Programme />}
+      {sections.how && <AVosCouleurs />}
       <ZoneBlocs blocs={blocs["homepage-after-courses"] ?? []} />
-      {sections.profiles && <PremiumEditorial heroImage={reglages.heroImage} />}
-      {sections.builder && <PremiumBusiness />}
-      {sections.testimonials && <PremiumTestimonials avis={reglages.avis ?? []} />}
-      <PremiumPricing />
+      {sections.builder && <ZeroCommission />}
+      {sections.testimonials && <AvisFormateurs avis={reglages.avis ?? []} />}
+      <Offres />
       <ZoneBlocs blocs={blocs["homepage-after-builder"] ?? []} />
-      <PremiumFaq />
-      {sections.cta && <PremiumFinalCta />}
+      <Questions />
+      {sections.cta && <FinDeVisite />}
       <ZoneBlocs blocs={blocs["homepage"] ?? []} />
-    </main>
-    <PiedDePageSite premium />
-  </div>;
+    </CoqueSite>
+  );
 }

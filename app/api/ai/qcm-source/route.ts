@@ -65,6 +65,9 @@ ${texte}`;
         prompt,
         maxTokens: 6_000,
         tache: "qcm",
+        // L'IA que le formateur a choisie pour cette étape, parmi SES clés :
+        // elle passe devant, les autres restent en secours.
+        provider: typeof body.provider === "string" ? body.provider : undefined,
         eviter: lireEviter(body.eviter),
       });
       return { qcm: assainirQcm(brut?.qcm, prefixe) };

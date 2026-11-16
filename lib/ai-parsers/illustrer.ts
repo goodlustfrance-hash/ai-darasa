@@ -24,11 +24,14 @@ export interface Avancement {
 }
 
 /** Une seule image à la fois : les fournisseurs facturent et limitent. */
-async function produire(prompt: string): Promise<{ image?: string; sansCle?: boolean }> {
+async function produire(
+  prompt: string,
+  provider?: string
+): Promise<{ image?: string; sansCle?: boolean }> {
   const res = await fetch("/api/ai/image", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt, format: "paysage" }),
+    body: JSON.stringify({ prompt, format: "paysage", ...(provider ? { provider } : {}) }),
   });
 
   // 424 : aucune clé d'images enregistrée. Inutile d'insister pour les
@@ -45,7 +48,9 @@ async function produire(prompt: string): Promise<{ image?: string; sansCle?: boo
  */
 export async function illustrer(
   course: AIGeneratedCourse,
-  onProgress?: (a: Avancement) => void
+  onProgress?: (a: Avancement) => void,
+  /** L'IA choisie par le formateur pour les images ; vide = le classement habituel. */
+  provider?: string
 ): Promise<{ demandees: number; produites: number; sansCle: boolean }> {
   const aFaire: { prompt: string; nom: string; poser: (url: string) => void }[] = [];
 
@@ -102,7 +107,7 @@ export async function illustrer(
     });
 
     try {
-      const { image, sansCle } = await produire(tache.prompt);
+      const { image, sansCle } = await produire(tache.prompt, provider);
       // Aucune clé d'images : la passe s'arrête là. Le cours sortira sans
       // illustration, et l'appelant le dit au formateur — il n'y a plus de
       // service gratuit derrière, voir lib/course-store.ts.

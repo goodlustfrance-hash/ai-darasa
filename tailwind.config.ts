@@ -15,6 +15,13 @@ const config: Config = {
     },
     extend: {
       colors: {
+        // La charte du site public — mêmes valeurs que components/landing/darasa.css.
+        encre: { DEFAULT: "#0b1f4b", 2: "#3a4a72", 3: "#6a7799" },
+        azur: { DEFAULT: "#1466cc", vif: "#2b8cff" },
+        mandarine: "#f47b20",
+        craie: "#f5f7fb",
+        ciel: "#e3eeff",
+        peche: "#ffebd9",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -52,6 +59,9 @@ const config: Config = {
       },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        titre: ["var(--font-titre)", "Noto Kufi Arabic", "Segoe UI", "system-ui", "sans-serif"],
+        texte: ["var(--font-texte)", "Noto Kufi Arabic", "Segoe UI", "system-ui", "sans-serif"],
+        main: ["var(--font-main)", "Segoe Print", "cursive"],
       },
       keyframes: {
         shimmer: {

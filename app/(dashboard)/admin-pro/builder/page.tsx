@@ -111,6 +111,27 @@ function ChoixProduction({
   );
 }
 
+/** Une IA que le formateur peut nommer — jamais sa clé, qui reste côté serveur. */
+interface IaDisponible {
+  provider: string;
+  label: string;
+  model: string;
+  defaut?: boolean;
+}
+
+type EtapeIa = "plan" | "lecons" | "qcm" | "diaporama" | "images";
+
+const CHOIX_IA_VIDE: Record<EtapeIa, string> = { plan: "", lecons: "", qcm: "", diaporama: "", images: "" };
+const CLE_CHOIX_IA = "ai-darasa-ia-par-etape";
+
+const ETAPES_IA: { id: EtapeIa; modalite: "texte" | "image"; titre: string; detail: string }[] = [
+  { id: "plan", modalite: "texte", titre: "Le plan du cours", detail: "Modules et leçons. Un modèle rapide suffit." },
+  { id: "lecons", modalite: "texte", titre: "La rédaction des leçons", detail: "Le plus gros du travail : préférez le modèle qui écrit le mieux." },
+  { id: "qcm", modalite: "texte", titre: "Les QCM de vos supports", detail: "Relève les questions déjà présentes dans vos documents." },
+  { id: "diaporama", modalite: "texte", titre: "Les diaporamas commentés", detail: "Résume chaque leçon en quelques diapositives." },
+  { id: "images", modalite: "image", titre: "Les illustrations", detail: "Couverture et images des leçons. Toujours payant chez le fournisseur." },
+];
+
 export default function BuilderPage() {
   const router = useRouter();
   const [tab, setTab] = React.useState<SourceTab>("text");
@@ -146,6 +167,50 @@ export default function BuilderPage() {
   const [voixId, setVoixId] = React.useState(voixParDefaut("fr"));
   /** Ce que la dernière génération n'a pas pu produire, dit sans détour. */
   const [bilan, setBilan] = React.useState<string[]>([]);
+
+  // ── Quelle IA pour quelle étape ────────────────────────────────────────
+  // Le formateur choisit parmi SES clés ; « auto » laisse faire le classement
+  // de Clés API. Le choix est retenu sur ce navigateur : on ne le refait pas à
+  // chaque cours.
+  const [iaDisponibles, setIaDisponibles] = React.useState<Record<"texte" | "image", IaDisponible[]>>({
+    texte: [],
+    image: [],
+  });
+  const [choixIa, setChoixIa] = React.useState<Record<EtapeIa, string>>(CHOIX_IA_VIDE);
+
+  React.useEffect(() => {
+    try {
+      const garde = JSON.parse(localStorage.getItem(CLE_CHOIX_IA) ?? "{}");
+      setChoixIa((c) => ({ ...c, ...garde }));
+    } catch {}
+    fetch("/api/ai/fournisseurs", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return;
+        setIaDisponibles({
+          texte: Array.isArray(d.texte) ? d.texte : [],
+          image: Array.isArray(d.image) ? d.image : [],
+        });
+      })
+      .catch(() => {});
+  }, []);
+
+  const choisirIa = (etape: EtapeIa, provider: string) => {
+    setChoixIa((c) => {
+      const suite = { ...c, [etape]: provider };
+      try {
+        localStorage.setItem(CLE_CHOIX_IA, JSON.stringify(suite));
+      } catch {}
+      return suite;
+    });
+  };
+
+  /** Le fournisseur à nommer au serveur — rien, si la clé choisie n'existe plus. */
+  const iaPour = (etape: EtapeIa): string | undefined => {
+    const voulu = choixIa[etape];
+    const liste = iaDisponibles[etape === "images" ? "image" : "texte"];
+    return voulu && liste.some((i) => i.provider === voulu) ? voulu : undefined;
+  };
 
   const role = useRole();
   const [orgId, setOrgId] = React.useState("org-acme");
@@ -369,7 +434,7 @@ export default function BuilderPage() {
           try {
             const data = await appelerGeneration<{ qcm?: unknown }>(
               "/api/ai/qcm-source",
-              { texte: zones[i], prefixe: `s${i + 1}` },
+              { texte: zones[i], prefixe: `s${i + 1}`, provider: iaPour("qcm") },
               { ...options, essais: 2 }
             );
             banque.push(...assainirQcm(data.qcm, `s${i + 1}`, dejaVues));
@@ -406,6 +471,7 @@ export default function BuilderPage() {
           text: combined,
           instructions,
           media: construireManifeste(tousMedias),
+          provider: iaPour("plan"),
           // Aucun `org_id` ni `api_key` : le portefeuille de clés vient de la
           // session. Le sélecteur ci-dessus ne décide que du PROPRIÉTAIRE du
           // cours.
@@ -465,6 +531,7 @@ export default function BuilderPage() {
                 source: extraitPertinent(combined, sujet, 15_000),
                 // La consigne du formateur suit jusqu'au rédacteur.
                 instructions,
+                provider: iaPour("lecons"),
                 has_image: mediaIds.some((id) => tousMedias.find((m) => m.id === id)?.kind === "image"),
                 has_video: mediaIds.some((id) => tousMedias.find((m) => m.id === id)?.kind === "video"),
                 ...(sommaire.length ? { qcm_source: sommaire } : {}),
@@ -491,6 +558,7 @@ export default function BuilderPage() {
                 "/api/ai/regenerer",
                 {
                   cible: "diaporama",
+                  provider: iaPour("diaporama"),
                   cours: outline.title,
                   module: job.mod.title,
                   lecon: job.les.title,
@@ -542,11 +610,15 @@ export default function BuilderPage() {
       faits.unshift(`${course.modules.length} modules, ${lecons.length} leçons rédigées`);
 
       // ── Étape 5 — illustrations, là où l'IA en a demandé ────────────────
-      const images = await illustrer(course, (a) => {
-        verifierArret();
-        majPhase("images", { etat: "encours", fait: a.done, total: Math.max(1, a.total) });
-        setAction(a.label);
-      });
+      const images = await illustrer(
+        course,
+        (a) => {
+          verifierArret();
+          majPhase("images", { etat: "encours", fait: a.done, total: Math.max(1, a.total) });
+          setAction(a.label);
+        },
+        iaPour("images")
+      );
       if (images.demandees === 0 || (images.sansCle && images.produites === 0)) sauter("images");
       else finir("images");
       if (images.produites) {
@@ -905,6 +977,55 @@ export default function BuilderPage() {
             Les illustrations et les démonstrations vidéo ne sont ajoutées que là où
             elles servent la leçon — l&apos;IA en juge, leçon par leçon.
           </p>
+        </CardContent>
+      </Card>
+
+      {/* 5 · Quelle IA pour quelle étape */}
+      <Card className="glass border-0">
+        <CardHeader>
+          <CardTitle>5 · Quelle IA pour chaque étape</CardTitle>
+          <CardDescription>
+            Chaque étape peut passer par une IA différente, parmi vos clés. Si celle que vous
+            choisissez ne répond pas (crédits épuisés, quota atteint), la suivante prend le relais
+            et l&apos;écran de progression vous dit laquelle a travaillé.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {iaDisponibles.texte.length === 0 && iaDisponibles.image.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Aucune clé n&apos;est encore enregistrée. Ajoutez-en une dans Clés API pour choisir ici.
+            </p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {ETAPES_IA.filter((e) => e.id !== "diaporama" || avecDiaporama).map((etape) => {
+                const liste = iaDisponibles[etape.modalite];
+                const parDefaut = liste.find((i) => i.defaut) ?? liste[0];
+                return (
+                  <label key={etape.id} className="block space-y-1.5 rounded-lg border p-3">
+                    <span className="block text-sm font-medium">{etape.titre}</span>
+                    <span className="block text-xs text-muted-foreground">{etape.detail}</span>
+                    <select
+                      value={iaPour(etape.id) ?? ""}
+                      disabled={liste.length === 0}
+                      onChange={(e) => choisirIa(etape.id, e.target.value)}
+                      className="h-10 w-full min-w-0 rounded-md border border-input bg-transparent px-2 text-sm disabled:opacity-60"
+                    >
+                      <option value="">
+                        {liste.length === 0
+                          ? "Aucune clé pour cette étape"
+                          : `Automatique — ${parDefaut.label}`}
+                      </option>
+                      {liste.map((ia) => (
+                        <option key={ia.provider} value={ia.provider}>
+                          {ia.label} — {ia.model}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                );
+              })}
+            </div>
+          )}
         </CardContent>
       </Card>
 
