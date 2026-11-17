@@ -933,6 +933,18 @@ export function ZeroCommission() {
 
 // ── Avis ─────────────────────────────────────────────────────────────────
 
+/**
+ * Sur combien de colonnes ranger les avis.
+ *
+ * Trois de front tant que la dernière ligne n'est pas réduite à une seule
+ * fiche ; sinon deux. Quatre avis donnent ainsi deux lignes de deux, et non
+ * trois fiches suivies d'une quatrième toute seule.
+ */
+function colonnesAvis(n: number): 1 | 2 | 3 {
+  if (n <= 2) return n <= 1 ? 1 : 2;
+  return n % 3 === 1 ? 2 : 3;
+}
+
 export function AvisFormateurs({ avis }: { avis: NonNullable<HomepageSettings["avis"]> }) {
   if (!avis.length) return null;
   return (
@@ -943,7 +955,7 @@ export function AvisFormateurs({ avis }: { avis: NonNullable<HomepageSettings["a
             <h2 className="drs-h2">Ils enseignent avec AI Darasa.</h2>
           </div>
         </Revele>
-        <div className="drs-avis">
+        <div className="drs-avis" data-colonnes={colonnesAvis(avis.length)}>
           {avis.map((a, i) => {
             const note = Math.max(1, Math.min(5, Math.round(a.note ?? 5)));
             return (
