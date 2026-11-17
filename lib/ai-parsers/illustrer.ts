@@ -1,5 +1,6 @@
 import type { AIGeneratedCourse } from "@/lib/types";
 import { rangerImage } from "@/lib/media-upload";
+import type { LangueFormation } from "@/lib/langue-formation";
 
 // ============================================================
 // Illustration d'un cours généré.
@@ -26,12 +27,18 @@ export interface Avancement {
 /** Une seule image à la fois : les fournisseurs facturent et limitent. */
 async function produire(
   prompt: string,
-  provider?: string
+  provider?: string,
+  langue?: LangueFormation
 ): Promise<{ image?: string; sansCle?: boolean }> {
   const res = await fetch("/api/ai/image", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt, format: "paysage", ...(provider ? { provider } : {}) }),
+    body: JSON.stringify({
+      prompt,
+      format: "paysage",
+      ...(provider ? { provider } : {}),
+      ...(langue ? { langue } : {}),
+    }),
   });
 
   // 424 : aucune clé d'images enregistrée. Inutile d'insister pour les
@@ -50,7 +57,9 @@ export async function illustrer(
   course: AIGeneratedCourse,
   onProgress?: (a: Avancement) => void,
   /** L'IA choisie par le formateur pour les images ; vide = le classement habituel. */
-  provider?: string
+  provider?: string,
+  /** Langue de la formation : celle des mots que les images affichent. */
+  langue?: LangueFormation
 ): Promise<{ demandees: number; produites: number; sansCle: boolean }> {
   const aFaire: { prompt: string; nom: string; poser: (url: string) => void }[] = [];
 
@@ -107,7 +116,7 @@ export async function illustrer(
     });
 
     try {
-      const { image, sansCle } = await produire(tache.prompt, provider);
+      const { image, sansCle } = await produire(tache.prompt, provider, langue);
       // Aucune clé d'images : la passe s'arrête là. Le cours sortira sans
       // illustration, et l'appelant le dit au formateur — il n'y a plus de
       // service gratuit derrière, voir lib/course-store.ts.
@@ -148,7 +157,9 @@ export async function illustrer(
 /** Rend le nombre de vidéos retrouvées, et dit si une clé manquait. */
 export async function trouverVideos(
   course: AIGeneratedCourse,
-  onProgress?: (a: Avancement) => void
+  onProgress?: (a: Avancement) => void,
+  /** Langue de la formation : une démonstration se cherche dans cette langue. */
+  langue?: LangueFormation
 ): Promise<{ trouvees: number; demandees: number; sansCle: boolean }> {
   const aFaire = course.modules
     .flatMap((m) => m.lessons)
@@ -167,7 +178,7 @@ export async function trouverVideos(
       const res = await fetch("/api/ai/video-recherche", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ requete: lecon.video_search }),
+        body: JSON.stringify({ requete: lecon.video_search, ...(langue ? { langue } : {}) }),
       });
       // Pas de clé : inutile de reposer la question aux leçons suivantes.
       if (res.status === 424) return { trouvees, demandees: aFaire.length, sansCle: true };

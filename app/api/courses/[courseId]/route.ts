@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
+import { effacerEnvois } from "@/lib/db/exercices";
 import { AuthError, audit, getCurrentUser, requireUser } from "@/lib/auth";
 import type { Course } from "@/lib/types";
 import { accesAuCours, ligneVersCours } from "@/lib/db/acces-cours";
@@ -169,6 +170,7 @@ export async function PUT(
           badge_color: course.badge_color ?? null,
           theme: course.theme ?? null,
           voice: course.voice ?? null,
+          lang: course.lang ?? null,
           price: course.price ?? null,
           currency: course.currency ?? null,
         },
@@ -220,6 +222,9 @@ export async function DELETE(
     const candidats = idsMediaDans(existing.contentJson, existing.coverImage);
 
     await db.delete(schema.courses).where(eq(schema.courses.id, params.courseId));
+    // Les réponses aux exercices de cette formation n'ont plus de leçon à
+    // laquelle se rattacher.
+    await effacerEnvois(db, { courseId: params.courseId });
 
     // Puis le ménage, une fois la formation partie — sinon ses propres
     // fichiers se protégeraient eux-mêmes. Ceux qu'une autre formation, un

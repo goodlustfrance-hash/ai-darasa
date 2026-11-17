@@ -4,6 +4,8 @@ import { exigerAccesGeneration, TropDAppels } from "@/lib/ai-parsers/garde-gener
 import { AuthError } from "@/lib/auth";
 import { normaliserSquelette } from "@/lib/normaliser-squelette";
 import { corpsDErreur, lireEviter, reponseLongue } from "@/lib/ai-parsers/reponse-longue";
+import { langueValide, nomLangue, regleDeLangue } from "@/lib/langue-formation";
+import type { LangueFormation } from "@/lib/langue-formation";
 
 // Runtime Node (et non Edge) : la clé Gemini peut vivre chiffrée en base,
 // or mysql2 et node:crypto n'existent pas en Edge. Sans cet accès, un
@@ -27,11 +29,12 @@ export interface CourseOutline {
 function buildOutlinePrompt(
   source: string,
   instructions?: string,
-  media?: { id: string; kind: string; label: string }[]
+  media?: { id: string; kind: string; label: string }[],
+  langue: LangueFormation = "fr"
 ): string {
   const parts: string[] = [
     `Tu es un ingénieur pédagogique expert. À partir du contenu source, produis UNIQUEMENT
-le SQUELETTE d'un cours e-learning professionnel EN FRANÇAIS. Ne rédige PAS le contenu des leçons.
+le SQUELETTE d'un cours e-learning professionnel EN ${nomLangue(langue).toUpperCase()}. Ne rédige PAS le contenu des leçons.
 
 Réponds UNIQUEMENT avec un objet JSON valide (sans backticks, sans markdown) :
 {
@@ -48,7 +51,8 @@ Règles :
 - 3 à 5 modules, 2 à 3 leçons par module.
 - Progression pédagogique logique : du général au spécifique.
 - Titres de leçons précis et descriptifs (pas de "Leçon 1").
-- cover_image_prompt EN ANGLAIS ; tout le reste en FRANÇAIS.
+- cover_image_prompt EN ANGLAIS, pour une image SANS texte ; tout le reste en ${nomLangue(langue).toUpperCase()}.
+${regleDeLangue(langue)}
 - Reste fidèle au contenu source : c'est le document du formateur, il fait autorité sur tes connaissances générales.
 - Le découpage doit ÉPOUSER le support : un module par grande partie du document, une leçon par notion qui mérite d'être développée. Ne réorganise pas le sujet selon un plan générique.`,
   ];
@@ -110,7 +114,7 @@ export async function POST(req: Request) {
       const outline = await generateCourseJson<CourseOutline>({
         orgId,
         model,
-        prompt: buildOutlinePrompt(source, instructions, media),
+        prompt: buildOutlinePrompt(source, instructions, media, langueValide(body.langue)),
         // Un squelette — titres, objectifs, modules et leçons — tient largement
         // dans 4 000 jetons. Le plafond réel est relevé pour les modèles qui
         // réfléchissent avant d'écrire : voir gemini-edge.ts.

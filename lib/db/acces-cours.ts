@@ -33,6 +33,7 @@ export function ligneVersCours(row: LigneCours): Course {
     badge_color: (content.badge_color as string) ?? undefined,
     theme: (content.theme as Course["theme"]) ?? undefined,
     voice: (content.voice as Course["voice"]) ?? undefined,
+    lang: (content.lang as Course["lang"]) ?? undefined,
     price: (content.price as number) ?? undefined,
     currency: (content.currency as string) ?? undefined,
     is_published: row.isPublished,

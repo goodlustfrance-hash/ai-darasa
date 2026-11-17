@@ -54,6 +54,7 @@ import {
   type QcmSource,
 } from "@/lib/qcm-source";
 import { VOICE_LANGS, voicesForLang, voixParDefaut, type VoiceLang } from "@/lib/voices";
+import { LANGUES_FORMATION, type LangueFormation } from "@/lib/langue-formation";
 import { createCourse } from "@/lib/course-service";
 import type { AIGeneratedCourse, Organization, UserMedia } from "@/lib/types";
 
@@ -164,6 +165,12 @@ export default function BuilderPage() {
   const [avecDiaporama, setAvecDiaporama] = React.useState(true);
   const [avecVoix, setAvecVoix] = React.useState(true);
   const [langueVoix, setLangueVoix] = React.useState<VoiceLang>("fr");
+  /**
+   * Langue de la formation : celle du texte, des quiz, de la voix proposée et
+   * des mots que les illustrations affichent. Elle n'existait pas — tout était
+   * rédigé en français, et les infographies sortaient en anglais.
+   */
+  const [langue, setLangue] = React.useState<LangueFormation>("fr");
   const [voixId, setVoixId] = React.useState(voixParDefaut("fr"));
   /** Ce que la dernière génération n'a pas pu produire, dit sans détour. */
   const [bilan, setBilan] = React.useState<string[]>([]);
@@ -470,6 +477,7 @@ export default function BuilderPage() {
           kind: "text",
           text: combined,
           instructions,
+          langue,
           media: construireManifeste(tousMedias),
           provider: iaPour("plan"),
           // Aucun `org_id` ni `api_key` : le portefeuille de clés vient de la
@@ -531,6 +539,7 @@ export default function BuilderPage() {
                 source: extraitPertinent(combined, sujet, 15_000),
                 // La consigne du formateur suit jusqu'au rédacteur.
                 instructions,
+                langue,
                 provider: iaPour("lecons"),
                 has_image: mediaIds.some((id) => tousMedias.find((m) => m.id === id)?.kind === "image"),
                 has_video: mediaIds.some((id) => tousMedias.find((m) => m.id === id)?.kind === "video"),
@@ -558,6 +567,7 @@ export default function BuilderPage() {
                 "/api/ai/regenerer",
                 {
                   cible: "diaporama",
+                  langue,
                   provider: iaPour("diaporama"),
                   cours: outline.title,
                   module: job.mod.title,
@@ -617,7 +627,8 @@ export default function BuilderPage() {
           majPhase("images", { etat: "encours", fait: a.done, total: Math.max(1, a.total) });
           setAction(a.label);
         },
-        iaPour("images")
+        iaPour("images"),
+        langue
       );
       if (images.demandees === 0 || (images.sansCle && images.produites === 0)) sauter("images");
       else finir("images");
@@ -634,11 +645,15 @@ export default function BuilderPage() {
       }
 
       // ── Étape 6 — les démonstrations filmées ────────────────────────────
-      const videos = await trouverVideos(course, (a) => {
-        verifierArret();
-        majPhase("videos", { etat: "encours", fait: a.done, total: Math.max(1, a.total) });
-        setAction(a.label);
-      });
+      const videos = await trouverVideos(
+        course,
+        (a) => {
+          verifierArret();
+          majPhase("videos", { etat: "encours", fait: a.done, total: Math.max(1, a.total) });
+          setAction(a.label);
+        },
+        langue
+      );
       if (videos.demandees === 0 || (videos.sansCle && videos.trouvees === 0)) sauter("videos");
       else finir("videos");
       if (videos.trouvees) {
@@ -692,6 +707,7 @@ export default function BuilderPage() {
       // Les médias du formateur sont réinjectés ici (URLs réelles)
       const draft = aiCourseToEntity(result, orgId, media, {
         voix: avecVoix ? { lang: langueVoix, voice_id: voixId } : null,
+        langue,
       });
       // createCourse renvoie le cours enregistré, avec son identifiant définitif
       const saved = await createCourse(draft, orgId);
@@ -928,6 +944,34 @@ export default function BuilderPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-secondary/30 p-3">
+            <label htmlFor="langue-formation" className="text-sm font-medium">
+              Langue de la formation
+            </label>
+            <select
+              id="langue-formation"
+              value={langue}
+              onChange={(e) => {
+                const l = e.target.value as LangueFormation;
+                setLangue(l);
+                // La voix suit : une leçon espagnole lue par une voix
+                // française ne s'écoute pas.
+                setLangueVoix(l);
+                setVoixId(voixParDefaut(l));
+              }}
+              className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+            >
+              {LANGUES_FORMATION.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+            <p className="w-full text-xs text-muted-foreground">
+              Le texte, les quiz et les exercices sont rédigés dans cette langue, et les
+              illustrations y écrivent leurs titres et leurs étiquettes.
+            </p>
+          </div>
           <ChoixProduction
             coche={avecDiaporama}
             onChange={setAvecDiaporama}

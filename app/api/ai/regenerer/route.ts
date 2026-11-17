@@ -4,6 +4,7 @@ import { AuthError } from "@/lib/auth";
 import { enTexte } from "@/lib/normaliser-blocs";
 import { assainirDiaporama, type DiapoIA } from "@/lib/diaporama";
 import { corpsDErreur, lireEviter, reponseLongue } from "@/lib/ai-parsers/reponse-longue";
+import { langueValide, nomLangue, regleDeLangue } from "@/lib/langue-formation";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -117,8 +118,9 @@ export async function POST(req: Request) {
     }
 
     const def = CIBLES[cible];
+    const langue = langueValide(body.langue);
 
-    const prompt = `Tu es un ingénieur pédagogique expert. Tu refais UNE PARTIE d'une leçon existante, EN FRANÇAIS.
+    const prompt = `Tu es un ingénieur pédagogique expert. Tu refais UNE PARTIE d'une leçon existante, EN ${nomLangue(langue).toUpperCase()}.
 
 Contexte — Cours : "${contexte.cours}"
 Module : "${contexte.module}"
@@ -135,6 +137,7 @@ Règles :
 - Reste STRICTEMENT dans le sujet de cette leçon.
 - N'invente aucune donnée chiffrée absente de la matière fournie.
 - Aucun HTML : le balisage léger suffit (## titres, **gras**, listes « - », tableaux Markdown, liens [libellé](adresse)).
+${regleDeLangue(langue)}
 ${
   consigne
     ? `

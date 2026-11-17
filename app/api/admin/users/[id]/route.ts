@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
+import { effacerEnvois } from "@/lib/db/exercices";
 import { AuthError, audit, requireSuperAdmin, requireUser } from "@/lib/auth";
 import { messageQuotaAdmins, quotaAdmins } from "@/lib/quota-formations";
 
@@ -149,6 +150,7 @@ export async function DELETE(
     // cours créés, journal d'audit — perdent seulement leur lien.
     await db.delete(schema.enrollments).where(eq(schema.enrollments.userId, params.id));
     await db.delete(schema.certificates).where(eq(schema.certificates.userId, params.id));
+    await effacerEnvois(db, { userId: params.id });
     await db.delete(schema.sessions).where(eq(schema.sessions.userId, params.id));
     await db.update(schema.auditLog).set({ actorId: null }).where(eq(schema.auditLog.actorId, params.id));
     await db.update(schema.courses).set({ createdBy: null }).where(eq(schema.courses.createdBy, params.id));

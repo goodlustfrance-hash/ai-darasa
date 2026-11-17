@@ -4,6 +4,7 @@ import {
   BookMarked,
   BookOpen,
   Building2,
+  ClipboardCheck,
   CreditCard,
   FileText,
   Globe,
@@ -55,6 +56,7 @@ export const NAV: Record<NavSection, { title: string; items: NavItem[] }> = {
       { href: "/admin-super/emails", label: "Journal des emails", icon: Mail },
       // Accès total : le Super Admin dispose aussi de tous les outils PRO
       { href: "/admin-pro/builder", label: "Créer un cours", icon: Wand2 },
+      { href: "/admin-pro/exercices", label: "Exercices à corriger", icon: ClipboardCheck },
       { href: "/admin-pro/branding", label: "Marque blanche", icon: Palette },
       { href: "/admin-pro/analytics", label: "Analytics", icon: BarChart3 },
       { href: "/admin-pro/export", label: "Export & Embed", icon: Globe },
@@ -68,6 +70,7 @@ export const NAV: Record<NavSection, { title: string; items: NavItem[] }> = {
       { href: "/admin-pro/approvals", label: "Validations", icon: UserCheck },
       { href: "/admin-pro/builder", label: "Course Builder", icon: Wand2 },
       { href: "/admin-pro/students", label: "Mes étudiants", icon: Users },
+      { href: "/admin-pro/exercices", label: "Exercices à corriger", icon: ClipboardCheck },
       { href: "/admin-pro/branding", label: "Marque blanche", icon: Palette },
       { href: "/admin-pro/analytics", label: "Analytics", icon: BarChart3 },
       { href: "/admin-pro/api-keys", label: "Mes clés API", icon: Key },

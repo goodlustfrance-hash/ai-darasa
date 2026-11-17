@@ -43,6 +43,12 @@ const HORS_CHAMP = [
   /^lib[\\/]db[\\/]schema/,
   /^lib[\\/]voices\.ts$/,
   /^lib[\\/]certificate\.ts$/,
+  // Consignes aux modèles et intitulés écrits DANS la formation, dans sa
+  // langue : ils ne font pas partie de l'interface.
+  /^lib[\\/]langue-formation\.ts$/,
+  // Titres d'exercice reconnus, dans toutes les langues : des clés de
+  // comparaison, jamais affichées.
+  /^lib[\\/]exercices\.ts$/,
 ];
 
 // ── Est-ce une phrase destinée à un lecteur ? ────────────────────────────

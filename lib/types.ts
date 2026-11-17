@@ -2,6 +2,7 @@
 // AI Darasa — Modèle de données (aligné sur lib/db/schema.ts)
 // ============================================================
 
+import type { LangueFormation } from "./langue-formation";
 import type { VoiceLang } from "./voices";
 
 export type UserRole = "SUPER_ADMIN" | "PRO_ADMIN" | "STUDENT";
@@ -73,6 +74,16 @@ export interface TextBlock extends BaseBlock {
   content: string;
   /** Version HTML enrichie (stylage mot par mot). Prime sur `content` si présente. */
   html?: string;
+  /**
+   * Ce texte est un EXERCICE : l'apprenant écrit sa réponse dessous et
+   * l'envoie au formateur, qui la corrige.
+   *
+   * Un champ du bloc texte et non un nouveau type de bloc : un exercice reste
+   * un texte, que les exports et la voix off savent déjà rendre. Absent sur
+   * les formations d'avant — un texte placé sous un titre « Exercice
+   * pratique » est alors reconnu comme tel, voir lib/exercices.ts.
+   */
+  exercice?: boolean;
 }
 
 export interface HeadingBlock extends BaseBlock {
@@ -431,6 +442,12 @@ export interface Course {
   cover_image?: string;
   theme?: CourseTheme;
   voice?: CourseVoiceSettings;
+  /**
+   * Langue dans laquelle la formation est rédigée. Les illustrations
+   * produites par l'IA écrivent leurs titres et leurs étiquettes dans cette
+   * langue. Absente sur les formations d'avant : voir `langueDuCours`.
+   */
+  lang?: LangueFormation;
   price?: number;
   currency?: string;
   /** Niveau attendu de l'apprenant. Absent = non précisé. */

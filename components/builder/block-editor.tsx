@@ -29,6 +29,7 @@ import {
   Italic,
   MonitorPlay,
   Palette,
+  PenLine,
   Plus,
   Trash2,
   Type,
@@ -57,6 +58,7 @@ import {
   type ResultatIA,
 } from "@/components/builder/regenerer-ia";
 import { contientBalisage, versHtml, versTextePlat } from "@/lib/texte-riche";
+import { estExercice } from "@/lib/exercices";
 import { FONTS, FONT_CATEGORIES } from "@/lib/fonts";
 import { blockMarginStyle, blockStyleToCss } from "@/lib/block-style";
 import { MAX_UPLOAD_BYTES, uploadFile, type UploadedFile } from "@/lib/media-upload";
@@ -266,6 +268,7 @@ export function BlockEditor({
               block={block}
               contexte={contexte}
               voix={voix}
+              exercice={block.type === "text" ? estExercice(blocks, i) : undefined}
               onUpdate={(patch) => updateBlock(block.id, patch)}
               onRemove={() => removeBlock(block.id)}
             />
@@ -350,12 +353,19 @@ function EditableBlock({
   block,
   contexte,
   voix,
+  exercice,
   onUpdate,
   onRemove,
 }: {
   block: LessonBlock;
   contexte?: ContexteIA;
   voix?: CourseVoiceSettings;
+  /**
+   * Ce texte attend-il une réponse de l'apprenant ? Absent pour les blocs qui
+   * ne sont pas du texte. Calculé par l'appelant : un texte placé sous un
+   * titre « Exercice pratique » en est un sans que rien ne soit coché.
+   */
+  exercice?: boolean;
   onUpdate: (patch: Partial<LessonBlock>) => void;
   onRemove: () => void;
 }) {
@@ -505,6 +515,30 @@ function EditableBlock({
         )}
 
         <div className="ml-auto flex items-center gap-1">
+          {exercice !== undefined && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-pressed={exercice}
+              className={cn(
+                "h-7 gap-1.5 px-2 text-xs",
+                exercice
+                  ? "bg-primary/10 text-primary hover:bg-primary/15"
+                  : "text-muted-foreground"
+              )}
+              // Le choix est ÉCRIT dans les deux sens : décocher un exercice
+              // reconnu à son titre doit tenir, et pas seulement cocher.
+              onClick={() => onUpdate({ exercice: !exercice } as Partial<LessonBlock>)}
+              title={
+                exercice
+                  ? "Exercice : l'apprenant écrit sa réponse sous ce texte et vous l'envoie. Cliquez pour en refaire un texte ordinaire."
+                  : "Faire de ce texte un exercice : l'apprenant écrira sa réponse dessous et vous l'enverra pour correction."
+              }
+            >
+              <PenLine className="h-3.5 w-3.5" />
+              {exercice ? "Exercice ON" : "Exercice"}
+            </Button>
+          )}
           {canSpeak && (
             <Button
               variant="ghost"

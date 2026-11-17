@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
+import { effacerEnvois } from "@/lib/db/exercices";
 import { getCurrentUser, destroySession, verifyPassword } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -63,6 +64,9 @@ export async function POST(req: NextRequest) {
     // 3. Retirer ses inscriptions : elles ne concernent plus personne et
     //    faussaient les statistiques de progression du formateur.
     await db.delete(schema.enrollments).where(eq(schema.enrollments.userId, me.id));
+    // Ses réponses aux exercices sont des écrits personnels : elles partent
+    // avec le compte.
+    await effacerEnvois(db, { userId: me.id });
 
     // 4. Effacer le cookie de session
     await destroySession();

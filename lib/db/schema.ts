@@ -369,6 +369,44 @@ export const platformSettings = mysqlTable(
   }
 );
 
+// ---------- Réponses aux exercices pratiques ----------
+//
+// Une ligne par ENVOI, jamais écrasée après correction : quand le formateur
+// demande une reprise, l'apprenant rend une nouvelle version (tentative 2), et
+// la première reste lisible avec sa correction. Tant que personne ne l'a lue,
+// en revanche, l'apprenant corrige sa réponse sur place.
+//
+// La consigne et le titre de la leçon sont recopiés à l'envoi : le formateur
+// doit lire ce à quoi l'apprenant a répondu, même si la leçon a été réécrite
+// depuis.
+
+export const exerciseSubmissions = mysqlTable(
+  "exercise_submissions",
+  {
+    id:          id(),
+    orgId:       fk("org_id").notNull(),
+    courseId:    fk("course_id").notNull(),
+    // Identifiants internes au contenu du cours, pas des clés de table.
+    lessonId:    varchar("lesson_id", { length: 80 }).notNull(),
+    blockId:     varchar("block_id", { length: 80 }).notNull(),
+    userId:      fk("user_id").notNull(),
+    attempt:     int("attempt").notNull().default(1),
+    lessonTitle: text("lesson_title").notNull(),
+    prompt:      longtext("prompt").notNull(),
+    answer:      longtext("answer").notNull(),
+    status:      mysqlEnum("status", ["SUBMITTED", "VALIDATED", "TO_REVISE"]).notNull().default("SUBMITTED"),
+    feedback:    longtext("feedback"),
+    reviewedBy:  fk("reviewed_by"),
+    reviewedAt:  timestamp("reviewed_at"),
+    createdAt:   timestamp("created_at").notNull().defaultNow(),
+    updatedAt:   timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => ({
+    orgIdx:  index("exercise_submissions_org_idx").on(t.orgId, t.status),
+    userIdx: index("exercise_submissions_user_idx").on(t.userId, t.courseId),
+  })
+);
+
 export type DbUser             = typeof users.$inferSelect;
 export type DbOrganization     = typeof organizations.$inferSelect;
 export type DbCourse           = typeof courses.$inferSelect;

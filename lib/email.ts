@@ -804,3 +804,121 @@ export async function emailVerificationAdresse(opts: {
   });
   await send(opts.to, "Confirmez votre adresse email — AI Darasa", html);
 }
+
+// ─── Exercices pratiques ──────────────────────────────────────────────────────
+
+/** Un texte long, ramené à un extrait qui tient dans un courriel. */
+function extrait(texte: string, max = 600) {
+  const t = texte.trim();
+  return t.length > max ? `${t.slice(0, max).trimEnd()}…` : t;
+}
+
+/** Texte saisi par quelqu'un : échappé, sauts de ligne conservés. */
+function paragraphe(texte: string) {
+  return esc(texte).replace(/\n/g, "<br>");
+}
+
+/**
+ * Envoyé aux formateurs quand un apprenant rend un exercice.
+ *
+ * Sans lui, la réponse attendrait dans « Exercices à corriger » que quelqu'un
+ * pense à ouvrir l'écran — et l'apprenant, de son côté, attendrait un retour
+ * dont personne ne sait qu'il est dû.
+ */
+export async function emailExerciceRendu(opts: {
+  to: string[];
+  studentName: string;
+  courseTitle: string;
+  lessonTitle: string;
+  answer: string;
+  attempt: number;
+}) {
+  if (!opts.to.length) return;
+  const subject = `📝 Exercice à corriger — ${opts.studentName}`;
+
+  const body = `
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
+      <strong>${esc(opts.studentName)}</strong> vient de vous envoyer sa réponse à un exercice${
+        opts.attempt > 1 ? `, après la reprise que vous aviez demandée (version ${opts.attempt})` : ""
+      }.
+    </p>
+
+    <table cellpadding="0" cellspacing="0" style="margin:0 0 20px;">
+      ${row("Formation", opts.courseTitle)}
+      ${row("Leçon", opts.lessonTitle)}
+    </table>
+
+    <div style="background:#f8fafc;border-left:4px solid #1466cc;border-radius:0 8px 8px 0;padding:16px 20px;margin:0 0 24px;">
+      <p style="margin:0 0 6px;color:#64748b;font-size:12px;font-weight:700;">Sa réponse</p>
+      <p style="margin:0;color:#0f1f3d;font-size:14px;line-height:1.6;">${paragraphe(extrait(opts.answer))}</p>
+    </div>
+
+    <p style="color:#6b7280;font-size:13px;line-height:1.6;margin:0;">
+      Vous pouvez la valider ou demander une reprise, avec votre correction : l'apprenant la reçoit aussitôt.
+    </p>`;
+
+  const html = tpl("Un exercice attend votre correction", body, {
+    label: "Corriger l'exercice →",
+    href: lienConnexion("/admin-pro/exercices"),
+  });
+
+  await send(opts.to, subject, html);
+}
+
+/** Envoyé à l'apprenant quand son formateur a corrigé sa réponse. */
+export async function emailExerciceCorrige(opts: {
+  to: string;
+  name: string;
+  courseId: string;
+  courseTitle: string;
+  lessonTitle: string;
+  valide: boolean;
+  feedback: string;
+}) {
+  const subject = opts.valide
+    ? `✅ Exercice validé — ${opts.courseTitle}`
+    : `✏️ Exercice à reprendre — ${opts.courseTitle}`;
+
+  const couleurs = opts.valide
+    ? { fond: "#f0fdf4", bord: "#22c55e", titre: "#15803d", texte: "#166534" }
+    : { fond: "#fffbeb", bord: "#f59e0b", titre: "#b45309", texte: "#92400e" };
+
+  const body = `
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
+      Bonjour <strong>${esc(opts.name)}</strong>,
+    </p>
+
+    <div style="background:${couleurs.fond};border-left:4px solid ${couleurs.bord};border-radius:0 8px 8px 0;padding:16px 20px;margin:0 0 20px;">
+      <p style="margin:0;color:${couleurs.titre};font-size:14px;font-weight:700;">
+        ${opts.valide ? "Votre formateur a validé votre réponse" : "Votre formateur vous demande de reprendre votre réponse"}
+      </p>
+      <p style="margin:6px 0 0;color:${couleurs.texte};font-size:13px;line-height:1.6;">
+        Exercice de la leçon <strong>${esc(opts.lessonTitle)}</strong>, formation
+        <strong>${esc(opts.courseTitle)}</strong>.
+      </p>
+    </div>
+
+    ${
+      opts.feedback.trim()
+        ? `<div style="background:#f8fafc;border-radius:8px;padding:16px 20px;margin:0 0 24px;">
+      <p style="margin:0 0 6px;color:#64748b;font-size:12px;font-weight:700;">Sa correction</p>
+      <p style="margin:0;color:#0f1f3d;font-size:14px;line-height:1.6;">${paragraphe(extrait(opts.feedback, 1500))}</p>
+    </div>`
+        : ""
+    }
+
+    <p style="color:#6b7280;font-size:13px;line-height:1.6;margin:0;">
+      ${
+        opts.valide
+          ? "Vous retrouvez votre réponse et sa correction sous l'exercice, dans la leçon."
+          : "Ouvrez la leçon : vous pouvez envoyer une nouvelle version sous l'exercice."
+      }
+    </p>`;
+
+  const html = tpl(opts.valide ? "Exercice validé" : "Exercice à reprendre", body, {
+    label: opts.valide ? "Voir la correction →" : "Reprendre l'exercice →",
+    href: lienConnexion(`/student/player/${opts.courseId}`),
+  });
+
+  await send(opts.to, subject, html);
+}

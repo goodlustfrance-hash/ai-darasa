@@ -102,12 +102,14 @@
   "5 modules de 3 leçons chacun",
   "7 jours",
   "À configurer",
+  "À corriger",
   "à l'issue de la formation",
   "À la fin du parcours, le certificat PDF est délivré à votre nom et à vos couleurs. Vous suivez la progression de chacun, leçon par leçon.",
   "À la racine du projet, copiez",
   "À propos",
   "À propos de AI Darasa",
   "À qui s’adresse AI Darasa ?",
+  "À reprendre",
   "À valider",
   "à venir",
   "à vie",
@@ -241,12 +243,14 @@
   "Aperçu de la fiche",
   "Aperçu de la formation",
   "Aperçu en direct",
+  "Aperçu formateur",
   "Aperçu public",
   "Apparence du cours",
   "Appel à l'action final",
   "Appliquer ce dégradé",
   "Appliquer les notions via des exercices pratiques",
   "Apprenant",
+  "Apprenant de démonstration",
   "Approuvé ✓",
   "Approuver",
   "Ardoise",
@@ -306,6 +310,8 @@
   "Aucune organisation enregistrée.",
   "Aucune organisation ne correspond à ce code.",
   "Aucune phrase à traduire.",
+  "Aucune réponse n'attend votre correction.",
+  "Aucune réponse pour le moment.",
   "Aucune vidéo convenable n'a été trouvée pour cette recherche. Reformulez le titre, ou collez un lien.",
   "Augmenter le retrait",
   "Aurore",
@@ -416,6 +422,7 @@
   "Ce que vous déposez et ce que vous obtenez",
   "Ce que vous vendez vous revient.",
   "Ce que vous voyez n'est qu'un aperçu.",
+  "Ce qui est juste, ce qui manque, ce qu'il faut revoir. L'apprenant lira ce texte sous sa réponse.",
   "Ce qui reste à votre main :",
   "Centré",
   "Centrer",
@@ -433,6 +440,7 @@
   "Ces formations payantes attendent",
   "Cet abonnement a déjà été créé dans Stripe. Utilisez le portail de facturation pour régulariser le paiement.",
   "Cet écran est réservé aux formateurs.",
+  "Cet exercice n'existe plus dans la leçon. Rechargez la page.",
   "Cet organisme doit terminer sa configuration Stripe pour recevoir les reversements.",
   "Cet organisme n'a pas encore activé le paiement en ligne.",
   "Cet utilisateur n'appartient pas à votre organisation.",
@@ -455,6 +463,7 @@
   "Cette organisation n'est pas encore active.",
   "Cette page est faite pour être intégrée à un site",
   "Cette question vient de votre support, qui n'indiquait pas la réponse : l'IA l'a déduite.",
+  "Champ de réponse, tel que le voit l'apprenant",
   "Champs obligatoires manquants.",
   "Changer de formule",
   "Changer de mot de passe",
@@ -472,6 +481,7 @@
   "Chargement des cours…",
   "Chargement des demandes…",
   "Chargement des formations…",
+  "Chargement des réponses…",
   "Chargement du cours…",
   "Chargement impossible.",
   "Chargement…",
@@ -596,9 +606,11 @@
   "Copiez n'importe quelle URL : site web, carte, formulaire, vidéo, outil…",
   "Corail",
   "Correcte",
+  "Correction de votre formateur",
   "Correction et explication immédiates",
   "Corrigé",
   "Corrigé attendu",
+  "Corrigés",
   "Coucher de soleil",
   "Couleur",
   "Couleur accent",
@@ -678,6 +690,7 @@
   "Date de fin",
   "Début",
   "Débutant",
+  "Décision manquante.",
   "Déconnexion",
   "Découverte du sujet",
   "Découvrez d'autres formations et demandez votre inscription.",
@@ -713,6 +726,7 @@
   "Demande envoyée avec votre règlement. L'accès s'ouvre dès que le paiement est constaté.",
   "Demande impossible.",
   "Demander l'accès",
+  "Demander une reprise",
   "Demandes d'accès à une formation",
   "Demandes de comptes administrateurs",
   "Demandes de comptes étudiants",
@@ -724,6 +738,7 @@
   "Depuis votre compte PayPal.",
   "Dernière mise à jour :",
   "Des formations publiées sur AI Darasa par leurs organismes. Ouvrez-en une : c'est ce que verront vos apprenants.",
+  "Dès qu'un apprenant répond à un exercice pratique d'une de vos formations, sa réponse arrive ici et vous êtes prévenu par courriel.",
   "Dès qu'une clé est enregistrée ici, votre organisation génère exclusivement avec les siennes : celles de la plateforme ne prennent pas le relais.",
   "Des questions à choix multiples closent chaque leçon. Si vos supports contiennent déjà des QCM, ils sont repris tels quels, à leur place dans le cours.",
   "des questions plus difficiles, sur les cas limites",
@@ -779,6 +794,8 @@
   "Échec.",
   "Écouter",
   "Écouter cette voix",
+  "Écrivez votre réponse",
+  "Écrivez votre réponse avant de l'envoyer.",
   "Edge-TTS (14 voix neurales)",
   "Éditer",
   "Éditeur",
@@ -808,6 +825,7 @@
   "Emplacement à compléter.",
   "En accédant à la plateforme AI Darasa, vous acceptez d'être lié par les présentes conditions d'utilisation. Si vous n'acceptez pas ces conditions, veuillez ne pas utiliser nos services.",
   "En attente",
+  "En attente de correction",
   "En attente de validation",
   "en cours",
   "En cours",
@@ -840,6 +858,7 @@
   "Envoi…",
   "Envoie un message de test à votre adresse, par le chemin exact qu'empruntent les notifications de validation.",
   "Envois",
+  "Envoyer à mon formateur",
   "Envoyer le message",
   "Envoyer ma demande",
   "Envoyer un test",
@@ -897,7 +916,11 @@
   "ex. un agent de piste guide un avion vers son poste avec des bâtons lumineux, vue large, de jour",
   "Exact. Tant que ces feux clignotent, les moteurs peuvent tourner : on n'approche pas. C'est ce que vivront vos apprenants.",
   "Exemples :",
-  "Exercice pratique",
+  "Exercice",
+  "Exercice : l'apprenant écrit sa réponse sous ce texte et vous l'envoie. Cliquez pour en refaire un texte ordinaire.",
+  "Exercice manquant.",
+  "Exercice ON",
+  "Exercices à corriger",
   "Expert",
   "Expiré",
   "Explication de la bonne réponse",
@@ -911,6 +934,7 @@
   "Facturation mensuelle",
   "Facturé une fois par an",
   "Facturée à",
+  "Faire de ce texte un exercice : l'apprenant écrira sa réponse dessous et vous l'enverra pour correction.",
   "Fantaisie",
   "Félicitations !",
   "Félicitations ! 🎉",
@@ -928,6 +952,7 @@
   "Fichier vide.",
   "Fichier vidéo",
   "Fichiers orphelins",
+  "Filtrer les réponses",
   "Fin",
   "Finance",
   "FlexClip",
@@ -952,7 +977,9 @@
   "Formation intégrée",
   "Formation introuvable",
   "Formation introuvable ou non publiée.",
+  "Formation introuvable.",
   "Formation manquante.",
+  "Formation supprimée",
   "Formation sur mesure",
   "Formation terminée",
   "Formations",
@@ -1072,6 +1099,7 @@
   "Impossible de charger les cours.",
   "Impossible de charger les étudiants.",
   "Impossible de charger les organisations.",
+  "Impossible de charger les réponses.",
   "Impossible de créer le cours.",
   "Impossible de générer l'aperçu vocal (vérifiez la connexion réseau du serveur).",
   "Impossible de supprimer le cours.",
@@ -1079,6 +1107,7 @@
   "Indigo",
   "Indigo → Bleu",
   "Indiquer mon règlement",
+  "Indiquez à l'apprenant ce qu'il doit reprendre.",
   "Indiquez l'adresse de votre organisation.",
   "Indiquez le nom de votre organisation.",
   "Indiquez le pays de votre organisation.",
@@ -1147,6 +1176,7 @@
   "La clé est valide mais « YouTube Data API v3 » n'est pas activée sur son projet Google Cloud (403).",
   "La connexion SMTP échoue depuis le serveur alors qu'elle peut réussir depuis un poste personnel : Hostinger refuse probablement les IP de Vercel. Un service d'envoi transactionnel (Resend, Brevo, SendGrid) règle ce cas.",
   "La consommation de vos fournisseurs d’IA et les frais Stripe restent distincts de l’abonnement.",
+  "La correction n'a pas pu être enregistrée.",
   "La génération vidéo demande une clé Runway, HeyGen, Replicate ou kie.ai dans Clés API.",
   "La licence à vie est-elle vraiment sans échéance ?",
   "La licence à vie n'est pas proposée actuellement.",
@@ -1163,6 +1193,7 @@
   "La rédaction des leçons",
   "La requête a été déclinée par les filtres de sûreté du modèle. Reformulez le contenu source.",
   "La suppression de votre compte est irréversible. Toutes vos données seront anonymisées.",
+  "La table des réponses aux exercices n'a pas pu être créée. Passez le fichier deploy/exercices.sql sur la base, puis réessayez.",
   "La table n'a pas pu être compactée : l'espace sera réutilisé sur place.",
   "La voix off et le diaporama suivent",
   "La voix off, déjà activée",
@@ -1170,6 +1201,7 @@
   "Laissez vide pour afficher l'adresse",
   "Lancer",
   "Langue",
+  "Langue de la formation",
   "Langue de la voix",
   "Langue non prise en charge.",
   "Langues",
@@ -1234,6 +1266,7 @@
   "Le Super Admin ne vous a pas accordé la publication des cours.",
   "Le témoignage, deux à trois phrases.",
   "Le texte, les exercices et les quiz sont toujours produits. Le reste se choisit ici — et tout reste modifiable ensuite, bloc par bloc.",
+  "Le texte, les quiz et les exercices sont rédigés dans cette langue, et les illustrations y écrivent leurs titres et leurs étiquettes.",
   "Le titre, la description et la transcription disponible seront analysés.",
   "Léa Fontaine",
   "leçon",
@@ -1273,12 +1306,14 @@
   "Les frais de traitement Stripe restent applicables.",
   "Les illustrations",
   "Les illustrations et les démonstrations vidéo ne sont ajoutées que là où elles servent la leçon — l'IA en juge, leçon par leçon.",
+  "Les images et infographies produites par l'IA écrivent leurs textes dans cette langue.",
   "Les mots de passe ne correspondent pas.",
   "Les outils de création restent fermés tant qu'aucune formule n'est active pour votre organisation.",
   "Les QCM de vos supports",
   "Les questions qu'on nous pose.",
   "Les quiz vérifient ce qui a été compris",
   "Les règles d'approche d'un avion",
+  "Les réponses de vos apprenants aux exercices pratiques. Validez-les ou demandez une reprise : ils reçoivent votre correction par courriel et la retrouvent dans la leçon.",
   "Les serveurs Gemini sont surchargés en ce moment — réessayez dans quelques secondes.",
   "Les trois panneaux « Trois étapes » sont dessinés : ils pèsent zéro octet et ne vieillissent pas. Déposez une image pour en remplacer un — utile le jour où vous aurez de vraies photos de formation à montrer.",
   "Libellé « annuel »",
@@ -1366,7 +1401,10 @@
   "Moderne",
   "Modification impossible.",
   "Modifier",
+  "Modifier ma correction",
+  "Modifier ma réponse",
   "Modifiez votre nom et votre adresse email.",
+  "Modifiez votre réponse",
   "Module",
   "Module 1 — Introduction",
   "Module 1 · Introduction",
@@ -1664,7 +1702,6 @@
   "Question",
   "Question…",
   "Questions",
-  "Questions de votre support",
   "Questions fréquemment posées",
   "Questions fréquentes",
   "Quitter le mode focus",
@@ -1732,14 +1769,18 @@
   "Replicate",
   "Replicate a échoué.",
   "Replicate n'a pas rendu d'image dans le temps imparti.",
+  "Répondez à l'exercice étape par étape. Votre formateur lira votre réponse et vous enverra sa correction.",
   "Réponse",
+  "Réponse envoyée. Votre formateur est prévenu : sa correction apparaîtra ici.",
   "Réponse illisible.",
+  "Réponse introuvable.",
   "Réponse vide de Gemini",
   "Réponse vide.",
   "Réponse…",
   "Réponses à vérifier signalées",
   "Reprendre",
   "Reprendre la lecture",
+  "Reprise demandée",
   "Requête de recherche manquante.",
   "Requête impossible",
   "réseau",
@@ -1800,6 +1841,7 @@
   "S'inscrire",
   "S'inscrire gratuitement",
   "Sa couleur",
+  "Sa réponse",
   "Sable",
   "Saisissez un titre",
   "Saisissez une nouvelle clé pour la remplacer",
@@ -1839,6 +1881,7 @@
   "Session expirée — reconnectez-vous.",
   "Sessions d'apprentissage par jour",
   "Seul un Super Admin peut valider un compte administrateur.",
+  "Seuls les apprenants envoient une réponse à un exercice.",
   "Seuls les étudiants peuvent demander l'accès à un cours.",
   "Shell / Bash",
   "Sheridan",
@@ -1992,6 +2035,7 @@
   "Titre, accroche et libellés des boutons.",
   "Titres de module",
   "tourne.",
+  "Tous",
   "Tous les abonnements",
   "Tous les cours de la plateforme",
   "Tous les organismes",
@@ -2012,6 +2056,7 @@
   "Transparent",
   "Trebuchet",
   "Trop d'échecs depuis cette adresse. Réessayez dans quelques minutes.",
+  "Trop d'envois à la suite. Réessayez dans quelques minutes.",
   "Trop de clips lancés cette heure-ci. Réessayez plus tard.",
   "Trop de demandes de synthèse vocale. Réessayez dans quelques minutes.",
   "Trop de demandes. Réessayez dans quelques minutes.",
@@ -2086,8 +2131,12 @@
   "Validation des comptes",
   "Validation des étudiants",
   "Validations",
+  "Validé",
+  "Validé par votre formateur",
   "Valider",
+  "Valider clôt l'exercice. Demander une reprise invite l'apprenant à envoyer une nouvelle version — votre correction lui dit quoi revoir.",
   "Valider et continuer",
+  "Valider la réponse",
   "Valider le compte",
   "Valider les comptes étudiants",
   "Valider ses acquis avec des quiz",
@@ -2105,7 +2154,6 @@
   "Vérifier l'envoi réel",
   "Vérifiez la réception sur votre compte avant d'accorder l'accès — la plateforme n'encaisse rien.",
   "Vérifiez que les emails transactionnels (inscriptions, validations) fonctionnent. Si les emails n'arrivent pas, assurez-vous que les variables SMTP sont bien configurées dans",
-  "Vérifiez vos acquis",
   "vers",
   "Vert → Teal",
   "Vert émeraude",
@@ -2136,6 +2184,7 @@
   "Vitesse",
   "Vitrine « Trois étapes »",
   "Voir",
+  "Voir la consigne de l'exercice",
   "Voir la fiche",
   "Voir la formation",
   "Voir la page",
@@ -2160,6 +2209,7 @@
   "Voix off ultra-réalistes (sinon Edge-TTS, gratuit)",
   "Voix ON",
   "Volume de contenu produit par client",
+  "Vos apprenants écrivent leur réponse ici et vous l'envoient. Vous la retrouvez dans « Exercices à corriger », où vous la validez ou demandez une reprise.",
   "Vos apprenants repartent avec un certificat",
   "Vos clés API",
   "Vos clés ci-dessus, si vous en avez enregistré",
@@ -2182,6 +2232,7 @@
   "Votre compte attend la validation du Super Admin.",
   "Votre compte et votre organisation seront validés par le Super Admin.",
   "Votre compte Stripe",
+  "Votre correction",
   "Votre cours se construit",
   "Votre demande d'accès partira automatiquement avec votre inscription.",
   "Votre demande est enregistrée. Indiquez votre moyen de règlement pour une validation manuelle après réception.",
@@ -2189,7 +2240,10 @@
   "Votre demande est enregistrée. Payez avec Stripe pour une activation automatique, ou indiquez un règlement externe pour une validation manuelle.",
   "Votre document",
   "Votre expertise mérite une expérience à sa hauteur. Créez votre académie, transmettez à votre façon.",
+  "Votre formateur a déjà validé cet exercice.",
   "Votre formateur doit vous donner accès à cette formation.",
+  "Votre formateur n'a pas encore corrigé cette réponse.",
+  "Votre formateur vous demande une reprise",
   "Votre formule donne accès à la plateforme avec une capacité d’étudiants, de formations et de comptes administrateurs définie. Consultez les avantages de chaque offre. La consommation de vos fournisseurs d’IA, avec vos propres clés, est facturée séparément par ces fournisseurs.",
   "Votre logo et vos couleurs",
   "Votre logo et vos couleurs habillent la fiche publique de vos formations, le catalogue et l'espace de vos étudiants.",
@@ -2198,6 +2252,7 @@
   "Votre mot de passe doit contenir au moins 10 caractères, une majuscule, une minuscule et un chiffre.",
   "Votre mot de passe est stocké sous forme de hash bcrypt — nous ne le connaissons jamais en clair.",
   "Votre nom",
+  "Votre nouvelle version",
   "Votre organisation génère avec ses propres clés : celles de la plateforme ne prennent pas le relais.",
   "Votre organisme de formation",
   "Votre organisme ouvre l'accès dès qu'il a constaté votre paiement.",
@@ -2206,6 +2261,10 @@
   "Votre paiement a été confirmé. Retrouvez votre accès dans votre espace.",
   "Votre première formation peut être en ligne cet après-midi : déposez un document, relisez, publiez.",
   "Votre question ?",
+  "Votre réponse",
+  "Votre réponse à l'exercice",
+  "Votre réponse est validée, sans commentaire.",
+  "Votre réponse n'a pas pu être envoyée.",
   "Votre réponse…",
   "Votre session a peut-être expiré.",
   "Votre support semble contenir des QCM, mais l'IA n'a pas pu les relever : les quiz du cours ont été rédigés par elle. Vous pouvez recopier les vôtres dans les blocs Quiz.",
@@ -2310,6 +2369,20 @@
    "simple": "· Quiz : {0} %",
    "trous": [
     "e.quiz_score"
+   ]
+  },
+  {
+   "cle": "· version {0}",
+   "simple": "· version {0}",
+   "trous": [
+    "dernier.tentative"
+   ]
+  },
+  {
+   "cle": "· version {0}, après reprise",
+   "simple": "· version {0}, après reprise",
+   "trous": [
+    "envoi.tentative"
    ]
   },
   {
@@ -2964,13 +3037,6 @@
    ]
   },
   {
-   "cle": "À choisir — {0}",
-   "simple": "À choisir — {0}",
-   "trous": [
-    "lesson.video_search ?? lesson.title"
-   ]
-  },
-  {
    "cle": "Accès à toutes les leçons pour {0} {1}.",
    "simple": "Accès à toutes les leçons pour {0} {1}.",
    "trous": [
@@ -3338,6 +3404,13 @@
    "simple": "environ {0} min",
    "trous": [
     "minutes"
+   ]
+  },
+  {
+   "cle": "Envoyée le {0}",
+   "simple": "Envoyée le {0}",
+   "trous": [
+    "jour(dernier.envoye_le)"
    ]
   },
   {
@@ -3910,6 +3983,13 @@
    ]
   },
   {
+   "cle": "Reçue le {0}",
+   "simple": "Reçue le {0}",
+   "trous": [
+    "jour(envoi.envoye_le)"
+   ]
+  },
+  {
    "cle": "Rédaction — « {0} »",
    "simple": "Rédaction — « {0} »",
    "trous": [
@@ -4133,10 +4213,11 @@
    ]
   },
   {
-   "cle": "Vidéo — {0}",
-   "simple": "Vidéo — {0}",
+   "cle": "Version {0} · {1}",
+   "simple": "Version {0} · {1}",
    "trous": [
-    "lesson.video_search"
+    "a.tentative",
+    "jour(a.envoye_le)"
    ]
   },
   {
@@ -4144,6 +4225,20 @@
    "simple": "Vidéo fournie : {0}",
    "trous": [
     "url"
+   ]
+  },
+  {
+   "cle": "Vos versions précédentes ({0#})",
+   "simple": "Vos versions précédentes ({0})",
+   "trous": [
+    "anciens.length"
+   ]
+  },
+  {
+   "cle": "Votre correction · {0}",
+   "simple": "Votre correction · {0}",
+   "trous": [
+    "jour(envoi.corrige_le)"
    ]
   },
   {

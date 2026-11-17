@@ -3,13 +3,14 @@ import { corpsDErreur, reponseLongue } from "@/lib/ai-parsers/reponse-longue";
 import { AuthError, requireProAdmin } from "@/lib/auth";
 import { AucuneCleError, clesPour, executerAvecReplis } from "@/lib/ai/router";
 import { SAIT_MODIFIER, genererImage } from "@/lib/ai/image";
+import { consigneImage, langueValide } from "@/lib/langue-formation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 // ============================================================
-// POST /api/ai/image — { prompt, format?, provider?, image_source? }
+// POST /api/ai/image — { prompt, format?, provider?, image_source?, langue? }
 //
 // Illustre une leçon, ou RETOUCHE une image existante.
 //
@@ -23,6 +24,11 @@ export const maxDuration = 60;
 // fournie. Seuls certains services savent le faire ; les autres sont écartés
 // de la liste plutôt que de fabriquer une image neuve en silence, ce que le
 // formateur prendrait pour une retouche.
+//
+// `langue` est celle de la formation : les mots que l'image affiche — titres,
+// étiquettes, légendes d'une infographie — sont demandés dans cette langue.
+// Sans elle, les générateurs écrivent dans la langue de la consigne, donc en
+// anglais, au milieu d'une leçon française.
 // ============================================================
 
 const FORMATS = ["carre", "paysage", "portrait"] as const;
@@ -34,6 +40,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const prompt = String(body.prompt ?? "").trim();
     const souhaite = String(body.provider ?? "").trim().toLowerCase();
+    const langue = langueValide(body.langue);
     const source = String(body.image_source ?? "").trim();
     const retouche = source.startsWith("data:image/");
 
@@ -97,7 +104,13 @@ export async function POST(req: NextRequest) {
     // ouverte au lieu d'attendre en silence qu'un serveur la coupe.
     return reponseLongue(async () => {
     const { resultat, cle, tentatives } = await executerAvecReplis("image", cles, (c) =>
-      genererImage(c, { prompt, format, imageSource: retouche ? source : undefined })
+      genererImage(c, {
+        // La règle de langue est ajoutée ICI, après le contrôle de longueur :
+        // elle ne doit pas compter dans ce que le formateur a le droit d'écrire.
+        prompt: consigneImage(prompt, langue),
+        format,
+        imageSource: retouche ? source : undefined,
+      })
     );
 
     return {

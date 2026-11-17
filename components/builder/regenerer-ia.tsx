@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { AlertTriangle, Loader2, Sparkles, Wand2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { rangerImage } from "@/lib/media-upload";
+import type { LangueFormation } from "@/lib/langue-formation";
 
 // ============================================================
 // Régénérer une partie du cours avec l'IA de son choix.
@@ -32,6 +33,15 @@ export type CibleIA =
   | "quiz"
   | "diaporama"
   | "image_prompt";
+
+/**
+ * Langue de la formation ouverte dans l'éditeur.
+ *
+ * Un contexte React et non une propriété : les boutons d'IA vivent à quatre
+ * niveaux de profondeur dans l'éditeur de blocs, et tous doivent écrire dans
+ * la même langue — le texte refait comme les mots d'une illustration.
+ */
+export const LangueDuCours = React.createContext<LangueFormation>("fr");
 
 export interface ContexteIA {
   cours: string;
@@ -127,6 +137,7 @@ export function RegenererIA({
   const [enCours, setEnCours] = React.useState(false);
   const [erreur, setErreur] = React.useState<string | null>(null);
   const [via, setVia] = React.useState<string | null>(null);
+  const langue = React.useContext(LangueDuCours);
 
   const boutonRef = React.useRef<HTMLButtonElement>(null);
   const panneauRef = React.useRef<HTMLDivElement>(null);
@@ -194,6 +205,7 @@ export function RegenererIA({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           cible,
+          langue,
           provider: choix || undefined,
           consigne,
           actuel,
@@ -396,6 +408,7 @@ export function RegenererImageIA({
   const [enCours, setEnCours] = React.useState(false);
   const [erreur, setErreur] = React.useState<string | null>(null);
   const [via, setVia] = React.useState<string | null>(null);
+  const langue = React.useContext(LangueDuCours);
 
   const boutonRef = React.useRef<HTMLButtonElement>(null);
   const panneauRef = React.useRef<HTMLDivElement>(null);
@@ -469,6 +482,7 @@ export function RegenererImageIA({
         body: JSON.stringify({
           prompt: consigne.trim() || legende || "Educational illustration, clean flat design",
           format,
+          langue,
           provider: choix || undefined,
           image_source: source,
         }),

@@ -7,6 +7,7 @@ import {
   CircleDollarSign,
   Gauge,
   Image as ImageIcon,
+  Languages,
   Loader2,
   Palette,
   PanelLeft,
@@ -35,6 +36,8 @@ import {
 } from "@/lib/voices";
 import { COURSE_CATEGORIES, COVER_GRADIENTS, fondSansCouleur } from "@/lib/types";
 import { NIVEAUX } from "@/lib/types";
+import { LANGUES_FORMATION, langueDuCours } from "@/lib/langue-formation";
+import type { LangueFormation } from "@/lib/langue-formation";
 import type { Course, CourseTheme, CourseVoiceSettings, NiveauFormation } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +51,7 @@ export function CourseAppearance({
   onVoiceChange,
   onCategoryChange,
   onLevelChange,
+  onLangChange,
   onPriceChange,
   onCoverChange,
 }: {
@@ -56,6 +60,7 @@ export function CourseAppearance({
   onVoiceChange: (voice: CourseVoiceSettings) => void;
   onCategoryChange?: (category: string) => void;
   onLevelChange?: (level: NiveauFormation | null) => void;
+  onLangChange?: (lang: LangueFormation) => void;
   onPriceChange?: (price: number, currency: string) => void;
   onCoverChange?: (patch: { cover_gradient?: string; badge_color?: string }) => void;
 }) {
@@ -97,6 +102,34 @@ export function CourseAppearance({
           {course.level
             ? NIVEAUX.find((n) => n.code === course.level)?.description
             : "Non précisé — la formation s'affichera sans mention de niveau."}
+        </p>
+      </Section>
+
+      {/* Langue de la formation.
+          Les illustrations commandées à l'IA écrivent leurs titres et leurs
+          étiquettes dans cette langue, et un texte refait par l'IA y est
+          rédigé. Une formation d'avant ce réglage suit la langue de sa voix. */}
+      <Section icon={Languages} title="Langue de la formation" defaultOpen>
+        <div className="flex flex-wrap gap-2">
+          {LANGUES_FORMATION.map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              aria-pressed={langueDuCours(course) === l.code}
+              onClick={() => onLangChange?.(l.code)}
+              className={cn(
+                "rounded-full border px-3 py-1 text-xs font-medium transition-all",
+                langueDuCours(course) === l.code
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background hover:border-primary/50 hover:bg-primary/5 text-muted-foreground"
+              )}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+        <p className="pt-1 text-[11px] text-muted-foreground">
+          Les images et infographies produites par l&apos;IA écrivent leurs textes dans cette langue.
         </p>
       </Section>
 

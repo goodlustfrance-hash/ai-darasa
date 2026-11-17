@@ -11,6 +11,9 @@ import { origineCanonique } from "@/lib/origine";
 import { sourceDiapos } from "@/lib/slides";
 import type { CourseVoiceSettings, LessonBlock, QuizBlock } from "@/lib/types";
 import { Diaporama } from "@/components/player/diaporama";
+import { ReponseExercice } from "@/components/player/reponse-exercice";
+import { estExercice } from "@/lib/exercices";
+import type { EnvoiExercice } from "@/lib/exercices";
 import { blockMarginStyle, blockStyleToCss } from "@/lib/block-style";
 import { blockSpeechText } from "@/lib/speech";
 import { sanitizeHtml } from "@/lib/sanitize";
@@ -30,8 +33,20 @@ export function LessonContent({
   activeBlockId,
   onPlayBlock,
   voix,
+  exercices,
 }: {
   blocks: LessonBlock[];
+  /**
+   * Les réponses aux exercices. Absent, les exercices restent de simples
+   * textes — c'est le cas d'une formation intégrée sur un autre site, lue
+   * sans connexion.
+   */
+  exercices?: {
+    role: "apprenant" | "formateur";
+    /** Tous les envois de la formation, du plus ancien au plus récent. */
+    envois: EnvoiExercice[];
+    envoyer: (blockId: string, reponse: string) => Promise<void>;
+  };
   /** Réglages de voix du cours, pour les diaporamas commentés. */
   voix?: CourseVoiceSettings;
   /** Le bloc est identifie : un cours compte plusieurs quiz, et refaire
@@ -43,7 +58,7 @@ export function LessonContent({
 }) {
   return (
     <div className="space-y-6">
-      {blocks.map((block) => {
+      {blocks.map((block, i) => {
         const speechText = onPlayBlock ? blockSpeechText(block) : null;
         const isPlaying = activeBlockId === block.id || speakingBlockId === block.id;
 
@@ -66,6 +81,14 @@ export function LessonContent({
                 ? () => onPlayBlock(block.id, speechText)
                 : undefined}
             />
+            {exercices && estExercice(blocks, i) && (
+              <ReponseExercice
+                blockId={block.id}
+                role={exercices.role}
+                envois={exercices.envois.filter((e) => e.block_id === block.id)}
+                onEnvoyer={(reponse) => exercices.envoyer(block.id, reponse)}
+              />
+            )}
           </div>
         );
       })}

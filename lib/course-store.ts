@@ -3,6 +3,8 @@
 import { demoCourses } from "./demo-data";
 import type { AIGeneratedCourse, Course, CourseVoiceSettings, LessonBlock } from "./types";
 import { enTexte } from "./normaliser-blocs";
+import { INTITULES, langueValide } from "./langue-formation";
+import type { LangueFormation } from "./langue-formation";
 import { versDiapositives } from "./diaporama";
 import { contientBalisage, versHtml, versTextePlat } from "./texte-riche";
 
@@ -108,6 +110,8 @@ export interface OptionsAssemblage {
    * cours de quinze leçons, une trentaine de clics que personne ne faisait.
    */
   voix?: Pick<CourseVoiceSettings, "lang" | "voice_id"> | null;
+  /** Langue de rédaction : elle règle les intitulés posés par l'assemblage. */
+  langue?: LangueFormation;
 }
 
 /** Convertit la sortie JSON de Gemini en entité Course complète (blocs inclus).
@@ -120,6 +124,8 @@ export function aiCourseToEntity(
   options: OptionsAssemblage = {}
 ): Course {
   const avecVoix = Boolean(options.voix);
+  const langue = langueValide(options.langue ?? options.voix?.lang);
+  const intitules = INTITULES[langue];
   const mediaById = new Map(userMedia.map((m) => [m.id, m]));
   const courseId = uid("course");
   const gradients = [
@@ -150,6 +156,7 @@ export function aiCourseToEntity(
     cover_image: ai.cover_image_url || covers[pick],
     is_published: false,
     created_at: new Date().toISOString(),
+    lang: langue,
     ...(options.voix
       ? {
           voice: {
@@ -185,7 +192,7 @@ export function aiCourseToEntity(
             blocks.push({
               id: uid("blk"),
               type: "diaporama",
-              title: "L'essentiel en images",
+              title: intitules.diaporama,
               slides: versDiapositives(lesson.diaporama),
             });
           }
@@ -263,8 +270,8 @@ export function aiCourseToEntity(
               type: "video",
               url: lesson.video_url ?? "",
               title: lesson.video_url
-                ? lesson.video_titre || `Vidéo — ${lesson.video_search}`
-                : `À choisir — ${lesson.video_search ?? lesson.title}`,
+                ? lesson.video_titre || `${intitules.video} — ${lesson.video_search}`
+                : `${intitules.aChoisir} — ${lesson.video_search ?? lesson.title}`,
             });
           }
 
@@ -319,8 +326,10 @@ export function aiCourseToEntity(
           }
 
           if (lesson.exercise) {
-            blocks.push({ id: uid("blk"), type: "heading", content: "Exercice pratique", level: 3 });
+            blocks.push({ id: uid("blk"), type: "heading", content: intitules.exercice, level: 3 });
             const exo = enTexte(lesson.exercise);
+            // `exercice: true` : l'apprenant écrit sa réponse sous ce texte et
+            // l'envoie au formateur — voir lib/exercices.ts.
             blocks.push(
               contientBalisage(exo)
               ? {
@@ -328,16 +337,23 @@ export function aiCourseToEntity(
                   type: "text",
                   content: versTextePlat(exo),
                   html: versHtml(exo),
+                  exercice: true,
                   ...(avecVoix ? { voice: true } : {}),
                 }
-              : { id: uid("blk"), type: "text", content: exo, ...(avecVoix ? { voice: true } : {}) }
+              : {
+                  id: uid("blk"),
+                  type: "text",
+                  content: exo,
+                  exercice: true,
+                  ...(avecVoix ? { voice: true } : {}),
+                }
             );
           }
           if (lesson.quiz?.length) {
             blocks.push({
               id: uid("blk"),
               type: "quiz",
-              title: "Vérifiez vos acquis",
+              title: intitules.quiz,
               questions: lesson.quiz.map((q) => ({
                 id: uid("q"),
                 question: q.question,
@@ -354,7 +370,7 @@ export function aiCourseToEntity(
             blocks.push({
               id: uid("blk"),
               type: "quiz",
-              title: "Questions de votre support",
+              title: intitules.quizSupport,
               questions: lesson.quiz_support.map((q) => ({
                 id: uid("q"),
                 question: q.question,

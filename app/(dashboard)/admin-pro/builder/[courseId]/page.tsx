@@ -25,7 +25,13 @@ import {
 import { PageTransition } from "@/components/animations";
 import { useBranding } from "@/components/branding-provider";
 import { BlockEditor, UploadButton } from "@/components/builder/block-editor";
-import { RegenererIA, type ContexteIA, type ResultatIA } from "@/components/builder/regenerer-ia";
+import {
+  LangueDuCours,
+  RegenererIA,
+  type ContexteIA,
+  type ResultatIA,
+} from "@/components/builder/regenerer-ia";
+import { langueDuCours } from "@/lib/langue-formation";
 import { versDiapositives } from "@/lib/diaporama";
 import { contientBalisage, versHtml, versTextePlat } from "@/lib/texte-riche";
 import { CourseAppearance } from "@/components/builder/course-appearance";
@@ -360,8 +366,10 @@ export default function CourseEditorPage() {
   }
 
   return (
-    // `builder-tactile` relève la taille des commandes sous 768 px : l'éditeur
-    // en aligne plus d'une centaine, trop petites pour être visées au pouce.
+    // Tous les boutons d'IA de l'éditeur écrivent dans la langue de la formation.
+    <LangueDuCours.Provider value={langueDuCours(course)}>
+    {/* `builder-tactile` relève la taille des commandes sous 768 px : l'éditeur
+        en aligne plus d'une centaine, trop petites pour être visées au pouce. */}
     <PageTransition className="builder-tactile mx-auto max-w-7xl space-y-6">
       {/* Barre d'actions */}
       <div className="glass sticky top-4 z-30 space-y-2 rounded-xl border p-3">
@@ -566,6 +574,7 @@ export default function CourseEditorPage() {
             onVoiceChange={(voice) => updateCourse((c) => ({ ...c, voice }))}
             onCategoryChange={(category) => updateCourse((c) => ({ ...c, category: category || undefined }))}
             onLevelChange={(level) => updateCourse((c) => ({ ...c, level }))}
+            onLangChange={(lang) => updateCourse((c) => ({ ...c, lang }))}
             onCoverChange={(patch) =>
               updateCourse((c) => ({
                 ...c,
@@ -814,6 +823,7 @@ export default function CourseEditorPage() {
         </section>
       </div>
     </PageTransition>
+    </LangueDuCours.Provider>
   );
 }
 

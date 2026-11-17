@@ -42,6 +42,10 @@ import {
   reinitialiserProgression,
   tempsPasse,
 } from "@/lib/course-store";
+import { exercicesDuCours } from "@/lib/exercices";
+import type { EnvoiExercice } from "@/lib/exercices";
+import { chargerMesEnvois, envoyerReponse } from "@/lib/exercices-client";
+import type { RoleExercice } from "@/lib/exercices-client";
 import { fetchSessionUser } from "@/lib/role";
 import { libelleNiveau } from "@/lib/types";
 import type { Course } from "@/lib/types";
@@ -93,6 +97,55 @@ export function CoursePlayer({
   React.useEffect(() => {
     fetchSessionUser().then((u) => setNomEtudiant(u?.name || u?.email || ""));
   }, []);
+
+  /**
+   * Les réponses aux exercices de la formation.
+   *
+   * Chargées une fois pour tout le cours : passer d'une leçon à l'autre ne
+   * doit pas faire clignoter une réponse déjà rendue. « anonyme » tant qu'on
+   * ne sait pas — et pour de bon dans une intégration sans connexion —, ce
+   * qui laisse les exercices à l'état de simples textes.
+   */
+  const [exos, setExos] = React.useState<{ role: RoleExercice; envois: EnvoiExercice[] }>({
+    role: "anonyme",
+    envois: [],
+  });
+  React.useEffect(() => {
+    let actif = true;
+    chargerMesEnvois(course.id)
+      .then((r) => actif && setExos(r))
+      .catch(() => {});
+    return () => {
+      actif = false;
+    };
+  }, [course.id]);
+
+  const envoyerExercice = React.useCallback(
+    async (blockId: string, reponse: string) => {
+      const exercice = exercicesDuCours(course).find((x) => x.blockId === blockId);
+      if (!exercice) throw new Error("Cet exercice n'existe plus dans la leçon. Rechargez la page.");
+      const envoi = await envoyerReponse(
+        {
+          courseId: course.id,
+          blockId,
+          lessonId: exercice.lessonId,
+          lecon: exercice.lessonTitle,
+          consigne: exercice.consigne,
+          formation: course.title,
+        },
+        reponse
+      );
+      // Une réponse modifiée garde son identifiant : elle remplace l'ancienne
+      // au lieu de s'y ajouter.
+      setExos((prec) => ({
+        ...prec,
+        envois: [...prec.envois.filter((e) => e.id !== envoi.id), envoi].sort(
+          (a, b) => a.tentative - b.tentative
+        ),
+      }));
+    },
+    [course]
+  );
 
   // ── Détection responsive : sidebar plan de cours visible sur lg+ ──
   const [isLg, setIsLg] = React.useState(false);
@@ -490,6 +543,11 @@ export function CoursePlayer({
                       activeBlockId={activeBlockId}
                       onPlayBlock={hasVoiceBlocks ? playBlock : undefined}
                       onQuizComplete={enregistrerQuiz}
+                      exercices={
+                        exos.role === "anonyme"
+                          ? undefined
+                          : { role: exos.role, envois: exos.envois, envoyer: envoyerExercice }
+                      }
                     />
 
                     {/* Supports téléchargeables */}

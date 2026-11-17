@@ -5,6 +5,7 @@ import { AuthError } from "@/lib/auth";
 import { enTexte } from "@/lib/normaliser-blocs";
 import { corpsDErreur, lireEviter, reponseLongue } from "@/lib/ai-parsers/reponse-longue";
 import { MAX_PAR_LECON } from "@/lib/qcm-source";
+import { langueValide, nomLangue, regleDeLangue } from "@/lib/langue-formation";
 
 // Runtime Node : voir la note dans course-outline (clé chiffrée en base,
 // indispensable sur mobile). Un appel de leçon dure ~15 s.
@@ -58,6 +59,10 @@ export async function POST(req: Request) {
     // métier voyait donc sa consigne peser sur l'ossature et disparaître du
     // texte.
     const instructions = String(body.instructions ?? "").trim();
+    // La langue de la formation : celle du texte, et celle des mots que les
+    // illustrations afficheront.
+    const langue = langueValide(body.langue);
+    const EN_LANGUE = nomLangue(langue).toUpperCase();
 
     if (!lessonTitle || !source) {
       return Response.json({ error: "Paramètres de leçon manquants" }, { status: 400 });
@@ -87,7 +92,7 @@ export async function POST(req: Request) {
       hasImage
         ? null
         : `"image_prompt": "English prompt for an educational illustration visualizing THIS lesson's key concept (clean infographic, modern flat design, professional) — UNIQUEMENT si besoin_image vaut true, sinon chaîne vide"`,
-      hasImage ? null : `"image_caption": "Légende française de l'illustration (1 phrase) — vide si besoin_image vaut false"`,
+      hasImage ? null : `"image_caption": "Légende de l'illustration, en ${nomLangue(langue)} (1 phrase) — vide si besoin_image vaut false"`,
       hasVideo ? null : `"besoin_video": true ou false — cette leçon gagne-t-elle à être montrée en vidéo ?`,
       hasVideo
         ? null
@@ -146,7 +151,7 @@ ${instructions}
 `
       : "";
 
-    const prompt = `Tu es un ingénieur pédagogique expert. Rédige UNE SEULE leçon complète EN FRANÇAIS.
+    const prompt = `Tu es un ingénieur pédagogique expert. Rédige UNE SEULE leçon complète EN ${EN_LANGUE}.
 
 Contexte — Cours : "${courseTitle}"
 Module : "${moduleTitle}"
@@ -168,7 +173,8 @@ EXPLOITATION DU SUPPORT — c'est le point le plus important :
 - Reprends les chiffres, les références réglementaires, les noms d'équipements et les termes métier EXACTEMENT tels qu'ils figurent dans le support. Ne les arrondis pas, ne les traduis pas, ne les remplace pas par des équivalents.
 - N'invente aucune donnée chiffrée absente du support. Si un point n'y est pas traité, explique-le de façon générale sans lui donner l'apparence d'une règle propre à cet organisme.
 ${critereMedias}
-${hasImage ? "- Le formateur fournit déjà une image : ne renseigne PAS image_prompt.\n" : ""}${hasVideo ? "- Le formateur fournit déjà une vidéo : ne renseigne PAS video_search.\n" : ""}- Les prompts d'image sont EN ANGLAIS ; tout le reste en FRANÇAIS.
+${hasImage ? "- Le formateur fournit déjà une image : ne renseigne PAS image_prompt.\n" : ""}${hasVideo ? "- Le formateur fournit déjà une vidéo : ne renseigne PAS video_search.\n" : ""}- Les prompts d'image sont EN ANGLAIS ; tout le reste en ${EN_LANGUE}.
+${regleDeLangue(langue)}
 
 MISE EN FORME de text_content — un mur de texte ne s'apprend pas :
 - Découpe en 2 à 4 sections introduites par un intertitre « ## Titre de section ».
