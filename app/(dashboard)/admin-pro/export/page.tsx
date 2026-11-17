@@ -8,13 +8,21 @@ import { useBranding } from "@/components/branding-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 import { downloadCourseHtml } from "@/lib/course-export";
 import type { AvancementAudio } from "@/lib/export-audio";
 import { downloadCourseScorm } from "@/lib/scorm-export";
 import { fetchCourse, fetchCourses } from "@/lib/course-service";
 import { origineCanonique } from "@/lib/origine";
 import { cheminFormation } from "@/lib/slug";
-import { cheminLienCourt, lienCourriel, lienWhatsApp } from "@/lib/lien-court";
+import {
+  DESTINATAIRES_MAX,
+  MESSAGE_INVITATION_MAX,
+  cheminLienCourt,
+  lienCourriel,
+  lienWhatsApp,
+  lireDestinataires,
+} from "@/lib/lien-court";
 import { domainesDeclares } from "@/lib/domaines-embed";
 import type { Course } from "@/lib/types";
 
@@ -186,6 +194,66 @@ export default function ExportPage() {
 
   const lienCourt = court.etat === "pret" && court.code ? `${appUrl}${cheminLienCourt(court.code)}` : "";
   const titreChoisi = choisie?.title ?? "";
+
+  // ── Invitation par courriel ──────────────────────────────────────────
+  //
+  // Le site envoie lui-même. Le bouton ouvrait la messagerie du poste : sans
+  // messagerie réglée sur l'appareil, il ne se passait rien — et rien ne le
+  // disait au formateur, qui croyait le lien parti.
+  const [invitation, setInvitation] = React.useState<{
+    ouvert: boolean;
+    adresses: string;
+    message: string;
+    envoi: boolean;
+    erreur: string | null;
+    bilan: { envoyes: number; echecs: string[]; refusees: string[] } | null;
+  }>({ ouvert: false, adresses: "", message: "", envoi: false, erreur: null, bilan: null });
+
+  // Changer de formation referme le formulaire : les adresses saisies pour
+  // l'une ne doivent pas partir avec le lien de l'autre.
+  React.useEffect(() => {
+    setInvitation({ ouvert: false, adresses: "", message: "", envoi: false, erreur: null, bilan: null });
+  }, [courseId]);
+
+  const destinataires = lireDestinataires(invitation.adresses);
+
+  async function envoyerInvitation(e: React.FormEvent) {
+    e.preventDefault();
+    if (!courseId || invitation.envoi || destinataires.adresses.length === 0) return;
+    setInvitation((i) => ({ ...i, envoi: true, erreur: null, bilan: null }));
+    try {
+      const res = await fetch(`/api/courses/${encodeURIComponent(courseId)}/lien-court/envoyer`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ destinataires: invitation.adresses, message: invitation.message }),
+      });
+      const d = (await res.json().catch(() => ({}))) as {
+        envoyes?: number;
+        echecs?: string[];
+        refusees?: string[];
+        error?: string;
+      };
+      if (!res.ok) throw new Error(d.error ?? "L'invitation n'a pas pu partir. Réessayez.");
+      const echecs = Array.isArray(d.echecs) ? d.echecs : [];
+      setInvitation((i) => ({
+        ...i,
+        envoi: false,
+        // Ne restent dans le champ que les adresses à reprendre.
+        adresses: [...echecs, ...(Array.isArray(d.refusees) ? d.refusees : [])].join("\n"),
+        bilan: {
+          envoyes: Number(d.envoyes) || 0,
+          echecs,
+          refusees: Array.isArray(d.refusees) ? d.refusees : [],
+        },
+      }));
+    } catch (err) {
+      setInvitation((i) => ({
+        ...i,
+        envoi: false,
+        erreur: err instanceof Error ? err.message : "L'invitation n'a pas pu partir. Réessayez.",
+      }));
+    }
+  }
   // L'état RÉEL de l'intégration pour la formation choisie. Ce bandeau
   // affichait un bouclier vert et « restreinte au domaine votre-site.fr »
   // même quand aucun domaine n'était déclaré — et alors que rien, côté
@@ -402,10 +470,14 @@ export default function ExportPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="outline" size="sm" asChild>
-                      <a href={lienCourriel(titreChoisi, lienCourt)}>
-                        <Mail className="h-3.5 w-3.5" /> Envoyer par courriel
-                      </a>
+                    <Button
+                      variant={invitation.ouvert ? "default" : "outline"}
+                      size="sm"
+                      aria-expanded={invitation.ouvert}
+                      aria-controls="invitation-courriel"
+                      onClick={() => setInvitation((i) => ({ ...i, ouvert: !i.ouvert }))}
+                    >
+                      <Mail className="h-3.5 w-3.5" /> Envoyer par courriel
                     </Button>
                     <Button variant="outline" size="sm" asChild>
                       <a href={lienWhatsApp(titreChoisi, lienCourt)} target="_blank" rel="noopener noreferrer">
@@ -430,6 +502,121 @@ export default function ExportPage() {
                       <Link2Off className="h-3.5 w-3.5" /> Désactiver le lien
                     </Button>
                   </div>
+
+                  {invitation.ouvert && (
+                    <form
+                      id="invitation-courriel"
+                      onSubmit={envoyerInvitation}
+                      className="space-y-3 rounded-lg border bg-background p-4"
+                    >
+                      <div className="space-y-1.5">
+                        <label htmlFor="invitation-adresses" className="text-sm font-medium">
+                          Adresses e-mail de vos apprenants
+                        </label>
+                        <Textarea
+                          id="invitation-adresses"
+                          value={invitation.adresses}
+                          onChange={(e) =>
+                            setInvitation((i) => ({ ...i, adresses: e.target.value, erreur: null }))
+                          }
+                          rows={4}
+                          placeholder={"prenom.nom@exemple.com\nautre.apprenant@exemple.com"}
+                          className="bg-card text-sm"
+                          autoComplete="off"
+                          spellCheck={false}
+                          data-no-translate
+                        />
+                        <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                          <span>Une par ligne, ou séparées par des virgules. Trente au plus par envoi.</span>
+                          {destinataires.adresses.length > 0 && (
+                            <span className="tabular-nums">
+                              <span>Adresses reconnues :</span>{" "}
+                              <span data-no-translate>{destinataires.adresses.length}</span>
+                            </span>
+                          )}
+                        </p>
+                        {destinataires.refusees.length > 0 && (
+                          <p className="text-xs text-amber-800 dark:text-amber-200">
+                            <span>Ce ne sont pas des adresses e-mail :</span>{" "}
+                            <span data-no-translate>{destinataires.refusees.join(", ")}</span>
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label htmlFor="invitation-message" className="text-sm font-medium">
+                          Votre message (facultatif)
+                        </label>
+                        <Textarea
+                          id="invitation-message"
+                          value={invitation.message}
+                          onChange={(e) => setInvitation((i) => ({ ...i, message: e.target.value }))}
+                          rows={2}
+                          maxLength={MESSAGE_INVITATION_MAX}
+                          placeholder="Bonjour, voici la formation à suivre avant notre prochaine séance."
+                          className="bg-card text-sm"
+                          data-no-translate
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Le courriel part du site, à votre nom, avec le bouton qui ouvre la formation.
+                          Vos apprenants vous répondent directement.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Button
+                          type="submit"
+                          variant="gradient"
+                          size="sm"
+                          disabled={
+                            invitation.envoi ||
+                            destinataires.adresses.length === 0 ||
+                            destinataires.adresses.length > DESTINATAIRES_MAX
+                          }
+                        >
+                          <Send className="h-3.5 w-3.5" />
+                          {invitation.envoi ? "Envoi…" : "Envoyer l'invitation"}
+                        </Button>
+                        <a
+                          href={lienCourriel(titreChoisi, lienCourt)}
+                          className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                        >
+                          Écrire plutôt depuis ma messagerie
+                        </a>
+                      </div>
+
+                      {destinataires.adresses.length > DESTINATAIRES_MAX && (
+                        <p role="alert" className="text-xs text-destructive">
+                          Trente adresses au plus par envoi. Envoyez les suivantes dans un second envoi.
+                        </p>
+                      )}
+                      {invitation.erreur && (
+                        <p role="alert" className="text-sm text-destructive">
+                          {invitation.erreur}
+                        </p>
+                      )}
+                      {invitation.bilan && (
+                        <div role="status" className="space-y-1 text-sm">
+                          <p className="flex items-center gap-2 font-medium text-emerald-700 dark:text-emerald-400">
+                            <Check className="h-4 w-4" />
+                            <span>Invitations envoyées :</span>
+                            <span className="tabular-nums" data-no-translate>
+                              {invitation.bilan.envoyes}
+                            </span>
+                          </p>
+                          {invitation.bilan.echecs.length > 0 && (
+                            <p className="text-xs text-amber-800 dark:text-amber-200">
+                              <span>Le serveur de messagerie a refusé ces adresses, restées dans le champ :</span>{" "}
+                              <span data-no-translate>{invitation.bilan.echecs.join(", ")}</span>
+                            </p>
+                          )}
+                          <p className="text-xs text-muted-foreground">
+                            Prévenez vos apprenants de regarder aussi leurs courriers indésirables.
+                          </p>
+                        </div>
+                      )}
+                    </form>
+                  )}
 
                   {court.payante ? (
                     <p className="text-xs text-muted-foreground">

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Award, ClipboardCheck, LineChart, LogIn, PlayCircle } from "lucide-react";
+import { Award, ClipboardCheck, Eye, LineChart, LogIn, PlayCircle } from "lucide-react";
 import { Embleme } from "@/components/landing/logo-anime";
 import { LanguageToggle } from "@/components/language-toggle";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,12 @@ export type EtatAccueil =
   /** Le formateur lui a retiré l'accès. */
   | "retiree"
   /** Compte formateur d'un autre organisme : rien à suivre ici. */
-  | "formateur";
+  | "formateur"
+  /**
+   * Le formateur de la formation ouvre son propre lien : il voit la page de
+   * ses apprenants, inerte, et un mot qui le lui dit.
+   */
+  | "apercu";
 
 export function AccueilLien({
   code,
@@ -42,6 +47,8 @@ export function AccueilLien({
   description,
   couverture,
   nom,
+  coursId,
+  publiee = true,
 }: {
   code: string;
   etat: EtatAccueil;
@@ -51,6 +58,10 @@ export function AccueilLien({
   couverture?: string | null;
   /** Nom du compte connecté. */
   nom?: string | null;
+  /** Aperçu du formateur : la formation qu'il peut relire. */
+  coursId?: string;
+  /** Aperçu du formateur : la formation est-elle ouverte à ses apprenants ? */
+  publiee?: boolean;
 }) {
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
@@ -73,9 +84,12 @@ export function AccueilLien({
     };
   }, []);
 
+  /** Le formateur regarde la page de ses apprenants : rien ne s'y envoie. */
+  const apercu = etat === "apercu";
+
   async function rejoindre(e?: React.FormEvent) {
     e?.preventDefault();
-    if (envoi) return;
+    if (envoi || apercu) return;
     setErreur(null);
     setCompteExistant(false);
     setEnvoi(true);
@@ -129,6 +143,43 @@ export function AccueilLien({
             <img src={couverture} alt="" className="h-36 w-full object-cover" />
           )}
 
+          {apercu && (
+            <div className="border-b border-amber-400/50 bg-amber-50 p-4 text-amber-950 sm:px-8">
+              <p className="flex items-center gap-2 text-sm font-semibold">
+                <Eye className="h-4 w-4 shrink-0" aria-hidden />
+                Aperçu : la page de vos apprenants
+              </p>
+              <p className="mt-1.5 text-sm leading-relaxed">
+                {publiee
+                  ? "Vous êtes connecté avec votre compte formateur. Vos apprenants voient cette page en ouvrant le lien, et s'y inscrivent. Pour l'essayer comme eux, ouvrez le lien dans une fenêtre de navigation privée."
+                  : "Cette formation n'est pas publiée : en ouvrant ce lien, vos apprenants lisent qu'elle n'est pas encore ouverte. Publiez-la depuis l'éditeur pour qu'ils puissent s'inscrire."}
+              </p>
+              {coursId && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {!publiee && (
+                    <Button size="sm" asChild>
+                      <Link href={`/admin-pro/builder/${encodeURIComponent(coursId)}`}>
+                        Ouvrir l&apos;éditeur
+                      </Link>
+                    </Button>
+                  )}
+                  <Button variant="outline" size="sm" className="bg-white" asChild>
+                    <Link
+                      href={`/preview/${encodeURIComponent(coursId)}?from=${encodeURIComponent("/admin-pro/export")}`}
+                    >
+                      <PlayCircle className="h-4 w-4" /> Relire la formation
+                    </Link>
+                  </Button>
+                  {publiee && (
+                    <Button variant="outline" size="sm" className="bg-white" asChild>
+                      <Link href="/admin-pro/students">Mes étudiants</Link>
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="p-6 sm:p-8">
             {organisme && (
               <p className="text-sm font-medium text-primary" data-no-translate>
@@ -142,7 +193,7 @@ export function AccueilLien({
               <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{description}</p>
             )}
 
-            {(etat === "anonyme" || etat === "connecte") && (
+            {(etat === "anonyme" || etat === "connecte" || (apercu && publiee)) && (
               <ul className="mt-5 space-y-2 text-sm">
                 <li className="flex items-start gap-2.5">
                   <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
@@ -159,8 +210,14 @@ export function AccueilLien({
               </ul>
             )}
 
-            {etat === "anonyme" && (
-              <form onSubmit={rejoindre} className="mt-6 space-y-4">
+            {(etat === "anonyme" || (apercu && publiee)) && (
+              <form onSubmit={rejoindre} className="mt-6">
+                {/* En aperçu, le formulaire se montre sans se remplir : un
+                    jeu de champs désactivé d'un seul tenant. */}
+                <fieldset
+                  disabled={apercu}
+                  className="space-y-4 disabled:opacity-60 [&:disabled_a]:pointer-events-none"
+                >
                 <div className="space-y-2">
                   <Label htmlFor="lien-nom">Nom complet</Label>
                   <Input
@@ -227,6 +284,7 @@ export function AccueilLien({
                     Se connecter
                   </Link>
                 </p>
+                </fieldset>
               </form>
             )}
 

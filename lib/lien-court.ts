@@ -176,6 +176,39 @@ export function lienWhatsApp(titre: string, adresse: string): string {
   return `https://wa.me/?text=${encodeURIComponent(messageDePartage(titre, adresse))}`;
 }
 
+/** Une classe par envoi : au-delà, le serveur de messagerie prend l'envoi pour du démarchage. */
+export const DESTINATAIRES_MAX = 30;
+
+/** Le mot que le formateur ajoute à son invitation. */
+export const MESSAGE_INVITATION_MAX = 600;
+
+/**
+ * Les adresses que le formateur a collées, telles qu'on peut leur écrire.
+ *
+ * Il les colle comme il les a : une par ligne, séparées par des virgules ou
+ * des points-virgules, ou recopiées d'un carnet d'adresses sous la forme
+ * « Nom <adresse> ». Les doublons tombent, la casse aussi. Ce qui n'est pas
+ * une adresse est rendu à part : une faute de frappe doit se voir, pas
+ * disparaître en silence avec l'apprenant qu'elle désignait.
+ */
+export function lireDestinataires(saisie: string | null | undefined): {
+  adresses: string[];
+  refusees: string[];
+} {
+  const texte = String(saisie ?? "").replace(/[^,;\n<]*<([^<>\s]+)>/g, " $1 ");
+  const vues = new Set<string>();
+  const adresses: string[] = [];
+  const refusees: string[] = [];
+  for (const brut of texte.split(/[\s,;]+/)) {
+    const s = brut.replace(/^["'(]+|["').]+$/g, "").toLowerCase();
+    if (!s || vues.has(s)) continue;
+    vues.add(s);
+    if (s.length <= 190 && /^[^\s@<>"',;:]+@[^\s@<>"',;:]+\.[a-z0-9-]{2,}$/.test(s)) adresses.push(s);
+    else refusees.push(s.slice(0, 80));
+  }
+  return { adresses, refusees };
+}
+
 /**
  * L'erreur dit-elle « cette colonne existe déjà » ?
  *

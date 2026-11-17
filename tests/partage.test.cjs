@@ -283,6 +283,68 @@ test("lien court : le message part tout prêt, sans rien casser dans l'adresse",
   assert.equal(wa.searchParams.get("text"), `${titre}\n${adresse}`);
 });
 
+test("invitation par courriel : les adresses collées par le formateur", () => {
+  const lu = lien.lireDestinataires(
+    "Awa.Diop@Exemple.com, jean@exemple.fr;\n  Marie Curie <marie@labo.org>\nawa.diop@exemple.com  jean.exemple.fr (paul@x.io)."
+  );
+  // Casse ramenée, doublon écarté, « Nom <adresse> » compris, ponctuation retirée.
+  assert.deepEqual(lu.adresses, ["awa.diop@exemple.com", "jean@exemple.fr", "marie@labo.org", "paul@x.io"]);
+  // Une faute de frappe se voit : elle ne disparaît pas avec l'apprenant.
+  assert.deepEqual(lu.refusees, ["jean.exemple.fr"]);
+  assert.deepEqual(lien.lireDestinataires(""), { adresses: [], refusees: [] });
+  assert.deepEqual(lien.lireDestinataires(null), { adresses: [], refusees: [] });
+  // Rien qui puisse glisser un second destinataire ou un en-tête dans le message.
+  for (const piege of ["a@b.fr\r\nBcc:x@y.fr", "a@b.fr>,<c@d.fr", "a@@b.fr", "a b@c.fr"]) {
+    for (const adresse of lien.lireDestinataires(piege).adresses) {
+      assert.match(adresse, /^[^\s@<>,;:]+@[^\s@<>,;:]+\.[a-z0-9-]{2,}$/, piege);
+    }
+  }
+  assert.deepEqual(lien.lireDestinataires("Bcc:x@y.fr").adresses, []);
+  assert.equal(lien.DESTINATAIRES_MAX, 30);
+});
+
+test("invitation par courriel : réservée au formateur, bornée, et qui dit ce qui est parti", () => {
+  const route = lire("app/api/courses/[courseId]/lien-court/envoyer/route.ts");
+  assert.match(route, /if \(me\.role === "STUDENT"\)/);
+  assert.match(route, /me\.role === "PRO_ADMIN" && me\.orgId !== cours\.orgId/, "jamais la formation d'un autre organisme");
+  assert.match(route, /adresses\.length > DESTINATAIRES_MAX/);
+  assert.match(route, /rateLimit\(`lien-envoi:\$\{me\.id\}`/);
+  // Le plafond d'envois ne se consomme que pour un envoi qui part vraiment.
+  assert.ok(route.indexOf("adresses.length === 0") < route.indexOf("rateLimit(`lien-envoi"));
+  // Sans messagerie réglée, on le dit au lieu d'annoncer un envoi.
+  assert.ok(route.indexOf("courrielConfigure()") < route.indexOf("emailInvitationFormation({"));
+  // Ni le code ni les adresses dans le journal d'audit.
+  const journal = /await audit\([\s\S]*?\);/.exec(route)[0];
+  assert.doesNotMatch(journal, /code|adresses|to:/);
+
+  const courriel = lire("lib/email.ts");
+  const invitation = courriel.slice(courriel.indexOf("export async function emailInvitationFormation"));
+  // Tout ce que le formateur a saisi est échappé avant d'entrer dans le message.
+  assert.match(invitation, /esc\(formateur\)/);
+  assert.match(invitation, /esc\(titre\)/);
+  assert.match(invitation, /paragraphe\(extrait\(opts\.message/);
+  assert.doesNotMatch(invitation, /\$\{opts\.(message|courseTitle|formateur|organisme)\}/);
+  // Une adresse refusée n'emporte pas les autres, et l'écran l'apprend.
+  assert.match(invitation, /Promise\.allSettled/);
+  assert.match(invitation, /return \{ envoyes, echecs \};/);
+});
+
+test("lien court : le formateur qui ouvre son lien voit la page de ses apprenants", () => {
+  const page = lire("app/l/[code]/page.tsx");
+  const suivi = page.slice(page.indexOf('if (issue === "fiche")'));
+  // Plus de lecteur servi au formateur sur un lien avec suivi : c'est ce qui
+  // lui faisait croire que ses apprenants tombaient sur « la page du formateur ».
+  const brancheFormateur = /if \(moi && moi\.role !== "STUDENT"[\s\S]*?\n  \}/.exec(
+    suivi.slice(suivi.indexOf("const accueil"))
+  )[0];
+  assert.match(brancheFormateur, /etat="apercu"/);
+  assert.doesNotMatch(brancheFormateur, /CoursePlayer/);
+  // L'aperçu ne s'envoie pas : ni inscription, ni compte ouvert par mégarde.
+  const accueil = lire("components/lien/accueil-lien.tsx");
+  assert.match(accueil, /if \(envoi \|\| apercu\) return;/);
+  assert.match(accueil, /<fieldset\s+disabled=\{apercu\}/);
+});
+
 test("lien court : le fichier SQL de secours et la table créée par l'application sont identiques", () => {
   const dansLeCode = /SQL_TABLE_LIENS = `([\s\S]*?)`;/.exec(lire("lib/db/liens-courts.ts"))[1];
   const dansLeFichier = lire("deploy/liens-courts.sql")

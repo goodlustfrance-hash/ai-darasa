@@ -147,13 +147,6 @@ export default async function PageLienCourt({ params }: Params) {
 
   // ── Lien avec suivi ─────────────────────────────────────────────────────
   //
-  // Le formateur de la formation, lui, n'a rien à suivre : il relit. C'est
-  // aussi le seul à voir une formation encore en brouillon.
-  if (moi && moi.role !== "STUDENT" && (await accesAuCours(moi, cours)).ok) {
-    return <CoursePlayer course={ligneVersCours(cours)} embedded />;
-  }
-  if (issue === "fermee") return <RefusIntegration motif="lien-ferme" titre={cours.title} />;
-
   const accueil = {
     code,
     titre: cours.title,
@@ -161,6 +154,24 @@ export default async function PageLienCourt({ params }: Params) {
     description: cours.description || null,
     couverture: imageSure(cours.coverImage),
   };
+
+  // Le formateur de la formation voit LA PAGE DE SES APPRENANTS, avec un mot
+  // qui le lui dit. Il recevait d'abord sa formation en relecture : en
+  // essayant son propre lien sur son téléphone, où il est connecté, il en
+  // concluait que ses apprenants tombaient eux aussi sur « la page du
+  // formateur ». Un lien qu'on envoie doit montrer à celui qui l'envoie ce
+  // que verra celui qui le reçoit — la relecture reste à un bouton de là.
+  if (moi && moi.role !== "STUDENT" && (await accesAuCours(moi, cours)).ok) {
+    return (
+      <AccueilLien
+        {...accueil}
+        etat="apercu"
+        coursId={cours.id}
+        publiee={issue === "inscription"}
+      />
+    );
+  }
+  if (issue === "fermee") return <RefusIntegration motif="lien-ferme" titre={cours.title} />;
 
   if (!moi) return <AccueilLien {...accueil} etat="anonyme" />;
 

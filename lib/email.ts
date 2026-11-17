@@ -72,7 +72,12 @@ async function journaliser(
   }
 }
 
-async function sendOne(to: string, subject: string, html: string) {
+/** Le site sait-il envoyer des courriels ? Sans cela, un envoi ne lève pas : il ne part pas. */
+export function courrielConfigure(): boolean {
+  return Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+}
+
+async function sendOne(to: string, subject: string, html: string, replyTo?: string) {
   const t = getTransport();
   if (!t) {
     console.warn("[EMAIL] SMTP non configuré — email non envoyé :", subject, to);
@@ -80,7 +85,7 @@ async function sendOne(to: string, subject: string, html: string) {
     return;
   }
   try {
-    const info = await t.sendMail({ from: SMTP_FROM, to, subject, html });
+    const info = await t.sendMail({ from: SMTP_FROM, to, subject, html, ...(replyTo ? { replyTo } : {}) });
     console.log("[EMAIL] ✓ Envoyé :", subject, "→", to, "| id:", info.messageId);
     // `accepted` et `rejected` viennent du serveur SMTP lui-même : c'est la
     // seule preuve qu'il a bien pris le message en charge pour CETTE adresse.
@@ -118,7 +123,7 @@ async function send(to: string | string[], subject: string, html: string) {
 
 // ─── Template de base ─────────────────────────────────────────────────────────
 
-function tpl(title: string, body: string, cta?: { label: string; href: string }) {
+function tpl(title: string, body: string, cta?: { label: string; href: string }, apres = "") {
   const ctaBtn = cta ? `
     <div style="text-align:center;margin:32px 0;">
       <a href="${cta.href}"
@@ -154,6 +159,7 @@ function tpl(title: string, body: string, cta?: { label: string; href: string })
             <h1 style="margin:0 0 16px;color:#0f1f3d;font-size:22px;font-weight:800;line-height:1.3;">${title}</h1>
             ${body}
             ${ctaBtn}
+            ${apres}
           </td>
         </tr>
 
@@ -921,4 +927,86 @@ export async function emailExerciceCorrige(opts: {
   });
 
   await send(opts.to, subject, html);
+}
+
+// ─── Invitation à une formation ───────────────────────────────────────────────
+
+/**
+ * Le lien court d'une formation, envoyé par le site à la place du formateur.
+ *
+ * Le bouton « Envoyer par courriel » ouvrait la messagerie du poste : sur un
+ * ordinateur ou un téléphone qui n'en a aucune de réglée — le cas de qui lit
+ * ses courriels dans son navigateur —, il ne se passait rien. Le site envoie
+ * donc lui-même, et la réponse de l'apprenant revient au formateur (Reply-To).
+ *
+ * Chaque adresse a son message, comme partout ici, et l'on rend ce qu'il est
+ * advenu de CHACUNE : « envoyé » ne se dit pas d'une liste dont la moitié a
+ * été refusée. Par petits paquets — trente connexions ouvertes d'un coup, et
+ * le serveur de messagerie ferme la porte.
+ */
+export async function emailInvitationFormation(opts: {
+  to: string[];
+  courseTitle: string;
+  organisme: string | null;
+  formateur: string;
+  /** Adresse du formateur : c'est à lui que l'apprenant répond. */
+  repondreA: string | null;
+  /** Chemin du lien court, « /l/<code> ». */
+  chemin: string;
+  /** Le mot du formateur, facultatif. */
+  message: string;
+  /** Lien avec suivi : l'apprenant va créer son accès. */
+  suivi: boolean;
+}): Promise<{ envoyes: string[]; echecs: string[] }> {
+  const lien = `${EMAIL_BASE_URL}${opts.chemin}`;
+  const titre = opts.courseTitle.replace(/\s+/g, " ").trim();
+  const formateur = opts.formateur.replace(/\s+/g, " ").trim();
+  const subject = `${formateur} vous invite à suivre « ${titre} »`.slice(0, 200);
+
+  const body = `
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
+      Bonjour,
+    </p>
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
+      <strong>${esc(formateur)}</strong>${opts.organisme ? ` (${esc(opts.organisme)})` : ""} vous invite
+      à suivre la formation <strong>${esc(titre)}</strong>.
+    </p>
+    ${
+      opts.message.trim()
+        ? `<div style="background:#f8fafc;border-left:4px solid #1466cc;border-radius:0 8px 8px 0;padding:16px 20px;margin:0 0 20px;">
+      <p style="margin:0 0 6px;color:#64748b;font-size:12px;font-weight:700;">Son message</p>
+      <p style="margin:0;color:#0f1f3d;font-size:14px;line-height:1.6;">${paragraphe(extrait(opts.message, 600))}</p>
+    </div>`
+        : ""
+    }
+    <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 8px;">
+      ${
+        opts.suivi
+          ? "Vous y créez votre accès en une minute — votre nom, votre adresse, un mot de passe. Vos réponses aux exercices et aux QCM sont enregistrées, vous reprenez où vous vous étiez arrêté, et votre certificat vous attend à la fin."
+          : "Elle se suit dans votre navigateur, sur ordinateur comme sur téléphone, sans rien installer."
+      }
+    </p>`;
+
+  const apres = `
+    <p style="color:#6b7280;font-size:13px;line-height:1.6;margin:0;">
+      Si le bouton ne s'ouvre pas, recopiez cette adresse dans votre navigateur :<br>
+      <a href="${lien}" style="color:#1466cc;word-break:break-all;">${lien}</a>
+    </p>`;
+
+  const html = tpl("Vous êtes invité à une formation", body, {
+    label: "Commencer la formation →",
+    href: lien,
+  }, apres);
+
+  const envoyes: string[] = [];
+  const echecs: string[] = [];
+  const PAQUET = 5;
+  for (let i = 0; i < opts.to.length; i += PAQUET) {
+    const paquet = opts.to.slice(i, i + PAQUET);
+    const resultats = await Promise.allSettled(
+      paquet.map((adresse) => sendOne(adresse, subject, html, opts.repondreA ?? undefined))
+    );
+    resultats.forEach((r, n) => (r.status === "fulfilled" ? envoyes : echecs).push(paquet[n]));
+  }
+  return { envoyes, echecs };
 }
