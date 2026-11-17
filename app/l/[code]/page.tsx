@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { RefusIntegration } from "@/components/embed/refus-integration";
+import { AccueilLien } from "@/components/lien/accueil-lien";
 import { CoursePlayer } from "@/components/player/course-player";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { accesAuCours, ligneVersCours } from "@/lib/db/acces-cours";
-import { lienParCode } from "@/lib/db/liens-courts";
-import { deciderLien, lireCode } from "@/lib/lien-court";
+import { formationDuLien } from "@/lib/db/liens-courts";
+import { cheminLecteur, deciderAdhesion, deciderLien, lireCode } from "@/lib/lien-court";
 import { estPayante } from "@/lib/paiement-formation";
 import { getIp, rateLimit } from "@/lib/rate-limit";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
@@ -18,14 +19,15 @@ import { cheminFormation } from "@/lib/slug";
 // aidarasa.com/l/<code> — le lien court qu'un formateur envoie par courriel
 // ou par WhatsApp.
 //
-// Qui l'ouvre lit la formation dans son navigateur, sans compte, voix off
-// comprise : c'est le fichier HTML exporté, sans les dizaines de mégaoctets.
-//
 // LA DÉCISION SE PREND ICI, SUR LE SERVEUR, comme pour l'iframe : le cours
 // voyage avec la page, il n'existe aucune adresse où le demander avec le seul
 // code. Ce que le lien donne à voir est décidé par `deciderLien` :
 //
-//   · formation gratuite  → la formation, à lire ;
+//   · lien avec suivi     → l'accueil où l'apprenant donne son nom, puis la
+//                           formation dans son espace : exercices, QCM,
+//                           progression et certificat y sont enregistrés ;
+//   · lecture libre       → la formation, à lire sans compte — le fichier
+//                           HTML exporté, sans les dizaines de mégaoctets ;
 //   · formation payante   → sa fiche, où l'on s'inscrit — jamais son contenu ;
 //   · lien désactivé, formation supprimée, organisme suspendu → rien.
 //
@@ -42,29 +44,14 @@ type Params = { params: { code: string } };
 /** Essais par adresse et par minute : de quoi rouvrir un lien, pas de quoi en deviner. */
 const ESSAIS_PAR_MINUTE = 40;
 
-async function resoudre(code: string) {
-  const db = getDb()!;
-  const lien = await lienParCode(db, code);
-  if (!lien) return null;
+function resoudre(code: string) {
+  return formationDuLien(getDb()!, code);
+}
 
-  const [cours] = await db
-    .select()
-    .from(schema.courses)
-    .where(eq(schema.courses.id, lien.courseId))
-    .limit(1);
-  if (!cours) return null;
-
-  const [organisme] = await db
-    .select({
-      name: schema.organizations.name,
-      slug: schema.organizations.slug,
-      status: schema.organizations.status,
-    })
-    .from(schema.organizations)
-    .where(eq(schema.organizations.id, cours.orgId))
-    .limit(1);
-
-  return { cours, organisme };
+/** Adresse absolue ou chemin du site — jamais autre chose dans une balise image. */
+function imageSure(adresse: string | null | undefined): string | null {
+  if (!adresse) return null;
+  return /^https?:\/\//.test(adresse) || adresse.startsWith("/") ? adresse : null;
 }
 
 /**
@@ -137,20 +124,62 @@ export default async function PageLienCourt({ params }: Params) {
     formation: Boolean(trouve?.cours),
     organismeActif: trouve?.organisme?.status === "ACTIVE",
     payante,
+    suivi: Boolean(trouve?.lien.suivi),
+    publiee: Boolean(trouve?.cours.isPublished),
   });
   if (issue === "introuvable" || !trouve) return <RefusIntegration motif="lien-invalide" />;
 
   const { cours, organisme } = trouve;
 
+  // Lecture libre : la formation, telle quelle, sans rien demander.
+  if (issue === "lecture") return <CoursePlayer course={ligneVersCours(cours)} embedded />;
+
+  const moi = await getCurrentUser();
+
   if (issue === "fiche") {
     // Celui qui a déjà son accès — l'apprenant inscrit, le formateur — lit la
     // formation ; les autres vont à la fiche, où l'on s'inscrit.
-    const moi = await getCurrentUser();
     if (moi && (await accesAuCours(moi, cours)).ok) {
       return <CoursePlayer course={ligneVersCours(cours)} embedded />;
     }
     redirect(cheminFormation({ id: cours.id, slug: cours.slug, organismeSlug: organisme?.slug }));
   }
 
-  return <CoursePlayer course={ligneVersCours(cours)} embedded />;
+  // ── Lien avec suivi ─────────────────────────────────────────────────────
+  //
+  // Le formateur de la formation, lui, n'a rien à suivre : il relit. C'est
+  // aussi le seul à voir une formation encore en brouillon.
+  if (moi && moi.role !== "STUDENT" && (await accesAuCours(moi, cours)).ok) {
+    return <CoursePlayer course={ligneVersCours(cours)} embedded />;
+  }
+  if (issue === "fermee") return <RefusIntegration motif="lien-ferme" titre={cours.title} />;
+
+  const accueil = {
+    code,
+    titre: cours.title,
+    organisme: organisme?.name ?? null,
+    description: cours.description || null,
+    couverture: imageSure(cours.coverImage),
+  };
+
+  if (!moi) return <AccueilLien {...accueil} etat="anonyme" />;
+
+  const [inscription] = await getDb()!
+    .select({ status: schema.enrollments.status })
+    .from(schema.enrollments)
+    .where(and(eq(schema.enrollments.userId, moi.id), eq(schema.enrollments.courseId, cours.id)))
+    .limit(1);
+
+  const adhesion = deciderAdhesion({
+    role: moi.role,
+    compteActif: moi.status === "ACTIVE",
+    inscription: inscription?.status ?? null,
+  });
+
+  // Déjà inscrit : droit à la formation, dans son espace.
+  if (adhesion === "deja") redirect(cheminLecteur(cours.id));
+  if (adhesion === "inscrire") return <AccueilLien {...accueil} etat="connecte" nom={moi.name} />;
+  if (adhesion === "formateur") return <AccueilLien {...accueil} etat="formateur" />;
+  // Accès retiré, ou compte suspendu : même réponse, le formateur tranche.
+  return <AccueilLien {...accueil} etat="retiree" />;
 }

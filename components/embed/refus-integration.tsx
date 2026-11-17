@@ -18,12 +18,15 @@ type Motif =
   /** Lien court désactivé par le formateur, mal recopié, ou formation supprimée. */
   | "lien-invalide"
   /** Trop d'ouvertures de liens courts depuis la même adresse. */
-  | "lien-patientez";
+  | "lien-patientez"
+  /** Lien avec suivi sur une formation que le formateur n'a pas encore publiée. */
+  | "lien-ferme";
 
 const TITRES: Record<Motif, string> = {
   introuvable: "Formation introuvable",
   "lien-invalide": "Ce lien ne mène plus à une formation",
   "lien-patientez": "Trop d'essais en peu de temps",
+  "lien-ferme": "Cette formation n'est pas encore ouverte",
   payante: "Cette formation se suit sur AI Darasa",
   "aucun-domaine": "L'intégration de cette formation n'est pas activée",
   "origine-inconnue": "Cette page est faite pour être intégrée à un site",
@@ -52,6 +55,8 @@ export function RefusIntegration({
     "lien-invalide":
       "Le formateur l'a désactivé, ou l'adresse a été mal recopiée. Demandez-lui un nouveau lien.",
     "lien-patientez": "Attendez une minute, puis rouvrez le lien.",
+    "lien-ferme":
+      "Votre formateur ne l'a pas encore publiée. Gardez ce lien : il s'ouvrira dès qu'elle le sera.",
     payante: `Elle est payante : ${qui} en ouvre l'accès à ses apprenants inscrits. Elle ne s'affiche pas dans un autre site.`,
     "aucun-domaine": `${qui} n'a déclaré aucun site autorisé à l'afficher.`,
     "origine-inconnue":
@@ -78,7 +83,7 @@ export function RefusIntegration({
           <ShieldAlert className="h-5 w-5 text-muted-foreground" aria-hidden />
         </span>
 
-        {titre && motif !== "introuvable" && motif !== "lien-invalide" && motif !== "lien-patientez" && (
+        {titre && motif !== "introuvable" && motif !== "lien-invalide" && motif !== "lien-patientez" && motif !== "lien-ferme" && (
           <p className="mt-4 text-xs font-medium uppercase tracking-wider text-muted-foreground">
             {titre}
           </p>

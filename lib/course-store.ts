@@ -409,6 +409,11 @@ export interface LocalProgress {
     secondes?: number;
     /** Date du jour où la formation a été achevée (ISO), posée une seule fois. */
     termineLe?: string;
+    /**
+     * L'étudiant a choisi « Recommencer » sur cet appareil : ce que le serveur
+     * garde de son premier parcours ne doit plus y être recopié.
+     */
+    recommence?: boolean;
   };
 }
 
@@ -479,10 +484,44 @@ export function dateDeFin(courseId: string): string {
 export function reinitialiserProgression(courseId: string) {
   if (typeof window === "undefined") return;
   const progress = loadProgress();
-  delete progress[courseId];
+  // Une entrée vide et marquée, plutôt que rien : sans la marque, la
+  // prochaine ouverture recopierait depuis le serveur le parcours qu'on
+  // vient justement de remettre à zéro.
+  progress[courseId] = { completedLessonIds: [], recommence: true };
   try {
     localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
   } catch {}
+}
+
+/**
+ * Ajoute à l'avancement local les leçons que le serveur sait terminées.
+ *
+ * Une union, jamais un remplacement : une leçon validée hors connexion, que
+ * le serveur n'a pas encore reçue, ne doit pas disparaître. Seules les leçons
+ * qui existent encore dans la formation sont retenues — le formateur a pu en
+ * retirer depuis. Rend `true` si quelque chose a changé.
+ */
+export function fusionnerLeconsTerminees(
+  courseId: string,
+  duServeur: string[],
+  leconsDuCours: string[]
+): boolean {
+  if (typeof window === "undefined") return false;
+  const progress = loadProgress();
+  const entry = progress[courseId] ?? { completedLessonIds: [] };
+  if (entry.recommence) return false;
+
+  const connues = new Set(leconsDuCours);
+  const deja = new Set(entry.completedLessonIds);
+  const ajout = duServeur.filter((id) => connues.has(id) && !deja.has(id));
+  if (ajout.length === 0) return false;
+
+  entry.completedLessonIds = [...entry.completedLessonIds, ...ajout];
+  progress[courseId] = entry;
+  try {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+  } catch {}
+  return true;
 }
 
 export function courseProgress(course: Course): number {

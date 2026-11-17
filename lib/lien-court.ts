@@ -1,11 +1,18 @@
 // ============================================================
-// Lien court de lecture : « aidarasa.com/l/k7m2x9qtbn ».
+// Lien court d'une formation : « aidarasa.com/l/k7m2x9qtbn ».
 //
 // Le fichier HTML d'une formation pèse vite plusieurs dizaines de mégaoctets
 // une fois la voix off embarquée : il ne passe ni par une messagerie, ni par
-// WhatsApp. Le lien court envoie la même chose en vingt-six caractères —
-// celui qui le reçoit ouvre la formation dans son navigateur, sans compte,
-// voix off comprise.
+// WhatsApp. Le lien court tient en vingt-six caractères.
+//
+// Il a deux usages, au choix du formateur :
+//
+//   · AVEC SUIVI (le réglage d'origine) — l'apprenant donne son nom et son
+//     adresse, et suit la formation dans son espace : ses réponses aux
+//     exercices et aux QCM sont enregistrées, le formateur voit sa
+//     progression, le certificat l'attend à la fin ;
+//   · LECTURE LIBRE — qui a le lien lit la formation sans compte, et rien
+//     n'est enregistré : c'est le fichier HTML, sans son poids.
 //
 // Ce module ne fait que du texte : fabriquer un code, le reconnaître, décider
 // ce qu'un lien donne à voir, rédiger le message d'accompagnement. Aucune
@@ -73,23 +80,29 @@ export function cheminLienCourt(code: string): string {
 
 /** Ce qu'un lien court donne à voir. */
 export type IssueLien =
-  /** La formation, à lire. */
+  /** L'accueil où l'apprenant s'inscrit, puis la formation dans son espace. */
+  | "inscription"
+  /** La formation, à lire sans compte — rien n'est enregistré. */
   | "lecture"
+  /** Lien avec suivi sur une formation pas encore publiée : on patiente. */
+  | "fermee"
   /** Formation payante : sa fiche, où l'on s'inscrit — jamais son contenu. */
   | "fiche"
   /** Rien : lien désactivé, formation supprimée, organisme suspendu. */
   | "introuvable";
 
 /**
- * Décide ce que montre un lien ouvert SANS compte.
+ * Décide ce que montre un lien à qui l'ouvre.
  *
  * L'ordre compte. L'organisme d'abord : un organisme suspendu ne diffuse plus
  * rien. Puis le prix : une formation devenue payante après la création du
- * lien ne doit pas rester lisible par ceux qui l'ont gardé.
+ * lien ne doit ni rester lisible, ni s'ouvrir d'une simple inscription.
  *
- * La publication n'est pas regardée, et c'est voulu. Le lien n'existe que
- * parce que le formateur l'a créé : il vaut pour un brouillon qu'il fait
- * relire comme pour une formation en ligne, exactement comme le fichier qu'il
+ * La publication ne compte que pour le suivi. Un apprenant inscrit suit la
+ * formation dans son espace, qui ne montre que les formations publiées :
+ * l'inscrire à un brouillon lui ouvrirait un compte sur une page vide. La
+ * lecture libre, elle, vaut pour un brouillon que le formateur fait relire
+ * comme pour une formation en ligne — exactement comme le fichier qu'il
  * aurait envoyé à la place.
  */
 export function deciderLien(etat: {
@@ -97,9 +110,53 @@ export function deciderLien(etat: {
   formation: boolean;
   organismeActif: boolean;
   payante: boolean;
+  /** Le formateur veut suivre ses apprenants (réglage du lien). */
+  suivi: boolean;
+  publiee: boolean;
 }): IssueLien {
   if (!etat.lien || !etat.formation || !etat.organismeActif) return "introuvable";
-  return etat.payante ? "fiche" : "lecture";
+  if (etat.payante) return "fiche";
+  if (!etat.suivi) return "lecture";
+  return etat.publiee ? "inscription" : "fermee";
+}
+
+/** Ce qu'il advient de quelqu'un de CONNECTÉ qui ouvre un lien avec suivi. */
+export type Adhesion =
+  /** Apprenant sans accès encore : le lien le lui ouvre. */
+  | "inscrire"
+  /** Il suit déjà cette formation. */
+  | "deja"
+  /** Le formateur lui a retiré l'accès : un lien ne le lui rend pas. */
+  | "retiree"
+  /** Formateur ou administrateur : il n'a rien à suivre, il relit. */
+  | "formateur"
+  /** Compte suspendu ou refusé. */
+  | "inactif";
+
+/**
+ * Le lien vaut accord du formateur : une demande restée en attente passe,
+ * une inscription neuve aussi. Il ne revient jamais sur un refus — un accès
+ * retiré à la main ne se regagne pas en rouvrant un message.
+ */
+export function deciderAdhesion(etat: {
+  role: "SUPER_ADMIN" | "PRO_ADMIN" | "STUDENT";
+  compteActif: boolean;
+  inscription: "PENDING" | "APPROVED" | "REVOKED" | null;
+}): Adhesion {
+  if (!etat.compteActif) return "inactif";
+  if (etat.role !== "STUDENT") return "formateur";
+  if (etat.inscription === "REVOKED") return "retiree";
+  return etat.inscription === "APPROVED" ? "deja" : "inscrire";
+}
+
+/** Où l'apprenant suit sa formation, une fois inscrit. */
+export function cheminLecteur(courseId: string): string {
+  return `/student/player/${encodeURIComponent(courseId)}`;
+}
+
+/** Adresse de connexion qui ramène au lien une fois la session ouverte. */
+export function cheminConnexionPuisLien(code: string): string {
+  return `/login?next=${encodeURIComponent(cheminLienCourt(code))}`;
 }
 
 /** Le message qui accompagne le lien, prêt à envoyer. */
@@ -117,4 +174,22 @@ export function lienCourriel(titre: string, adresse: string): string {
 /** Ouvre WhatsApp sur un message tout prêt — le destinataire reste à choisir. */
 export function lienWhatsApp(titre: string, adresse: string): string {
   return `https://wa.me/?text=${encodeURIComponent(messageDePartage(titre, adresse))}`;
+}
+
+/**
+ * L'erreur dit-elle « cette colonne existe déjà » ?
+ *
+ * MySQL répond 1060 (ER_DUP_FIELDNAME) quand on ajoute une colonne déjà
+ * présente. Le pilote l'emballe parfois dans une autre erreur : on remonte
+ * la chaîne des causes, sans s'y perdre.
+ */
+export function colonneDejaLa(e: unknown): boolean {
+  let courante: unknown = e;
+  for (let i = 0; courante && i < 5; i++) {
+    const x = courante as { errno?: unknown; code?: unknown; message?: unknown; cause?: unknown };
+    if (x.errno === 1060 || x.code === "ER_DUP_FIELDNAME") return true;
+    if (typeof x.message === "string" && /duplicate column name/i.test(x.message)) return true;
+    courante = x.cause;
+  }
+  return false;
 }

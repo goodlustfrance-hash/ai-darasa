@@ -185,14 +185,88 @@ test("lien court : le code est reconnu tel qu'une messagerie le recolle", () => 
 });
 
 test("lien court : ce qu'il donne à voir, cas par cas", () => {
-  const ok = { lien: true, formation: true, organismeActif: true, payante: false };
-  assert.equal(lien.deciderLien(ok), "lecture");
-  assert.equal(lien.deciderLien({ ...ok, payante: true }), "fiche", "une formation payante ne se lit jamais par un lien");
+  const ok = { lien: true, formation: true, organismeActif: true, payante: false, suivi: true, publiee: true };
+  assert.equal(lien.deciderLien(ok), "inscription", "avec suivi : l'apprenant s'inscrit");
+  assert.equal(lien.deciderLien({ ...ok, suivi: false }), "lecture", "lecture libre : sans compte");
+  assert.equal(lien.deciderLien({ ...ok, payante: true }), "fiche", "une formation payante ne s'ouvre jamais par un lien");
+  assert.equal(lien.deciderLien({ ...ok, payante: true, suivi: false }), "fiche", "ni en lecture libre");
   assert.equal(lien.deciderLien({ ...ok, lien: false }), "introuvable", "lien désactivé");
   assert.equal(lien.deciderLien({ ...ok, formation: false }), "introuvable", "formation supprimée");
   assert.equal(lien.deciderLien({ ...ok, organismeActif: false }), "introuvable", "organisme suspendu");
   // Un organisme suspendu ne montre pas non plus la fiche d'une formation payante.
   assert.equal(lien.deciderLien({ ...ok, organismeActif: false, payante: true }), "introuvable");
+
+  // Le brouillon : on n'inscrit personne à une formation que son espace ne
+  // lui montrerait pas ; la lecture libre, elle, vaut pour un brouillon.
+  assert.equal(lien.deciderLien({ ...ok, publiee: false }), "fermee");
+  assert.equal(lien.deciderLien({ ...ok, publiee: false, suivi: false }), "lecture");
+});
+
+test("lien court avec suivi : ce qu'il ouvre à quelqu'un de connecté", () => {
+  const apprenant = { role: "STUDENT", compteActif: true, inscription: null };
+  assert.equal(lien.deciderAdhesion(apprenant), "inscrire", "le lien vaut accord du formateur");
+  assert.equal(lien.deciderAdhesion({ ...apprenant, inscription: "PENDING" }), "inscrire", "une demande en attente passe");
+  assert.equal(lien.deciderAdhesion({ ...apprenant, inscription: "APPROVED" }), "deja");
+  assert.equal(
+    lien.deciderAdhesion({ ...apprenant, inscription: "REVOKED" }),
+    "retiree",
+    "un accès retiré à la main ne se regagne pas en rouvrant le lien"
+  );
+  assert.equal(lien.deciderAdhesion({ ...apprenant, compteActif: false }), "inactif");
+  assert.equal(lien.deciderAdhesion({ ...apprenant, compteActif: false, inscription: "APPROVED" }), "inactif");
+  assert.equal(lien.deciderAdhesion({ ...apprenant, role: "PRO_ADMIN" }), "formateur", "un formateur n'est jamais inscrit");
+  assert.equal(lien.deciderAdhesion({ ...apprenant, role: "SUPER_ADMIN" }), "formateur");
+
+  assert.equal(lien.cheminLecteur("abc-123"), "/student/player/abc-123");
+  // La connexion ramène au lien — et nulle part ailleurs.
+  const connexion = new URL(lien.cheminConnexionPuisLien("k7m2x9qtbn"), "https://aidarasa.com");
+  assert.equal(connexion.pathname, "/login");
+  assert.equal(connexion.searchParams.get("next"), "/l/k7m2x9qtbn");
+});
+
+test("lien court avec suivi : la route d'inscription n'ouvre que ce que la page montre", () => {
+  const route = lire("app/api/liens/[code]/rejoindre/route.ts");
+  // Même lecture et même décision que la page : pas de seconde règle.
+  assert.match(route, /formationDuLien\(db, code\)/);
+  assert.match(route, /if \(issue !== "inscription"\) return invalide\(\);/);
+  assert.match(lire("app/l/[code]/page.tsx"), /formationDuLien\(getDb\(\)!, code\)/);
+  // Un compte existant ne se devine pas ici : ni mot de passe vérifié, ni session ouverte.
+  assert.doesNotMatch(route, /verifyPassword/);
+  const avantSession = route.slice(0, route.indexOf("await createSession("));
+  assert.match(avantSession, /compte_existant: true/, "l'adresse déjà prise est refusée avant toute session");
+  // Le compte créé est un apprenant, jamais autre chose, quoi qu'envoie le navigateur.
+  assert.match(route, /role: "STUDENT",\s+status: "ACTIVE",\s+orgId: cours\.orgId,/);
+  assert.doesNotMatch(route, /body\.(role|account_type|org|status)/);
+});
+
+test("lien court : une table née avant le suivi reçoit sa colonne, sans rien d'autre", () => {
+  const code = lire("lib/db/liens-courts.ts");
+  const ajout = /SQL_COLONNE_SUIVI =\s*"([^"]+)"/.exec(code)[1];
+  assert.equal(ajout, "ALTER TABLE share_links ADD COLUMN suivi tinyint(1) NOT NULL DEFAULT 1");
+  // La seule modification de table du module, et elle ne fait qu'ajouter.
+  assert.equal((code.match(/ALTER TABLE/g) || []).length, 1);
+  // On regarde avant d'ajouter : une table à jour n'est jamais modifiée.
+  assert.ok(
+    code.indexOf("sql.raw(SQL_SONDE_SUIVI)") > 0 &&
+      code.indexOf("sql.raw(SQL_SONDE_SUIVI)") < code.indexOf("sql.raw(SQL_COLONNE_SUIVI)"),
+    "la sonde passe avant l'ajout"
+  );
+  assert.match(code, /SQL_SONDE_SUIVI = "SELECT suivi FROM share_links LIMIT 0"/);
+  assert.doesNotMatch(code, /DROP |TRUNCATE|MODIFY|CHANGE COLUMN/);
+
+  // « La colonne existe déjà » est un succès — telle que MySQL le dit, nue ou emballée.
+  assert.equal(lien.colonneDejaLa({ errno: 1060 }), true);
+  assert.equal(lien.colonneDejaLa({ code: "ER_DUP_FIELDNAME" }), true);
+  assert.equal(lien.colonneDejaLa(new Error("Duplicate column name 'suivi'")), true);
+  assert.equal(lien.colonneDejaLa({ message: "Failed query", cause: { errno: 1060 } }), true);
+  // Tout le reste est une vraie panne : droits manquants, base injoignable.
+  assert.equal(lien.colonneDejaLa({ errno: 1142, code: "ER_TABLEACCESS_DENIED_ERROR" }), false);
+  assert.equal(lien.colonneDejaLa(new Error("connect ETIMEDOUT")), false);
+  assert.equal(lien.colonneDejaLa(null), false);
+  // Une chaîne de causes qui boucle ne fait pas tourner sans fin.
+  const boucle = { message: "x" };
+  boucle.cause = boucle;
+  assert.equal(lien.colonneDejaLa(boucle), false);
 });
 
 test("lien court : le message part tout prêt, sans rien casser dans l'adresse", () => {
@@ -227,7 +301,7 @@ test("lien court : le fichier SQL de secours et la table créée par l'applicati
     .map((l) => l.trim().split(/\s+/)[0])
     .filter((c) => c && !["KEY", ")"].includes(c));
   const bloc = /export const shareLinks = mysqlTable\(([\s\S]*?)\n\);/.exec(lire("lib/db/schema.ts"))[1];
-  const colonnesSchema = Array.from(bloc.matchAll(/(?:fk|varchar|timestamp)\("([a-z_]+)"/g)).map((m) => m[1]);
+  const colonnesSchema = Array.from(bloc.matchAll(/(?:fk|varchar|timestamp|boolean)\("([a-z_]+)"/g)).map((m) => m[1]);
   assert.deepEqual([...colonnesSql].sort(), [...colonnesSchema].sort());
   // Le code tient dans sa colonne.
   assert.ok(lien.LONGUEUR_CODE <= 16);
@@ -244,4 +318,71 @@ test("lien court : l'adresse est réservée, hors index, et ne s'encadre dans au
   const motif = new RegExp(`^${regle}$`);
   assert.match("/l/k7m2x9qtbn", motif);
   assert.doesNotMatch("/embed/abc", motif);
+});
+
+// ── Reprendre sa formation sur un autre appareil ────────────────────────
+
+test("progression : les leçons connues du serveur s'ajoutent, sans rien retirer", () => {
+  const memoire = new Map();
+  global.window = {};
+  global.localStorage = {
+    getItem: (k) => (memoire.has(k) ? memoire.get(k) : null),
+    setItem: (k, v) => memoire.set(k, String(v)),
+    removeItem: (k) => memoire.delete(k),
+  };
+  try {
+    const depot = charger("lib/course-store.ts", {
+      "@/lib/demo-data": { DEMO_COURSES: [] },
+      "./demo-data": { DEMO_COURSES: [] },
+    });
+    const lecons = ["l1", "l2", "l3"];
+
+    // Téléphone neuf : rien en local, deux leçons faites ailleurs.
+    assert.equal(depot.fusionnerLeconsTerminees("c1", ["l1", "l2"], lecons), true);
+    assert.deepEqual(depot.loadProgress().c1.completedLessonIds, ["l1", "l2"]);
+
+    // Une leçon validée ici, que le serveur n'a pas encore : elle reste.
+    depot.markLessonComplete("c1", "l3");
+    assert.equal(depot.fusionnerLeconsTerminees("c1", ["l1"], lecons), false);
+    assert.deepEqual(depot.loadProgress().c1.completedLessonIds, ["l1", "l2", "l3"]);
+
+    // Une leçon que le formateur a retirée depuis n'est pas ressuscitée.
+    assert.equal(depot.fusionnerLeconsTerminees("c2", ["disparue"], lecons), false);
+
+    // « Recommencer » tient : le parcours gardé par le serveur n'est pas recopié.
+    depot.reinitialiserProgression("c1");
+    assert.equal(depot.fusionnerLeconsTerminees("c1", ["l1", "l2", "l3"], lecons), false);
+    assert.deepEqual(depot.loadProgress().c1.completedLessonIds, []);
+    assert.equal(depot.tempsPasse("c1"), 0);
+  } finally {
+    delete global.window;
+    delete global.localStorage;
+  }
+});
+
+// ── L'aperçu sur téléphone et tablette ──────────────────────────────────
+
+test("aperçu : le cadre garde la largeur de l'appareil, et se réduit pour tenir", () => {
+  const { APPAREILS, tailleAppareil, ajusterAuCadre } = charger("lib/apercu-appareils.ts");
+  assert.deepEqual(APPAREILS.map((a) => a.id), ["ordinateur", "tablette", "telephone"]);
+
+  const telephone = tailleAppareil("telephone", false);
+  assert.deepEqual(telephone, { largeur: 390, hauteur: 844 });
+  assert.deepEqual(tailleAppareil("telephone", true), { largeur: 844, hauteur: 390 }, "couché : les côtés s'échangent");
+  assert.ok(tailleAppareil("tablette", false).largeur < 1024, "une tablette droite reste sous le seuil du plan latéral");
+
+  // Assez de place : taille réelle, jamais agrandie.
+  assert.equal(ajusterAuCadre(telephone, { largeur: 1600, hauteur: 1200 }), 1);
+  // Fenêtre trop basse : réduit en proportion, la largeur de mise en page ne bouge pas.
+  assert.equal(ajusterAuCadre(telephone, { largeur: 1600, hauteur: 633 }), 0.75);
+  // Fenêtre trop étroite : c'est la largeur qui commande.
+  assert.equal(ajusterAuCadre({ largeur: 1180, hauteur: 820 }, { largeur: 590, hauteur: 2000 }), 0.5);
+  // Jamais illisible, et jamais de division par zéro avant la première mesure.
+  assert.equal(ajusterAuCadre(telephone, { largeur: 20, hauteur: 20 }), 0.3);
+  assert.equal(ajusterAuCadre(telephone, { largeur: 0, hauteur: 0 }), 1);
+
+  // Le cadre charge la même page, sans son bandeau — et elle s'encadre dans le site.
+  const page = lire("app/preview/[courseId]/page.tsx");
+  assert.match(page, /\?cadre=1/);
+  assert.match(page, /if \(dansLeCadre\) return <CoursePlayer/);
 });

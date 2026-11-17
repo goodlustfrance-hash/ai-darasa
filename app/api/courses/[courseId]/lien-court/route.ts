@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { AuthError, audit, requireUser } from "@/lib/auth";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
-import { TableLiensAbsente, creerLien, effacerLiens, lienDuCours } from "@/lib/db/liens-courts";
+import { TableLiensAbsente, creerLien, effacerLiens, lienDuCours, reglerSuivi } from "@/lib/db/liens-courts";
 import { cheminLienCourt } from "@/lib/lien-court";
 import { estPayante } from "@/lib/paiement-formation";
 import { rateLimit } from "@/lib/rate-limit";
@@ -15,11 +15,14 @@ export const dynamic = "force-dynamic";
 //
 //   GET    → le lien existant, ou `null`
 //   POST   → le crée (ou rend celui qui existe : un seul lien par formation)
+//   PATCH  → { suivi } — bascule entre suivi des apprenants et lecture libre
 //   DELETE → le désactive — l'adresse déjà envoyée ne mène plus nulle part
 //
 // Réservé au formateur de l'organisme qui porte la formation, et au Super
-// Admin. Qui reçoit le lien lit la formation sans compte : le créer est un
-// acte du formateur, consigné au journal, jamais un effet de bord.
+// Admin. Qui reçoit le lien entre dans la formation sans qu'on le valide :
+// le créer est un acte du formateur, consigné au journal, jamais un effet de
+// bord — et passer en lecture libre, qui ouvre le contenu sans compte, l'est
+// tout autant.
 // ============================================================
 
 async function contexte(courseId: string) {
@@ -33,6 +36,7 @@ async function contexte(courseId: string) {
       id: schema.courses.id,
       orgId: schema.courses.orgId,
       title: schema.courses.title,
+      isPublished: schema.courses.isPublished,
       contentJson: schema.courses.contentJson,
     })
     .from(schema.courses)
@@ -46,16 +50,23 @@ async function contexte(courseId: string) {
 }
 
 function reponse(
-  lien: { code: string; createdAt: Date } | null,
-  contentJson: Record<string, unknown> | null | undefined
+  lien: { code: string; createdAt: Date; suivi: boolean } | null,
+  cours: { contentJson: unknown; isPublished: boolean }
 ) {
   return NextResponse.json({
     lien: lien
-      ? { code: lien.code, chemin: cheminLienCourt(lien.code), cree_le: lien.createdAt.toISOString() }
+      ? {
+          code: lien.code,
+          chemin: cheminLienCourt(lien.code),
+          cree_le: lien.createdAt.toISOString(),
+          suivi: Boolean(lien.suivi),
+        }
       : null,
     // L'écran le dit avant l'envoi : le lien d'une formation payante mène à
     // sa fiche d'inscription, pas à son contenu.
-    payante: estPayante(contentJson),
+    payante: estPayante(cours.contentJson as Record<string, unknown> | null),
+    // Et celui-ci aussi : un lien avec suivi n'ouvre qu'une formation publiée.
+    publiee: cours.isPublished,
   });
 }
 
@@ -77,7 +88,7 @@ export async function GET(_req: NextRequest, { params }: { params: { courseId: s
   try {
     const c = await contexte(params.courseId);
     if ("refus" in c) return c.refus;
-    return reponse(await lienDuCours(c.db, c.cours.id), c.cours.contentJson as Record<string, unknown>);
+    return reponse(await lienDuCours(c.db, c.cours.id), c.cours);
   } catch (e) {
     return erreur(e, "GET");
   }
@@ -102,9 +113,45 @@ export async function POST(_req: NextRequest, { params }: { params: { courseId: 
       // Le code ne va pas au journal : le journal se lit, le code ouvre la formation.
       await audit(c.me.id, "course.lien_court_cree", "course", c.cours.id, { title: c.cours.title });
     }
-    return reponse(lien, c.cours.contentJson as Record<string, unknown>);
+    return reponse(lien, c.cours);
   } catch (e) {
     return erreur(e, "POST");
+  }
+}
+
+export async function PATCH(req: NextRequest, { params }: { params: { courseId: string } }) {
+  if (!isDbConfigured()) return SANS_BASE();
+  try {
+    const c = await contexte(params.courseId);
+    if ("refus" in c) return c.refus;
+
+    const body = (await req.json().catch(() => ({}))) as { suivi?: unknown };
+    if (typeof body.suivi !== "boolean") {
+      return NextResponse.json({ error: "Réglage manquant." }, { status: 400 });
+    }
+
+    const avant = await lienDuCours(c.db, c.cours.id);
+    if (!avant) {
+      return NextResponse.json({ error: "Cette formation n'a pas de lien court." }, { status: 404 });
+    }
+    if (Boolean(avant.suivi) === body.suivi) return reponse(avant, c.cours);
+
+    const apres = await reglerSuivi(c.db, c.cours.id, body.suivi);
+    // On relit avant d'annoncer : un lien qu'on croit réservé aux inscrits et
+    // qui se lit encore sans compte serait la pire des issues.
+    if (!apres || Boolean(apres.suivi) !== body.suivi) {
+      return NextResponse.json(
+        { error: "Le lien court n'a pas pu être modifié. Réessayez." },
+        { status: 500 }
+      );
+    }
+    await audit(c.me.id, "course.lien_court_regle", "course", c.cours.id, {
+      title: c.cours.title,
+      suivi: body.suivi,
+    });
+    return reponse(apres, c.cours);
+  } catch (e) {
+    return erreur(e, "PATCH");
   }
 }
 
@@ -128,7 +175,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: { courseId
       }
       await audit(c.me.id, "course.lien_court_desactive", "course", c.cours.id, { title: c.cours.title });
     }
-    return reponse(null, c.cours.contentJson as Record<string, unknown>);
+    return reponse(null, c.cours);
   } catch (e) {
     return erreur(e, "DELETE");
   }

@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, Check, Code2, Copy, Download, ExternalLink, FileText, Globe, Link2, Link2Off, Mail, MessageCircle, Package, Send, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, BookOpen, Check, Code2, Copy, Download, ExternalLink, FileText, Globe, GraduationCap, Link2, Link2Off, Mail, MessageCircle, Package, Send, ShieldCheck } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { useBranding } from "@/components/branding-provider";
 import { Button } from "@/components/ui/button";
@@ -109,26 +110,32 @@ export default function ExportPage() {
   const lienPartage = cheminPublic ? `${appUrl}${cheminPublic}` : "";
   const embedUrl = `${appUrl}/embed/${courseId}`;
 
-  // ── Lien court de lecture ────────────────────────────────────────────
+  // ── Lien court ───────────────────────────────────────────────────────
   //
   // Le fichier HTML pèse vite des dizaines de mégaoctets une fois la voix
   // off embarquée : il ne passe ni par un courriel ni par WhatsApp. Le lien
-  // court envoie la même formation en une ligne.
+  // court tient en une ligne, et le formateur choisit ce qu'il ouvre :
+  // l'inscription de l'apprenant, qu'il suivra ensuite, ou une simple lecture.
   const [court, setCourt] = React.useState<
     | { etat: "chargement" }
-    | { etat: "pret"; code: string | null; payante: boolean }
+    | { etat: "pret"; code: string | null; payante: boolean; suivi: boolean; publiee: boolean }
     | { etat: "indisponible"; message: string }
   >({ etat: "chargement" });
   const [courtEnCours, setCourtEnCours] = React.useState(false);
 
-  const lireLienCourt = React.useCallback(async (id: string, methode: "GET" | "POST" | "DELETE") => {
+  const lireLienCourt = React.useCallback(
+    async (id: string, methode: "GET" | "POST" | "DELETE" | "PATCH", suivi?: boolean) => {
     const res = await fetch(`/api/courses/${encodeURIComponent(id)}/lien-court`, {
       method: methode,
       cache: "no-store",
+      ...(methode === "PATCH"
+        ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ suivi }) }
+        : {}),
     });
     const d = (await res.json().catch(() => ({}))) as {
-      lien?: { code?: string } | null;
+      lien?: { code?: string; suivi?: boolean } | null;
       payante?: boolean;
+      publiee?: boolean;
       error?: string;
     };
     if (res.status === 503) {
@@ -141,8 +148,17 @@ export default function ExportPage() {
     if (!res.ok) {
       return { etat: "indisponible" as const, message: d.error ?? "Le lien court n'a pas pu être lu." };
     }
-    return { etat: "pret" as const, code: d.lien?.code ?? null, payante: Boolean(d.payante) };
-  }, []);
+    return {
+      etat: "pret" as const,
+      code: d.lien?.code ?? null,
+      payante: Boolean(d.payante),
+      // Sans réponse explicite, on annonce le suivi : c'est le réglage d'origine.
+      suivi: d.lien?.suivi !== false,
+      publiee: d.publiee !== false,
+    };
+    },
+    []
+  );
 
   React.useEffect(() => {
     if (!courseId) return;
@@ -156,11 +172,11 @@ export default function ExportPage() {
     };
   }, [courseId, lireLienCourt]);
 
-  async function changerLienCourt(methode: "POST" | "DELETE") {
+  async function changerLienCourt(methode: "POST" | "DELETE" | "PATCH", suivi?: boolean) {
     if (!courseId || courtEnCours) return;
     setCourtEnCours(true);
     try {
-      setCourt(await lireLienCourt(courseId, methode));
+      setCourt(await lireLienCourt(courseId, methode, suivi));
     } catch {
       setCourt({ etat: "indisponible", message: "Le lien court n'a pas pu être modifié. Réessayez." });
     } finally {
@@ -318,8 +334,9 @@ export default function ExportPage() {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">Lien court à envoyer</p>
                   <p className="text-xs text-muted-foreground">
-                    Une adresse courte qui ouvre la formation dans le navigateur, voix off comprise,
-                    sans compte ni fichier à télécharger. Idéale par courriel ou par WhatsApp.
+                    Une adresse courte à envoyer à vos apprenants par courriel ou par WhatsApp. Ils
+                    y suivent la formation dans leur navigateur, voix off comprise, sans fichier à
+                    télécharger.
                   </p>
                 </div>
               </div>
@@ -346,8 +363,8 @@ export default function ExportPage() {
                     {courtEnCours ? "Création…" : "Créer le lien court"}
                   </Button>
                   <span className="min-w-0 flex-1 basis-56 text-xs text-muted-foreground">
-                    Toute personne qui recevra ce lien pourra suivre la formation. Vous pourrez le
-                    désactiver à tout moment.
+                    Vos apprenants s&apos;y inscrivent d&apos;eux-mêmes et vous suivez leur
+                    progression. Vous pourrez le désactiver à tout moment.
                   </span>
                 </div>
               )}
@@ -414,11 +431,99 @@ export default function ExportPage() {
                     </Button>
                   </div>
 
-                  <p className="text-xs text-muted-foreground">
-                    {court.payante
-                      ? "Cette formation est payante : le lien mène à sa fiche d'inscription, pas à son contenu."
-                      : "Toute personne qui a ce lien suit la formation sans compte, publiée ou non. Désactivez-le pour couper l'accès."}
-                  </p>
+                  {court.payante ? (
+                    <p className="text-xs text-muted-foreground">
+                      Cette formation est payante : le lien mène à sa fiche d&apos;inscription, pas à
+                      son contenu.
+                    </p>
+                  ) : (
+                    <>
+                      {/* Ce que le lien ouvre — au choix du formateur. L'adresse
+                          ne change pas : un lien déjà envoyé suit le réglage. */}
+                      <div
+                        role="radiogroup"
+                        aria-label="Ce que le lien ouvre"
+                        className="grid gap-2 sm:grid-cols-2"
+                      >
+                        {(
+                          [
+                            {
+                              suivi: true,
+                              icone: GraduationCap,
+                              titre: "Avec suivi",
+                              texte:
+                                "L'apprenant donne son nom et son e-mail, puis suit la formation. Ses réponses aux exercices et aux QCM, sa progression et son certificat sont enregistrés.",
+                            },
+                            {
+                              suivi: false,
+                              icone: BookOpen,
+                              titre: "Lecture libre",
+                              texte:
+                                "Toute personne qui a le lien lit la formation sans compte, publiée ou non. Rien n'est enregistré, aucun certificat.",
+                            },
+                          ] as const
+                        ).map((choix) => {
+                          const actif = court.suivi === choix.suivi;
+                          return (
+                            <button
+                              key={choix.titre}
+                              type="button"
+                              role="radio"
+                              aria-checked={actif}
+                              disabled={courtEnCours}
+                              onClick={() => {
+                                if (!actif) changerLienCourt("PATCH", choix.suivi);
+                              }}
+                              className={`rounded-lg border bg-background p-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 ${
+                                actif
+                                  ? "border-emerald-500/60 ring-1 ring-emerald-500/40"
+                                  : "hover:bg-secondary/50"
+                              }`}
+                            >
+                              <span className="flex items-center gap-2 text-sm font-medium">
+                                <choix.icone
+                                  className={`h-4 w-4 ${actif ? "text-emerald-600" : "text-muted-foreground"}`}
+                                />
+                                {choix.titre}
+                                {actif && <Check className="ml-auto h-4 w-4 text-emerald-600" />}
+                              </span>
+                              <span className="mt-1 block text-xs text-muted-foreground">
+                                {choix.texte}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {court.suivi && !court.publiee && (
+                        <p
+                          role="alert"
+                          className="flex items-start gap-2 rounded-lg border border-amber-400/50 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-100"
+                        >
+                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          <span>
+                            Cette formation n&apos;est pas publiée : vos apprenants liront « pas encore
+                            ouverte ». Publiez-la depuis l&apos;éditeur avant d&apos;envoyer le lien.
+                          </span>
+                        </p>
+                      )}
+
+                      {court.suivi && (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                          <span>
+                            Vos apprenants inscrits, leur progression et leurs réponses vous attendent
+                            dans votre espace.
+                          </span>
+                          <Link href="/admin-pro/students" className="font-medium text-primary hover:underline">
+                            Mes étudiants
+                          </Link>
+                          <Link href="/admin-pro/exercices" className="font-medium text-primary hover:underline">
+                            Exercices à corriger
+                          </Link>
+                        </div>
+                      )}
+                    </>
+                  )}
                 </>
               )}
             </div>

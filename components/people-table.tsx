@@ -3,7 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, CheckCircle2, ChevronDown, ChevronRight, Loader2, LogIn, Search, Trash2, UserPlus, X, XCircle } from "lucide-react";
+import { Award, Check, CheckCircle2, ChevronDown, ChevronRight, Loader2, LogIn, Search, Trash2, UserPlus, X, XCircle } from "lucide-react";
+import { useBranding } from "@/components/branding-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,6 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { averageProgress, deletePerson, isActive, newPerson, savePerson } from "@/lib/people-store";
 import type { Person } from "@/lib/people-store";
+import { generateCertificatePdf } from "@/lib/certificate";
+import { libelleNiveau } from "@/lib/types";
 import type { Course, Organization, UserRole } from "@/lib/types";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -78,8 +81,41 @@ export function PeopleTable({
   allowImpersonate?: boolean;
   onRefresh: () => void;
 }) {
+  const { branding } = useBranding();
   const [query, setQuery] = React.useState("");
   const [expanded, setExpanded] = React.useState<string | null>(null);
+  /** Diplôme en cours de fabrication — « compte:formation ». */
+  const [diplome, setDiplome] = React.useState<string | null>(null);
+
+  /**
+   * Le diplôme d'un apprenant qui a terminé, à son nom.
+   *
+   * L'apprenant télécharge le sien depuis son espace ; le formateur, lui,
+   * n'avait aucun moyen de le remettre en main propre ou de le joindre à un
+   * courriel — il lui fallait demander le fichier à celui qu'il diplômait.
+   * La date est celle de la dernière activité dans la formation : pour une
+   * formation terminée, c'est le jour où elle l'a été.
+   */
+  async function telechargerDiplome(p: Person, course: Course, termineLe: string | null) {
+    const cle = `${p.id}:${course.id}`;
+    if (diplome) return;
+    setDiplome(cle);
+    try {
+      await generateCertificatePdf({
+        studentName: p.name || p.email,
+        courseTitle: course.title,
+        orgName: branding.name,
+        primaryColor: branding.primaryColor,
+        logoUrl: branding.logoUrl,
+        level: libelleNiveau(course.level),
+        date: termineLe ? new Date(termineLe) : new Date(),
+      });
+    } catch {
+      setErreur("Le diplôme n'a pas pu être fabriqué. Réessayez.");
+    } finally {
+      setDiplome(null);
+    }
+  }
   const [editing, setEditing] = React.useState<Person | null>(null);
   const [isNew, setIsNew] = React.useState(false);
   // Enregistrement en base : sans lui, « Créer » et « Supprimer » n'agissaient
@@ -631,6 +667,27 @@ export function PeopleTable({
                                           ? "Terminé"
                                           : "En cours"}
                                   </Badge>
+
+                                  {/* Formation terminée : le formateur remet le diplôme */}
+                                  {e.completed && e.status !== "PENDING" && e.status !== "REVOKED" && course && (
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="h-7 px-2 text-xs"
+                                      disabled={diplome !== null}
+                                      onClick={(ev) => {
+                                        ev.stopPropagation();
+                                        telechargerDiplome(p, course, e.last_active ?? null);
+                                      }}
+                                    >
+                                      {diplome === `${p.id}:${course.id}` ? (
+                                        <Loader2 className="h-3 w-3 animate-spin" />
+                                      ) : (
+                                        <Award className="h-3 w-3" />
+                                      )}
+                                      Diplôme
+                                    </Button>
+                                  )}
 
                                   {/* Boutons d'approbation pour les inscriptions PENDING */}
                                   {e.status === "PENDING" && e.id && (() => {

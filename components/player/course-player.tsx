@@ -37,6 +37,7 @@ import {
   ajouterTempsPasse,
   courseProgress,
   dateDeFin,
+  fusionnerLeconsTerminees,
   loadProgress,
   markLessonComplete,
   reinitialiserProgression,
@@ -209,6 +210,36 @@ export function CoursePlayer({
     setCompletedIds(loadProgress()[course.id]?.completedLessonIds ?? []);
     setProgress(courseProgress(course));
     setSecondes(tempsPasse(course.id));
+  }, [course]);
+
+  /**
+   * Reprise sur un autre appareil.
+   *
+   * L'avancement vit dans le navigateur ; le serveur en garde la copie que le
+   * lecteur lui remonte. Un apprenant qui ouvre le lien de son formateur sur
+   * son téléphone puis continue sur un ordinateur repartait de zéro sur le
+   * second. On relit donc la copie, et on ajoute ce qui manque ici. Sans
+   * session, sans inscription ou sans réseau : rien ne change, et rien ne
+   * casse.
+   */
+  React.useEffect(() => {
+    let actif = true;
+    fetch(`/api/enrollments/progression?course_id=${encodeURIComponent(course.id)}`, {
+      cache: "no-store",
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { lecons_terminees?: unknown } | null) => {
+        if (!actif || !d || !Array.isArray(d.lecons_terminees)) return;
+        const duServeur = d.lecons_terminees.filter((v): v is string => typeof v === "string");
+        const lecons = course.modules.flatMap((m) => m.lessons.map((l) => l.id));
+        if (!fusionnerLeconsTerminees(course.id, duServeur, lecons)) return;
+        setCompletedIds(loadProgress()[course.id]?.completedLessonIds ?? []);
+        setProgress(courseProgress(course));
+      })
+      .catch(() => {});
+    return () => {
+      actif = false;
+    };
   }, [course]);
 
   /**

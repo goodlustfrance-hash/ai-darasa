@@ -7,7 +7,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // ============================================================
-// POST /api/enrollments/progression
+// GET  /api/enrollments/progression?course_id=…   l'étudiant relit le sien
+// POST /api/enrollments/progression               il l'enregistre
 //
 // L'étudiant enregistre son propre avancement.
 //
@@ -28,6 +29,57 @@ function entier(v: unknown, min: number, max: number): number | null {
   const n = Number(v);
   if (!Number.isFinite(n)) return null;
   return Math.max(min, Math.min(max, Math.round(n)));
+}
+
+/**
+ * Ce que le serveur sait de l'avancement de l'étudiant sur une formation.
+ *
+ * Le lecteur gardait ses leçons terminées dans le seul navigateur : quelqu'un
+ * qui commençait sur son téléphone — le lien arrive par WhatsApp — et
+ * continuait sur un ordinateur y retrouvait une formation à zéro, alors que
+ * son formateur le voyait à 60 %. Le lecteur relit donc ici ce qu'il avait
+ * lui-même remonté.
+ */
+export async function GET(req: NextRequest) {
+  if (!isDbConfigured()) {
+    return NextResponse.json({ error: "Base de données non configurée." }, { status: 503 });
+  }
+  const db = getDb()!;
+
+  try {
+    const me = await requireUser();
+    const courseId = req.nextUrl.searchParams.get("course_id") ?? "";
+    if (!courseId) {
+      return NextResponse.json({ error: "Formation manquante." }, { status: 400 });
+    }
+
+    const [inscription] = await db
+      .select({
+        completedLessonIds: schema.enrollments.completedLessonIds,
+        progressPercentage: schema.enrollments.progressPercentage,
+        completed: schema.enrollments.completed,
+      })
+      .from(schema.enrollments)
+      .where(
+        and(eq(schema.enrollments.userId, me.id), eq(schema.enrollments.courseId, courseId))
+      )
+      .limit(1);
+
+    if (!inscription) return NextResponse.json({ inscrit: false, lecons_terminees: [] });
+
+    return NextResponse.json({
+      inscrit: true,
+      lecons_terminees: Array.isArray(inscription.completedLessonIds)
+        ? inscription.completedLessonIds.filter((v): v is string => typeof v === "string")
+        : [],
+      progression: inscription.progressPercentage ?? 0,
+      terminee: Boolean(inscription.completed),
+    });
+  } catch (e) {
+    if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
+    console.error("enrollments/progression GET error:", e);
+    return NextResponse.json({ error: "Erreur serveur." }, { status: 500 });
+  }
 }
 
 export async function POST(req: NextRequest) {

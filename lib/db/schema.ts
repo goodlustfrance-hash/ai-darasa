@@ -425,6 +425,9 @@ export const shareLinks = mysqlTable(
     courseId:  fk("course_id").notNull(),
     orgId:     fk("org_id").notNull(),
     createdBy: fk("created_by").notNull(),
+    // Avec suivi : l'apprenant s'inscrit et le formateur voit sa progression.
+    // Sans : lecture libre, rien n'est enregistré.
+    suivi:     boolean("suivi").notNull().default(true),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => ({
