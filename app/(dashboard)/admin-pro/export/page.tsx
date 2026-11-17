@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, Check, Code2, Copy, Download, ExternalLink, FileText, Globe, Link2, Package, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Check, Code2, Copy, Download, ExternalLink, FileText, Globe, Link2, Link2Off, Mail, MessageCircle, Package, Send, ShieldCheck } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { useBranding } from "@/components/branding-provider";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { downloadCourseScorm } from "@/lib/scorm-export";
 import { fetchCourse, fetchCourses } from "@/lib/course-service";
 import { origineCanonique } from "@/lib/origine";
 import { cheminFormation } from "@/lib/slug";
+import { cheminLienCourt, lienCourriel, lienWhatsApp } from "@/lib/lien-court";
 import { domainesDeclares } from "@/lib/domaines-embed";
 import type { Course } from "@/lib/types";
 
@@ -107,6 +108,68 @@ export default function ExportPage() {
     : "";
   const lienPartage = cheminPublic ? `${appUrl}${cheminPublic}` : "";
   const embedUrl = `${appUrl}/embed/${courseId}`;
+
+  // ── Lien court de lecture ────────────────────────────────────────────
+  //
+  // Le fichier HTML pèse vite des dizaines de mégaoctets une fois la voix
+  // off embarquée : il ne passe ni par un courriel ni par WhatsApp. Le lien
+  // court envoie la même formation en une ligne.
+  const [court, setCourt] = React.useState<
+    | { etat: "chargement" }
+    | { etat: "pret"; code: string | null; payante: boolean }
+    | { etat: "indisponible"; message: string }
+  >({ etat: "chargement" });
+  const [courtEnCours, setCourtEnCours] = React.useState(false);
+
+  const lireLienCourt = React.useCallback(async (id: string, methode: "GET" | "POST" | "DELETE") => {
+    const res = await fetch(`/api/courses/${encodeURIComponent(id)}/lien-court`, {
+      method: methode,
+      cache: "no-store",
+    });
+    const d = (await res.json().catch(() => ({}))) as {
+      lien?: { code?: string } | null;
+      payante?: boolean;
+      error?: string;
+    };
+    if (res.status === 503) {
+      return {
+        etat: "indisponible" as const,
+        message:
+          "Indisponible en mode démonstration : les formations n'y vivent que dans ce navigateur, un lien ne pourrait pas les retrouver.",
+      };
+    }
+    if (!res.ok) {
+      return { etat: "indisponible" as const, message: d.error ?? "Le lien court n'a pas pu être lu." };
+    }
+    return { etat: "pret" as const, code: d.lien?.code ?? null, payante: Boolean(d.payante) };
+  }, []);
+
+  React.useEffect(() => {
+    if (!courseId) return;
+    let vivant = true;
+    setCourt({ etat: "chargement" });
+    lireLienCourt(courseId, "GET")
+      .then((r) => vivant && setCourt(r))
+      .catch(() => vivant && setCourt({ etat: "indisponible", message: "Le lien court n'a pas pu être lu." }));
+    return () => {
+      vivant = false;
+    };
+  }, [courseId, lireLienCourt]);
+
+  async function changerLienCourt(methode: "POST" | "DELETE") {
+    if (!courseId || courtEnCours) return;
+    setCourtEnCours(true);
+    try {
+      setCourt(await lireLienCourt(courseId, methode));
+    } catch {
+      setCourt({ etat: "indisponible", message: "Le lien court n'a pas pu être modifié. Réessayez." });
+    } finally {
+      setCourtEnCours(false);
+    }
+  }
+
+  const lienCourt = court.etat === "pret" && court.code ? `${appUrl}${cheminLienCourt(court.code)}` : "";
+  const titreChoisi = choisie?.title ?? "";
   // L'état RÉEL de l'intégration pour la formation choisie. Ce bandeau
   // affichait un bouclier vert et « restreinte au domaine votre-site.fr »
   // même quand aucun domaine n'était déclaré — et alors que rien, côté
@@ -246,6 +309,120 @@ export default function ExportPage() {
               )}
             </div>
           </div>
+
+          {/* Lien court de lecture — à envoyer par courriel ou par WhatsApp */}
+          {courseId && (
+            <div className="space-y-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4">
+              <div className="flex items-start gap-3">
+                <Send className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">Lien court à envoyer</p>
+                  <p className="text-xs text-muted-foreground">
+                    Une adresse courte qui ouvre la formation dans le navigateur, voix off comprise,
+                    sans compte ni fichier à télécharger. Idéale par courriel ou par WhatsApp.
+                  </p>
+                </div>
+              </div>
+
+              {court.etat === "chargement" && (
+                <p className="text-xs text-muted-foreground">Lecture du lien…</p>
+              )}
+
+              {court.etat === "indisponible" && (
+                <p role="alert" className="text-xs text-amber-800 dark:text-amber-200">
+                  {court.message}
+                </p>
+              )}
+
+              {court.etat === "pret" && !court.code && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    variant="gradient"
+                    size="sm"
+                    disabled={courtEnCours}
+                    onClick={() => changerLienCourt("POST")}
+                  >
+                    <Link2 className="h-3.5 w-3.5" />
+                    {courtEnCours ? "Création…" : "Créer le lien court"}
+                  </Button>
+                  <span className="min-w-0 flex-1 basis-56 text-xs text-muted-foreground">
+                    Toute personne qui recevra ce lien pourra suivre la formation. Vous pourrez le
+                    désactiver à tout moment.
+                  </span>
+                </div>
+              )}
+
+              {court.etat === "pret" && court.code && (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <code
+                      className="flex-1 truncate rounded-lg border bg-background px-3 py-1.5 text-xs"
+                      data-no-translate
+                    >
+                      {lienCourt}
+                    </code>
+                    <Button variant="outline" size="sm" onClick={() => copy(lienCourt, "court")}>
+                      {copied === "court" ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-500" /> Copié
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" /> Copier
+                        </>
+                      )}
+                    </Button>
+                    <Button variant="ghost" size="sm" asChild>
+                      <a
+                        href={cheminLienCourt(court.code)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Ouvrir le lien court"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </Button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={lienCourriel(titreChoisi, lienCourt)}>
+                        <Mail className="h-3.5 w-3.5" /> Envoyer par courriel
+                      </a>
+                    </Button>
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={lienWhatsApp(titreChoisi, lienCourt)} target="_blank" rel="noopener noreferrer">
+                        <MessageCircle className="h-3.5 w-3.5" /> Envoyer par WhatsApp
+                      </a>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:text-destructive"
+                      disabled={courtEnCours}
+                      onClick={() => {
+                        if (
+                          confirm(
+                            "Désactiver ce lien ? Les personnes qui l'ont déjà reçu ne pourront plus ouvrir la formation avec. Vous pourrez en créer un nouveau, à une autre adresse."
+                          )
+                        ) {
+                          changerLienCourt("DELETE");
+                        }
+                      }}
+                    >
+                      <Link2Off className="h-3.5 w-3.5" /> Désactiver le lien
+                    </Button>
+                  </div>
+
+                  <p className="text-xs text-muted-foreground">
+                    {court.payante
+                      ? "Cette formation est payante : le lien mène à sa fiche d'inscription, pas à son contenu."
+                      : "Toute personne qui a ce lien suit la formation sans compte, publiée ou non. Désactivez-le pour couper l'accès."}
+                  </p>
+                </>
+              )}
+            </div>
+          )}
 
           {/* Téléchargement du cours en fichiers autonomes */}
           <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-4">

@@ -720,7 +720,8 @@ function VoicePicker({
 
       {!voice.enabled ? (
         <p className="text-[11px] text-muted-foreground">
-          Désactivée — aucun bouton son ne sera proposé aux étudiants.
+          Aucun réglage de voix pour ce cours. Les blocs dont le bouton « Voix » est allumé
+          restent lus, avec la voix par défaut.
         </p>
       ) : (
         <div className="space-y-3">

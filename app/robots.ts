@@ -31,6 +31,9 @@ export default function robots(): MetadataRoute.Robots {
           // apparaître dans les résultats à la place de la vraie fiche.
           "/preview/",
           "/embed/",
+          // Liens courts de lecture : chacun est une clé remise par un
+          // formateur à ses destinataires, pas une page à référencer.
+          "/l/",
           "/verify-email",
         ],
       },

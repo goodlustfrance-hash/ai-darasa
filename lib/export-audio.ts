@@ -94,8 +94,15 @@ export async function genererAudioExport(
   onAvancement?: (a: AvancementAudio) => void
 ): Promise<Record<string, string>> {
   const voix = course.voice ?? DEFAULT_VOICE_SETTINGS;
-  if (!voix.enabled) return {};
 
+  // La seule question est : y a-t-il des blocs qui parlent ?
+  //
+  // On regardait aussi l'interrupteur « Proposer la voix off » du cours, et
+  // l'export sortait muet dès qu'il était éteint — alors que le lecteur du
+  // site, lui, lit tout bloc dont la voix est activée sans consulter cet
+  // interrupteur. Le formateur entendait sa formation en ligne, la
+  // téléchargeait, et recevait un fichier sans bouton son ni audio. Ce que
+  // l'on entend en ligne doit s'entendre dans le fichier.
   const blocs = blocsParlants(course);
   const total = blocs.length;
   if (total === 0) return {};

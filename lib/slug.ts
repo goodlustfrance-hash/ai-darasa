@@ -57,7 +57,7 @@ export function versSlug(texte: string, longueurMax = LONGUEUR_MAX_SLUG): string
  */
 export const SEGMENTS_RESERVES = new Set([
   "about", "admin-pro", "admin-super", "api", "contact", "embed", "faq",
-  "formations", "login", "preview", "privacy", "register", "robots.txt",
+  "formations", "l", "login", "preview", "privacy", "register", "robots.txt",
   "settings", "share", "sitemap.xml", "student", "tarifs", "terms",
   "verify-email", "_next", "public",
 ]);

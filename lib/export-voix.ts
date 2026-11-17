@@ -27,6 +27,15 @@ export function texteVoix(block: LessonBlock): string {
       // Tout le commentaire d'une traite : dans un export, le diaporama est
       // une suite de diapositives fixes, lues à la file par la même voix.
       return paroleDuDiaporama(block.slides);
+    // Citation, volets, chiffres clés : le fichier exporté leur donne déjà
+    // un texte à lire. Sans piste embarquée, ils étaient les seuls blocs
+    // parlants à dépendre encore du réseau au moment de la lecture.
+    case "quote":
+      return block.content;
+    case "accordion":
+      return block.items.map((v) => v.title).join(". ");
+    case "kpi":
+      return block.items.map((c) => `${c.value} ${c.suffix ?? ""}. ${c.label}.`).join(" ");
     default:
       return "";
   }

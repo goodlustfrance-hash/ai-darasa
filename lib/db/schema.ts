@@ -407,6 +407,31 @@ export const exerciseSubmissions = mysqlTable(
   })
 );
 
+// ------------------------------------------------------------
+// Liens courts de lecture — « /l/<code> ».
+//
+// Un lien par formation, créé par le formateur pour l'envoyer par courriel ou
+// par messagerie. Qui a le code lit la formation sans compte : le code est
+// donc tiré au hasard, et désactiver le lien efface sa ligne.
+//
+// Table créée par l'application (lib/db/liens-courts.ts), jamais par
+// `drizzle-kit push`.
+// ------------------------------------------------------------
+
+export const shareLinks = mysqlTable(
+  "share_links",
+  {
+    code:      varchar("code", { length: 16 }).primaryKey(),
+    courseId:  fk("course_id").notNull(),
+    orgId:     fk("org_id").notNull(),
+    createdBy: fk("created_by").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => ({
+    courseIdx: index("share_links_course_idx").on(t.courseId),
+  })
+);
+
 export type DbUser             = typeof users.$inferSelect;
 export type DbOrganization     = typeof organizations.$inferSelect;
 export type DbCourse           = typeof courses.$inferSelect;

@@ -315,6 +315,12 @@ export function buildStandaloneHtml(
     )
     .join("\n");
 
+  // Le bouton son existe dès qu'un bloc de la page peut parler — et non
+  // d'après l'interrupteur « Proposer la voix off » du cours, que le lecteur
+  // du site ne consulte pas : une formation qu'on écoute en ligne sortait
+  // muette une fois téléchargée.
+  const parle = lessonsHtml.includes('data-voice="1"');
+
   const tocHtml = course.modules
     .map(
       (mod, mi) => `<div class="toc-mod">
@@ -470,7 +476,7 @@ export function buildStandaloneHtml(
     <div class="bar"><i id="bar"></i></div>
     <span class="pct" id="pct">0%</span>
     ${
-      voice.enabled
+      parle
         ? `<button class="icon-btn" id="sound" title="Activer / couper la voix off">🔇 Voix</button>`
         : ""
     }

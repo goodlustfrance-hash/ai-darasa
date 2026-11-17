@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { effacerEnvois } from "@/lib/db/exercices";
+import { effacerLiens } from "@/lib/db/liens-courts";
 import { AuthError, audit, getCurrentUser, requireUser } from "@/lib/auth";
 import type { Course } from "@/lib/types";
 import { accesAuCours, ligneVersCours } from "@/lib/db/acces-cours";
@@ -225,6 +226,8 @@ export async function DELETE(
     // Les réponses aux exercices de cette formation n'ont plus de leçon à
     // laquelle se rattacher.
     await effacerEnvois(db, { courseId: params.courseId });
+    // Son lien court non plus ne doit pas lui survivre.
+    await effacerLiens(db, params.courseId);
 
     // Puis le ménage, une fois la formation partie — sinon ses propres
     // fichiers se protégeraient eux-mêmes. Ceux qu'une autre formation, un

@@ -12,10 +12,18 @@ import type { MotifRefus } from "@/lib/domaines-embed";
 // elle lui dit QUEL domaine déclarer, celui que le serveur a réellement vu.
 // ============================================================
 
-type Motif = MotifRefus | "introuvable";
+type Motif =
+  | MotifRefus
+  | "introuvable"
+  /** Lien court désactivé par le formateur, mal recopié, ou formation supprimée. */
+  | "lien-invalide"
+  /** Trop d'ouvertures de liens courts depuis la même adresse. */
+  | "lien-patientez";
 
 const TITRES: Record<Motif, string> = {
   introuvable: "Formation introuvable",
+  "lien-invalide": "Ce lien ne mène plus à une formation",
+  "lien-patientez": "Trop d'essais en peu de temps",
   payante: "Cette formation se suit sur AI Darasa",
   "aucun-domaine": "L'intégration de cette formation n'est pas activée",
   "origine-inconnue": "Cette page est faite pour être intégrée à un site",
@@ -41,6 +49,9 @@ export function RefusIntegration({
 
   const explication: Record<Motif, string> = {
     introuvable: "Elle n'existe pas, ou n'est pas publiée.",
+    "lien-invalide":
+      "Le formateur l'a désactivé, ou l'adresse a été mal recopiée. Demandez-lui un nouveau lien.",
+    "lien-patientez": "Attendez une minute, puis rouvrez le lien.",
     payante: `Elle est payante : ${qui} en ouvre l'accès à ses apprenants inscrits. Elle ne s'affiche pas dans un autre site.`,
     "aucun-domaine": `${qui} n'a déclaré aucun site autorisé à l'afficher.`,
     "origine-inconnue":
@@ -67,7 +78,7 @@ export function RefusIntegration({
           <ShieldAlert className="h-5 w-5 text-muted-foreground" aria-hidden />
         </span>
 
-        {titre && motif !== "introuvable" && (
+        {titre && motif !== "introuvable" && motif !== "lien-invalide" && motif !== "lien-patientez" && (
           <p className="mt-4 text-xs font-medium uppercase tracking-wider text-muted-foreground">
             {titre}
           </p>
