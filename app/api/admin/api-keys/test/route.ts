@@ -11,6 +11,7 @@ import {
 } from "@/lib/ai/providers";
 import { estFournisseurConnu } from "@/lib/ai/catalogue";
 import { modelesTextePour } from "@/lib/ai/openrouter-catalogue";
+import { alerteAvantDepense, compteDeLaCle, enDollars } from "@/lib/ai/openrouter-compte";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -209,9 +210,29 @@ export async function POST(req: NextRequest) {
     // OpenRouter en mode « auto » : on éprouve le modèle que l'aiguillage
     // retiendrait pour un plan de cours, et on le NOMME dans la réponse —
     // le formateur voit ainsi ce que « auto » veut dire aujourd'hui.
+    // OpenRouter, toujours : à quel compte la clé appartient-elle ? L'essai de
+    // rédaction ci-dessous peut réussir sur un compte sans le moindre crédit,
+    // et le formateur en conclut que tout va bien — jusqu'à la première image.
+    let compte: string | null = null;
+    let alerte: string | null = null;
     if (provider === "openrouter") {
       const saisi = String(body.model ?? "").trim() || ligne.model;
-      model = (await modelesTextePour("plan", { apiKey, model: saisi })).modeles[0];
+      const [modeles, fiche] = await Promise.all([
+        modelesTextePour("plan", { apiKey, model: saisi }),
+        compteDeLaCle(apiKey),
+      ]);
+      model = modeles.modeles[0];
+      if (fiche) {
+        compte = [
+          fiche.etiquette ? `Clé ${fiche.etiquette}` : "",
+          fiche.proprietaire === "organisation" ? "organisation OpenRouter" : "compte personnel OpenRouter",
+          `${enDollars(fiche.consomme)} dépensés avec cette clé`,
+          fiche.plafond != null ? `plafond ${enDollars(fiche.plafond)}` : "",
+        ]
+          .filter(Boolean)
+          .join(" — ");
+        alerte = alerteAvantDepense(fiche, scope);
+      }
     }
     const debut = Date.now();
 
@@ -239,12 +260,16 @@ export async function POST(req: NextRequest) {
         json: jsonLisible,
         duree_ms: Date.now() - debut,
         apercu: brut.slice(0, 120),
+        compte,
+        alerte,
       });
     } catch (e) {
       return NextResponse.json({
         ok: false,
         model,
         error: e instanceof Error ? e.message.slice(0, 300) : "Échec inconnu.",
+        compte,
+        alerte,
       });
     }
   } catch (e) {

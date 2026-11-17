@@ -17,6 +17,9 @@
 // dans la génération automatique d'un cours.
 // ============================================================
 
+import { compteDeLaCle, expliquerRefus, lireRefus } from "./openrouter-compte";
+import type { OrigineCle } from "./openrouter-compte";
+
 const BASE = "https://openrouter.ai/api/v1";
 
 type Appel = (
@@ -75,10 +78,9 @@ export function adresseSure(adresse: string): boolean {
 }
 
 function messageDErreur(status: number, corps: unknown): string {
-  const e = (corps as { error?: { message?: string } | string })?.error;
-  const detail = (typeof e === "string" ? e : e?.message ?? "").slice(0, 200);
+  const { detail } = lireRefus(corps);
   if (status === 402) {
-    return `OpenRouter (402) : crédits insuffisants pour produire ce clip. ${detail}`.trim();
+    return expliquerRefus("ce clip", null, lireRefus(corps));
   }
   if (status === 401 || status === 403) return `OpenRouter (${status}) : clé refusée. ${detail}`.trim();
   if (status === 400) return `OpenRouter a refusé la demande (400). ${detail}`.trim();
@@ -89,7 +91,9 @@ function messageDErreur(status: number, corps: unknown): string {
 export async function soumettreVideo(
   cle: string,
   demande: DemandeVideo,
-  appel: Appel = fetch as unknown as Appel
+  appel: Appel = fetch as unknown as Appel,
+  /** D'où vient la clé côté AI Darasa — pour dire laquelle remplacer en cas de refus. */
+  origine?: OrigineCle
 ): Promise<{ id: string }> {
   const res = await appel(`${BASE}/videos`, {
     method: "POST",
@@ -105,6 +109,12 @@ export async function soumettreVideo(
     signal: AbortSignal.timeout(30_000),
   });
   const corps = await res.json().catch(() => ({}));
+  if (res.status === 402) {
+    // « Crédits insuffisants » alors que le formateur en a acheté : c'est
+    // presque toujours une clé d'un autre compte. On demande à OpenRouter à
+    // qui elle appartient, pour le lui dire au lieu de le laisser chercher.
+    throw new Error(expliquerRefus("ce clip", await compteDeLaCle(cle, appel), lireRefus(corps), origine));
+  }
   if (!res.ok) throw new Error(messageDErreur(res.status, corps));
 
   const id = String((corps as { id?: unknown }).id ?? "");

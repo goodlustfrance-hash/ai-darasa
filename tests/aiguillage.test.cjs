@@ -607,10 +607,104 @@ test("clip : la demande est déposée avec le modèle, la durée et le son coup�
 
 test("clip : un refus dit pourquoi, et un compte sans crédits est nommé", async () => {
   const sansCredits = fauxOpenRouter([{ status: 402, corps: { error: { message: "Insufficient credits" } } }]);
-  await assert.rejects(video.soumettreVideo("cle", { modele: "m", prompt: "p", duree: 8 }, sansCredits.appel), /402.*crédits insuffisants/);
+  await assert.rejects(video.soumettreVideo("cle", { modele: "m", prompt: "p", duree: 8 }, sansCredits.appel), /402.*solde insuffisant.*ce clip/);
 
   const sansId = fauxOpenRouter([{ status: 202, corps: { status: "pending" } }]);
   await assert.rejects(video.soumettreVideo("cle", { modele: "m", prompt: "p", duree: 8 }, sansId.appel), /identifiant/);
+});
+
+// ── À quel compte appartient la clé ─────────────────────────────────────
+//
+// Le cas réel du 17 novembre 2026 : des crédits achetés sur un compte, une clé
+// créée sur un autre, et à l'écran « crédits insuffisants » coupé au milieu
+// d'une phrase. Le refus doit nommer la clé et dire où sont les crédits.
+
+const compteOR = charger("lib/ai/openrouter-compte.ts");
+const REFUS_REEL = { error: { message: "Insufficient credits. This account never purchased credits. Make sure your key is on the correct account or org, and if so, purchase more at https://openrouter.ai/settings/credits", code: 402 } };
+const ficheCle = (plus = {}) => ({ data: { label: "sk-or-v1-au7...890", organization_id: null, is_free_tier: true, usage: 0, limit: null, limit_remaining: null, ...plus } });
+
+test("compte : la fiche de la clé est lue chez OpenRouter, avec la clé et rien d'autre", async () => {
+  const { appel, appels } = fauxOpenRouter([ficheCle({ organization_id: "org_1", is_free_tier: false, usage: 3.2, limit: 10, limit_remaining: 6.8 })].map((corps) => ({ corps })));
+  assert.deepEqual(await compteOR.compteDeLaCle("sk-or-CLE", appel), {
+    etiquette: "sk-or-v1-au7...890",
+    proprietaire: "organisation",
+    jamaisCredite: false,
+    consomme: 3.2,
+    plafond: 10,
+    plafondRestant: 6.8,
+  });
+  assert.equal(appels[0].url, "https://openrouter.ai/api/v1/key");
+  assert.equal(appels[0].entetes.Authorization, "Bearer sk-or-CLE");
+});
+
+test("compte : un diagnostic impossible ne devient jamais une autre panne", async () => {
+  assert.equal(await compteOR.compteDeLaCle("cle", fauxOpenRouter([{ status: 401, corps: {} }]).appel), null);
+  assert.equal(await compteOR.compteDeLaCle("cle", fauxOpenRouter([{ corps: { rien: true } }]).appel), null);
+  assert.equal(await compteOR.compteDeLaCle("cle", async () => { throw new Error("réseau coupé"); }), null);
+});
+
+test("compte : un refus de paiement nomme la clé, son compte, et où chercher les crédits", async () => {
+  // Le clip : le 402, puis la fiche de la clé demandée dans la foulée.
+  const { appel, appels } = fauxOpenRouter([{ status: 402, corps: REFUS_REEL }, { corps: ficheCle() }]);
+  let message = "";
+  await video.soumettreVideo("sk-or-CLE", { modele: "m", prompt: "p", duree: 8 }, appel, "organization").catch((e) => { message = e.message; });
+  assert.equal(appels[1].url, "https://openrouter.ai/api/v1/key");
+  assert.match(message, /^OpenRouter \(402\)/);
+  assert.match(message, /sk-or-v1-au7\.\.\.890 \(compte personnel OpenRouter\)/);
+  assert.match(message, /n'a jamais acheté de crédits/);
+  assert.match(message, /autre compte OpenRouter ou dans une organisation/);
+  assert.match(message, /Mes clés API/);
+  // L'essentiel tient dans ce que l'écran garde quand plusieurs services ont été essayés.
+  assert.ok(message.indexOf("n'a jamais acheté") < 300, "le motif arrive avant la coupe");
+
+  // Sans fiche, le texte d'OpenRouter suffit à reconnaître le cas.
+  const sansFiche = compteOR.expliquerRefus("une image", null, compteOR.lireRefus(JSON.stringify(REFUS_REEL)), "platform");
+  assert.match(sansFiche, /n'a jamais acheté de crédits/);
+  assert.match(sansFiche, /Super Admin/);
+});
+
+test("compte : plafond de clé atteint et solde épuisé ne se confondent pas", () => {
+  const plafond = compteOR.expliquerRefus("une image", { etiquette: "sk-or-v1-abc...xyz", proprietaire: "organisation", jamaisCredite: false, consomme: 10, plafond: 10, plafondRestant: 0 }, { detail: "Key limit exceeded", motif: "" });
+  assert.match(plafond, /plafond de dépense atteint \(10,00 \$\)/);
+  assert.match(plafond, /organisation OpenRouter/);
+
+  const solde = compteOR.expliquerRefus("une image", { etiquette: "sk-or-v1-abc...xyz", proprietaire: "personnel", jamaisCredite: false, consomme: 25, plafond: null, plafondRestant: null }, { detail: "Insufficient credits", motif: "openrouter_credits" });
+  assert.match(solde, /solde insuffisant pour produire une image/);
+  assert.doesNotMatch(solde, /jamais acheté/);
+});
+
+test("compte : l'alerte précède la dépense, et se tait quand tout va bien", () => {
+  const sain = { etiquette: "sk-or-v1-abc...xyz", proprietaire: "personnel", jamaisCredite: false, consomme: 1, plafond: null, plafondRestant: null };
+  assert.equal(compteOR.alerteAvantDepense(null), null);
+  assert.equal(compteOR.alerteAvantDepense(sain), null);
+  assert.match(compteOR.alerteAvantDepense({ ...sain, jamaisCredite: true }), /n'a jamais acheté de crédits/);
+  assert.match(compteOR.alerteAvantDepense({ ...sain, plafond: 5, plafondRestant: 0 }), /plafond/);
+});
+
+test("repli : un refus de paiement fait passer au service suivant", () => {
+  const routeur = charger("lib/ai/router.ts", { "drizzle-orm": {}, "@/lib/db": {}, "@/lib/crypto": {} });
+  for (const m of [
+    compteOR.expliquerRefus("une image", null, { detail: "", motif: "" }),
+    compteOR.expliquerRefus("une image", { etiquette: "k", proprietaire: "personnel", jamaisCredite: true, consomme: 0, plafond: null, plafondRestant: null }, { detail: "", motif: "" }),
+  ]) {
+    assert.match(m, routeur.ECHEC_RECUPERABLE);
+  }
+});
+
+test("image Gemini : un quota nul de l'offre gratuite n'est pas présenté comme un excès passager", () => {
+  const image = charger("lib/ai/image.ts", { "drizzle-orm": {}, "@/lib/db": {}, "@/lib/crypto": {} });
+  const gratuit = image.refusGemini(429, "You exceeded your current quota, please check your plan and billing details.\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 0, model: gemini-3.1-flash-image", "gemini-3.1-flash-image");
+  assert.match(gratuit, /^Gemini \(429\) : quota nul/);
+  assert.match(gratuit, /offre gratuite/);
+  assert.match(gratuit, /facturation/);
+
+  const coupe = image.refusGemini(429, "You exceeded your current quota, please check your plan and billing details.", "gemini-3.1-flash-image");
+  assert.match(coupe, /quota dépassé/);
+  assert.match(coupe, /offre gratuite/);
+
+  // Tout autre refus garde le texte de Google, sans interprétation.
+  assert.equal(image.refusGemini(400, "API key not valid.", "m"), "API key not valid.");
+  assert.equal(image.refusGemini(500, "", "m"), "Gemini a répondu 500.");
 });
 
 test("clip : le suivi distingue l'attente, la réussite et l'échec", async () => {

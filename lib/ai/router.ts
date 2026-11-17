@@ -232,7 +232,7 @@ function trier(cles: CleRoutee[], modalite: Modalite): CleRoutee[] {
  * non — la relancer ailleurs coûterait une requête payante pour rien.
  */
 export const ECHEC_RECUPERABLE =
-  /quota|rate.?limit|429|401|403|invalid.*key|api.?key|unauthenticated|permission denied|502|503|unavailable|overloaded|insufficient|credit|billing|not found|404/i;
+  /quota|rate.?limit|429|401|402|403|invalid.*key|api.?key|unauthenticated|permission denied|502|503|unavailable|overloaded|insufficient|credit|billing|not found|404/i;
 
 export class AucuneCleError extends Error {
   constructor(public modalite: Modalite, message: string) {
@@ -278,7 +278,9 @@ export async function executerAvecReplis<T>(
       return { resultat, cle, tentatives };
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
-      tentatives.push(`${cle.label} — ${cle.model} (${message.slice(0, 100)})`);
+      // Assez long pour garder le remède : coupé à cent caractères, un refus
+      // s'arrêtait au milieu de sa phrase, avant de dire quoi faire.
+      tentatives.push(`${cle.label} — ${cle.model} (${message.slice(0, 420)})`);
       // Une erreur qui ne vient pas de la clé se reproduirait à l'identique
       // sur la suivante : on remonte tout de suite.
       if (!ECHEC_RECUPERABLE.test(message)) throw e;

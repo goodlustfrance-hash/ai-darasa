@@ -1700,6 +1700,9 @@ function ClipIA({
   const [phase, setPhase] = React.useState<"repos" | "devis" | "production">("repos");
   const [secondes, setSecondes] = React.useState(0);
   const [message, setMessage] = React.useState<string | null>(null);
+  // Ce que le serveur sait déjà du compte de la clé : un clip qui sera refusé
+  // se dit avant le bouton, pas après le clic.
+  const [alerte, setAlerte] = React.useState<string | null>(null);
   // Fermer le panneau ou quitter la leçon arrête de suivre la production —
   // le clip, lui, continue chez le fournisseur et reste facturé.
   const vivant = React.useRef(true);
@@ -1731,6 +1734,7 @@ function ClipIA({
       const choix = (data.choix ?? []) as DevisClip[];
       setDevis(choix);
       setModele(choix[0]?.id ?? "");
+      setAlerte(typeof data.alerte === "string" && data.alerte ? data.alerte : null);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Devis impossible.");
     } finally {
@@ -1840,6 +1844,15 @@ function ClipIA({
               </label>
             ))}
           </fieldset>
+
+          {alerte && !message && (
+            <p
+              role="status"
+              className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-amber-800 dark:text-amber-300"
+            >
+              {alerte}
+            </p>
+          )}
 
           <div className="flex flex-wrap items-center gap-2">
             <Button

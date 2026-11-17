@@ -2,6 +2,7 @@ import "server-only";
 import type { CleRoutee } from "@/lib/ai/router";
 import { choisirImage, rapportImage } from "@/lib/ai/openrouter-aiguillage";
 import { catalogueImage } from "@/lib/ai/openrouter-catalogue";
+import { compteDeLaCle, expliquerRefus, lireRefus } from "@/lib/ai/openrouter-compte";
 
 // ============================================================
 // Génération d'illustrations.
@@ -170,6 +171,29 @@ async function viaOpenAI(
 }
 
 /**
+ * Le refus de Gemini, dit de façon à savoir quoi faire.
+ *
+ * « You exceeded your current quota » laisse croire à un excès passager. Pour
+ * une image, c'est le plus souvent autre chose : les modèles d'image de Google
+ * ne font pas partie de son offre gratuite (colonne « Free Tier : Not
+ * available » de sa grille tarifaire, relevée le 17 novembre 2026). Une clé
+ * d'un projet sans facturation y a donc un quota de ZÉRO, et attendre ne
+ * change rien. Google le signale dans la suite de son message — la partie
+ * que l'écran coupait — par le nom du compteur (« free_tier ») et sa limite.
+ */
+export function refusGemini(status: number, message: string, modele: string): string {
+  if (status !== 429 && !/quota|RESOURCE_EXHAUSTED/i.test(message)) {
+    return message || `Gemini a répondu ${status}.`;
+  }
+  const origine = message ? ` Réponse de Google : « ${message.slice(0, 160)} »` : "";
+  if (/free_tier/i.test(message)) {
+    // Un seul gabarit par message : c'est la phrase entière qui se traduit.
+    return `Gemini (429) : quota nul — la clé enregistrée est sur l'offre gratuite de Google, qui ne comprend pas la production d'images (${modele}). Activez la facturation sur le projet Google de cette clé (aistudio.google.com, rubrique Clés API), ou enregistrez la clé d'un projet facturé.${origine}`;
+  }
+  return `Gemini (429) : quota dépassé pour ${modele}. Si la clé vient d'un projet Google sans facturation, c'est normal : la production d'images n'est pas comprise dans l'offre gratuite. Sinon, réessayez dans quelques minutes.${origine}`;
+}
+
+/**
  * Google expose DEUX protocoles d'image, et le choix dépend du modèle :
  *   - « imagen-4.* » répond à `:predict`, image en `bytesBase64Encoded`
  *   - « gemini-*-image » répond à `:generateContent`, image en `inlineData`
@@ -220,7 +244,7 @@ async function viaGemini(cle: CleRoutee, demande: ImageDemandee): Promise<ImageP
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error?.message ?? `Gemini a répondu ${res.status}.`);
+    throw new Error(refusGemini(res.status, String(data?.error?.message ?? ""), cle.model));
   }
 
   if (parPredict) {
@@ -393,15 +417,21 @@ async function viaOpenRouter(
     });
 
     if (!res.ok) {
-      const detail = (await res.text().catch(() => "")).slice(0, 200);
+      const brut = await res.text().catch(() => "");
+      const refus = lireRefus(brut);
+      const detail = refus.detail || brut.slice(0, 200);
       // La clé ou les crédits : aucun autre modèle n'y changera rien. Le code
       // figure dans le message pour que l'appelant passe au fournisseur suivant.
-      if (res.status === 401 || res.status === 402 || res.status === 403) {
+      if (res.status === 402) {
+        // « Crédits insuffisants » alors que le formateur en a acheté : c'est
+        // presque toujours une clé d'un autre compte. OpenRouter sait à qui
+        // elle appartient — on le lui demande, et on le dit.
         throw new Error(
-          res.status === 402
-            ? `OpenRouter (402) : crédits insuffisants pour produire une image. Les images ne font pas partie de l'offre gratuite. ${detail}`
-            : `OpenRouter (${res.status}) : clé refusée. ${detail}`
+          expliquerRefus("une image", await compteDeLaCle(cle.apiKey), refus, cle.source)
         );
+      }
+      if (res.status === 401 || res.status === 403) {
+        throw new Error(`OpenRouter (${res.status}) : clé refusée. ${detail}`);
       }
       dernier = `${id} — HTTP ${res.status} ${detail}`;
       continue;

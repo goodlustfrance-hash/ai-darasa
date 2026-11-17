@@ -837,6 +837,8 @@
   "Enregistré !",
   "Enregistré sur cet appareil uniquement — la base n'a pas répondu.",
   "Enregistrée",
+  "enregistrée par le Super Admin pour toute la plateforme",
+  "enregistrée par votre organisation dans Mes clés API",
   "Enregistrement impossible.",
   "Enregistrement…",
   "Enregistrer",
@@ -1626,6 +1628,7 @@
   "Politique de confidentialité & cookies",
   "Portrait",
   "Portrait de l'auteur — adresse de l'image (optionnel)",
+  "posée sur le serveur (fichier .env)",
   "pour confirmer",
   "pour définir la bonne réponse de la question.",
   "Pour lancer votre premier catalogue",
@@ -2598,6 +2601,13 @@
    ]
   },
   {
+   "cle": "{0} dépensés avec cette clé",
+   "simple": "{0} dépensés avec cette clé",
+   "trous": [
+    "enDollars(fiche.consomme)"
+   ]
+  },
+  {
    "cle": "{0} diaporama{1:s|} commenté{2:s|}",
    "simple": "{0} diaporama{1} commenté{2}",
    "trous": [
@@ -3187,6 +3197,13 @@
    ]
   },
   {
+   "cle": "Clé {0}",
+   "simple": "Clé {0}",
+   "trous": [
+    "fiche.etiquette"
+   ]
+  },
+  {
    "cle": "Clé acceptée en {0} s",
    "simple": "Clé acceptée en {0} s",
    "trous": [
@@ -3506,10 +3523,26 @@
    ]
   },
   {
+   "cle": "Gemini (429) : quota dépassé pour {0}. Si la clé vient d'un projet Google sans facturation, c'est normal : la production d'images n'est pas comprise dans l'offre gratuite. Sinon, réessayez dans quelques minutes.{1}",
+   "simple": "Gemini (429) : quota dépassé pour {0}. Si la clé vient d'un projet Google sans facturation, c'est normal : la production d'images n'est pas comprise dans l'offre gratuite. Sinon, réessayez dans quelques minutes.{1}",
+   "trous": [
+    "modele",
+    "origine"
+   ]
+  },
+  {
+   "cle": "Gemini (429) : quota nul — la clé enregistrée est sur l'offre gratuite de Google, qui ne comprend pas la production d'images ({0}). Activez la facturation sur le projet Google de cette clé (aistudio.google.com, rubrique Clés API), ou enregistrez la clé d'un projet facturé.{1}",
+   "simple": "Gemini (429) : quota nul — la clé enregistrée est sur l'offre gratuite de Google, qui ne comprend pas la production d'images ({0}). Activez la facturation sur le projet Google de cette clé (aistudio.google.com, rubrique Clés API), ou enregistrez la clé d'un projet facturé.{1}",
+   "trous": [
+    "modele",
+    "origine"
+   ]
+  },
+  {
    "cle": "Gemini a répondu {0}.",
    "simple": "Gemini a répondu {0}.",
    "trous": [
-    "res.status"
+    "status"
    ]
   },
   {
@@ -3612,6 +3645,14 @@
    ]
   },
   {
+   "cle": "la clé {0}{1}",
+   "simple": "la clé {0}{1}",
+   "trous": [
+    "precisions ? `${precisions}, ` : \"\"",
+    "ORIGINES[origine ?? \"organization\"]"
+   ]
+  },
+  {
    "cle": "Lancer — environ {0}",
    "simple": "Lancer — environ {0}",
    "trous": [
@@ -3624,6 +3665,13 @@
    "trous": [
     "enMo(donnees.length)",
     "enMo(MAX_UPLOAD_BYTES)"
+   ]
+  },
+  {
+   "cle": "Le compte OpenRouter auquel appartient {0} n'a jamais acheté de crédits : les images et les clips, payants, seront refusés. Si vous avez des crédits, ils sont sur un autre compte ou dans une organisation OpenRouter — créez une clé depuis ce compte-là et remplacez celle-ci dans Mes clés API.",
+   "simple": "Le compte OpenRouter auquel appartient {0} n'a jamais acheté de crédits : les images et les clips, payants, seront refusés. Si vous avez des crédits, ils sont sur un autre compte ou dans une organisation OpenRouter — créez une clé depuis ce compte-là et remplacez celle-ci dans Mes clés API.",
+   "trous": [
+    "designer(compte, origine)"
    ]
   },
   {
@@ -3668,6 +3716,13 @@
    "simple": "Le modèle « {0} » n'a rien renvoyé. Vérifiez son identifiant exact dans le catalogue du fournisseur, et qu'il reste du quota sur la clé.",
    "trous": [
     "model"
+   ]
+  },
+  {
+   "cle": "Le plafond de dépense de {0} est atteint : relevez-le sur openrouter.ai avant de lancer.",
+   "simple": "Le plafond de dépense de {0} est atteint : relevez-le sur openrouter.ai avant de lancer.",
+   "trous": [
+    "designer(compte, origine)"
    ]
   },
   {
@@ -3821,17 +3876,29 @@
    ]
   },
   {
-   "cle": "OpenRouter (402) : crédits insuffisants pour produire ce clip. {0}",
-   "simple": "OpenRouter (402) : crédits insuffisants pour produire ce clip. {0}",
+   "cle": "OpenRouter (402) : crédits introuvables — le compte auquel appartient {0} n'a jamais acheté de crédits. Si vous en avez acheté, ils sont sur un autre compte OpenRouter ou dans une organisation : connectez-vous à openrouter.ai avec le compte crédité, créez-y une clé, puis remplacez celle-ci dans Mes clés API.{1}",
+   "simple": "OpenRouter (402) : crédits introuvables — le compte auquel appartient {0} n'a jamais acheté de crédits. Si vous en avez acheté, ils sont sur un autre compte OpenRouter ou dans une organisation : connectez-vous à openrouter.ai avec le compte crédité, créez-y une clé, puis remplacez celle-ci dans Mes clés API.{1}",
    "trous": [
-    "detail"
+    "laCle",
+    "citation"
    ]
   },
   {
-   "cle": "OpenRouter (402) : crédits insuffisants pour produire une image. Les images ne font pas partie de l'offre gratuite. {0}",
-   "simple": "OpenRouter (402) : crédits insuffisants pour produire une image. Les images ne font pas partie de l'offre gratuite. {0}",
+   "cle": "OpenRouter (402) : plafond de dépense atteint{0} sur {1}. Relevez ce plafond sur openrouter.ai, rubrique Clés, ou créez une clé sans plafond.{2}",
+   "simple": "OpenRouter (402) : plafond de dépense atteint{0} sur {1}. Relevez ce plafond sur openrouter.ai, rubrique Clés, ou créez une clé sans plafond.{2}",
    "trous": [
-    "detail"
+    "montant",
+    "laCle",
+    "citation"
+   ]
+  },
+  {
+   "cle": "OpenRouter (402) : solde insuffisant pour produire {0} avec {1}. Rechargez ce compte sur openrouter.ai, ou vérifiez que vos crédits ne sont pas sur un autre compte ou une autre organisation.{2}",
+   "simple": "OpenRouter (402) : solde insuffisant pour produire {0} avec {1}. Rechargez ce compte sur openrouter.ai, ou vérifiez que vos crédits ne sont pas sur un autre compte ou une autre organisation.{2}",
+   "trous": [
+    "quoi",
+    "laCle",
+    "citation"
    ]
   },
   {
@@ -4018,6 +4085,20 @@
    "simple": "Replicate a répondu {0}.",
    "trous": [
     "res.status"
+   ]
+  },
+  {
+   "cle": "Réponse d'OpenRouter : « {0} »",
+   "simple": "Réponse d'OpenRouter : « {0} »",
+   "trous": [
+    "refus.detail"
+   ]
+  },
+  {
+   "cle": "Réponse de Google : « {0} »",
+   "simple": "Réponse de Google : « {0} »",
+   "trous": [
+    "message.slice(0, 160)"
    ]
   },
   {

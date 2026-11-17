@@ -98,8 +98,13 @@ export function ServerApiKeysPanel({
   const [modelsEnBase, setModelsEnBase] = React.useState<Record<string, string>>({});
   const [modelSaved, setModelSaved] = React.useState<string | null>(null);
   // Résultat du dernier essai réel, par fournisseur
+  // `compte` et `alerte` : ce que le fournisseur dit du compte de la clé —
+  // une clé peut répondre en rédaction et appartenir à un compte sans crédits.
   const [essai, setEssai] = React.useState<
-    Record<string, { ok: boolean; message: string } | "loading">
+    Record<
+      string,
+      { ok: boolean; message: string; compte?: string | null; alerte?: string | null } | "loading"
+    >
   >({});
 
   const load = React.useCallback(async () => {
@@ -243,6 +248,10 @@ export function ServerApiKeysPanel({
         setEssai((e) => ({ ...e, [provider]: { ok: false, message: data.error ?? "Échec." } }));
         return;
       }
+      const duCompte = {
+        compte: typeof data.compte === "string" ? data.compte : null,
+        alerte: typeof data.alerte === "string" ? data.alerte : null,
+      };
       setEssai((e) => ({
         ...e,
         [provider]: data.ok
@@ -253,8 +262,9 @@ export function ServerApiKeysPanel({
                     data.json ? "" : " — mais pas en JSON valide, la génération risque d'échouer"
                   }`
                 : `Clé acceptée en ${(data.duree_ms / 1000).toFixed(1)} s`,
+              ...duCompte,
             }
-          : { ok: false, message: data.error ?? "Échec." },
+          : { ok: false, message: data.error ?? "Échec.", ...duCompte },
       }));
     } catch (e) {
       setEssai((es) => ({
@@ -654,16 +664,34 @@ export function ServerApiKeysPanel({
                     const resultat = essai[entry.provider];
                     if (!resultat || resultat === "loading") return null;
                     return (
-                      <p
-                        className={
-                          resultat.ok
-                            ? "rounded-md border border-emerald-500/30 bg-emerald-500/5 px-2 py-1.5 text-[11px] text-emerald-600"
-                            : "rounded-md border border-destructive/30 bg-destructive/5 px-2 py-1.5 text-[11px] text-destructive"
-                        }
-                      >
-                        {resultat.ok ? "✓ " : "✗ "}
-                        {resultat.message}
-                      </p>
+                      <div className="space-y-1.5">
+                        <p
+                          className={
+                            resultat.ok
+                              ? "rounded-md border border-emerald-500/30 bg-emerald-500/5 px-2 py-1.5 text-[11px] text-emerald-600"
+                              : "rounded-md border border-destructive/30 bg-destructive/5 px-2 py-1.5 text-[11px] text-destructive"
+                          }
+                        >
+                          {resultat.ok ? "✓ " : "✗ "}
+                          {resultat.message}
+                        </p>
+                        {/* À qui appartient la clé, d'après le fournisseur : le
+                            seul moyen de voir qu'elle vient d'un autre compte
+                            que celui où les crédits ont été achetés. */}
+                        {resultat.compte && (
+                          <p className="px-2 text-[11px] text-muted-foreground" data-no-translate>
+                            {resultat.compte}
+                          </p>
+                        )}
+                        {resultat.alerte && (
+                          <p
+                            role="status"
+                            className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-[11px] text-amber-800 dark:text-amber-300"
+                          >
+                            {resultat.alerte}
+                          </p>
+                        )}
+                      </div>
                     );
                   })()}
                 </div>

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { AuthError, audit, requireProAdmin } from "@/lib/auth";
 import { choisirVideo } from "@/lib/ai/openrouter-aiguillage";
 import { catalogueVideo } from "@/lib/ai/openrouter-catalogue";
+import { alerteAvantDepense, compteDeLaCle } from "@/lib/ai/openrouter-compte";
 import { clesPour } from "@/lib/ai/router";
 import { etatVideo, idValide, soumettreVideo, telechargerVideo } from "@/lib/ai/video-openrouter";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
@@ -55,14 +56,18 @@ export async function POST(req: NextRequest) {
 
     // ── Devis : ce qui est possible, et à quel prix ──────────────────────
     if (action === "devis") {
-      const choix = choisirVideo(await catalogueVideo());
+      // En même temps que les tarifs, on demande à OpenRouter à quel compte
+      // appartient la clé : un compte qui n'a jamais acheté de crédits
+      // refusera le clip, autant le dire avant le bouton « Lancer ».
+      const [catalogue, compte] = await Promise.all([catalogueVideo(), compteDeLaCle(cle.apiKey)]);
+      const choix = choisirVideo(catalogue);
       if (!choix.length) {
         return NextResponse.json(
           { error: "Le catalogue vidéo d'OpenRouter n'a pas pu être lu. Réessayez dans un instant." },
           { status: 503 }
         );
       }
-      return NextResponse.json({ choix });
+      return NextResponse.json({ choix, alerte: alerteAvantDepense(compte, cle.source) });
     }
 
     // ── Lancer ───────────────────────────────────────────────────────────
@@ -91,13 +96,18 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const { id } = await soumettreVideo(cle.apiKey, {
-        modele: retenu.id,
-        prompt,
-        duree: retenu.duree,
-        resolution: retenu.resolution,
-        couperLeSon: retenu.son,
-      });
+      const { id } = await soumettreVideo(
+        cle.apiKey,
+        {
+          modele: retenu.id,
+          prompt,
+          duree: retenu.duree,
+          resolution: retenu.resolution,
+          couperLeSon: retenu.son,
+        },
+        undefined,
+        cle.source
+      );
       await audit(me.id, "ia.clip_lance", "media", undefined, {
         modele: retenu.id,
         duree: retenu.duree,
