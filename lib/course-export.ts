@@ -8,7 +8,15 @@ import { DEFAULT_VOICE_SETTINGS } from "./speech";
 import type { Course, LessonBlock } from "./types";
 import { localeDeVoix } from "./voices";
 import { sourceVideo, videoAffichable } from "./video";
-import { FORMATS_VIDEO, SEUILS_FORMAT, formatVideo, rayon, toutesLesImages } from "./medias-bloc";
+import {
+  FORMATS_VIDEO,
+  SEUILS_FORMAT,
+  adresseAvecVignette,
+  formatVideo,
+  rayon,
+  titreVideoAffiche,
+  toutesLesImages,
+} from "./medias-bloc";
 import { genererAudioExport, type AvancementAudio } from "./export-audio";
 import { cleAudio } from "./export-voix";
 import { sourceDiapos } from "./slides";
@@ -104,11 +112,16 @@ function renderBlock(block: LessonBlock, cle = "", origineExport = ""): string {
       const forme = block.format ? ` f-${formatVideo(block.format).id}` : "";
       const etroit = block.style?.maxWidth ? `;max-width:${Number(block.style.maxWidth)}px` : "";
       const devine = block.format ? "" : ` onloadedmetadata="${DEVINER_FORMAT}"`;
-      return `<div class="blk frame${forme}" style="border-radius:${rayon(block.arrondi)}px${etroit}">${
+      // Le titre, au-dessus de la vidéo — comme dans le lecteur.
+      const titre = titreVideoAffiche(block.title);
+      const legende = titre
+        ? `<figcaption class="titre-video"${block.style?.color ? ` style="color:${esc(block.style.color)}"` : ""}>${esc(titre)}</figcaption>`
+        : "";
+      return `<figure class="blk">${legende}<div class="frame${forme}" style="border-radius:${rayon(block.arrondi)}px${etroit}">${
         source.kind === "fichier"
-          ? `<video controls playsinline preload="metadata" src="${esc(source.src)}"${devine}></video>`
+          ? `<video controls playsinline preload="metadata" src="${esc(adresseAvecVignette(source.src))}"${devine}></video>`
           : `<iframe src="${esc(source.src)}" title="${esc(block.title ?? "Vidéo")}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`
-      }</div>`;
+      }</div></figure>`;
     }
     case "pdf":
       return `<div class="blk doc">
@@ -411,6 +424,7 @@ export function buildStandaloneHtml(
   figure{margin:0}
   figure img{width:100%;border-radius:12px;border:1px solid var(--border);display:block}
   figcaption{text-align:center;font-size:.85rem;color:var(--muted);margin-top:.5rem}
+  figcaption.titre-video{font-size:1rem;font-weight:600;color:inherit;margin:0 0 .5rem;line-height:1.35}
   .frame{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#000}
   .frame iframe,.frame video{width:100%;aspect-ratio:16/9;border:0;display:block}
 ${CSS_FORMATS_VIDEO}

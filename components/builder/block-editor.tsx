@@ -1186,7 +1186,7 @@ function BlockFields({
           <Input
             value={block.title ?? ""}
             onChange={(e) => onUpdate({ title: e.target.value })}
-            placeholder="Titre de la vidéo (optionnel)"
+            placeholder="Titre affiché au-dessus de la vidéo (optionnel)"
           />
 
           {!videoAffichable(block.url) && <VideoAChoisir block={block} onUpdate={onUpdate} />}

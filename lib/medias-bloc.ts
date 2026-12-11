@@ -100,6 +100,44 @@ export function cadreVideo(
   return { aspectRatio: `${f.l} / ${f.h}`, maxWidth: bornes.length ? Math.min(...bornes) : null };
 }
 
+/**
+ * Le titre d'une vidéo, tel qu'il s'affiche au-dessus d'elle — ou `null` s'il
+ * n'y a rien à montrer.
+ *
+ * Le champ existait, mais ne servait qu'aux lecteurs d'écran : le formateur
+ * le remplissait et ne le retrouvait nulle part dans sa formation.
+ *
+ * Deux choses n'ont rien à faire au-dessus d'une vidéo. Le préfixe que la génération
+ * pose sur un emplacement à compléter (« À choisir — … »). Et le nom du
+ * fichier, que l'import range dans ce champ faute de mieux : « VID_20251203 »,
+ * « IMG_4032 », « clip-final-v2 » — un seul mot, avec un chiffre ou un tiret
+ * bas. Sans cette règle, toutes les formations déjà en ligne afficheraient
+ * d'un coup le nom de leurs fichiers.
+ */
+export function titreVideoAffiche(titre: string | null | undefined): string | null {
+  const t = String(titre ?? "")
+    .replace(/^(À choisir|Vidéo)\s*—\s*/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!t) return null;
+  if (!/\s/.test(t) && (/[\d_]/.test(t) || /\.[a-z0-9]{2,4}$/i.test(t))) return null;
+  return t;
+}
+
+/**
+ * L'adresse d'un fichier vidéo, avec de quoi montrer une image avant la
+ * lecture.
+ *
+ * Un lecteur qui n'a chargé que l'en-tête d'une vidéo affiche un cadre noir —
+ * toujours sur iPhone, souvent ailleurs : on croit la vidéo absente. Le
+ * fragment `#t=0.1` demande au navigateur de se placer un dixième de seconde
+ * après le début, et il en affiche l'image. Il n'est pas envoyé au serveur.
+ */
+export function adresseAvecVignette(src: string): string {
+  if (!src || src.includes("#") || src.startsWith("data:") || src.startsWith("blob:")) return src;
+  return `${src}#t=0.1`;
+}
+
 /** L'image du bloc, suivie de celles qui l'accompagnent sur la même ligne. */
 export function toutesLesImages(
   block: Pick<ImageBlock, "url" | "caption" | "autres">

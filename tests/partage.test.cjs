@@ -325,14 +325,14 @@ test("vidéo : le cadre prend la forme de la vidéo, dans le lecteur comme dans 
 
   // Format choisi : la classe est posée, et rien n'est deviné à la lecture.
   const choisi = exporter(bloc({ format: "vertical" }));
-  assert.match(choisi, /class="blk frame f-vertical"/);
+  assert.match(choisi, /<figure class="blk"><div class="frame f-vertical"/, "sans titre : le cadre seul");
   assert.doesNotMatch(choisi, /<video[^>]*onloadedmetadata/);
   assert.match(choisi, /\.frame\.f-vertical\{width:100%;max-width:380px;/);
   assert.match(choisi, /\.frame\.f-vertical iframe,\.frame\.f-vertical video\{aspect-ratio:9\/16\}/);
 
   // Sans format : le fichier exporté lit les dimensions, avec les mêmes frontières que le lecteur.
   const libre = exporter(bloc({}));
-  assert.match(libre, /class="blk frame" /);
+  assert.match(libre, /<figure class="blk"><div class="frame" /);
   const script = /<video[^>]*onloadedmetadata="([^"]+)"/.exec(libre)[1];
   for (const [l, h] of [[1080, 1920], [1080, 1350], [1080, 1080], [1920, 1080], [1440, 1080]]) {
     const classes = [];
@@ -340,6 +340,25 @@ test("vidéo : le cadre prend la forme de la vidéo, dans le lecteur comme dans 
     const attendu = medias.formatSelonDimensions(l, h);
     assert.deepEqual(classes, attendu === "paysage" ? [] : [`f-${attendu}`], `${l}×${h}`);
   }
+
+  // Le titre saisi par le formateur s'affiche au-dessus de la vidéo ; un nom de fichier, non.
+  assert.equal(medias.titreVideoAffiche("  Démonstration   SMP : effet rasé "), "Démonstration SMP : effet rasé");
+  assert.equal(medias.titreVideoAffiche("Tricopigmentation"), "Tricopigmentation");
+  assert.equal(medias.titreVideoAffiche("Vidéo — Les gestes de base"), "Les gestes de base");
+  for (const nom of ["VID_20251203_101500", "IMG_4032", "clip-final-v2", "demo_smp", "essai.mp4", "", "   ", null, undefined, "À choisir — "]) {
+    assert.equal(medias.titreVideoAffiche(nom), null, String(nom));
+  }
+  assert.match(
+    exporter(bloc({ title: "Effet rasé <b>" })),
+    /<figure class="blk"><figcaption class="titre-video">Effet rasé &lt;b&gt;<\/figcaption><div class="frame"/
+  );
+  assert.doesNotMatch(exporter(bloc({ title: "VID_20251203" })), /<figcaption/);
+  // Une image avant la lecture, sans rien changer à ce que reçoit le serveur.
+  assert.equal(medias.adresseAvecVignette("/api/media/abc.mp4"), "/api/media/abc.mp4#t=0.1");
+  assert.equal(medias.adresseAvecVignette("/api/media/abc.mp4#t=30"), "/api/media/abc.mp4#t=30");
+  assert.equal(medias.adresseAvecVignette("data:video/mp4;base64,AAAA"), "data:video/mp4;base64,AAAA");
+  assert.equal(medias.adresseAvecVignette(""), "");
+  assert.match(libre, /src="\/api\/media\/11111111-2222-3333-4444-555555555555\.mp4#t=0\.1"/);
 
   // Un seul cadre pour le lecteur et l'éditeur : ce que le formateur règle est ce que l'apprenant voit.
   assert.match(lire("components/player/lesson-content.tsx"), /return <CadreVideo block=\{block\} \/>;/);

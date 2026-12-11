@@ -1,7 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { cadreVideo, formatSelonDimensions, rayon } from "@/lib/medias-bloc";
+import {
+  adresseAvecVignette,
+  cadreVideo,
+  formatSelonDimensions,
+  rayon,
+  titreVideoAffiche,
+} from "@/lib/medias-bloc";
 import type { FormatVideo } from "@/lib/medias-bloc";
 import type { VideoBlock } from "@/lib/types";
 import { sourceVideo } from "@/lib/video";
@@ -35,15 +41,22 @@ export function CadreVideo({
   React.useEffect(() => setDetecte(null), [block.url]);
 
   const cadre = cadreVideo(block.format ?? detecte, block.style?.maxWidth);
+  const titre = titreVideoAffiche(block.title);
 
   return (
+    <figure className="mx-auto w-full space-y-2" style={cadre.maxWidth ? { maxWidth: cadre.maxWidth } : undefined}>
+      {/* Le titre, au-dessus de la vidéo : on sait ce qu'on va regarder avant de lancer. */}
+      {titre && (
+        <figcaption
+          className="text-center text-base font-semibold leading-snug [text-wrap:balance]"
+          style={{ color: block.style?.color }}
+        >
+          {titre}
+        </figcaption>
+      )}
     <div
-      className="mx-auto w-full overflow-hidden border bg-black"
-      style={{
-        borderRadius: rayon(block.arrondi),
-        aspectRatio: cadre.aspectRatio,
-        ...(cadre.maxWidth ? { maxWidth: cadre.maxWidth } : {}),
-      }}
+      className="w-full overflow-hidden border bg-black"
+      style={{ borderRadius: rayon(block.arrondi), aspectRatio: cadre.aspectRatio }}
     >
       {source.kind === "fichier" ? (
         // eslint-disable-next-line jsx-a11y/media-has-caption
@@ -51,7 +64,7 @@ export function CadreVideo({
           controls
           playsInline
           preload="metadata"
-          src={source.src}
+          src={adresseAvecVignette(source.src)}
           className="block h-full w-full"
           onLoadedMetadata={(e) => {
             const f = formatSelonDimensions(e.currentTarget.videoWidth, e.currentTarget.videoHeight);
@@ -69,5 +82,6 @@ export function CadreVideo({
         />
       )}
     </div>
+    </figure>
   );
 }
