@@ -11,6 +11,7 @@ import { origineCanonique } from "@/lib/origine";
 import { sourceDiapos } from "@/lib/slides";
 import type { CourseVoiceSettings, LessonBlock, QuizBlock } from "@/lib/types";
 import { Diaporama } from "@/components/player/diaporama";
+import { CadreVideo } from "@/components/player/cadre-video";
 import { ReponseExercice } from "@/components/player/reponse-exercice";
 import { estExercice } from "@/lib/exercices";
 import type { EnvoiExercice } from "@/lib/exercices";
@@ -18,7 +19,7 @@ import { blockMarginStyle, blockStyleToCss } from "@/lib/block-style";
 import { blockSpeechText } from "@/lib/speech";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { GRILLE_KPI } from "@/lib/blocs-riches";
-import { sourceVideo, videoAffichable } from "@/lib/video";
+import { videoAffichable } from "@/lib/video";
 import { rayon, toutesLesImages } from "@/lib/medias-bloc";
 import { cn } from "@/lib/utils";
 
@@ -312,25 +313,8 @@ function BlockView({
       // YouTube « recherche », mort depuis 2020, dont les cours déjà
       // enregistrés sont pleins. L'étudiant n'a rien à voir d'un cadre vide.
       if (!videoAffichable(block.url)) return null;
-      const source = sourceVideo(block.url);
-      const videoStyle: React.CSSProperties = {
-        borderRadius: rayon(block.arrondi),
-        ...(block.style?.maxWidth ? { maxWidth: block.style.maxWidth, margin: "0 auto" } : {}),
-      };
-      return (
-        <div className="overflow-hidden border bg-black" style={videoStyle}>
-          {source.kind === "fichier" ? (
-            <video controls src={source.src} className="aspect-video w-full" />
-          ) : (
-            <iframe
-              src={source.src}
-              title={block.title ?? "Vidéo"}
-              className="aspect-video w-full"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-            />
-          )}
-        </div>
-      );
+      // Le cadre prend la forme de la vidéo : components/player/cadre-video.tsx.
+      return <CadreVideo block={block} />;
     }
     case "pdf":
       return (

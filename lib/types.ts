@@ -116,6 +116,11 @@ export interface VideoBlock extends BaseBlock {
   title?: string;
   /** Rayon des coins, en pixels. */
   arrondi?: number;
+  /**
+   * Forme du cadre. Absent : paysage 16:9 — sauf pour un fichier importé,
+   * dont le lecteur lit les dimensions et prend la forme (lib/medias-bloc.ts).
+   */
+  format?: "paysage" | "carre" | "portrait" | "vertical";
 }
 
 export interface PdfBlock extends BaseBlock {

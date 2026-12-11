@@ -79,7 +79,9 @@ import type {
   QuoteBlock,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { ARRONDIS, rayon, toutesLesImages } from "@/lib/medias-bloc";
+import { ARRONDIS, FORMATS_VIDEO, formatVideo, rayon, toutesLesImages } from "@/lib/medias-bloc";
+import type { FormatVideo } from "@/lib/medias-bloc";
+import { CadreVideo } from "@/components/player/cadre-video";
 import {
   COLONNES_KPI,
   GRILLE_KPI,
@@ -932,6 +934,74 @@ function ChoixArrondi({
   );
 }
 
+/**
+ * Forme du cadre d'une vidéo, et la vidéo telle que l'apprenant la verra.
+ *
+ * Les deux vont ensemble : un format se choisit en le voyant. L'aperçu est le
+ * composant du lecteur lui-même — pas une vignette à part, qui montrait une
+ * vidéo verticale minuscule entre deux bandes noires quel que soit le réglage.
+ *
+ * Tant que le formateur n'a rien choisi, un fichier importé dit lui-même sa
+ * forme : le bouton correspondant s'allume, et un mot l'explique.
+ */
+function FormatEtApercuVideo({
+  block,
+  onUpdate,
+}: {
+  block: Extract<LessonBlock, { type: "video" }>;
+  onUpdate: (patch: Partial<LessonBlock>) => void;
+}) {
+  const [detecte, setDetecte] = React.useState<FormatVideo | null>(null);
+  React.useEffect(() => setDetecte(null), [block.url]);
+
+  const actuel = formatVideo(block.format ?? detecte).id;
+  const reconnu = !block.format && detecte !== null;
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-xs text-muted-foreground">Format</span>
+        {FORMATS_VIDEO.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            onClick={() => onUpdate({ format: f.id })}
+            aria-pressed={actuel === f.id}
+            className={cn(
+              "flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors",
+              actuel === f.id
+                ? "border-primary bg-primary/10 font-medium text-primary"
+                : "text-muted-foreground hover:bg-secondary"
+            )}
+          >
+            {/* La forme du cadre, en petit : elle se lit avant le mot. */}
+            <span className="flex h-4 w-4 items-center justify-center" aria-hidden>
+              <span
+                className="rounded-[2px] border border-current"
+                style={
+                  f.l >= f.h
+                    ? { width: 16, height: Math.round((16 * f.h) / f.l) }
+                    : { height: 16, width: Math.round((16 * f.l) / f.h) }
+                }
+              />
+            </span>
+            <span>{f.label}</span>
+            <span className="tabular-nums opacity-70" data-no-translate>
+              {f.ratio}
+            </span>
+          </button>
+        ))}
+      </div>
+      {reconnu && (
+        <p className="text-xs text-muted-foreground">
+          Format reconnu d&apos;après la vidéo. Choisissez-en un autre pour l&apos;imposer.
+        </p>
+      )}
+      <CadreVideo block={block} onFormatDetecte={setDetecte} />
+    </div>
+  );
+}
+
 function BlockFields({
   block,
   onUpdate,
@@ -1142,7 +1212,9 @@ function BlockFields({
 
           <ChoixArrondi valeur={block.arrondi} onChange={(arrondi) => onUpdate({ arrondi })} />
 
-          <MediaConfirmation url={block.url} kind="video" />
+          <MediaConfirmation url={block.url} kind="video" sansApercu />
+
+          {videoAffichable(block.url) && <FormatEtApercuVideo block={block} onUpdate={onUpdate} />}
         </div>
       );
     case "pdf":
@@ -2191,7 +2263,16 @@ function KpiFields({
  * ne produisait aucun retour et rien ne distinguait une adresse reconnue
  * d'une faute de frappe.
  */
-function MediaConfirmation({ url, kind }: { url: string; kind: "video" | "pdf" }) {
+function MediaConfirmation({
+  url,
+  kind,
+  sansApercu = false,
+}: {
+  url: string;
+  kind: "video" | "pdf";
+  /** Le bloc vidéo montre lui-même la vidéo, dans son vrai cadre. */
+  sansApercu?: boolean;
+}) {
   if (!url.trim()) return null;
 
   const importe = url.startsWith("/api/media/");
@@ -2219,7 +2300,7 @@ function MediaConfirmation({ url, kind }: { url: string; kind: "video" | "pdf" }
         <Check className="h-3.5 w-3.5 shrink-0" />
         {label}
       </p>
-      {kind === "video" && !youtube && (
+      {kind === "video" && !youtube && !sansApercu && (
         // eslint-disable-next-line jsx-a11y/media-has-caption
         <video src={url} controls preload="metadata" className="max-h-48 w-full rounded-lg border bg-black" />
       )}

@@ -283,6 +283,69 @@ test("lien court : le message part tout prêt, sans rien casser dans l'adresse",
   assert.equal(wa.searchParams.get("text"), `${titre}\n${adresse}`);
 });
 
+test("vidéo : le cadre prend la forme de la vidéo, dans le lecteur comme dans l'export", () => {
+  const medias = charger("lib/medias-bloc.ts");
+
+  // Un bloc d'avant ce réglage reste en paysage, pleine largeur.
+  assert.deepEqual(medias.cadreVideo(undefined), { aspectRatio: "16 / 9", maxWidth: null });
+  assert.deepEqual(medias.cadreVideo("n'importe quoi"), { aspectRatio: "16 / 9", maxWidth: null });
+  // Un cadre debout ne prend pas toute la largeur : il ne tiendrait pas à l'écran.
+  assert.deepEqual(medias.cadreVideo("vertical"), { aspectRatio: "9 / 16", maxWidth: 380 });
+  assert.deepEqual(medias.cadreVideo("portrait"), { aspectRatio: "4 / 5", maxWidth: 500 });
+  assert.deepEqual(medias.cadreVideo("carre"), { aspectRatio: "1 / 1", maxWidth: 600 });
+  // La largeur choisie par le formateur l'emporte quand elle est plus étroite, jamais plus large.
+  assert.equal(medias.cadreVideo("vertical", 300).maxWidth, 300);
+  assert.equal(medias.cadreVideo("vertical", 900).maxWidth, 380);
+  assert.equal(medias.cadreVideo("paysage", 640).maxWidth, 640);
+  for (const f of medias.FORMATS_VIDEO) {
+    if (f.largeurMax) assert.ok((f.largeurMax * f.h) / f.l <= 700, `${f.id} tient sur un écran de portable`);
+  }
+
+  // Une vidéo va au format le plus proche de ses dimensions.
+  assert.equal(medias.formatSelonDimensions(1080, 1920), "vertical", "Reel, TikTok, Short");
+  assert.equal(medias.formatSelonDimensions(720, 1280), "vertical");
+  assert.equal(medias.formatSelonDimensions(1080, 1350), "portrait", "publication Instagram");
+  assert.equal(medias.formatSelonDimensions(1080, 1080), "carre");
+  assert.equal(medias.formatSelonDimensions(1920, 1080), "paysage");
+  assert.equal(medias.formatSelonDimensions(1440, 1080), "paysage", "un 4:3 reste couché");
+  assert.equal(medias.formatSelonDimensions(0, 0), "paysage", "dimensions inconnues : rien ne change");
+  assert.equal(medias.formatSelonDimensions(NaN, 100), "paysage");
+
+  const bloc = (extra) => ({
+    id: "v1",
+    type: "video",
+    url: "/api/media/11111111-2222-3333-4444-555555555555.mp4",
+    ...extra,
+  });
+  const exporter = (b) =>
+    buildStandaloneHtml(
+      { id: "c", title: "Essai", description: "", modules: [{ id: "m", title: "M", lessons: [{ id: "l", title: "L", blocks: [b] }] }] },
+      "Organisme"
+    );
+
+  // Format choisi : la classe est posée, et rien n'est deviné à la lecture.
+  const choisi = exporter(bloc({ format: "vertical" }));
+  assert.match(choisi, /class="blk frame f-vertical"/);
+  assert.doesNotMatch(choisi, /<video[^>]*onloadedmetadata/);
+  assert.match(choisi, /\.frame\.f-vertical\{width:100%;max-width:380px;/);
+  assert.match(choisi, /\.frame\.f-vertical iframe,\.frame\.f-vertical video\{aspect-ratio:9\/16\}/);
+
+  // Sans format : le fichier exporté lit les dimensions, avec les mêmes frontières que le lecteur.
+  const libre = exporter(bloc({}));
+  assert.match(libre, /class="blk frame" /);
+  const script = /<video[^>]*onloadedmetadata="([^"]+)"/.exec(libre)[1];
+  for (const [l, h] of [[1080, 1920], [1080, 1350], [1080, 1080], [1920, 1080], [1440, 1080]]) {
+    const classes = [];
+    new Function(script).call({ videoWidth: l, videoHeight: h, parentNode: { classList: { add: (c) => classes.push(c) } } });
+    const attendu = medias.formatSelonDimensions(l, h);
+    assert.deepEqual(classes, attendu === "paysage" ? [] : [`f-${attendu}`], `${l}×${h}`);
+  }
+
+  // Un seul cadre pour le lecteur et l'éditeur : ce que le formateur règle est ce que l'apprenant voit.
+  assert.match(lire("components/player/lesson-content.tsx"), /return <CadreVideo block=\{block\} \/>;/);
+  assert.match(lire("components/builder/block-editor.tsx"), /<CadreVideo block=\{block\} onFormatDetecte=\{setDetecte\} \/>/);
+});
+
 test("invitation par courriel : les adresses collées par le formateur", () => {
   const lu = lien.lireDestinataires(
     "Awa.Diop@Exemple.com, jean@exemple.fr;\n  Marie Curie <marie@labo.org>\nawa.diop@exemple.com  jean.exemple.fr (paul@x.io)."

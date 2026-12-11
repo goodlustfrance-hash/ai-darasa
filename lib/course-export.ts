@@ -8,7 +8,7 @@ import { DEFAULT_VOICE_SETTINGS } from "./speech";
 import type { Course, LessonBlock } from "./types";
 import { localeDeVoix } from "./voices";
 import { sourceVideo, videoAffichable } from "./video";
-import { rayon, toutesLesImages } from "./medias-bloc";
+import { FORMATS_VIDEO, SEUILS_FORMAT, formatVideo, rayon, toutesLesImages } from "./medias-bloc";
 import { genererAudioExport, type AvancementAudio } from "./export-audio";
 import { cleAudio } from "./export-voix";
 import { sourceDiapos } from "./slides";
@@ -19,6 +19,25 @@ import { paroleDuDiaporama } from "./diaporama";
 // Contient uniquement le cours — aucun dashboard, aucune
 // dépendance externe : quiz interactifs, voix off, progression.
 // ============================================================
+
+/**
+ * Ce que le fichier exporté exécute quand une vidéo sans format choisi a livré
+ * ses dimensions : il pose sur le cadre la classe du format le plus proche.
+ * Écrit à partir des mêmes frontières que le lecteur (lib/medias-bloc.ts).
+ */
+const DEVINER_FORMAT =
+  "var r=this.videoWidth/this.videoHeight,c=" +
+  SEUILS_FORMAT.map((s) => `r<${s.sous}?'${s.format}':`).join("") +
+  "'';if(c)this.parentNode.classList.add('f-'+c)";
+
+/** Les cadres vidéo, forme par forme — les mêmes proportions et largeurs que le lecteur. */
+const CSS_FORMATS_VIDEO = FORMATS_VIDEO.filter((f) => f.id !== "paysage")
+  .map(
+    (f) =>
+      `  .frame.f-${f.id}{width:100%;max-width:${f.largeurMax}px;margin-left:auto;margin-right:auto}\n` +
+      `  .frame.f-${f.id} iframe,.frame.f-${f.id} video{aspect-ratio:${f.l}/${f.h}}`
+  )
+  .join("\n");
 
 function esc(s: string): string {
   return s
@@ -80,9 +99,14 @@ function renderBlock(block: LessonBlock, cle = "", origineExport = ""): string {
       // de YouTube qui n'affiche plus rien : rien à montrer.
       if (!videoAffichable(block.url)) return "";
       const source = sourceVideo(block.url);
-      return `<div class="blk frame" style="border-radius:${rayon(block.arrondi)}px">${
+      // Même cadre que dans le lecteur : à la forme de la vidéo. Sans format
+      // choisi, un fichier dit lui-même la sienne dès que son en-tête est lu.
+      const forme = block.format ? ` f-${formatVideo(block.format).id}` : "";
+      const etroit = block.style?.maxWidth ? `;max-width:${Number(block.style.maxWidth)}px` : "";
+      const devine = block.format ? "" : ` onloadedmetadata="${DEVINER_FORMAT}"`;
+      return `<div class="blk frame${forme}" style="border-radius:${rayon(block.arrondi)}px${etroit}">${
         source.kind === "fichier"
-          ? `<video controls src="${esc(source.src)}"></video>`
+          ? `<video controls playsinline preload="metadata" src="${esc(source.src)}"${devine}></video>`
           : `<iframe src="${esc(source.src)}" title="${esc(block.title ?? "Vidéo")}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`
       }</div>`;
     }
@@ -389,6 +413,7 @@ export function buildStandaloneHtml(
   figcaption{text-align:center;font-size:.85rem;color:var(--muted);margin-top:.5rem}
   .frame{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#000}
   .frame iframe,.frame video{width:100%;aspect-ratio:16/9;border:0;display:block}
+${CSS_FORMATS_VIDEO}
   .doc{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--card)}
   .doc-head{padding:.5rem 1rem;border-bottom:1px solid var(--border);font-size:.85rem;font-weight:600}
   .doc-head.mono{font-family:ui-monospace,monospace;font-size:.75rem;color:var(--muted);font-weight:400}
