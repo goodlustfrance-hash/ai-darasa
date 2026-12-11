@@ -7,11 +7,10 @@ import { CheckCircle2, ChevronDown, FileText, Pause, Play, XCircle } from "lucid
 // AnimatePresence/motion used by QuizView
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { origineCanonique } from "@/lib/origine";
-import { sourceDiapos } from "@/lib/slides";
 import type { CourseVoiceSettings, LessonBlock, QuizBlock } from "@/lib/types";
 import { Diaporama } from "@/components/player/diaporama";
 import { CadreVideo } from "@/components/player/cadre-video";
+import { CadreDiapos } from "@/components/player/cadre-diapos";
 import { ReponseExercice } from "@/components/player/reponse-exercice";
 import { estExercice } from "@/lib/exercices";
 import type { EnvoiExercice } from "@/lib/exercices";
@@ -234,50 +233,9 @@ function BlockView({
         </figure>
       );
     }
-    case "slides": {
-      // Réglages du créateur : largeur en px (absente = pleine largeur) et
-      // hauteur du cadre. Une présentation en 16/9 se lit mal dans un cadre
-      // trop court — d'où un plancher, et non la hauteur brute saisie.
-      const largeur = block.width;
-      const hauteur = Math.max(block.height ?? 480, 240);
-      return (
-        <div
-          className="overflow-hidden rounded-xl border"
-          style={largeur ? { width: largeur, maxWidth: "100%" } : undefined}
-        >
-          {block.title && (
-            // Le style du bloc s'applique ICI, sur le titre.
-            //
-            // Les classes ne fixent plus que le fond et l'espacement : taille,
-            // police, couleur, graisse et alignement viennent du panneau
-            // « Style », comme sur un bloc de titre ordinaire. Elles étaient
-            // écrites en dur — `text-sm font-medium` — et l'emportaient sur
-            // les réglages du formateur, qui n'avaient donc aucun effet
-            // visible sur ce bloc.
-            <div
-              className="border-b bg-secondary/50 px-4 py-2"
-              style={{ fontSize: 14, fontWeight: 500, ...blockStyleToCss(block.style) }}
-            >
-              {block.title}
-            </div>
-          )}
-          {block.url ? (
-            <iframe
-              src={sourceDiapos(block.url, block.format ?? "auto", origineCanonique())}
-              title={block.title ?? "Diapositives"}
-              className="block w-full bg-white"
-              style={{ height: hauteur, border: 0 }}
-              allowFullScreen
-              loading="lazy"
-            />
-          ) : (
-            <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-              Aucun support de présentation n&apos;a encore été ajouté.
-            </p>
-          )}
-        </div>
-      );
-    }
+    case "slides":
+      // Le cadre à la forme des diapositives — le même que dans l'éditeur.
+      return <CadreDiapos block={block} />;
     case "embed": {
       const embedWidth = block.width ?? block.style?.maxWidth;
       const iframeHeight = block.height ?? 400;

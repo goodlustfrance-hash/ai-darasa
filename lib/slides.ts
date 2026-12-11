@@ -149,6 +149,111 @@ export function passeParUnTiers(url: string, format: FormatDiapos = "auto"): boo
   return !lienConnu(propre) && EXTENSIONS_OFFICE.test(propre);
 }
 
+// ── La forme du cadre ──────────────────────────────────────────────────────
+//
+// Le cadre avait une hauteur fixe, en pixels. Une diapositive, elle, a une
+// FORME : dans un cadre de 480 sur 480, ou sur un téléphone, la visionneuse la
+// pose au milieu et comble le reste de noir. Le cadre prend donc la forme des
+// diapositives, et sa hauteur suit sa largeur.
+
+export type ProportionDiapos = "large" | "classique" | "page" | "libre";
+
+/** Les formes proposées. « libre » — une hauteur en pixels — n'en est pas une. */
+export const PROPORTIONS_DIAPOS = [
+  { id: "large", label: "Large", ratio: "16:9", l: 16, h: 9, largeurMax: null },
+  { id: "classique", label: "Classique", ratio: "4:3", l: 4, h: 3, largeurMax: null },
+  // Une page debout à pleine largeur ferait trois écrans de haut.
+  { id: "page", label: "Page", ratio: "A4", l: 210, h: 297, largeurMax: 560 },
+] as const satisfies ReadonlyArray<{
+  id: Exclude<ProportionDiapos, "libre">;
+  label: string;
+  ratio: string;
+  l: number;
+  h: number;
+  largeurMax: number | null;
+}>;
+
+/** Hauteur posée d'office sur tout nouveau bloc : elle ne dit rien d'un choix. */
+export const HAUTEUR_DIAPOS_DEFAUT = 480;
+
+const GOOGLE_SLIDES = /docs\.google\.com\/presentation/;
+const CANVA = /canva\.com\/design/;
+
+/**
+ * Hauteur de la barre que la visionneuse pose SOUS les diapositives.
+ *
+ * Elle s'ajoute à la forme : sans elle, le cadre serait trop court d'autant,
+ * et la visionneuse rétrécirait la diapositive entre deux bandes noires.
+ * Microsoft : 23 px. Google Slides : 29 px — c'est le 569 de son code
+ * d'intégration en 960 × 569.
+ */
+function barreVisionneuse(url: string, format: FormatDiapos): number {
+  if (passeParUnTiers(url, format)) return 23;
+  if (format !== "pdf" && GOOGLE_SLIDES.test(url)) return 29;
+  return 0;
+}
+
+/** Le support est-il, à coup sûr, une présentation — et non une page ou un document ? */
+function estPresentation(url: string, format: FormatDiapos): boolean {
+  if (passeParUnTiers(url, format)) return true;
+  return format !== "pdf" && (GOOGLE_SLIDES.test(url) || CANVA.test(url));
+}
+
+type BlocDiapos = {
+  url?: string;
+  format?: FormatDiapos;
+  proportion?: unknown;
+  height?: number;
+  width?: number;
+};
+
+/**
+ * La forme retenue pour un bloc.
+ *
+ * Un bloc d'avant ce réglage n'en porte aucune. Une présentation (PowerPoint,
+ * Google Slides, Canva) passe en 16:9, la forme de presque toutes : c'est ce
+ * qui répare les formations déjà en ligne sans les rouvrir. Tout le reste —
+ * un PDF, une page intégrée — garde sa hauteur en pixels, comme avant : rien
+ * ne dit que c'est une diapositive. Et une hauteur que le formateur a réglée
+ * lui-même est respectée.
+ */
+export function proportionDiapos(bloc: BlocDiapos): ProportionDiapos {
+  const p = bloc.proportion;
+  if (p === "libre" || PROPORTIONS_DIAPOS.some((x) => x.id === p)) return p as ProportionDiapos;
+  if (bloc.height && bloc.height !== HAUTEUR_DIAPOS_DEFAUT) return "libre";
+  return estPresentation((bloc.url ?? "").trim(), bloc.format ?? "auto") ? "large" : "libre";
+}
+
+/**
+ * Les mesures du cadre : une forme et la barre de la visionneuse, ou une
+ * hauteur en pixels. Le lecteur, l'éditeur et l'export s'en servent tous.
+ */
+export function cadreDiapos(bloc: BlocDiapos): {
+  proportion: ProportionDiapos;
+  aspectRatio: string | null;
+  barre: number;
+  hauteur: number | null;
+  largeurMax: number | null;
+} {
+  const proportion = proportionDiapos(bloc);
+  const voulue = Number(bloc.width) > 0 ? Number(bloc.width) : null;
+  if (proportion === "libre") {
+    // Un plancher, et non la hauteur brute : un cadre trop court ne se lit pas.
+    const hauteur = Math.max(Number(bloc.height) || HAUTEUR_DIAPOS_DEFAUT, 240);
+    return { proportion, aspectRatio: null, barre: 0, hauteur, largeurMax: voulue };
+  }
+  const forme = PROPORTIONS_DIAPOS.find((x) => x.id === proportion)!;
+  const largeurMax =
+    forme.largeurMax && voulue ? Math.min(forme.largeurMax, voulue) : forme.largeurMax ?? voulue;
+  return {
+    proportion,
+    aspectRatio: `${forme.l} / ${forme.h}`,
+    barre: barreVisionneuse((bloc.url ?? "").trim(), bloc.format ?? "auto"),
+    hauteur: null,
+    largeurMax,
+  };
+}
+
 /** Étiquette de ce qui va s'afficher, pour l'éditeur. */
 export function natureDiapos(url: string, format: FormatDiapos = "auto"): string {
   const propre = (url ?? "").trim();

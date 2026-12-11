@@ -19,7 +19,7 @@ import {
 } from "./medias-bloc";
 import { genererAudioExport, type AvancementAudio } from "./export-audio";
 import { cleAudio } from "./export-voix";
-import { sourceDiapos } from "./slides";
+import { cadreDiapos, sourceDiapos } from "./slides";
 import { paroleDuDiaporama } from "./diaporama";
 
 // ============================================================
@@ -135,17 +135,26 @@ function renderBlock(block: LessonBlock, cle = "", origineExport = ""): string {
       // le document elle-même, a de toute façon besoin d'une adresse
       // complète.
       const src = sourceDiapos(block.url, block.format ?? "auto", origineExport);
-      const hauteur = Math.max(block.height ?? 480, 240);
-      const cadre = block.width ? ` style="width:${block.width}px;max-width:100%"` : "";
+      // Le cadre a la forme des diapositives, comme dans le lecteur : une
+      // hauteur fixe laissait la visionneuse combler le reste de noir.
+      const mesures = cadreDiapos(block);
+      const cadre = mesures.largeurMax
+        ? ` style="max-width:${mesures.largeurMax}px;margin-left:auto;margin-right:auto"`
+        : "";
+      const visionneuse = `<iframe src="${esc(src)}" title="${esc(block.title ?? "Diapositives")}"${
+        mesures.aspectRatio ? "" : ` style="height:${mesures.hauteur}px"`
+      } allowfullscreen loading="lazy"></iframe>`;
       // Le titre porte la mise en forme choisie par le formateur, ici comme
       // dans le lecteur : un cours exporté doit ressembler au cours en ligne.
       const titreStyle = style ? ` style="${style}"` : "";
       return `<div class="blk doc"${cadre}>
         ${block.title ? `<div class="doc-head"${titreStyle}>${esc(block.title)}</div>` : ""}
         ${
-          src
-            ? `<iframe src="${esc(src)}" title="${esc(block.title ?? "Diapositives")}" style="height:${hauteur}px" allowfullscreen loading="lazy"></iframe>`
-            : ""
+          !src
+            ? ""
+            : mesures.aspectRatio
+              ? `<div class="diapos" style="aspect-ratio:${mesures.aspectRatio};padding-bottom:${mesures.barre}px">${visionneuse}</div>`
+              : visionneuse
         }
       </div>`;
     }
@@ -433,6 +442,8 @@ ${CSS_FORMATS_VIDEO}
   .doc-head.mono{font-family:ui-monospace,monospace;font-size:.75rem;color:var(--muted);font-weight:400}
   .doc iframe{width:100%;height:480px;border:0;display:block;background:#fff}
   .doc iframe.embed{height:400px}
+  .doc .diapos{position:relative;box-sizing:content-box;width:100%;background:#fff}
+  .doc .diapos iframe{position:absolute;inset:0;width:100%;height:100%}
   pre.code{margin:0;padding:1rem;overflow-x:auto;background:#0a0a0f;color:#6ee7b7;font-size:.82rem;line-height:1.6}
   .files{list-style:none;margin:0;padding:.75rem}
   .files li{margin-bottom:.4rem}

@@ -43,11 +43,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   ACCEPT_DIAPOS,
+  HAUTEUR_DIAPOS_DEFAUT,
+  PROPORTIONS_DIAPOS,
   formatDeFichier,
   natureDiapos,
   passeParUnTiers,
-  sourceDiapos,
+  proportionDiapos,
 } from "@/lib/slides";
+import { CadreDiapos } from "@/components/player/cadre-diapos";
 import { Textarea } from "@/components/ui/textarea";
 import { RichTextEditor } from "@/components/builder/rich-text-editor";
 import {
@@ -62,7 +65,6 @@ import { estExercice } from "@/lib/exercices";
 import { FONTS, FONT_CATEGORIES } from "@/lib/fonts";
 import { blockMarginStyle, blockStyleToCss } from "@/lib/block-style";
 import { MAX_UPLOAD_BYTES, uploadFile, type UploadedFile } from "@/lib/media-upload";
-import { origineCanonique } from "@/lib/origine";
 import type {
   AccordionBlock,
   AccordionItem,
@@ -143,15 +145,6 @@ const VOICEABLE: BlockType[] = [
   "heading", "text", "quiz", "image", "quote", "accordion", "kpi",
 ];
 
-/**
- * Adresse du site, pour rendre absolue celle d'un fichier importé.
- *
- * La visionneuse Microsoft va chercher le document elle-même : elle a
- * besoin d'une adresse complète, pas d'un chemin relatif.
- */
-// Réexport local : le reste du fichier appelle `origineSite()`.
-const origineSite = origineCanonique;
-
 function newBlock(type: BlockType): LessonBlock {
   const id = `blk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   switch (type) {
@@ -166,7 +159,7 @@ function newBlock(type: BlockType): LessonBlock {
     case "pdf":
       return { id, type, url: "", title: "Document PDF" };
     case "slides":
-      return { id, type, url: "", title: "Diapositives", format: "auto", height: 480 };
+      return { id, type, url: "", title: "Diapositives", format: "auto", proportion: "large" };
     case "code":
       return { id, type, language: "javascript", content: "// Votre code ici" };
     case "embed":
@@ -1293,9 +1286,68 @@ function BlockFields({
             </select>
           </div>
 
+          {/* La forme du cadre. Une diapositive a une forme, pas une hauteur :
+              dans un cadre trop haut ou trop large, la visionneuse comble le
+              reste de noir. « Hauteur libre » reste là pour une page ou un
+              document qui se fait défiler. */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-xs text-muted-foreground">Cadre</span>
+            {PROPORTIONS_DIAPOS.map((f) => {
+              const actif = proportionDiapos(block) === f.id;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => onUpdate({ proportion: f.id })}
+                  aria-pressed={actif}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors",
+                    actif
+                      ? "border-primary bg-primary/10 font-medium text-primary"
+                      : "text-muted-foreground hover:bg-secondary"
+                  )}
+                >
+                  <span className="flex h-4 w-4 items-center justify-center" aria-hidden>
+                    <span
+                      className="rounded-[2px] border border-current"
+                      style={
+                        f.l >= f.h
+                          ? { width: 16, height: Math.round((16 * f.h) / f.l) }
+                          : { height: 16, width: Math.round((16 * f.l) / f.h) }
+                      }
+                    />
+                  </span>
+                  <span>{f.label}</span>
+                  <span className="tabular-nums opacity-70" data-no-translate>
+                    {f.ratio}
+                  </span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => onUpdate({ proportion: "libre" })}
+              aria-pressed={proportionDiapos(block) === "libre"}
+              className={cn(
+                "rounded-md border px-2 py-1 text-xs transition-colors",
+                proportionDiapos(block) === "libre"
+                  ? "border-primary bg-primary/10 font-medium text-primary"
+                  : "text-muted-foreground hover:bg-secondary"
+              )}
+            >
+              Hauteur libre
+            </button>
+            <span className="ml-auto text-xs text-muted-foreground">
+              {natureDiapos(block.url, block.format ?? "auto")}
+            </span>
+          </div>
+
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-muted-foreground">Largeur</span>
+            <label htmlFor={`largeur-${block.id}`} className="text-xs text-muted-foreground">
+              Largeur maximale
+            </label>
             <Input
+              id={`largeur-${block.id}`}
               type="number"
               min={200}
               max={2560}
@@ -1305,20 +1357,33 @@ function BlockFields({
               onChange={(e) => onUpdate({ width: e.target.value ? Number(e.target.value) : undefined })}
               className="w-24"
             />
-            <span className="text-xs text-muted-foreground">Hauteur</span>
-            <Input
-              type="number"
-              min={200}
-              max={1400}
-              step={20}
-              value={block.height ?? 480}
-              onChange={(e) => onUpdate({ height: Number(e.target.value) || 480 })}
-              className="w-24"
-            />
-            <span className="text-xs text-muted-foreground">px</span>
-            <span className="ml-auto text-xs text-muted-foreground">
-              {natureDiapos(block.url, block.format ?? "auto")}
+            {proportionDiapos(block) === "libre" && (
+              <>
+                <label htmlFor={`hauteur-${block.id}`} className="text-xs text-muted-foreground">
+                  Hauteur
+                </label>
+                <Input
+                  id={`hauteur-${block.id}`}
+                  type="number"
+                  min={240}
+                  max={1400}
+                  step={20}
+                  value={block.height ?? HAUTEUR_DIAPOS_DEFAUT}
+                  onChange={(e) =>
+                    onUpdate({ height: Number(e.target.value) || HAUTEUR_DIAPOS_DEFAUT })
+                  }
+                  className="w-24"
+                />
+              </>
+            )}
+            <span className="text-xs text-muted-foreground" data-no-translate>
+              px
             </span>
+            {!block.width && (
+              <span className="text-xs text-muted-foreground">
+                Vide : toute la largeur de la leçon.
+              </span>
+            )}
           </div>
 
           {passeParUnTiers(block.url, block.format ?? "auto") && (
@@ -1330,7 +1395,7 @@ function BlockFields({
                cadre vide, sans message.
                D'où ce panneau, qui ne se contente pas d'avertir : il donne la
                marche à suivre pour s'en passer. */
-            <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+            <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-start text-xs text-amber-900">
               <p className="font-semibold">Ce format dépend d’un service extérieur</p>
               <p>
                 Un PowerPoint ne s’ouvre pas tout seul dans un navigateur : c’est Microsoft
@@ -1351,28 +1416,10 @@ function BlockFields({
             </div>
           )}
 
-          {block.url && (
-            <div className="overflow-hidden rounded-lg border">
-              {/* Aperçu du titre tel qu'il apparaîtra dans le cours : le
-                  panneau « Style » agit dessus, et le formateur doit pouvoir
-                  juger du résultat sans quitter l'éditeur. */}
-              {block.title && (
-                <div
-                  className="border-b bg-secondary/50 px-4 py-2"
-                  style={{ fontSize: 14, fontWeight: 500, ...blockStyleToCss(block.style) }}
-                >
-                  {block.title}
-                </div>
-              )}
-              <iframe
-                src={sourceDiapos(block.url, block.format ?? "auto", origineSite())}
-                title={block.title ?? "Diapositives"}
-                className="w-full"
-                style={{ height: 220, border: 0 }}
-                allowFullScreen
-              />
-            </div>
-          )}
+          {/* Le cadre du lecteur lui-même, titre compris : le panneau
+              « Style » et le réglage « Cadre » se jugent sans quitter
+              l'éditeur. */}
+          {block.url && <CadreDiapos block={block} />}
         </div>
       );
     case "code":

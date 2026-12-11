@@ -178,9 +178,14 @@ export interface SlidesBlock extends BaseBlock {
   /** Visionneuse imposée ; « auto » devine d'après l'adresse. */
   format?: "auto" | "pdf" | "office" | "web";
   title?: string;
-  /** Hauteur du cadre en px (défaut 480). */
+  /**
+   * Forme du cadre. Absente : 16:9 pour une présentation reconnue, hauteur
+   * en px sinon — voir `proportionDiapos`.
+   */
+  proportion?: "large" | "classique" | "page" | "libre";
+  /** Hauteur du cadre en px (défaut 480) — ne sert qu'en hauteur libre. */
   height?: number;
-  /** Largeur en px ; absente = toute la largeur disponible. */
+  /** Largeur maximale en px ; absente = toute la largeur disponible. */
   width?: number;
 }
 

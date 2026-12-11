@@ -365,6 +365,69 @@ test("vidéo : le cadre prend la forme de la vidéo, dans le lecteur comme dans 
   assert.match(lire("components/builder/block-editor.tsx"), /<CadreVideo block=\{block\} onFormatDetecte=\{setDetecte\} \/>/);
 });
 
+test("diapositives : le cadre prend la forme des diapositives, sans bandes noires", () => {
+  const slides = charger("lib/slides.ts");
+  const pptx = "/api/media/11111111-2222-3333-4444-555555555555.pptx";
+
+  // Un PowerPoint d'avant ce réglage — hauteur 480 posée d'office — passe en 16:9,
+  // avec la place de la barre de la visionneuse Microsoft sous les diapositives.
+  assert.deepEqual(slides.cadreDiapos({ url: pptx, format: "office", height: 480, width: 480 }), {
+    proportion: "large",
+    aspectRatio: "16 / 9",
+    barre: 23,
+    hauteur: null,
+    largeurMax: 480,
+  });
+  assert.equal(slides.cadreDiapos({ url: pptx }).largeurMax, null, "sans largeur : toute la leçon");
+  // Google Slides a sa propre barre ; Canva n'en a pas.
+  assert.equal(slides.cadreDiapos({ url: "https://docs.google.com/presentation/d/abc/edit" }).barre, 29);
+  assert.deepEqual(
+    [slides.cadreDiapos({ url: "https://www.canva.com/design/abc/view" })].map((c) => [c.proportion, c.barre]),
+    [["large", 0]]
+  );
+  // Un PDF ou une page intégrée gardent leur hauteur : rien ne dit que ce sont des diapositives.
+  assert.deepEqual(slides.cadreDiapos({ url: "/api/media/x.pdf", format: "pdf", height: 480 }), {
+    proportion: "libre",
+    aspectRatio: null,
+    barre: 0,
+    hauteur: 480,
+    largeurMax: null,
+  });
+  assert.equal(slides.proportionDiapos({ url: "https://exemple.org/page" }), "libre");
+  // Une hauteur réglée par le formateur est respectée — avec son plancher.
+  assert.equal(slides.cadreDiapos({ url: pptx, height: 700 }).hauteur, 700);
+  assert.equal(slides.cadreDiapos({ url: pptx, height: 100, proportion: "libre" }).hauteur, 240);
+  // Le choix du formateur l'emporte sur tout.
+  assert.equal(slides.cadreDiapos({ url: "/api/media/x.pdf", format: "pdf", proportion: "large" }).aspectRatio, "16 / 9");
+  assert.equal(slides.cadreDiapos({ url: pptx, proportion: "classique" }).aspectRatio, "4 / 3");
+  assert.equal(slides.cadreDiapos({ url: pptx, height: 700, proportion: "large" }).hauteur, null);
+  // Une page debout ne prend pas toute la largeur ; une largeur plus étroite l'emporte.
+  assert.equal(slides.cadreDiapos({ url: pptx, proportion: "page" }).largeurMax, 560);
+  assert.equal(slides.cadreDiapos({ url: pptx, proportion: "page", width: 400 }).largeurMax, 400);
+  assert.equal(slides.cadreDiapos({ url: pptx, proportion: "page", width: 900 }).largeurMax, 560);
+  assert.equal(slides.proportionDiapos({ url: pptx, proportion: "n'importe quoi" }), "large");
+
+  const exporter = (b) =>
+    buildStandaloneHtml(
+      { id: "c", title: "Essai", description: "", modules: [{ id: "m", title: "M", lessons: [{ id: "l", title: "L", blocks: [{ id: "s1", type: "slides", ...b }] }] }] },
+      "Organisme"
+    );
+  const large = exporter({ url: pptx, format: "office", title: "Diapositives", height: 480, width: 480 });
+  assert.match(large, /<div class="blk doc" style="max-width:480px;margin-left:auto;margin-right:auto">/);
+  assert.match(large, /<div class="diapos" style="aspect-ratio:16 \/ 9;padding-bottom:23px"><iframe src="https:\/\/view\.officeapps\.live\.com[^"]+" title="Diapositives" allowfullscreen/);
+  assert.match(large, /\.doc \.diapos\{position:relative;box-sizing:content-box;/);
+  const pdf = exporter({ url: "/api/media/x.pdf", format: "pdf", height: 600 });
+  assert.doesNotMatch(pdf, /<div class="diapos"/);
+  assert.match(pdf, /<iframe src="[^"]+" title="Diapositives" style="height:600px" allowfullscreen/);
+
+  // Un seul cadre pour le lecteur et l'éditeur, et plus de hauteur écrite en dur.
+  const lecteur = lire("components/player/lesson-content.tsx");
+  const editeur = lire("components/builder/block-editor.tsx");
+  assert.match(lecteur, /case "slides":[\s\S]{0,160}<CadreDiapos block=\{block\} \/>/);
+  assert.match(editeur, /\{block\.url && <CadreDiapos block=\{block\} \/>\}/);
+  assert.doesNotMatch(editeur, /height: 220/);
+});
+
 test("invitation par courriel : les adresses collées par le formateur", () => {
   const lu = lien.lireDestinataires(
     "Awa.Diop@Exemple.com, jean@exemple.fr;\n  Marie Curie <marie@labo.org>\nawa.diop@exemple.com  jean.exemple.fr (paul@x.io)."
