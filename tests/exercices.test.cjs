@@ -403,3 +403,57 @@ test("Formateur vocal — lecture, interruption, réponse réseau tardive et sec
   phrase.onend();
   assert.equal(etat, "repos");
 });
+
+test("Dictée — vocabulaire de la formation et de la leçon, sans correction hors contexte", () => {
+  const { preparerDictee } = charger("lib/lexique-dictee.ts");
+  const cours = {
+    title: "Tricopigmentation capillaire (SMP)",
+    lang: "fr",
+    modules: [{ title: "colorimétrie", lessons: [{ title: "micropigmentation" }] }],
+  };
+  const corriger = preparerDictee(cours, ["La dermopigmentation du cuir chevelu."]);
+  const question = "quelle est la différence entre tricot pigmentation et dermo pigmentation ?";
+  assert.equal(corriger(question), "quelle est la différence entre tricopigmentation et dermopigmentation ?");
+  assert.equal(corriger("Tricot-pigmentation, S M P !"), "Tricopigmentation, SMP !");
+  assert.equal(corriger("la colori metrie et la micro pigmentation"), "la colorimétrie et la micropigmentation");
+  assert.equal(corriger("le tricot, pigmentation"), "le tricot, pigmentation");
+  assert.equal(corriger("J’aime le tricot et la peinture."), "J’aime le tricot et la peinture.");
+  assert.equal(corriger("la tricopigmentation"), "la tricopigmentation");
+  assert.equal(preparerDictee({ title: "Atelier de tricot", modules: [] }, [])(question), question);
+  assert.equal(preparerDictee({ ...cours, lang: "en" }, [])("tricot pigmentation"), "tricot pigmentation");
+});
+
+test("Dictée — mots composés, accents, acronymes et ambiguïtés", () => {
+  const { preparerDictee } = charger("lib/lexique-dictee.ts");
+  const corriger = preparerDictee({ title: "JavaScript et HTML", modules: [] },
+    ["électrocardiogramme, cybersécurité, micro-services"]);
+  assert.equal(corriger("java script et H T M L"), "JavaScript et HTML");
+  assert.equal(corriger("l’électro cardio gramme"), "l’électrocardiogramme");
+  assert.equal(corriger("cyber securite et micro services"), "cybersécurité et micro-services");
+  assert.equal(corriger("micro, services"), "micro, services");
+  const ambigu = preparerDictee({ title: "microservices", modules: [] }, ["micro-services"]);
+  assert.equal(ambigu("micro services"), "micro services");
+});
+
+test("Dictée — corrige l’aperçu et la question finale avant l’envoi unique", t => {
+  const { preparerDictee } = charger("lib/lexique-dictee.ts");
+  const { creerVoixFormateur } = charger("lib/formateur-voix.ts");
+  const corriger = preparerDictee({ title: "Tricopigmentation", modules: [] }, []);
+  const apercus = [], envois = [];
+  let micro;
+  global.window = { SpeechRecognition: class {
+    start() { micro = this; }
+    abort() { this.onend(); }
+  } };
+  const voix = creerVoixFormateur("fr", () => {}, () => {});
+  t.after(() => { voix.stop(); delete global.window; });
+  voix.dicter(t => apercus.push(t), t => envois.push(t), corriger);
+  for (const isFinal of [false, true, true]) {
+    micro.onresult({ results: [
+      { 0: { transcript: "la tricot" }, isFinal: true },
+      { 0: { transcript: "pigmentation" }, isFinal },
+    ] });
+  }
+  assert.deepEqual(apercus, ["la tricopigmentation", "la tricopigmentation"]);
+  assert.deepEqual(envois, ["la tricopigmentation"]);
+});

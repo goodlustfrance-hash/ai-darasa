@@ -22,7 +22,6 @@ import { AudioPlayer } from "@/components/player/audio-player";
 import { CourseComplete } from "@/components/player/course-complete";
 import { LessonContent } from "@/components/player/lesson-content";
 import { Formateur } from "@/components/player/formateur";
-import { langueDuCours } from "@/lib/langue-formation";
 import { useBranding } from "@/components/branding-provider";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -402,7 +401,7 @@ export function CoursePlayer({
               </Button>
             )}
             <span className="min-w-0 flex-1 truncate text-sm font-semibold">{course.title}</span>
-            {lesson && <Formateur key={course.id + "/" + lesson.id} courseId={course.id} lesson={lesson} langue={langueDuCours(course)} />}
+            {lesson && <Formateur key={course.id + "/" + lesson.id} course={course} lesson={lesson} />}
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <div className="flex w-20 items-center gap-1 sm:w-40">
                 <Progress value={progress} className="h-1.5" />

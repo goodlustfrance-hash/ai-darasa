@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { GraduationCap, Mic, Send, Square, Volume2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { extraits, type Echange } from "@/lib/formateur";
-import type { Lesson } from "@/lib/types";
-import type { VoiceLang } from "@/lib/voices";
+import type { Course, Lesson } from "@/lib/types";
+import { langueDuCours } from "@/lib/langue-formation";
+import { preparerDictee } from "@/lib/lexique-dictee";
 import { creerVoixFormateur, moteurDictee, type EtatVoix, type ErreurVoix } from "@/lib/formateur-voix";
 
 const pistes = [
@@ -14,7 +15,10 @@ const pistes = [
   "Pose-moi une question pour vérifier ma compréhension.",
 ];
 
-export function Formateur({ courseId, lesson, langue }: { courseId: string; lesson: Lesson; langue: VoiceLang }) {
+export function Formateur({ course, lesson }: { course: Course; lesson: Lesson }) {
+  const langue = langueDuCours(course);
+  const courseId = course.id;
+  const corriger = useRef((texte: string) => texte);
   const dialogue = useRef<HTMLDialogElement>(null);
   const fil = useRef<HTMLDivElement>(null);
   const requete = useRef<AbortController | null>(null);
@@ -94,7 +98,9 @@ export function Formateur({ courseId, lesson, langue }: { courseId: string; less
   return <>
     <Button size="sm" aria-haspopup="dialog" aria-label="Formateur virtuel"
       onClick={() => {
-        setPassages(extraits(lesson));
+        const contenu = extraits(lesson);
+        setPassages(contenu);
+        corriger.current = preparerDictee(course, contenu);
         dialogue.current?.showModal();
       }}>
       <GraduationCap /> Formateur
@@ -171,7 +177,7 @@ export function Formateur({ courseId, lesson, langue }: { courseId: string; less
                 voix.dicter(setTranscription, question => {
                   setOral(true);
                   void demander(question, true);
-                });
+                }, corriger.current);
               }}><Mic /></Button>}
             <input className="h-11 min-w-0 flex-1 rounded-lg border bg-background px-3 text-base"
               aria-label="Votre question ou réponse" placeholder="Votre question ou réponse…"

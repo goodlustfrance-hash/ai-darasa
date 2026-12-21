@@ -48,7 +48,11 @@ export function creerVoixFormateur(
     return actif.signal;
   }
 
-  function dicter(apercu: (t: string) => void, envoyer: (t: string) => void) {
+  function dicter(
+    apercu: (t: string) => void,
+    envoyer: (t: string) => void,
+    corriger: (t: string) => string = t => t
+  ) {
     const Moteur = moteurDictee();
     if (!Moteur) return erreur("micro");
     const signal = commencer("micro");
@@ -72,7 +76,8 @@ export function creerVoixFormateur(
       micro.onresult = e => {
         if (signal.aborted) return;
         const resultats = Array.from(e.results);
-        const texte = resultats.map(r => r[0].transcript).join(" ").trim();
+        const brut = resultats.map(r => r[0].transcript).join(" ").trim();
+        const texte = brut.length <= 800 ? corriger(brut) : brut;
         apercu(texte.slice(0, 800));
         if (!resultats.length || !resultats.every(r => r.isFinal)) return;
         if (!texte || texte.length > 800) return echec(texte ? "longueur" : "micro");
