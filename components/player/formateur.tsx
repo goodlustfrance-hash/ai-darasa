@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { GraduationCap, Send, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { GraduationCap, Mic, Send, Square, Volume2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { extraits, type Echange } from "@/lib/formateur";
 import type { Lesson } from "@/lib/types";
+import type { VoiceLang } from "@/lib/voices";
+import { creerVoixFormateur, moteurDictee, type EtatVoix, type ErreurVoix } from "@/lib/formateur-voix";
 
 const pistes = [
   "Explique-moi cette leçon simplement.",
@@ -12,7 +14,7 @@ const pistes = [
   "Pose-moi une question pour vérifier ma compréhension.",
 ];
 
-export function Formateur({ courseId, lesson }: { courseId: string; lesson: Lesson }) {
+export function Formateur({ courseId, lesson, langue }: { courseId: string; lesson: Lesson; langue: VoiceLang }) {
   const dialogue = useRef<HTMLDialogElement>(null);
   const fil = useRef<HTMLDivElement>(null);
   const requete = useRef<AbortController | null>(null);
@@ -22,15 +24,35 @@ export function Formateur({ courseId, lesson }: { courseId: string; lesson: Less
   const [erreur, setErreur] = useState("");
   const [passages, setPassages] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
+  const [microDisponible, setMicroDisponible] = useState(false);
+  const [etat, setEtat] = useState<EtatVoix>("repos");
+  const [incident, setIncident] = useState<ErreurVoix | null>(null);
+  const [oral, setOral] = useState(false);
+  const [transcription, setTranscription] = useState("");
+  const voix = useMemo(() => creerVoixFormateur(langue, setEtat, setIncident), [langue]);
+  const ecoute = etat === "micro";
+  const lecture = etat === "lecture" || etat === "chargement";
+
+  useEffect(() => {
+    setMicroDisponible(!!moteurDictee());
+    const masquer = () => { if (document.hidden) voix.stop(); };
+    document.addEventListener("visibilitychange", masquer);
+    return () => {
+      document.removeEventListener("visibilitychange", masquer);
+      voix.stop();
+    };
+  }, [voix]);
 
   useEffect(() => () => requete.current?.abort(), []);
   useEffect(() => {
     if (fil.current) fil.current.scrollTop = fil.current.scrollHeight;
   }, [attente, historique, erreur]);
 
-  async function demander(message: string) {
+  async function demander(message: string, parler = oral) {
     const question = message.trim();
     if (!question || requete.current) return;
+    voix.stop();
+    setIncident(null);
     const controller = new AbortController();
     requete.current = controller;
     setAttente(question);
@@ -40,7 +62,7 @@ export function Formateur({ courseId, lesson }: { courseId: string; lesson: Less
       const res = await fetch("/api/ai/formateur", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ courseId, lessonId: lesson.id, question, historique: historique.slice(-4) }),
+        body: JSON.stringify({ courseId, lessonId: lesson.id, question, oral: parler, historique: historique.slice(-4) }),
         signal: controller.signal,
       });
       if (!res.ok) {
@@ -55,6 +77,9 @@ export function Formateur({ courseId, lesson }: { courseId: string; lesson: Less
       const { reponse } = await res.json();
       if (!reponse) throw new Error();
       setHistorique(avant => [...avant, { question, reponse }]);
+      if (parler && dialogue.current?.open && !document.hidden && !controller.signal.aborted) {
+        void voix.lire(reponse);
+      }
     } catch {
       if (!controller.signal.aborted) {
         setErreur("La connexion a été interrompue. Vous pouvez renvoyer votre question.");
@@ -74,7 +99,12 @@ export function Formateur({ courseId, lesson }: { courseId: string; lesson: Less
       }}>
       <GraduationCap /> Formateur
     </Button>
-    <dialog ref={dialogue} aria-labelledby="titre-formateur"
+    <dialog ref={dialogue} aria-labelledby="titre-formateur" onClose={() => {
+      voix.stop();
+      setIncident(null);
+      requete.current?.abort();
+      if (attente) setTexte(attente);
+    }}
       className="fixed inset-0 m-auto h-[min(42rem,96dvh)] w-[min(27rem,96vw)] max-w-none rounded-2xl border bg-background p-0 text-foreground shadow-2xl backdrop:bg-black/40 sm:mr-5">
       <div className="flex h-full flex-col text-sm">
         <div className="flex items-center gap-3 border-b p-4">
@@ -88,7 +118,7 @@ export function Formateur({ courseId, lesson }: { courseId: string; lesson: Less
         <div ref={fil} className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 [overflow-wrap:anywhere]">
           <p>Bonjour ! Travaillons ensemble sur « {lesson.title} ». Quelle partie souhaitez-vous approfondir ?</p>
           <div className="flex flex-col items-start gap-2">
-            {pistes.map(p => <Button key={p} variant="outline" disabled={!!attente || !!texte.trim()}
+            {pistes.map(p => <Button key={p} variant="outline" disabled={ecoute || !!attente || !!texte.trim()}
               className="h-auto max-w-full whitespace-normal rounded-xl py-2 text-left text-primary"
               onClick={() => demander(p)}>{p}</Button>)}
           </div>
@@ -96,6 +126,8 @@ export function Formateur({ courseId, lesson }: { courseId: string; lesson: Less
             {historique.map((tour, i) => <div key={i} className="space-y-3">
               <p className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-sm bg-primary px-4 py-3 text-primary-foreground">{tour.question}</p>
               <p className="rounded-2xl rounded-bl-sm bg-muted px-4 py-3 leading-relaxed">{tour.reponse}</p>
+              <Button size="sm" variant="ghost" disabled={ecoute || !!attente}
+                onClick={() => voix.lire(tour.reponse)}><Volume2 /> Écouter la réponse</Button>
             </div>)}
             {attente && <div><p className="text-right">{attente}</p><p className="mt-3 text-muted-foreground">Je prépare ma réponse…</p></div>}
           </div>
@@ -108,12 +140,43 @@ export function Formateur({ courseId, lesson }: { courseId: string; lesson: Less
               onClick={() => setIndex((index + 1) % passages.length)}><span>Extrait suivant</span> · {index + 1}/{passages.length}</Button>}
           </details>}
         </div>
-        <form className="space-y-2 border-t p-3" onSubmit={e => { e.preventDefault(); demander(texte); }}>
+        <form className="space-y-2 border-t p-3" onSubmit={e => { e.preventDefault(); if (!ecoute) demander(texte); }}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="flex items-center gap-2 text-xs font-medium">
+              <input type="checkbox" checked={oral} disabled={ecoute || !!attente}
+                onChange={e => { setOral(e.target.checked); if (!e.target.checked) voix.stop(); }} />
+              Réponses vocales
+            </label>
+            {(ecoute || lecture) && <Button type="button" size="sm" variant="secondary" onClick={voix.stop}>
+              <Square /> {ecoute ? "Annuler" : "Arrêter"}
+            </Button>}
+          </div>
+          <div role="status" className="text-xs text-muted-foreground">
+            {incident === "permission" ? "Autorisez le micro dans votre navigateur pour parler."
+              : incident === "micro" ? "Je n’ai pas pu vous entendre. Réessayez ou écrivez votre question."
+              : incident === "longueur" ? "Question trop longue. Reformulez en moins de 800 caractères."
+              : incident === "lecture" ? "Lecture impossible. Utilisez le bouton Écouter la réponse."
+              : ecoute ? "Je vous écoute… Envoi automatique à la fin de votre phrase."
+              : etat === "chargement" ? "Préparation de la voix…"
+              : etat === "lecture" ? "Le formateur parle…"
+              : microDisponible ? "Le micro envoie votre question après une pause et active la voix."
+              : "Dictée indisponible dans ce navigateur. Vous pouvez écrire votre question."}
+          </div>
           <div className="flex items-center gap-2">
+            {microDisponible && <Button type="button" size="icon" variant={ecoute ? "destructive" : "secondary"}
+              aria-label={ecoute ? "Annuler la dictée" : "Parler au formateur"} aria-pressed={ecoute}
+              disabled={!!attente || !!texte.trim()} onClick={() => {
+                if (ecoute) return voix.stop();
+                setTranscription("");
+                voix.dicter(setTranscription, question => {
+                  setOral(true);
+                  void demander(question, true);
+                });
+              }}><Mic /></Button>}
             <input className="h-11 min-w-0 flex-1 rounded-lg border bg-background px-3 text-base"
               aria-label="Votre question ou réponse" placeholder="Votre question ou réponse…"
-              maxLength={800} value={texte} readOnly={!!attente} onChange={e => setTexte(e.target.value)} />
-            <Button size="icon" aria-label="Envoyer" disabled={!!attente || !texte.trim()}><Send /></Button>
+              maxLength={800} value={ecoute ? transcription : texte} readOnly={ecoute || !!attente} onChange={e => setTexte(e.target.value)} />
+            <Button size="icon" aria-label="Envoyer" disabled={ecoute || !!attente || !texte.trim()}><Send /></Button>
           </div>
           <p className="text-xs text-muted-foreground">L’IA peut se tromper. Évitez les données personnelles. La discussion s’efface au changement de leçon.</p>
         </form>

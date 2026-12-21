@@ -20,7 +20,7 @@ export function extraits(lecon: Lesson) {
 
 export function lireDemande(valeur: unknown) {
   if (!valeur || typeof valeur !== "object") return null;
-  const { courseId, lessonId, question, historique } = valeur as Record<string, unknown>;
+  const { courseId, lessonId, question, historique, oral } = valeur as Record<string, unknown>;
   if (typeof courseId !== "string" || !courseId || courseId.length > 128 ||
       typeof lessonId !== "string" || !lessonId || lessonId.length > 128 ||
       typeof question !== "string" || !question.trim() || question.length > 800 ||
@@ -32,5 +32,5 @@ export function lireDemande(valeur: unknown) {
         typeof tour.reponse !== "string" || tour.reponse.length > 2400) return null;
     echanges.push({ question: tour.question, reponse: tour.reponse });
   }
-  return { courseId, lessonId, question: question.trim(), echanges };
+  return { courseId, lessonId, question: question.trim(), echanges, oral: oral === true };
 }

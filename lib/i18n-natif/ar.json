@@ -2689,4 +2689,16 @@
 "Réviser sans IA":"مراجعة دون ذكاء اصطناعي",
 "Votre question ou réponse":"سؤالك أو إجابتك",
 "Votre question ou réponse…":"سؤالك أو إجابتك…",
-"Bonjour ! Travaillons ensemble sur « {0} ». Quelle partie souhaitez-vous approfondir ?":"مرحبًا! لندرس «{0}» معًا. أي جزء ترغب في فهمه بشكل أعمق؟"}
+"Bonjour ! Travaillons ensemble sur « {0} ». Quelle partie souhaitez-vous approfondir ?":"مرحبًا! لندرس «{0}» معًا. أي جزء ترغب في فهمه بشكل أعمق؟",
+"Annuler la dictée":"إلغاء الإملاء",
+"Autorisez le micro dans votre navigateur pour parler.":"اسمح للمتصفح باستخدام الميكروفون للتحدث.",
+"Dictée indisponible dans ce navigateur. Vous pouvez écrire votre question.":"الإملاء غير متاح في هذا المتصفح. يمكنك كتابة سؤالك.",
+"Écouter la réponse":"استمع إلى الإجابة",
+"Je n’ai pas pu vous entendre. Réessayez ou écrivez votre question.":"لم أتمكن من سماعك. حاول مجددًا أو اكتب سؤالك.",
+"Je vous écoute… Envoi automatique à la fin de votre phrase.":"أستمع إليك… سيُرسل سؤالك تلقائيًا عند انتهاء كلامك.",
+"Le formateur parle…":"المدرّب يتحدث…",
+"Le micro envoie votre question après une pause et active la voix.":"يرسل الميكروفون سؤالك بعد توقف قصير ويفعّل الردود الصوتية.",
+"Lecture impossible. Utilisez le bouton Écouter la réponse.":"تعذر التشغيل. استخدم زر الاستماع إلى الإجابة.",
+"Parler au formateur":"تحدث مع المدرّب",
+"Question trop longue. Reformulez en moins de 800 caractères.":"السؤال طويل جدًا. استخدم أقل من 800 حرف.",
+"Réponses vocales":"ردود صوتية"}

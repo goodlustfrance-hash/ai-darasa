@@ -2689,4 +2689,16 @@
 "Réviser sans IA":"Repasar sin IA",
 "Votre question ou réponse":"Tu pregunta o respuesta",
 "Votre question ou réponse…":"Tu pregunta o respuesta…",
-"Bonjour ! Travaillons ensemble sur « {0} ». Quelle partie souhaitez-vous approfondir ?":"¡Hola! Veamos «{0}» juntos. ¿En qué parte quieres profundizar?"}
+"Bonjour ! Travaillons ensemble sur « {0} ». Quelle partie souhaitez-vous approfondir ?":"¡Hola! Veamos «{0}» juntos. ¿En qué parte quieres profundizar?",
+"Annuler la dictée":"Cancelar dictado",
+"Autorisez le micro dans votre navigateur pour parler.":"Permite el acceso al micrófono en tu navegador para hablar.",
+"Dictée indisponible dans ce navigateur. Vous pouvez écrire votre question.":"El dictado no está disponible en este navegador. Puedes escribir tu pregunta.",
+"Écouter la réponse":"Escuchar la respuesta",
+"Je n’ai pas pu vous entendre. Réessayez ou écrivez votre question.":"No te he oído. Inténtalo de nuevo o escribe tu pregunta.",
+"Je vous écoute… Envoi automatique à la fin de votre phrase.":"Te escucho… La pregunta se enviará cuando termines de hablar.",
+"Le formateur parle…":"El tutor está hablando…",
+"Le micro envoie votre question après une pause et active la voix.":"El micrófono envía tu pregunta tras una pausa y activa las respuestas de voz.",
+"Lecture impossible. Utilisez le bouton Écouter la réponse.":"No se pudo reproducir el audio. Pulsa Escuchar la respuesta.",
+"Parler au formateur":"Hablar con el tutor",
+"Question trop longue. Reformulez en moins de 800 caractères.":"La pregunta es demasiado larga. Usa menos de 800 caracteres.",
+"Réponses vocales":"Respuestas de voz"}

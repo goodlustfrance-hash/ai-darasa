@@ -2689,4 +2689,16 @@
 "Réviser sans IA":"Review without AI",
 "Votre question ou réponse":"Your question or answer",
 "Votre question ou réponse…":"Your question or answer…",
-"Bonjour ! Travaillons ensemble sur « {0} ». Quelle partie souhaitez-vous approfondir ?":"Hello! Let’s work on “{0}” together. Which part would you like to explore?"}
+"Bonjour ! Travaillons ensemble sur « {0} ». Quelle partie souhaitez-vous approfondir ?":"Hello! Let’s work on “{0}” together. Which part would you like to explore?",
+"Annuler la dictée":"Cancel dictation",
+"Autorisez le micro dans votre navigateur pour parler.":"Allow microphone access in your browser to speak.",
+"Dictée indisponible dans ce navigateur. Vous pouvez écrire votre question.":"Dictation is unavailable in this browser. You can type your question.",
+"Écouter la réponse":"Listen to the answer",
+"Je n’ai pas pu vous entendre. Réessayez ou écrivez votre question.":"I couldn’t hear you. Try again or type your question.",
+"Je vous écoute… Envoi automatique à la fin de votre phrase.":"I’m listening… Your question will be sent when you finish speaking.",
+"Le formateur parle…":"The tutor is speaking…",
+"Le micro envoie votre question après une pause et active la voix.":"The mic sends your question after a pause and turns on spoken answers.",
+"Lecture impossible. Utilisez le bouton Écouter la réponse.":"Playback failed. Use the Listen to the answer button.",
+"Parler au formateur":"Talk to the tutor",
+"Question trop longue. Reformulez en moins de 800 caractères.":"Your question is too long. Use fewer than 800 characters.",
+"Réponses vocales":"Spoken answers"}

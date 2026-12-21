@@ -36,6 +36,13 @@ const nextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
         ],
       },
+      // La dernière règle remplace l'en-tête général pour les lecteurs uniquement.
+      ...["/student/player/:id", "/preview/:id", "/embed/:id", "/l/:code"].map(source => ({
+        source,
+        headers: [
+          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), interest-cohort=()" },
+        ],
+      })),
       // ── Anti-clickjacking : toutes les pages sauf /embed ─────────────────
       {
         source: "/((?!embed).*)",

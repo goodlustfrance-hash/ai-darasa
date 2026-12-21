@@ -333,3 +333,73 @@ test("Formateur — seule la leçon demandée est transmise, sans corrigé", asy
   assert.match(appels[0].prompt, /Objectif pédagogique.*Pourquoi.*Un exemple.*Premier échange/s);
   assert.doesNotMatch(appels[0].prompt, /SECRET|correct_index/);
 });
+
+test("Formateur vocal — dictée finale unique, annulation et refus du micro", t => {
+  const { creerVoixFormateur } = charger("lib/formateur-voix.ts");
+  let micro, etat, incident;
+  const questions = [];
+  class Dictee {
+    start() { micro = this; }
+    abort() { this.onend(); }
+    publier(transcript, isFinal) { this.onresult({ results: [{ 0: { transcript }, isFinal }] }); }
+  }
+  global.window = { webkitSpeechRecognition: Dictee };
+  t.after(() => { delete global.window; });
+  const voix = creerVoixFormateur("fr", e => etat = e, e => incident = e);
+  const lancer = () => voix.dicter(() => {}, q => questions.push(q));
+  lancer();
+  assert.equal(micro.lang, "fr-FR");
+  assert.equal(micro.continuous, false);
+  micro.publier("Comment", false);
+  assert.equal(questions.length, 0);
+  micro.publier("Comment faire ?", true);
+  micro.publier("Doublon", true);
+  assert.deepEqual(questions, ["Comment faire ?"]);
+  assert.equal(etat, "repos");
+  lancer();
+  voix.stop();
+  micro.publier("Après fermeture", true);
+  lancer();
+  micro.onerror({ error: "not-allowed" });
+  assert.equal(incident, "permission");
+  lancer();
+  micro.publier("a".repeat(801), true);
+  assert.equal(incident, "longueur");
+  assert.equal(questions.length, 1);
+});
+
+test("Formateur vocal — lecture, interruption, réponse réseau tardive et secours local", async t => {
+  const { creerVoixFormateur } = charger("lib/formateur-voix.ts");
+  let etat, son, phrase, lectures = 0;
+  const voix = creerVoixFormateur("fr", e => etat = e, () => {});
+  const original = global.fetch;
+  t.after(() => {
+    voix.stop();
+    global.fetch = original;
+    delete global.Audio;
+    delete global.window;
+    delete global.SpeechSynthesisUtterance;
+  });
+  global.Audio = class {
+    play() { son = this; lectures++; }
+    pause() { this.pauseDemandee = true; }
+  };
+  global.fetch = async () => new Response("audio");
+  const tardive = voix.lire("Attendre");
+  voix.stop();
+  await tardive;
+  assert.equal(lectures, 0);
+  await voix.lire("Bonjour");
+  assert.equal(etat, "lecture");
+  voix.stop();
+  assert.equal(son.pauseDemandee, true);
+  assert.equal(etat, "repos");
+  global.fetch = async () => new Response(null, { status: 503 });
+  global.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+  global.window = { speechSynthesis: { speak: p => phrase = p, cancel() {} } };
+  await voix.lire("À vous");
+  assert.equal(phrase.lang, "fr-FR");
+  assert.equal(phrase.text, "À vous");
+  phrase.onend();
+  assert.equal(etat, "repos");
+});
