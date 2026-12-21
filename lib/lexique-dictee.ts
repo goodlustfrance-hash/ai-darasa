@@ -6,13 +6,29 @@ const mot = new RegExp("[\\p{L}\\p{M}\\p{N}]+", "gu");
 const terme = new RegExp("[\\p{L}\\p{M}\\p{N}]+(?:[-‑][\\p{L}\\p{M}\\p{N}]+)*", "gu");
 const initiales = new RegExp("^\\p{Lu}{2,6}$", "u");
 const cle = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f‑-]/g, "");
+const intercalaires = {
+  fr: new Set(["de", "du", "des", "le", "la", "les", "euh"]),
+  en: new Set(["of", "the", "uh", "um"]),
+  es: new Set(["de", "del", "el", "la", "eh"]),
+  pt: new Set(["de", "do", "da", "dos", "das"]),
+  ar: new Set(["من", "في", "ال"]),
+};
 
 /** Construit une fois par ouverture du formateur un lexique propre à ce cours. */
 export function preparerDictee(cours: Course, passages: string[]) {
-  const francais = langueDuCours(cours) === "fr";
+  const langue = langueDuCours(cours);
+  const parasites = intercalaires[langue];
+  const expressions = new Set<string>();
   const mots = new Map<string, string | null>();
   const sigles = new Set<string>();
   const ajouter = (texte: string) => {
+    // Ne jamais contracter une expression attestée telle quelle dans le cours.
+    const tokens = texte.match(mot) ?? [];
+    for (let i = 1; i + 1 < tokens.length; i++) {
+      if (parasites.has(tokens[i].toLowerCase())) {
+        expressions.add(tokens.slice(i - 1, i + 2).map(cle).join(" "));
+      }
+    }
     for (const original of texte.match(terme) ?? []) {
       if (original.length > 60 || /^\d/.test(original)) continue;
       const id = cle(original);
@@ -35,6 +51,16 @@ export function preparerDictee(cours: Course, passages: string[]) {
   }
   passages.forEach(ajouter);
 
+  function assembler(gauche: string, droite: string) {
+    const id = gauche + droite;
+    const exact = mots.get(id);
+    if (exact !== undefined) return exact;
+    // « tricot pigmentation » : seule la consonne muette à la coupure peut tomber.
+    if (langue === "fr" && id.length >= 12 && gauche.length >= 5 && /[aeiou][tds]$/.test(gauche)) {
+      return mots.get(gauche.slice(0, -1) + droite);
+    }
+  }
+
   return (texte: string) => {
     const tokens = Array.from(texte.matchAll(mot));
     let sortie = "", debut = 0;
@@ -56,12 +82,12 @@ export function preparerDictee(cours: Course, passages: string[]) {
         const sigle = sigles.has(id) && morceaux.every(m => m.length === 1);
         if (!sigle && (j - i > 2 || morceaux[0].length < 3 || id.length < 7)) continue;
         if (!sigle && j > i && courant[0].length < 3) continue;
-        let cible = mots.get(id);
-        // En français la dictée ajoute parfois une consonne muette à la coupure
-        // (« tricot pigmentation »). Exiger une correspondance exacte du reste.
-        if (cible === undefined && francais && j === i + 1 && id.length >= 12 &&
-            morceaux[0].length >= 5 && /[aeiou][tds]$/.test(morceaux[0])) {
-          cible = mots.get(morceaux[0].slice(0, -1) + morceaux[1]);
+        let cible = j === i + 1 ? assembler(morceaux[0], morceaux[1]) : mots.get(id);
+        // « dermo de pigmentation » : un seul mot intercalaire, entre deux
+        // fragments formant un terme long et non ambigu du lexique.
+        if (cible === undefined && j === i + 2 && parasites.has(morceaux[1]) &&
+            morceaux[0].length + morceaux[2].length >= 10 && !expressions.has(morceaux.join(" "))) {
+          cible = assembler(morceaux[0], morceaux[2]);
         }
         if (!cible) continue;
         if (j === i && cible.toLowerCase() === courant[0].toLowerCase()) continue;
