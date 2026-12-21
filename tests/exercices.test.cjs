@@ -290,3 +290,46 @@ test("chaque colonne de la table figure dans le schéma, et réciproquement", ()
   );
   assert.deepEqual([...colonnesSql].sort(), ["id", ...colonnesSchema].sort());
 });
+
+test("Formateur — seule la leçon demandée est transmise, sans corrigé", async () => {
+  const row = { orgId: "organisme", title: "Cours", modules: [{ lessons: [
+    { id: "1", title: "Départ", blocks: [
+      { type: "text", content: "Objectif pédagogique" },
+      { type: "quiz", questions: [{ question: "Pourquoi ?", explanation: "SECRET", correct_index: 1 }] },
+      { type: "diaporama", slides: [{ title: "Suite", points: [], narration: "Un exemple" }] },
+    ] },
+    { id: "2", title: "SECRET", blocks: [] },
+  ] }] };
+  const db = { select: () => db, from: () => db, where: () => db, limit: () => [row] };
+  let me = null;
+  let autorise = false;
+  const appels = [];
+  const { POST } = charger("app/api/ai/formateur/route.ts", {
+    "@/lib/auth": { getCurrentUser: () => me },
+    "@/lib/db": { getDb: () => db, schema: { courses: { id: "id" } } },
+    "drizzle-orm": { eq: () => true },
+    "@/lib/db/acces-cours": { accesAuCours: () => ({ ok: autorise }), ligneVersCours: r => r },
+    "@/lib/ai-parsers/generate-json": { generateCourseJson: params => {
+      appels.push(params);
+      return { reponse: "Bien vu !" };
+    } },
+  });
+  const envoyer = (params = {}) => POST(new Request("https://example.org", {
+    method: "POST", body: JSON.stringify({
+      courseId: "cours", lessonId: "1", question: "Et ensuite ?", orgId: "SECRET",
+      historique: [{ question: "Avant ?", reponse: "Premier échange" }], ...params,
+    }),
+  }));
+  assert.equal((await envoyer()).status, 401);
+  me = { id: "eleve" };
+  assert.equal((await envoyer()).status, 404);
+  autorise = true;
+  assert.equal((await envoyer({ lessonId: "absente" })).status, 404);
+  assert.equal((await envoyer({ question: "x".repeat(801) })).status, 400);
+  assert.equal((await envoyer({ historique: Array(5).fill({}) })).status, 400);
+  assert.equal(appels.length, 0);
+  assert.deepEqual(await (await envoyer()).json(), { reponse: "Bien vu !" });
+  assert.equal(appels[0].orgId, "organisme");
+  assert.match(appels[0].prompt, /Objectif pédagogique.*Pourquoi.*Un exemple.*Premier échange/s);
+  assert.doesNotMatch(appels[0].prompt, /SECRET|correct_index/);
+});
