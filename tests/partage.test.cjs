@@ -45,6 +45,34 @@ function charger(fichier, bouchons = {}) {
 
 const lire = (f) => fs.readFileSync(path.join(RACINE, f), "utf8");
 
+test("Export : les invitations conservent leur code et seuls les domaines activés sont utilisés", () => {
+  const { adresseApprenant, correspondAuLien } = charger("lib/adresse-apprenant.ts");
+  const base = "https://aidarasa.com";
+  const org = "level-up-dermo-solution";
+  const cours = { id: "abc", org_slug: org, slug: "tricopigmentation" };
+  const code = "k7m2x9qtbn";
+  const avant = process.env.NEXT_PUBLIC_DOMAINES_FORMATEURS;
+  try {
+    process.env.NEXT_PUBLIC_DOMAINES_FORMATEURS = "autre";
+    assert.equal(adresseApprenant(base, cours, code), base + "/" + org + "/tricopigmentation/" + code);
+    process.env.NEXT_PUBLIC_DOMAINES_FORMATEURS = "autre, " + org;
+    const url = "https://level-up-dermo-solution.aidarasa.com/tricopigmentation";
+    assert.equal(adresseApprenant(base, cours), url);
+    assert.equal(adresseApprenant(base, cours, code), url + "/" + code);
+    assert.equal(adresseApprenant(base, { id: "abc" }), base + "/share/abc");
+    assert.equal(adresseApprenant(base, { ...cours, org_slug: "autre.com" }, code), base + "/l/" + code);
+    assert.equal(adresseApprenant("http://localhost:3000", cours), "http://localhost:3000/" + org + "/tricopigmentation");
+    const params = { org, formation: cours.slug };
+    assert.ok(correspondAuLien({}, null, null));
+    assert.ok(correspondAuLien(params, org, cours.slug));
+    assert.ok(!correspondAuLien(params, "autre", cours.slug));
+    assert.ok(!correspondAuLien(params, org, "autre"));
+  } finally {
+    if (avant === undefined) delete process.env.NEXT_PUBLIC_DOMAINES_FORMATEURS;
+    else process.env.NEXT_PUBLIC_DOMAINES_FORMATEURS = avant;
+  }
+});
+
 // ── La voix off dans le fichier exporté ─────────────────────────────────
 //
 // Le cas réel du 17 novembre 2026 : une formation de onze leçons, la voix

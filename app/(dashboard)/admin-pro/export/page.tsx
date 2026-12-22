@@ -14,11 +14,10 @@ import type { AvancementAudio } from "@/lib/export-audio";
 import { downloadCourseScorm } from "@/lib/scorm-export";
 import { fetchCourse, fetchCourses } from "@/lib/course-service";
 import { origineCanonique } from "@/lib/origine";
-import { cheminFormation } from "@/lib/slug";
+import { adresseApprenant } from "@/lib/adresse-apprenant";
 import {
   DESTINATAIRES_MAX,
   MESSAGE_INVITATION_MAX,
-  cheminLienCourt,
   lienCourriel,
   lienWhatsApp,
   lireDestinataires,
@@ -108,14 +107,7 @@ export default function ExportPage() {
 
   // Adresse publique de la formation choisie, lisible quand elle en a une.
   const choisie = courses.find((c) => c.id === courseId);
-  const cheminPublic = courseId
-    ? cheminFormation({
-        id: courseId,
-        slug: choisie?.slug,
-        organismeSlug: choisie?.org_slug,
-      })
-    : "";
-  const lienPartage = cheminPublic ? `${appUrl}${cheminPublic}` : "";
+  const lienPartage = choisie ? adresseApprenant(appUrl, choisie) : "";
   const embedUrl = `${appUrl}/embed/${courseId}`;
 
   // ── Lien court ───────────────────────────────────────────────────────
@@ -126,7 +118,7 @@ export default function ExportPage() {
   // l'inscription de l'apprenant, qu'il suivra ensuite, ou une simple lecture.
   const [court, setCourt] = React.useState<
     | { etat: "chargement" }
-    | { etat: "pret"; code: string | null; payante: boolean; suivi: boolean; publiee: boolean }
+    | { etat: "pret"; id: string; code: string | null; payante: boolean; suivi: boolean; publiee: boolean }
     | { etat: "indisponible"; message: string }
   >({ etat: "chargement" });
   const [courtEnCours, setCourtEnCours] = React.useState(false);
@@ -158,6 +150,7 @@ export default function ExportPage() {
     }
     return {
       etat: "pret" as const,
+      id,
       code: d.lien?.code ?? null,
       payante: Boolean(d.payante),
       // Sans réponse explicite, on annonce le suivi : c'est le réglage d'origine.
@@ -192,7 +185,8 @@ export default function ExportPage() {
     }
   }
 
-  const lienCourt = court.etat === "pret" && court.code ? `${appUrl}${cheminLienCourt(court.code)}` : "";
+  const lienCourt = choisie && court.etat === "pret" && court.id === courseId && court.code
+    ? adresseApprenant(appUrl, choisie, court.code) : "";
   const titreChoisi = choisie?.title ?? "";
 
   // ── Invitation par courriel ──────────────────────────────────────────
@@ -374,7 +368,7 @@ export default function ExportPage() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <code className="flex-1 truncate rounded-lg border bg-background px-3 py-1.5 text-xs text-muted-foreground">
+              <code data-no-translate className="min-w-0 flex-1 break-all rounded-lg border bg-background px-3 py-1.5 text-xs text-muted-foreground">
                 {lienPartage || "—"}
               </code>
               <Button
@@ -386,7 +380,7 @@ export default function ExportPage() {
               </Button>
               {courseId && (
                 <Button variant="ghost" size="sm" asChild>
-                  <a href={cheminPublic} target="_blank" rel="noopener noreferrer">
+                  <a href={lienPartage} target="_blank" rel="noopener noreferrer">
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </Button>
@@ -400,9 +394,9 @@ export default function ExportPage() {
               <div className="flex items-start gap-3">
                 <Send className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">Lien court à envoyer</p>
+                  <p className="text-sm font-medium">Lien apprenant</p>
                   <p className="text-xs text-muted-foreground">
-                    Une adresse courte à envoyer à vos apprenants par courriel ou par WhatsApp. Ils
+                    Une adresse à envoyer à vos apprenants par courriel ou par WhatsApp. Ils
                     y suivent la formation dans leur navigateur, voix off comprise, sans fichier à
                     télécharger.
                   </p>
@@ -428,7 +422,7 @@ export default function ExportPage() {
                     onClick={() => changerLienCourt("POST")}
                   >
                     <Link2 className="h-3.5 w-3.5" />
-                    {courtEnCours ? "Création…" : "Créer le lien court"}
+                    {courtEnCours ? "Création…" : "Créer le lien"}
                   </Button>
                   <span className="min-w-0 flex-1 basis-56 text-xs text-muted-foreground">
                     Vos apprenants s&apos;y inscrivent d&apos;eux-mêmes et vous suivez leur
@@ -437,11 +431,11 @@ export default function ExportPage() {
                 </div>
               )}
 
-              {court.etat === "pret" && court.code && (
+              {court.etat === "pret" && court.code && lienCourt && (
                 <>
                   <div className="flex flex-wrap items-center gap-2">
                     <code
-                      className="flex-1 truncate rounded-lg border bg-background px-3 py-1.5 text-xs"
+                      className="min-w-0 flex-1 break-all rounded-lg border bg-background px-3 py-1.5 text-xs"
                       data-no-translate
                     >
                       {lienCourt}
@@ -459,10 +453,10 @@ export default function ExportPage() {
                     </Button>
                     <Button variant="ghost" size="sm" asChild>
                       <a
-                        href={cheminLienCourt(court.code)}
+                        href={lienCourt}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label="Ouvrir le lien court"
+                        aria-label="Ouvrir le lien"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
@@ -745,7 +739,7 @@ export default function ExportPage() {
               </Button>
               <Button
                 variant="outline"
-                onClick={() => { if (cheminPublic) window.open(cheminPublic, "_blank"); }}
+                onClick={() => { if (lienPartage) window.open(lienPartage, "_blank"); }}
               >
                 <FileText className="h-4 w-4" /> Fiche PDF
               </Button>

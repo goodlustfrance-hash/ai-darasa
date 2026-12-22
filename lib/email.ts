@@ -1,6 +1,7 @@
 // Service d'envoi d'emails transactionnels AI Darasa
 // Utilise nodemailer + SMTP Hostinger
 
+import { adresseApprenant, type Formation } from "@/lib/adresse-apprenant";
 import nodemailer from "nodemailer";
 import { getDb, schema } from "@/lib/db";
 
@@ -951,14 +952,14 @@ export async function emailInvitationFormation(opts: {
   formateur: string;
   /** Adresse du formateur : c'est à lui que l'apprenant répond. */
   repondreA: string | null;
-  /** Chemin du lien court, « /l/<code> ». */
-  chemin: string;
+  formation: Formation;
+  code: string;
   /** Le mot du formateur, facultatif. */
   message: string;
   /** Lien avec suivi : l'apprenant va créer son accès. */
   suivi: boolean;
 }): Promise<{ envoyes: string[]; echecs: string[] }> {
-  const lien = `${EMAIL_BASE_URL}${opts.chemin}`;
+  const lien = adresseApprenant(EMAIL_BASE_URL, opts.formation, opts.code);
   const titre = opts.courseTitle.replace(/\s+/g, " ").trim();
   const formateur = opts.formateur.replace(/\s+/g, " ").trim();
   const subject = `${formateur} vous invite à suivre « ${titre} »`.slice(0, 200);

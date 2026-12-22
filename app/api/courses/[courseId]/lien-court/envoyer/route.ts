@@ -7,7 +7,6 @@ import { courrielConfigure, emailInvitationFormation } from "@/lib/email";
 import {
   DESTINATAIRES_MAX,
   MESSAGE_INVITATION_MAX,
-  cheminLienCourt,
   lireDestinataires,
 } from "@/lib/lien-court";
 import { estPayante } from "@/lib/paiement-formation";
@@ -51,6 +50,7 @@ export async function POST(req: NextRequest, { params }: { params: { courseId: s
     const [cours] = await db
       .select({
         id: schema.courses.id,
+        slug: schema.courses.slug,
         orgId: schema.courses.orgId,
         title: schema.courses.title,
         isPublished: schema.courses.isPublished,
@@ -116,7 +116,7 @@ export async function POST(req: NextRequest, { params }: { params: { courseId: s
     }
 
     const [organisme] = await db
-      .select({ name: schema.organizations.name })
+      .select({ name: schema.organizations.name, slug: schema.organizations.slug })
       .from(schema.organizations)
       .where(eq(schema.organizations.id, cours.orgId))
       .limit(1);
@@ -127,7 +127,8 @@ export async function POST(req: NextRequest, { params }: { params: { courseId: s
       organisme: organisme?.name ?? null,
       formateur: me.name || organisme?.name || "Votre formateur",
       repondreA: me.email || null,
-      chemin: cheminLienCourt(lien.code),
+      formation: { id: cours.id, slug: cours.slug, org_slug: organisme?.slug },
+      code: lien.code,
       message,
       suivi,
     });

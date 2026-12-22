@@ -12,6 +12,7 @@ import { NewCourseDialog } from "@/components/new-course-dialog";
 import { fetchCourses } from "@/lib/course-service";
 import { countLessons } from "@/lib/demo-data";
 import type { Course } from "@/lib/types";
+import { adresseApprenant } from "@/lib/adresse-apprenant";
 import { cheminFormation } from "@/lib/slug";
 
 export default function AdminProPage() {
@@ -39,7 +40,7 @@ export default function AdminProPage() {
   function shareUrl(course: Course) {
     // `www.` retiré : le site répond sur les deux noms, un seul fait foi.
     const origine = origineCanonique();
-    const url = `${origine}${cheminFormation({ id: course.id, slug: course.slug, organismeSlug: course.org_slug })}`;
+    const url = adresseApprenant(origine, course);
     navigator.clipboard.writeText(url).then(() => {
       setCopiedId(course.id);
       setTimeout(() => setCopiedId(null), 2000);

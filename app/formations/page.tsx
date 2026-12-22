@@ -111,7 +111,10 @@ export default function PageFormations() {
       .then((r) => r.json())
       .then((d) => {
         if (!vivant) return;
-        setOrganismes(Array.isArray(d?.orgs) ? d.orgs : []);
+        const liste: Organisme[] = Array.isArray(d?.orgs) ? d.orgs : [];
+        setOrganismes(liste);
+        const slug = new URLSearchParams(window.location.search).get("org");
+        if (slug) setOrgChoisi(liste.find(o => o.slug === slug)?.id ?? null);
       })
       .catch(() => {
         if (vivant) setOrganismes([]);

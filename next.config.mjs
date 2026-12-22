@@ -37,7 +37,8 @@ const nextConfig = {
         ],
       },
       // La dernière règle remplace l'en-tête général pour les lecteurs uniquement.
-      ...["/student/player/:id", "/preview/:id", "/embed/:id", "/l/:code"].map(source => ({
+      ...["/student/player/:id", "/preview/:id", "/embed/:id", "/l/:code",
+        "/:org([a-z0-9-]+)/:formation([a-z0-9-]+)/:code([23456789abcdefghjkmnpqrstuvwxyz]{10})"].map(source => ({
         source,
         headers: [
           { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), interest-cohort=()" },

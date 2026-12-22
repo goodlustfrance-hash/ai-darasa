@@ -14,6 +14,7 @@ import { estPayante } from "@/lib/paiement-formation";
 import { getIp, rateLimit } from "@/lib/rate-limit";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { cheminFormation } from "@/lib/slug";
+import { correspondAuLien } from "@/lib/adresse-apprenant";
 
 // ============================================================
 // aidarasa.com/l/<code> — le lien court qu'un formateur envoie par courriel
@@ -39,13 +40,15 @@ import { cheminFormation } from "@/lib/slug";
 // Jamais mise en cache : désactiver un lien doit valoir tout de suite.
 export const dynamic = "force-dynamic";
 
-type Params = { params: { code: string } };
+type Params = { params: { code: string; org?: string; formation?: string } };
 
 /** Essais par adresse et par minute : de quoi rouvrir un lien, pas de quoi en deviner. */
 const ESSAIS_PAR_MINUTE = 40;
 
-function resoudre(code: string) {
-  return formationDuLien(getDb()!, code);
+async function resoudre(code: string, params: Params["params"]) {
+  const trouve = await formationDuLien(getDb()!, code);
+  if (!trouve || !correspondAuLien(params, trouve.organisme?.slug, trouve.cours.slug)) return null;
+  return trouve;
 }
 
 /** Adresse absolue ou chemin du site — jamais autre chose dans une balise image. */
@@ -68,7 +71,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!code || !isDbConfigured()) return defaut;
 
   try {
-    const trouve = await resoudre(code);
+    const trouve = await resoudre(code, params);
     if (!trouve || trouve.organisme?.status !== "ACTIVE") return defaut;
     const { cours, organisme } = trouve;
     const titre = organisme?.name ? `${cours.title} — ${organisme.name}` : cours.title;
@@ -111,7 +114,7 @@ export default async function PageLienCourt({ params }: Params) {
 
   let trouve: Awaited<ReturnType<typeof resoudre>>;
   try {
-    trouve = await resoudre(code);
+    trouve = await resoudre(code, params);
   } catch (e) {
     // Base injoignable : on refuse. Une panne ne doit jamais ouvrir.
     console.error("lien court : lecture impossible", e);
