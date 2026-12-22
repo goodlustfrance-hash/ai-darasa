@@ -45,6 +45,38 @@ function charger(fichier, bouchons = {}) {
 
 const lire = (f) => fs.readFileSync(path.join(RACINE, f), "utf8");
 
+test("La confirmation ne propose le lecteur que pour un accès actif et unique", async () => {
+  let compte = { ok: true, status: "ACTIVE", role: "STUDENT", userId: "test" };
+  let cours = [{ id: "dessin" }];
+  const requete = {
+    select() { return this; }, from() { return this; }, innerJoin() { return this; },
+    where() { return this; }, async limit(n) { return cours.slice(0, n); },
+  };
+  const { POST } = charger("app/api/auth/verify-email/route.ts", {
+    "@/lib/db": { isDbConfigured: () => true, getDb: () => requete,
+      schema: { enrollments: {}, courses: {}, organizations: {} } },
+    "@/lib/auth": {}, "@/lib/email": {},
+    "@/lib/rate-limit": { getIp: () => "", rateLimit: () => true },
+    "@/lib/verification-email": { consommerVerification: async () => compte },
+    "drizzle-orm": { and() {}, eq() {} },
+  });
+  const verifier = async () => (await POST({ json: async () => ({ token: "test" }) })).json();
+  const actif = await verifier();
+  assert.equal(actif.destination, "/student/player/dessin");
+  assert.match(actif.message, /directement/);
+  cours.push({ id: "peinture" });
+  assert.equal((await verifier()).destination, "/student");
+  cours = [];
+  assert.equal((await verifier()).destination, undefined);
+  cours = [{ id: "dessin" }];
+  compte.status = "PENDING";
+  assert.match((await verifier()).message, /validé/);
+  compte.status = "SUSPENDED";
+  assert.equal((await verifier()).destination, undefined);
+  compte = { ok: false, motif: "expire" };
+  assert.match((await verifier()).error, /expiré/);
+});
+
 test("Le courriel de confirmation reprend le lien du cours sans y transmettre le jeton", async () => {
   const messages = [];
   const avant = process.env;

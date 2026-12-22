@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { cheminLecteur } from "@/lib/lien-court";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { audit } from "@/lib/auth";
 import { getIp, rateLimit } from "@/lib/rate-limit";
@@ -46,12 +47,33 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return NextResponse.json({
-    ok: true,
-    email: r.email,
-    message:
-      "Adresse confirmée. Votre compte doit maintenant être validé avant la première connexion.",
-  });
+  const compte = { ok: true, email: r.email };
+  if (r.status === "ACTIVE" && r.role === "STUDENT") {
+    const { enrollments, courses, organizations } = schema;
+    const acces = await getDb()!.select({ id: courses.id })
+      .from(enrollments)
+      .innerJoin(courses, eq(courses.id, enrollments.courseId))
+      .innerJoin(organizations, eq(organizations.id, courses.orgId))
+      .where(and(eq(enrollments.userId, r.userId), eq(enrollments.status, "APPROVED"),
+        eq(courses.isPublished, true), eq(organizations.status, "ACTIVE")))
+      .limit(2)
+      // L'adresse est déjà confirmée. Une panne de lecture des cours ne doit
+      // pas afficher un échec ni demander de réutiliser le jeton.
+      .catch(() => []);
+    if (acces.length) return NextResponse.json({
+      ...compte,
+      message: acces.length === 1
+        ? "Vous pouvez accéder directement à votre formation. Si nécessaire, connectez-vous avec l’adresse que vous venez de confirmer."
+        : "Vos formations sont disponibles dans votre espace apprenant.",
+      destination: acces.length === 1 ? cheminLecteur(acces[0].id) : "/student",
+    });
+  }
+
+  const message = r.status === "PENDING"
+    ? "Adresse confirmée. Votre compte doit maintenant être validé avant la première connexion."
+    : r.status === "ACTIVE" ? "Vous pouvez maintenant vous connecter."
+    : "Pour toute question sur votre accès, contactez votre organisme de formation.";
+  return NextResponse.json({ ...compte, message });
 }
 
 export async function PUT(req: NextRequest) {

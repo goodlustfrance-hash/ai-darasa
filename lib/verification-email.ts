@@ -36,7 +36,7 @@ export async function preparerVerification(userId: string): Promise<string | nul
 }
 
 export type ResultatVerification =
-  | { ok: true; email: string; nom: string }
+  | { ok: true; email: string; nom: string; userId: string; role: string; status: string }
   | { ok: false; motif: "inconnu" | "expire" | "deja" };
 
 /**
@@ -70,5 +70,5 @@ export async function consommerVerification(jeton: string): Promise<ResultatVeri
     })
     .where(eq(schema.users.id, user.id));
 
-  return { ok: true, email: user.email, nom: user.name };
+  return { ok: true, email: user.email, nom: user.name, userId: user.id, role: user.role, status: user.status };
 }

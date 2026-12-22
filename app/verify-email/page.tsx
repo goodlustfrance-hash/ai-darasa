@@ -15,7 +15,7 @@ import { CheckCircle2, Loader2, MailWarning } from "lucide-react";
 
 type Etat =
   | { phase: "encours" }
-  | { phase: "ok"; message: string }
+  | { phase: "ok"; message: string; destination?: string }
   | { phase: "echec"; message: string; expire: boolean };
 
 function Contenu() {
@@ -39,7 +39,7 @@ function Contenu() {
       .then(async (r) => ({ ok: r.ok, data: await r.json() }))
       .then(({ ok, data }) => {
         if (annule) return;
-        if (ok && data.ok) setEtat({ phase: "ok", message: data.message });
+        if (ok && data.ok) setEtat({ phase: "ok", message: data.message, destination: data.destination });
         else if (data.motif === "deja") setEtat({ phase: "ok", message: data.error });
         else
           setEtat({
@@ -86,10 +86,10 @@ function Contenu() {
             <h1 className="mt-4 text-2xl font-bold">Adresse confirmée</h1>
             <p className="mt-2 text-muted-foreground">{etat.message}</p>
             <Link
-              href="/login"
+              href={etat.destination ?? "/login"}
               className="mt-6 inline-block rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground"
             >
-              Aller à la connexion
+              {etat.destination === "/student" ? "Mes formations" : etat.destination ? "Accéder à ma formation" : "Aller à la connexion"}
             </Link>
           </>
         )}
