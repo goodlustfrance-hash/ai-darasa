@@ -405,7 +405,7 @@ export default function FicheFormation({ courseId: fourni }: { courseId?: string
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="campus-fiche min-h-screen bg-gray-50">
       <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/90 shadow-sm backdrop-blur-md">
         <div className="mx-auto flex min-h-14 max-w-4xl items-center justify-between gap-3 px-4 py-2">
           <Link href="/" className="shrink-0">
@@ -451,8 +451,9 @@ export default function FicheFormation({ courseId: fourni }: { courseId?: string
             larges dont on perdait la moitié. */}
         <div className={cn(
           "relative aspect-video overflow-hidden rounded-2xl bg-gradient-to-br shadow-lg",
-          course.cover_gradient ?? "from-violet-500 to-cyan-400"
+          course.cover_gradient ?? "from-[#0a203c] to-[#214870]"
         )}>
+          {!course.cover_image && <img alt="" src="/images/premium/livres.webp" className="absolute end-0 top-0 h-4/5 w-2/3 object-contain" />}
           {course.cover_image && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={course.cover_image} alt="" className="absolute inset-0 h-full w-full object-contain" />

@@ -72,7 +72,8 @@ function Contenu() {
 
   return (
     <main className="mx-auto flex min-h-[70vh] max-w-lg flex-col justify-center px-4 py-12">
-      <div className="rounded-2xl border border-border bg-card p-8 text-center shadow-sm">
+      <div className="campus-retour rounded-2xl border border-border bg-card p-8 text-center shadow-sm">
+        <img src="/images/premium/toque.webp" alt="" />
         {etat.phase === "encours" && (
           <>
             <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />

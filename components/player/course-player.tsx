@@ -386,7 +386,7 @@ export function CoursePlayer({
   const hasCustomBg = course.theme?.background_type && course.theme.background_type !== "none";
 
   return (
-    <div className="relative flex min-h-screen flex-col" style={themeStyle}>
+    <div className="campus-lecteur relative flex min-h-screen flex-col" style={themeStyle}>
       {course.theme?.background_type === "image" && (
         <div
           className="pointer-events-none fixed inset-0 z-0 bg-background"
@@ -417,11 +417,11 @@ export function CoursePlayer({
                 {showOutline ? <X className="h-4 w-4" /> : <List className="h-4 w-4" />}
               </Button>
             )}
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{course.title}</span>
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold"><span className="max-[480px]:sr-only">{course.title}</span></span>
             {lesson && <Formateur key={course.id + "/" + lesson.id} course={course} lesson={lesson}
               contact={exos.role === "apprenant"} />}
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-              <div className="flex w-20 items-center gap-1 sm:w-40">
+              <div className="flex w-16 min-[380px]:w-20 items-center gap-1 sm:w-40">
                 <Progress value={progress} className="h-1.5" />
                 <span className="whitespace-nowrap text-xs font-medium text-primary">{progress}%</span>
               </div>
@@ -508,7 +508,7 @@ export function CoursePlayer({
                 animate={{ width: 280, opacity: 1 }}
                 exit={{ width: 0, opacity: 0 }}
                 transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                className="scrollbar-thin sticky top-14 h-[calc(100vh-3.5rem)] shrink-0 overflow-x-hidden overflow-y-auto border-r"
+                className="campus-modules scrollbar-thin sticky top-14 h-[calc(100vh-3.5rem)] shrink-0 overflow-x-hidden overflow-y-auto border-r"
                 style={{
                   background: course.theme?.sidebar_bg,
                   fontSize: course.theme?.sidebar_font_size,
@@ -536,6 +536,7 @@ export function CoursePlayer({
                             <button
                               key={l.id}
                               type="button"
+                              aria-current={active ? "step" : undefined}
                               onClick={() => ouvrirLecon(l.id)}
                               style={{
                                 color: active

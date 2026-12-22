@@ -1,5 +1,7 @@
 "use client";
 
+import { Embleme } from "@/components/landing/logo-anime";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, LogOut } from "lucide-react";
@@ -38,12 +40,11 @@ export function AppSidebar() {
       {/* ── En-tête (logo + section) — fixe ── */}
       <div className="shrink-0 px-4 pt-4 pb-2">
         <Link href="/" className="mb-4 flex items-center px-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={branding.logoUrl ?? "/logo.png"}
-            alt={branding.name}
-            className="h-[5.5rem] w-auto max-w-full object-contain"
-          />
+          {branding.logoUrl ? (
+              <img className="campus-logo" src={branding.logoUrl} alt={branding.name} />
+            ) : (
+              <span className="campus-marque"><Embleme />{branding.name || "AI Darasa"}</span>
+            )}
         </Link>
         <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           {nav.title}

@@ -1,7 +1,10 @@
 "use client";
 
+import { Academie } from "@/components/landing/academie";
+
 import * as React from "react";
 import Link from "next/link";
+import { chargerCatalogue, remplacerCouverture } from "@/components/landing/catalogue-public";
 import { BookOpen, Layers, Search, X } from "lucide-react";
 import { CoqueSite } from "@/components/landing/chrome";
 import { cheminFormation } from "@/lib/slug";
@@ -74,6 +77,8 @@ function aplatir(texte: string): string {
 export default function PageFormations() {
   const [reglages, setReglages] = React.useState<HomepageSettings>(DEFAULT_SETTINGS);
   const [organismes, setOrganismes] = React.useState<Organisme[] | null>(null);
+  const [erreur, setErreur] = React.useState(false);
+  const [essai, setEssai] = React.useState(0);
   const [recherche, setRecherche] = React.useState("");
   const [orgChoisi, setOrgChoisi] = React.useState<string | null>(null);
 
@@ -106,23 +111,22 @@ export default function PageFormations() {
   }, [recherche]);
 
   React.useEffect(() => {
-    let vivant = true;
-    fetch("/api/public/courses", { cache: "no-store" })
-      .then((r) => r.json())
+    const requete = new AbortController();
+    chargerCatalogue(requete.signal)
       .then((d) => {
-        if (!vivant) return;
-        const liste: Organisme[] = Array.isArray(d?.orgs) ? d.orgs : [];
+        if (requete.signal.aborted) return;
+        const liste: Organisme[] = d.orgs;
         setOrganismes(liste);
         const slug = new URLSearchParams(window.location.search).get("org");
         if (slug) setOrgChoisi(liste.find(o => o.slug === slug)?.id ?? "aucune-formation");
       })
       .catch(() => {
-        if (vivant) setOrganismes([]);
+        if (!requete.signal.aborted) setErreur(true);
       });
     return () => {
-      vivant = false;
+      requete.abort();
     };
-  }, []);
+  }, [essai]);
 
   // L'orange du logo par défaut ; la couleur du Super Admin s'il en a choisi une.
   const choisie = reglages.accentColor?.toLowerCase();
@@ -158,6 +162,7 @@ export default function PageFormations() {
     <CoqueSite accent={accent}>
       {/* ---- En-tête de page : le titre, puis de quoi chercher ---- */}
       <section className="drs-page-tete">
+        <Academie sujet="livres" />
         <div className="drs-shell drs-entree">
           <span className="drs-pastille drs-pastille--blanc">
             <BookOpen size={15} aria-hidden />
@@ -215,7 +220,12 @@ export default function PageFormations() {
       {/* ---- Résultats ---- */}
       <section style={{ paddingBottom: "clamp(4rem, 8vw, 6.5rem)" }}>
         <div className="drs-shell">
-          {filtres === null ? (
+          {erreur ? (
+            <div role="alert" className="space-y-4">
+              <p>Impossible de charger le catalogue.</p>
+              <button className="drs-btn" onClick={() => { setErreur(false); setEssai(e => e + 1); }}>Réessayer</button>
+            </div>
+          ) : filtres === null ? (
             <GrilleSquelette />
           ) : total === 0 ? (
             <VideCatalogue
@@ -279,10 +289,10 @@ function CarteFormation({
       <div className="drs-fiche-image">
         {formation.cover_image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={formation.cover_image} alt="" loading="lazy" />
+          <img src={formation.cover_image} onError={remplacerCouverture} alt="" loading="lazy" />
         ) : (
-          <div className={cn("flex h-full w-full items-center justify-center bg-gradient-to-br", formation.cover_gradient || "from-blue-600 to-cyan-500")}>
-            <BookOpen className="h-9 w-9 text-white/80" aria-hidden />
+          <div className={cn("flex h-full w-full items-center justify-center bg-gradient-to-br", formation.cover_gradient || "from-[#183b65] to-[#081c38]")}>
+            <img src="/images/premium/livres.webp" loading="lazy" alt="" style={{objectFit:"contain",height:"93%"}} />
           </div>
         )}
         {formation.category && (

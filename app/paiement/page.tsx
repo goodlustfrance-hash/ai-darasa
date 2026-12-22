@@ -35,7 +35,8 @@ export default function PaymentReturnPage() {
     check();
     return () => { stopped = true; clearTimeout(timer); };
   }, [retry]);
-  return <main className="mx-auto max-w-xl space-y-6 px-6 py-20">
+  return <main className="campus-retour mx-auto max-w-xl space-y-6 px-6 py-20">
+    <img src="/images/premium/livres.webp" alt="" />
     <h1 className="text-3xl font-bold">Votre paiement</h1>
     <p role="status">{message}</p>
     <div className="flex flex-wrap gap-3">

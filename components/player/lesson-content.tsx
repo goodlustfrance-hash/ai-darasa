@@ -304,7 +304,7 @@ function BlockView({
             style={style}
             className="rounded-xl border-l-4 border-primary/50 bg-secondary/40 p-5"
           >
-            <p className="text-lg italic leading-relaxed text-foreground/90">
+            <p className="text-lg leading-relaxed text-foreground/90">
               {block.content}
             </p>
             {(block.author || block.role) && (

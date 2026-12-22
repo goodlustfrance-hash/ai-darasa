@@ -1,5 +1,7 @@
 "use client";
 
+import { Embleme } from "@/components/landing/logo-anime";
+
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -39,18 +41,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     <>
       {/* ── Barre mobile fixe (< md) ── masquée pendant la lecture */}
       {!isPlayer && (
-        <header className="glass-strong fixed left-0 right-0 top-0 z-50 flex h-14 items-center justify-between border-b px-4 md:hidden">
+        <header className="campus-tiroir glass-strong fixed left-0 right-0 top-0 z-50 flex h-14 items-center justify-between border-b px-4 md:hidden">
           <Link href="/" className="flex items-center gap-2 min-w-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={branding.logoUrl ?? "/logo.png"}
-              alt={branding.name}
-              // Un logo de marque blanche peut avoir n'importe quel rapport :
-              // sans plafond de largeur, un bandeau tres allonge poussait le
-              // reste de l'en-tete hors de l'ecran. `object-contain` le place
-              // dans la boite sans le deformer.
-              className="h-11 w-auto max-w-[45vw] object-contain"
-            />
+            {branding.logoUrl ? (
+              <img className="campus-logo" src={branding.logoUrl} alt={branding.name} />
+            ) : (
+              <span className="campus-marque"><Embleme />{branding.name || "AI Darasa"}</span>
+            )}
           </Link>
           <div className="ml-2 flex shrink-0 items-center gap-1">
             <ThemeToggle />
@@ -128,7 +125,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           "drs-espace min-h-screen overflow-x-hidden",
           isPlayer
             ? "p-0"
-            : "pt-14 px-3 pb-8 md:pt-0 md:ml-64 md:px-8 md:py-10"
+            : "campus-bureau pt-14 px-3 pb-8 md:pt-0 md:ml-64 md:px-8 md:py-10"
         )}
       >
         {/* Rappel permanent : sans lui, le Super Admin ne saurait plus de

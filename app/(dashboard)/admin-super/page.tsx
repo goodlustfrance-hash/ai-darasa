@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { Academie } from "@/components/landing/academie";
+
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -131,7 +133,8 @@ export default function SuperAdminPage() {
 
   return (
     <PageTransition className="mx-auto max-w-6xl space-y-8">
-      <div>
+      <div className="campus-banniere">
+        <Academie sujet="academie" />
         <h1 className="text-3xl font-bold tracking-tight">Vue globale</h1>
         <p className="mt-1 text-muted-foreground">
           Supervision de l&apos;ensemble de la plateforme — accès complet à tous les

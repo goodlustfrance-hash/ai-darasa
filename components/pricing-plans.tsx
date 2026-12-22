@@ -107,10 +107,10 @@ export function PricingPlans({
             <div
               key={plan.id}
               className={cn(
-                "relative flex flex-col rounded-2xl border bg-white p-6 shadow-sm transition-all",
+                "relative flex flex-col rounded-t-lg rounded-b-3xl border border-t-4 bg-white p-7 shadow-lg shadow-slate-900/5 transition-all",
                 plan.vedette
-                  ? "border-[#0f1f3d] shadow-lg lg:-translate-y-2"
-                  : "border-gray-200 hover:shadow-md"
+                  ? "border-[#0f1f3d] border-t-[#ff883c] shadow-lg lg:-translate-y-2"
+                  : "border-gray-200 border-t-[#0f1f3d] hover:shadow-md"
               )}
             >
               {plan.vedette && cat.textes.vedette && (
@@ -172,7 +172,7 @@ export function PricingPlans({
 
       {/* Licence à vie */}
       {cat.lifetime.actif && (
-        <div className="rounded-2xl border-2 border-dashed border-[#0f1f3d]/30 bg-gradient-to-br from-[#0f1f3d] to-[#1a3875] p-6 text-white sm:p-8">
+        <div className="rounded-3xl border border-[#0f1f3d]/30 bg-gradient-to-br from-[#0f1f3d] to-[#1a3875] p-6 text-white sm:p-8">
           {/* `flex-wrap` ne suffisait pas : avec `flex-1 min-w-0`, la colonne
               de gauche se comprimait à une centaine de pixels au lieu de
               passer à la ligne — « À vie » tombait un mot par ligne et le

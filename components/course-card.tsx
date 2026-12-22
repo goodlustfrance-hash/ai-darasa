@@ -25,12 +25,12 @@ export function CourseCard({
     <TiltCard>
       <Link
         href={href}
-        className="group block overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md"
+        className="group block overflow-hidden rounded-3xl border bg-card transition-shadow hover:shadow-lg"
       >
         <div
           className={cn(
             "relative h-40 overflow-hidden bg-gradient-to-br",
-            course.cover_gradient ?? "from-violet-500 to-cyan-400"
+            course.cover_gradient ?? "from-[#183b65] to-[#081c38]"
           )}
         >
           {course.cover_image && (
@@ -44,7 +44,7 @@ export function CourseCard({
           {!course.cover_image && (
             <>
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.15),transparent_60%)]" />
+              <img src="/images/premium/livres.webp" loading="lazy" alt="" className="absolute inset-0 h-full w-full object-contain" />
             </>
           )}
           <PlayCircle className="absolute bottom-3 right-3 h-8 w-8 text-white opacity-0 transition-all duration-300 group-hover:scale-110 group-hover:opacity-100" />

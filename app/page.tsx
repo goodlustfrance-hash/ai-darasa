@@ -72,7 +72,7 @@ export default function Accueil() {
     <CoqueSite accent={accent}>
       <ProgressionVisite />
       <ZoneBlocs blocs={blocs["homepage-before-hero"] ?? []} />
-      <Ouverture />
+      <Ouverture quiz={sections.features} />
       <Accompagnement />
       <ZoneBlocs blocs={blocs["homepage-top"] ?? []} />
       {sections.features && <Programme />}

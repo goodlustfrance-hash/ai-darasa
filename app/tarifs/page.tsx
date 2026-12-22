@@ -1,5 +1,7 @@
 "use client";
 
+import { Academie } from "@/components/landing/academie";
+
 import * as React from "react";
 import { Plus } from "lucide-react";
 import { PricingPlans } from "@/components/pricing-plans";
@@ -19,6 +21,7 @@ export default function TarifsPage() {
   return (
     <CoqueSite>
       <section className="drs-page-tete">
+        <Academie sujet="toque" />
         <div className="drs-shell drs-entree">
           <h1 className="drs-h1">{cat.textes.titre}</h1>
           <p className="drs-chapeau">{cat.textes.sousTitre}</p>

@@ -2,53 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { ArrowUpRight, ArrowRight, Play, X } from "lucide-react";
-
-// La caméra avance avec la lecture des chapitres. Les commandes du film
-// complet restent indépendantes du défilement et accessibles au clavier.
-export function LivreAnime() {
-  const ref = React.useRef<HTMLVideoElement>(null);
-  React.useEffect(() => {
-    const film = ref.current;
-    const cadre = film?.closest(".studio-atelier");
-    if (!film || !cadre) return;
-    const mouvement = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const connexion = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (connexion?.saveData || !window.IntersectionObserver) return;
-    let frame = 0;
-    const placer = () => {
-      frame = 0;
-      if (!film.duration || film.seeking || mouvement.matches) return;
-      const rect = cadre.getBoundingClientRect();
-      const p = Math.min(1, Math.max(0, (innerHeight * .8 - rect.top) / Math.max(1, rect.height + innerHeight * .25)));
-      const temps = .5 + (film.duration - 1) * p;
-      if (Math.abs(film.currentTime - temps) > .05) film.currentTime = temps;
-    };
-    const actualiser = () => { if (!frame) frame = requestAnimationFrame(placer); };
-    const observer = new IntersectionObserver(([entree]) => {
-      if (entree.isIntersecting && !mouvement.matches) {
-        if (!film.src) film.src = "/images/premium/atelier.mp4";
-        window.addEventListener("scroll", actualiser, { passive:true });
-        actualiser();
-      } else window.removeEventListener("scroll", actualiser);
-    }, { rootMargin: "150px" });
-    const suivre = () => { observer.disconnect(); observer.observe(cadre); };
-    suivre();
-    mouvement.addEventListener("change", suivre);
-    film.addEventListener("loadedmetadata", actualiser);
-    film.addEventListener("seeked", actualiser);
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-      mouvement.removeEventListener("change", suivre);
-      window.removeEventListener("scroll", actualiser);
-      film.removeEventListener("loadedmetadata", actualiser);
-      film.removeEventListener("seeked", actualiser);
-    };
-  }, []);
-  return <video className="studio-livre" ref={ref} muted playsInline aria-hidden="true" poster="/images/premium/atelier.webp" />;
-}
+import { Academie } from "./academie";
+import { Mic, Mail, ChevronDown, ArrowDownRight, ArrowUpRight, ArrowRight, Play, X } from "lucide-react";
 
 export function Film({ atelier = false }: { atelier?: boolean }) {
   const modal = React.useRef<HTMLDialogElement>(null);
@@ -60,8 +15,9 @@ export function Film({ atelier = false }: { atelier?: boolean }) {
       modal.current?.showModal();
       video.current?.play().catch(() => {});
     }}>
+      {atelier && <img className="studio-livre" src={chemin+".webp"} alt="" loading="lazy" />}
       <span className="studio-disque"><Play size={17} fill="currentColor" aria-hidden /></span>
-      <span>{titre}<small>Voir la vidéo · 12 s</small></span>
+      <span>{titre}<small>Voir la démonstration</small></span>
       {!atelier && <span className="studio-ondes" aria-hidden>{[7,14,24,12,28,36,19,10,24,17,10,6].map((h,i) =>
         <i key={i} style={{height:h,animationDelay: (-i*.13)+"s"}} />)}</span>}
     </button>
@@ -69,7 +25,9 @@ export function Film({ atelier = false }: { atelier?: boolean }) {
       onClick={e => { if (e.target === modal.current) modal.current.close(); }}
       onClose={() => { if (video.current) { video.current.pause(); video.current.currentTime = 0; } }}>
       <div><button aria-label="Fermer la vidéo" onClick={() => modal.current?.close()}><X /></button>
-        <video ref={video} controls playsInline preload="none" poster={chemin+".webp"} src={chemin+".mp4"} aria-label={titre} />
+        <video ref={video} controls playsInline preload="none" poster={chemin+".webp"} src={chemin+".mp4"} aria-label={titre}>
+          <track kind="captions" srcLang="fr" label="Français" src={chemin+".vtt"} />
+        </video>
         <details><summary>Lire la description de la vidéo</summary>
           <p>{atelier ? "Importez vos notes ou un PDF. Vérifiez le programme, les leçons et les exercices, puis envoyez le lien de la formation à vos apprenants."
             : "L’apprenant demande pourquoi le bleu ressort. Le formateur virtuel explique le contraste avec le fond orange. Pour poser une question à une personne, ouvrez Formateur puis Écrire à mon formateur."}</p>
@@ -79,53 +37,110 @@ export function Film({ atelier = false }: { atelier?: boolean }) {
   </>;
 }
 
-export function Ouverture() {
-  const ref = React.useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start","end start"] });
-  const y = useTransform(scrollYProgress,[0,1],["0%","9%"]);
-  const reduit = useReducedMotion();
-  return <section ref={ref} className="studio-ouverture drs-shell">
-    <div className="studio-intro">
-      <p className="studio-index">Plateforme de formation en ligne</p>
-      <h1>Vos formations<br /> prennent <br /><em>la parole.</em></h1>
-      <p className="studio-texte">Créez vos cours à partir de vos documents. Dans chaque leçon, un formateur virtuel répond à vos apprenants à l’oral ou par écrit. Ils peuvent aussi vous écrire directement.</p>
-      <div className="studio-actions">
-        <Link className="drs-btn" href="/register">Créer mon académie <ArrowUpRight size={18}/></Link>
-        <Link href="/formations">Voir les formations <ArrowRight size={16}/></Link>
+export function Ouverture({ quiz = true }: { quiz?: boolean }) {
+  return <>
+    <section className="scene-ouverture">
+      <img className="scene-photo" src="/images/premium/ecoute.webp" fetchPriority="high" alt="" />
+      <div className="drs-shell scene-cadre">
+        <div className="scene-texte">
+          <p className="scene-legende">Plateforme de formation en ligne</p>
+          <h1>Transmettez<br /><span>votre savoir.</span></h1>
+          <p>Créez vos cours à partir de vos documents. Un formateur virtuel accompagne chaque apprenant à l’oral et à l’écrit. Vous restez joignable à tout moment.</p>
+          <div className="studio-actions">
+            <Link className="drs-btn" href="/register">Créer mon académie <ArrowUpRight size={19}/></Link>
+            <Link href="/formations">Voir les formations <ArrowRight size={18}/></Link>
+          </div>
+        </div>
+        <div className="scene-bas">
+          <a className="scene-suite" href="#parcours"><ArrowDownRight size={22}/>Découvrir le parcours</a>
+          <Film />
+        </div>
       </div>
-    </div>
-    <div className="studio-photo">
-      <div className="studio-cadre">
-        <motion.img src="/images/premium/formateur-editorial.webp" alt="Une formatrice prépare son cours sur son ordinateur, son casque à portée de main."
-          width={1536} height={1024} fetchPriority="high" style={reduit ? {} : { y }} />
+    </section>
+    <Parcours quiz={quiz} />
+  </>;
+}
+
+function Parcours({ quiz }: { quiz: boolean }) {
+  const zone = React.useRef<HTMLElement>(null);
+  React.useEffect(() => {
+    const root = zone.current;
+    if (!root) return;
+    const chapters = root.querySelectorAll("article");
+    let frame = 0;
+    function draw() {
+      frame = 0;
+      if (!root) return;
+      const rect = root.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > innerHeight) return;
+      const start = chapters[0].getBoundingClientRect();
+      const end = chapters[chapters.length-1].getBoundingClientRect();
+      const middle = innerHeight * (innerWidth <= 800 ? .68 : .55);
+      const p = Math.min(1,Math.max(0,(middle-start.top-start.height/2)/(end.top-start.top || 1)));
+      root.style.setProperty("--avance", String(p));
+      root.dataset.etape = String(Math.round(p*2));
+      chapters.forEach((c,i) => c.toggleAttribute("data-actif",i===Math.round(p*2)));
+    }
+    function update() { if (!frame) frame = requestAnimationFrame(draw); }
+    draw();
+    window.addEventListener("scroll",update,{passive:true});
+    window.addEventListener("resize",update);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll",update);
+      window.removeEventListener("resize",update);
+    };
+  },[]);
+  return <section ref={zone} id="parcours" className="scene-parcours">
+    <div className="drs-shell scene-grille">
+      <div className="scene-plateau">
+        <Academie />
+        <div className="scene-jauge" aria-hidden><span>01</span><i/><span>03</span></div>
       </div>
-      <Film />
+      <div className="scene-etapes">
+        <article>
+          <p className="scene-legende">01 / Création</p>
+          <h2>De vos notes au premier cours.</h2>
+          <p>Importez un PDF ou vos notes. L’IA propose un programme, des leçons et des exercices. Vous relisez et ajustez chaque détail.</p>
+          {quiz && <a href="#quiz">Essayer le quiz <ArrowDownRight/></a>}
+        </article>
+        <article>
+          <p className="scene-legende">02 / Accompagnement</p>
+          <h2>Une voix pour chaque leçon.</h2>
+          <p>Un passage difficile ? L’apprenant peut demander une autre explication au formateur virtuel, puis vous écrire directement.</p>
+          <a href="#formateur">Le formateur virtuel <ArrowDownRight/></a>
+        </article>
+        <article>
+          <p className="scene-legende">03 / Réussite</p>
+          <h2>Jusqu’au certificat.</h2>
+          <p>Suivez les progrès de vos apprenants. Une fois la formation terminée, ils retrouvent leur certificat dans leur espace personnel.</p>
+          <Link href="/formations">Voir les formations <ArrowUpRight/></Link>
+        </article>
+      </div>
     </div>
   </section>;
 }
 
 export function Accompagnement() {
-  const ref = React.useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end","end start"] });
-  const angle = useTransform(scrollYProgress,[0,.45,1],[16,0,-10]);
-  const elevation = useTransform(scrollYProgress,[0,.45,1],[68,0,-44]);
-  const reduit = useReducedMotion();
-  return <section id="formateur" ref={ref} className="studio-suivi">
-    <div className="drs-shell studio-duo">
-      <div className="studio-volume">
-        <motion.div className="studio-pages" style={reduit ? {} : {rotateY:angle,y:elevation}}>
-          <span aria-hidden/><span aria-hidden/>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img loading="lazy" width={1800} height={1201} src="/vitrine/voix.jpg" alt="Un apprenant travaille sur une leçon dans un atelier." />
-        </motion.div>
+  const [direct, choisir] = React.useState(false);
+  return <section id="formateur" className="campus-suivi drs-section">
+    <div className="drs-shell campus-duo">
+      <div className="campus-portraits">
+        <img width="1536" height="1024" src="/images/premium/mentor.webp" alt="Un formateur échange avec son élève." loading="lazy" />
+        <img width="1000" height="1000" src="/images/premium/casque.webp" alt="" loading="lazy" />
       </div>
       <div>
         <p className="studio-index">Côté apprenant</p>
         <h2 className="drs-h2">Une question en pleine leçon ?</h2>
-        <h3>Parlez au formateur virtuel</h3>
-        <p>Demandez à l’IA de reprendre un passage, de donner un exemple ou de vous poser une question. Vous pouvez utiliser le micro et écouter sa réponse, comme dans un échange en classe.</p>
-        <h3>Écrivez à votre formateur</h3>
-        <p>Besoin d’un avis sur votre travail ? Dans la leçon, ouvrez « Formateur » puis « Écrire à mon formateur ». Votre formateur ou son équipe pourra vous répondre par e-mail.</p>
+        <h3><button type="button" onClick={()=>choisir(false)} aria-expanded={!direct} aria-controls="aide-ia"><Mic/>Parlez au formateur virtuel<ChevronDown/></button></h3>
+        <div id="aide-ia" hidden={direct}>
+          <p>Demandez à l’IA de reprendre un passage, de donner un exemple ou de vous poser une question. Vous pouvez utiliser le micro et écouter sa réponse, comme dans un échange en classe.</p>
+          <Film />
+        </div>
+        <h3><button type="button" onClick={()=>choisir(true)} aria-expanded={direct} aria-controls="aide-direct"><Mail/>Écrivez à votre formateur<ChevronDown/></button></h3>
+        <div id="aide-direct" hidden={!direct}>
+          <p>Besoin d’un avis sur votre travail ? Dans la leçon, ouvrez « Formateur » puis « Écrire à mon formateur ». Votre formateur ou son équipe pourra vous répondre par e-mail.</p>
+        </div>
         <Link href="/formations">Choisir une formation <ArrowRight size={17}/></Link>
       </div>
     </div>

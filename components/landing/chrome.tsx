@@ -10,6 +10,7 @@ import { clearLocalSession, fetchSessionUser } from "@/lib/role";
 import { ADRESSE_SOCIETE, SOCIETE } from "@/lib/societe";
 import "@/components/landing/darasa.css";
 import "./studio.css";
+import "./scenes.css";
 
 // ============================================================
 // En-tête, pied de page et coque des pages publiques.

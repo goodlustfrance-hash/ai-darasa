@@ -11,7 +11,7 @@ const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
       // contenu. Sur petit écran la carte débordait alors de l'écran, et
       // `overflow-x: clip` rendait la partie droite inatteignable.
       className={cn(
-        "min-w-0 rounded-lg border bg-card text-card-foreground shadow-sm",
+        "campus-carte min-w-0 rounded-lg border bg-card text-card-foreground shadow-sm",
         className
       )}
       {...props}

@@ -1,5 +1,7 @@
 "use client";
 
+import { Academie } from "@/components/landing/academie";
+
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -95,6 +97,7 @@ export default function PageContact() {
   return (
     <CoqueSite accent={accent}>
       <section className="drs-page-tete">
+        <Academie sujet="casque" />
         <div className="drs-shell drs-entree">
           <span className="drs-pastille drs-pastille--blanc">
             <MessageSquare size={15} aria-hidden />

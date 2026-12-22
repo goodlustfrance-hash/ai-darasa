@@ -43,6 +43,7 @@ export async function fetchCourses(): Promise<Course[]> {
  */
 export async function fetchMyCourses(): Promise<{
   courses: Course[];
+  progressByCourse?: Record<string, number>;
   pendingIds: string[];
   /** Sous-ensemble de `pendingIds` : accès accordé, règlement pas encore constaté. */
   attentePaiementIds: string[];
@@ -60,6 +61,7 @@ export async function fetchMyCourses(): Promise<{
   const data = await res.json();
   return {
     courses: data.courses ?? [],
+    progressByCourse: data.progress_by_course,
     pendingIds: data.pending_ids ?? [],
     attentePaiementIds: data.awaiting_payment_ids ?? [],
   };

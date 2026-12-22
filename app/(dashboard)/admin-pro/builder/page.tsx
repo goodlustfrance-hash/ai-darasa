@@ -1,5 +1,7 @@
 "use client";
 
+import { Academie } from "@/components/landing/academie";
+
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -726,7 +728,8 @@ export default function BuilderPage() {
 
   return (
     <PageTransition className="mx-auto max-w-4xl space-y-8">
-      <div>
+      <div className="campus-banniere">
+        <Academie sujet="livres" />
         <h1 className="flex items-center gap-3 text-3xl font-bold tracking-tight">
           <Wand2 className="h-7 w-7 text-primary" /> Course Builder IA
         </h1>

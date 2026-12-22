@@ -114,8 +114,8 @@ export function Formateur({ course, lesson, contact }: { course: Course; lesson:
     }}
       className="fixed inset-0 m-auto h-[min(42rem,96dvh)] w-[min(27rem,96vw)] max-w-none rounded-2xl border bg-background p-0 text-foreground shadow-2xl backdrop:bg-black/40 sm:mr-5">
       <div className="flex h-full flex-col text-sm">
-        <div className="flex items-center gap-3 border-b p-4">
-          <GraduationCap className="size-9 shrink-0 rounded-xl bg-primary/10 p-2 text-primary" />
+        <div className="campus-conseil flex items-center gap-3 border-b p-4">
+          <img alt="" className="size-12 shrink-0" src={humain ? "/images/premium/toque.webp" : "/images/premium/casque.webp"} />
           <div className="min-w-0 flex-1">
             <h2 id="titre-formateur" className="font-semibold">{humain ? "Votre formateur" : "Formateur virtuel · IA"}</h2>
             <p className="truncate text-xs text-muted-foreground">{lesson.title}</p>

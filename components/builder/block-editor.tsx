@@ -1579,7 +1579,7 @@ function QuoteFields({
       {/* Aperçu : une citation se juge à sa composition, pas à son texte
           dans un champ de saisie. */}
       <blockquote className="rounded-xl border-l-4 border-primary/50 bg-secondary/40 p-4">
-        <p className="text-base italic leading-relaxed">
+        <p className="text-base leading-relaxed">
           {block.content.trim() || "Votre citation apparaîtra ici."}
         </p>
         {(block.author || block.role) && (

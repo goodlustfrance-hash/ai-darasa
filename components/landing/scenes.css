@@ -1,0 +1,147 @@
+/* Les scènes suivent le défilement natif. Aucun verrou de page ni minuterie. */
+.drs-site {--nuit:#061527;--feu:#ff883c;--papier:#f9f6ee;--drs-craie:var(--papier)}
+.drs-site .drs-entete {background:#061527f7;border-color:#ffffff20;color:white}
+.drs-site .drs-entete-rang {height:76px;min-height:76px}
+.drs-site header :is(.drs-marque-nom,.drs-marque-nom b,.drs-nav a,.drs-entete-lien) {color:white}
+.drs-site header .drs-nav a:is(:hover,[aria-current]) {color:#ffad71}
+.drs-site .drs-menu-bouton {background:transparent;color:white;border:1px solid #ffffff52;border-radius:50%}
+.drs-site .drs-menu {color:var(--nuit)}
+.drs-site .drs-btn,.drs-site .drs-btn:is(:hover,:active){border-radius:60px}
+.drs-site :is(.drs-entete-rang,.scene-texte) a.drs-btn {background:var(--feu);color:var(--nuit);border:none;font-weight:700}
+.drs-site :is(.drs-entete-rang,.scene-texte) a.drs-btn:hover {background:#ffae72;color:#051427;transform:translateY(-3px)}
+.scene-ouverture {position:relative;isolation:isolate;overflow:clip;background:var(--nuit);color:white}
+.scene-photo,.scene-ouverture:after {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 42%;z-index:-2}
+.scene-ouverture:after {content:"";z-index:-1;background:linear-gradient(90deg,#061527 1%,#061527d6 29%,transparent 72%),linear-gradient(0deg,#031022c9,transparent 36%)}
+.scene-cadre {display:flex;flex-direction:column;justify-content:center;min-height:clamp(635px,calc(97svh - 76px),980px)}
+.scene-texte {margin-block:auto;padding:clamp(44px, min(6vw,8vh),100px) 0;max-width:65%}
+.scene-texte h1,.scene-etapes h2 {font:730 clamp(4rem,7.7vw,8.4rem)/.97 var(--drs-titre);letter-spacing:-.065em;margin:26px 0;color:inherit}
+.scene-texte h1 span {color:#ff9955}
+.scene-legende {display:flex;align-items:center;gap:13px;font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.16em}
+.scene-legende:before {content:"";height:2px;width:42px;background:var(--feu)}
+.scene-texte h1+p,.scene-etapes h2+p {font-size:clamp(1.04rem,1.34vw,1.32rem);line-height:1.58;max-width:29em;color:#e2e9ef}
+.scene-texte .studio-actions {margin-top:32px}
+.scene-texte .studio-actions a:last-child {color:white}
+.scene-bas,.scene-suite {display:flex;align-items:center;gap:18px}
+.scene-bas {justify-content:space-between;padding-bottom:35px}
+.scene-suite {font-size:.88rem;color:white;font-weight:600}
+.scene-suite svg {border-radius:50%;border:1px solid #ffffff68;width:45px;height:45px;padding:10px;transform:rotate(45deg)}
+.scene-bas .studio-play {padding:14px 22px 14px 14px;border:1px solid #ffffff45;border-radius:70px;background:#10223780;backdrop-filter:blur(18px);color:white}
+.scene-bas .studio-disque {background:white;color:var(--nuit)}
+.scene-parcours {background:var(--papier);scroll-margin-top:76px}
+.scene-grille {display:grid;grid-template-columns:51% 43%;gap:6%;align-items:start}
+.scene-plateau {position:sticky;top:76px;height:calc(100svh - 76px);display:grid;place-content:center;justify-items:center;gap:4vh}
+.scene-plateau .campus-modele {width:min(43vw,63svh,680px);margin:0}
+.scene-plateau .campus-modele:before {inset:6%;background:linear-gradient(125deg,#ffbe7a,#ff761d);transform:rotate(calc(200deg * var(--avance,0))) scale(calc(.84 + .16 * var(--avance,0)))}
+.scene-plateau canvas,.scene-plateau img {inset:-5%}
+.scene-jauge {display:flex;align-items:center;gap:16px;font-size:.76rem;font-variant-numeric:tabular-nums;font-weight:700}
+.scene-jauge i {width:clamp(130px,18vw,310px);height:3px;background:#d6d6cf}
+.scene-jauge i:after {content:"";display:block;height:100%;width:100%;background:#ed6a16;transform-origin:left;transform:scaleX(calc(.04 + var(--avance,0)*.96))}
+.scene-etapes article {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:78svh;padding-block:52px;border-bottom:1px solid #0a203c25}
+.scene-etapes article:last-child {border:none}
+.scene-etapes h2 {font-size:clamp(2.6rem,5vw,5.1rem);line-height:1.01}
+.scene-etapes h2+p {color:#384e62}
+.scene-etapes a {display:flex;align-items:center;gap:15px;margin-top:24px;font-weight:700;border-bottom:2px solid var(--feu);padding-bottom:6px}
+.scene-etapes .scene-legende {color:#994118}
+.scene-etapes [data-actif] .scene-legende:before {width:86px}
+.campus-suivi {background:var(--nuit)}
+.campus-duo .campus-portraits img:first-child {width:100%;height:100%;border-radius:48% 48% 4px 4px}
+.campus-duo .campus-portraits img:last-child {width:41%;left:auto;right:-6%;bottom:-9%;border:0;object-fit:contain}
+.drs-site #fonctions {background:#f6f3eb}
+.drs-site #fonctions .drs-section-tete {border-bottom:1px solid #10274430;padding-bottom:2rem}
+.drs-site .studio-atelier {align-items:center}
+.drs-site .studio-quiz .drs-demo-cadre {border-radius:24px}
+.drs-site .drs-chapitre[open] {background:#fff}
+.drs-site .drs-fiche {border-radius:6px 6px 24px 24px;box-shadow:none;border-bottom:3px solid #0c2237}
+.drs-site .drs-fiche:hover {border-color:var(--feu)}
+.drs-site #experience {background:linear-gradient(125deg,#ffe8ca,#ffb580)}
+.drs-site .drs-tableau {background:var(--nuit)}
+.drs-site #tarifs .drs-offre {border-radius:6px 6px 28px 28px;border-top:4px solid var(--nuit)}
+.drs-site #tarifs .drs-offre--vedette {background:var(--nuit);border-color:var(--feu)}
+.drs-site .drs-question {border-radius:0;background:transparent;border-bottom:1px solid #0c223733;margin:0;padding:6px 0}
+.drs-site .drs-question[open] {box-shadow:none;border-color:#c35514}
+.drs-site .drs-fin {background:linear-gradient(105deg,#ffd7a7,#ff873f)}
+.drs-site .drs-pied {background:var(--nuit)}
+.drs-site .drs-page-tete {background:radial-gradient(ellipse at 84% 78%,#184574,transparent 55%),var(--nuit);color:white;min-height:390px;overflow:clip}
+.drs-site .drs-page-tete .drs-h1 {color:white;letter-spacing:-.06em;line-height:1.01}
+.drs-site .drs-page-tete .drs-chapeau {color:#d7e1ed}
+.drs-site .drs-page-tete .campus-objet {filter:drop-shadow(0 28px 20px #0006)}
+.drs-site.drs-auth {background:var(--nuit);color:white}
+.drs-auth .studio-acces-image {background-image:url("/images/premium/mentor.webp");background-position:35% center;border-radius:8px 100px 8px 8px}
+.drs-auth .studio-acces .glass-strong {color:var(--nuit);border-radius:28px}
+.drs-auth .studio-acces>div:last-child {color:var(--nuit)}
+@media(prefers-reduced-motion:no-preference) {
+  .scene-legende:before {transition:width .6s}
+  .scene-texte {animation:lever .8s cubic-bezier(.16,.7,.22,1) both}
+  .scene-suite svg {animation:descendre 2s ease-in-out infinite}
+  .scene-plateau .campus-modele img {transition:opacity .45s,scale .55s,translate .6s cubic-bezier(.16,.7,.22,1),rotate .65s}
+  .scene-plateau img {rotate:calc(12deg * var(--avance,0) - 6deg)}
+  @keyframes lever {from {opacity:0;transform:translateY(35px)}}
+  @keyframes descendre {50% {transform:translateY(7px) rotate(45deg)}}
+  @supports (animation-timeline:view()) {
+    .scene-photo {animation:zoom-photo linear both;animation-timeline:view();animation-range:exit 0% exit 100%}
+    .drs-site :is(.drs-apercu,.studio-essai,.drs-fiche,.campus-portraits,.drs-offre,.drs-diplome) {animation:monter linear both;animation-timeline:view();animation-range:entry 0% entry 65%}
+    @keyframes zoom-photo {to {transform:translateY(12%) scale(1.28)}}
+    @keyframes monter {from {translate:0 52px;rotate:x 14deg;scale:.94} to {translate:0 0;rotate:x 0deg;scale:1}}
+  }
+}
+@media(max-width:800px) {
+  .drs-site .drs-entete-rang {height:66px;min-height:66px}
+  .scene-cadre {min-height:calc(100svh - 66px)}
+  .scene-photo {height:58%;object-position:87% 32%}
+  .scene-ouverture:after {background:linear-gradient(0deg,var(--nuit) 42%,transparent 78%)}
+  .scene-texte {padding:clamp(215px,37svh,440px) 0 25px;max-width:none}
+  .scene-texte h1 {font-size:clamp(2.7rem,11.8vw,5.25rem);margin:15px 0 19px}
+  .scene-legende {font-size:.64rem;letter-spacing:.11em}
+  .scene-texte h1+p,.scene-etapes h2+p {font-size:1rem}
+  .scene-texte .studio-actions {margin-top:22px;gap:16px}
+  .scene-texte .studio-actions a {font-size:.82rem;gap:6px}
+  .scene-texte .drs-btn {min-height:46px;padding-inline:15px}
+  .scene-bas {padding-bottom:26px}
+  .scene-bas .studio-play {font-size:.86rem;gap:10px;padding:8px 15px 8px 8px}
+  .scene-bas .studio-ondes {margin:0;gap:2px}
+  .scene-suite {font-size:0;gap:0}
+  .scene-grille {display:block}
+  .scene-plateau {top:65px;z-index:2;background:var(--papier);height:36svh;gap:1.5svh;box-shadow:0 15px 16px -10px var(--papier)}
+  .scene-plateau .campus-modele {width:min(74vw,29svh)}
+  .scene-etapes article {min-height:57svh;padding:36px 0}
+  .scene-etapes h2 {font-size:clamp(2.1rem,9vw,3.5rem);margin:18px 0}
+  .drs-site .drs-page-tete {padding-bottom:2rem}
+  .drs-site .drs-page-tete .drs-h1 {font-size:clamp(2.25rem,9vw,4rem)}
+}
+@media(max-height:520px) and (max-width:800px) {
+  .scene-plateau {position:relative;top:auto;height:auto;padding-block:26px}
+}
+@media(max-width:370px) {
+  .scene-bas .studio-ondes {display:none}
+}
+@media(prefers-reduced-motion:reduce) {
+  .scene-plateau .campus-modele:before {transform:none}
+  .scene-etapes article {min-height:0}
+}
+[dir=rtl] .scene-photo,[dir=rtl] .scene-ouverture:after {scale:-1 1}
+
+.scene-plateau .campus-modele img {opacity:0;scale:.6;translate:22% 0}
+.scene-parcours:not([data-etape]) canvas:not([data-pret])+img,
+.scene-parcours[data-etape="0"] canvas:not([data-pret])+img,
+.scene-parcours[data-etape="1"] canvas:not([data-pret])~img:nth-of-type(2),
+.scene-parcours[data-etape="2"] canvas:not([data-pret])~img:nth-of-type(3) {opacity:1;scale:1;translate:0 0}
+.scene-parcours[data-etape="1"] img:first-of-type,
+.scene-parcours[data-etape="2"] img:not(:last-of-type) {translate:-22% 0}
+.drs-site .drs-entete-rang .drs-marque-embleme {background:var(--papier);padding:4px;border-radius:10px}
+.drs-site .drs-page-tete .drs-champ {color:var(--nuit)}
+.drs-site .drs-filtre:not([aria-pressed=true]) {background:#ffffff14;border-color:#ffffff66;color:white}
+.drs-site .drs-filtre[aria-pressed=true] {color:var(--nuit);background:var(--feu);border-color:transparent}
+@media(min-width:1050px) {
+  .drs-site .drs-shell div:has(>.drs-organisme) {display:grid;grid-template-columns:22% 1fr;gap:4%;align-items:start}
+  .drs-site .drs-organisme {position:sticky;top:108px;flex-wrap:wrap;overflow-wrap:anywhere}
+  .drs-site .drs-organisme+ .drs-grille-fiches {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .drs-site .drs-faq>div:first-child {position:sticky;top:120px;align-self:start}
+  .drs-site .drs-faq .campus-faq {max-height:30vh;object-fit:contain}
+}
+@media(max-width:800px) {
+  .scene-texte .studio-actions a {font-size:.78rem}
+  .scene-texte .studio-actions {gap:12px}
+  .drs-site .drs-entete-rang .drs-marque-embleme {width:41px;height:36px}
+}
+
+.drs-site .drs-page-tete .objet-formation {pointer-events:none}

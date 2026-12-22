@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Film, LivreAnime } from "./studio";
+import { chargerCatalogue, remplacerCouverture } from "@/components/landing/catalogue-public";
+import { Film } from "./studio";
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import {
   AudioLines,
@@ -23,7 +24,6 @@ import {
   Wallet,
 } from "lucide-react";
 import { cheminFormation } from "@/lib/slug";
-import { Embleme } from "@/components/landing/logo-anime";
 import { CATALOGUE_DEFAUT, DEVISES, fetchCatalogue, type Catalogue, type Devise } from "@/lib/plans";
 import type { HomepageSettings } from "@/lib/homepage-settings";
 
@@ -177,11 +177,10 @@ export function FormationsALaUne() {
   const [formations, setFormations] = React.useState<FormationPubliee[]>([]);
 
   React.useEffect(() => {
-    let vivant = true;
-    fetch("/api/public/courses", { cache: "no-store" })
-      .then((r) => r.json())
+    const requete = new AbortController();
+    chargerCatalogue(requete.signal)
       .then((d) => {
-        if (!vivant || !Array.isArray(d?.orgs)) return;
+        if (requete.signal.aborted) return;
         const toutes: FormationPubliee[] = [];
         for (const o of d.orgs) {
           for (const c of o.courses ?? []) toutes.push({ ...c, organisme: o.name, organismeSlug: o.slug ?? null });
@@ -192,7 +191,7 @@ export function FormationsALaUne() {
       })
       .catch(() => {});
     return () => {
-      vivant = false;
+      requete.abort();
     };
   }, []);
 
@@ -227,10 +226,10 @@ export function FormationsALaUne() {
                   <div className="drs-fiche-image">
                     {f.cover_image ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={f.cover_image} alt="" loading="lazy" />
+                      <img src={f.cover_image} onError={remplacerCouverture} alt="" loading="lazy" />
                     ) : (
-                      <div className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${f.cover_gradient || "from-blue-600 to-cyan-500"}`}>
-                        <BookOpen className="h-9 w-9 text-white/80" aria-hidden />
+                      <div className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${f.cover_gradient || "from-[#183b65] to-[#081c38]"}`}>
+                        <img src="/images/premium/livres.webp" loading="lazy" alt="" style={{objectFit:"contain",height:"93%"}} />
                       </div>
                     )}
                     {f.category && (
@@ -282,50 +281,18 @@ export function ProgressionVisite() {
 
 // ── Héros ────────────────────────────────────────────────────────────────
 
-/**
- * Penche légèrement son contenu vers le curseur.
- *
- * Les valeurs sont écrites dans des variables CSS, sans passer par l'état :
- * un rendu React par mouvement de souris ferait saccader la démonstration.
- */
-function Inclinable({ children }: { children: React.ReactNode }) {
-  const ref = React.useRef<HTMLDivElement>(null);
-  const bouger = (e: React.PointerEvent<HTMLDivElement>) => {
-    const el = ref.current;
-    if (!el || e.pointerType !== "mouse") return;
-    const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5;
-    const y = (e.clientY - r.top) / r.height - 0.5;
-    el.style.setProperty("--drs-rx", `${(-y * 5).toFixed(2)}deg`);
-    el.style.setProperty("--drs-ry", `${(x * 6).toFixed(2)}deg`);
-  };
-  const lacher = () => {
-    ref.current?.style.setProperty("--drs-rx", "0deg");
-    ref.current?.style.setProperty("--drs-ry", "0deg");
-  };
-  return (
-    <div ref={ref} className="drs-inclinable" onPointerMove={bouger} onPointerLeave={lacher}>
-      {children}
-    </div>
-  );
-}
-
-// ── La démonstration ─────────────────────────────────────────────────────
-
 const ETAPES = ["Votre document", "Le cours", "Le quiz"];
-/** Temps laissé à chaque scène avant de passer à la suivante, en millisecondes. */
-const DUREES = [4200, 4600];
 
 const MODULES = [
-  { titre: "Les règles d'approche d'un avion", detail: "3 leçons, 1 quiz" },
-  { titre: "Zones de danger et moteurs", detail: "3 leçons, 1 quiz" },
-  { titre: "Circuler côté piste", detail: "3 leçons, 1 quiz" },
+  { titre: "La roue chromatique", detail: "3 leçons, 1 quiz" },
+  { titre: "Le contraste des couleurs", detail: "3 leçons, 1 quiz" },
+  { titre: "Construire une palette", detail: "3 leçons, 1 quiz" },
 ];
 
 const CHOIX = [
-  "Que les feux anticollision sont éteints",
-  "Que la passerelle est en place",
-  "Que le plein de carburant est terminé",
+  "Orange",
+  "Violet",
+  "Vert",
 ];
 const BONNE_REPONSE = 0;
 
@@ -341,24 +308,10 @@ const CONFETTIS = Array.from({ length: 14 }, (_, i) => {
 });
 
 function Demonstration() {
-  const sansMouvement = useReducedMotion();
-  const [etape, setEtape] = React.useState(0);
-  // Tant que le visiteur n'a touché à rien, les scènes s'enchaînent seules
-  // jusqu'au quiz — où l'on s'arrête pour l'attendre.
-  const [auto, setAuto] = React.useState(true);
+  const [etape, setEtape] = React.useState(2);
   const [reponse, setReponse] = React.useState<number | null>(null);
   const reussi = reponse === BONNE_REPONSE;
 
-  React.useEffect(() => {
-    if (!auto || sansMouvement || etape >= DUREES.length) return;
-    const minuteur = window.setTimeout(() => setEtape((e) => e + 1), DUREES[etape]);
-    return () => window.clearTimeout(minuteur);
-  }, [auto, etape, sansMouvement]);
-
-  const choisir = (rang: number) => {
-    setAuto(false);
-    setEtape(rang);
-  };
 
   return (
     <div className="drs-demo">
@@ -373,14 +326,11 @@ function Demonstration() {
               aria-selected={etape === i}
               aria-controls="drs-scene"
               className="drs-demo-onglet"
-              data-fait={i < etape || (i === 2 && reussi)}
-              data-minuteur={auto && !sansMouvement && etape === i && i < DUREES.length}
-              style={{ "--drs-duree": `${DUREES[i] ?? 0}ms` } as React.CSSProperties}
-              onClick={() => choisir(i)}
+              data-fait={i === 2 && reussi}
+              onClick={() => setEtape(i)}
             >
-              <i aria-hidden>{i < etape || (i === 2 && reussi) ? <Check size={14} strokeWidth={3} /> : i + 1}</i>
+              <i aria-hidden>{i === 2 && reussi ? <Check size={14} strokeWidth={3} /> : i + 1}</i>
               {nom}
-              <span className="drs-demo-jauge" aria-hidden />
             </button>
           ))}
         </div>
@@ -392,7 +342,7 @@ function Demonstration() {
               <div className="drs-feuille">
                 <div className="drs-feuille-nom">
                   <FileText size={16} aria-hidden />
-                  <span data-no-translate>Securite-piste.pdf</span>
+                  <span data-no-translate>La couleur.pdf</span>
                 </div>
                 {[92, 100, 78, 96, 64, 100, 88, 54].map((largeur, i) => (
                   <div
@@ -416,7 +366,7 @@ function Demonstration() {
           {etape === 1 && (
             <>
               <div className="drs-plan-titre">
-                <strong>Sécurité sur piste</strong>
+                <strong>La couleur</strong>
                 <span className="drs-note">3 modules, 9 leçons</span>
               </div>
               {MODULES.map((m, i) => (
@@ -447,8 +397,8 @@ function Demonstration() {
 
           {etape === 2 && (
             <>
-              <p className="drs-quiz-question" style={{ maxWidth: reussi ? "calc(100% - 104px)" : undefined }}>
-                Avant d&apos;approcher un avion à l&apos;arrêt, que vérifiez-vous en premier ?
+              <p className="drs-quiz-question">
+                Quelle couleur est opposée au bleu sur la roue chromatique traditionnelle ?
               </p>
               <div className="drs-quiz-choix">
                 {CHOIX.map((choix, i) => (
@@ -459,7 +409,6 @@ function Demonstration() {
                     disabled={reussi}
                     data-etat={reponse === i ? (i === BONNE_REPONSE ? "juste" : "faux") : undefined}
                     onClick={() => {
-                      setAuto(false);
                       setReponse(i);
                     }}
                   >
@@ -473,19 +422,14 @@ function Demonstration() {
                 {reponse !== null && (
                   <p className="drs-quiz-retour" key={reponse}>
                     {reussi
-                      ? "Exact. Tant que ces feux clignotent, les moteurs peuvent tourner : on n'approche pas. C'est ce que vivront vos apprenants."
-                      : "Pas tout à fait. Regardez d'abord les feux anticollision : allumés, ils signalent des moteurs en marche. Essayez encore."}
+                      ? "Exact ! Le bleu et l’orange sont complémentaires. Côte à côte, ils se font ressortir."
+                      : "Essayez encore. Cherchez une couleur chaude entre le rouge et le jaune."}
                   </p>
                 )}
               </div>
+              {reussi && <button type="button" className="mt-3 font-semibold underline" onClick={() => setReponse(null)}>Recommencer</button>}
               {reussi && (
                 <>
-                  <div className="drs-tampon" aria-hidden>
-                    <span>
-                      <Check size={22} strokeWidth={3} />
-                      Leçon validée
-                    </span>
-                  </div>
                   <div className="drs-confettis" aria-hidden>
                     {CONFETTIS.map((c, i) => (
                       <i key={i} style={{ "--x": c.x, "--y": c.y, "--r": c.r, "--c": c.c } as React.CSSProperties} />
@@ -498,15 +442,7 @@ function Demonstration() {
         </div>
       </div>
 
-      {etape === 2 && reponse === null && (
-        <div className="drs-demo-invite" aria-hidden>
-          <svg viewBox="0 0 44 40" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 36C8 22 18 12 36 8" />
-            <path d="M27 4l10 4-5 9" />
-          </svg>
-          <span className="drs-stylo">à vous de répondre</span>
-        </div>
-      )}
+
     </div>
   );
 }
@@ -564,7 +500,7 @@ export function Programme() {
       <div className="drs-shell">
         <Revele>
           <div className="drs-section-tete drs-section-tete--deux">
-            <h2 className="drs-h2">De vos notes au premier cours.</h2>
+            <h2 className="drs-h2">À vous de jouer.</h2>
             <p className="drs-chapeau">
               Importez un support. AI Darasa propose le plan, rédige les leçons et prépare les quiz. Vous gardez la main sur chaque détail.
             </p>
@@ -573,9 +509,12 @@ export function Programme() {
 
         <div className="studio-atelier">
           <div className="studio-essai">
-            <LivreAnime />
-            <div className="studio-commandes"><Film atelier /></div>
+            <Film atelier />
           </div>
+          <section className="studio-quiz" id="quiz">
+            <h3>Essayer le quiz</h3>
+            <Demonstration />
+          </section>
           <div className="drs-programme">
           {PROGRAMME.map((chapitre, i) => (
             <Revele key={chapitre.titre} delai={i * 70} effet="gauche">
@@ -605,10 +544,6 @@ export function Programme() {
           ))}
           </div>
         </div>
-        <details className="studio-quiz">
-          <summary>Essayer le quiz</summary>
-          <Inclinable><Demonstration /></Inclinable>
-        </details>
       </div>
     </section>
   );
@@ -1055,6 +990,7 @@ export function Questions() {
               Une question sur votre projet ?
             </Link>
           </p>
+          <img className="campus-faq" alt="" src="/images/premium/casque.webp" loading="lazy" />
         </div>
         <div>
           {QUESTIONS.map((f) => (
@@ -1076,15 +1012,11 @@ export function Questions() {
 
 export function FinDeVisite() {
   return (
-    <section className="drs-fin drs-quadrille">
+    <section className="drs-fin">
       <div className="drs-shell">
         <Revele effet="grandit">
         <div className="drs-diplome">
           <div className="drs-diplome-texte">
-            <span className="drs-pastille drs-pastille--peche">
-              <Award size={15} aria-hidden />
-              Certificat de visite
-            </span>
             <h2 className="drs-h2">À vous de transmettre.</h2>
             <p className="drs-chapeau">
               Votre première formation peut être en ligne cet après-midi : déposez un document, relisez,
@@ -1100,22 +1032,7 @@ export function FinDeVisite() {
             </div>
           </div>
 
-          {/* Le sceau : le nom de la marque qui tourne autour de son emblème. */}
-          <div className="drs-diplome-sceau" aria-hidden data-no-translate>
-            <svg viewBox="0 0 200 200">
-              <defs>
-                <path id="drs-cercle" d="M100 100m-82 0a82 82 0 1 1 164 0a82 82 0 1 1-164 0" />
-              </defs>
-              <circle cx="100" cy="100" r="97" fill="none" stroke="#0b1f4b" strokeWidth="2" />
-              <circle cx="100" cy="100" r="66" fill="none" stroke="#0b1f4b" strokeWidth="1" strokeDasharray="2 5" />
-              <text fill="#0b1f4b" fontSize="15.5" fontWeight="700" letterSpacing="3.4" style={{ fontFamily: "var(--drs-titre)" }}>
-                <textPath href="#drs-cercle">AI DARASA ✦ INTELLIGENT LEARNING PLATFORM ✦</textPath>
-              </text>
-            </svg>
-            <span>
-              <Embleme />
-            </span>
-          </div>
+          <img className="campus-parchemin" alt="" src="/images/premium/diplome.webp" loading="lazy" />
         </div>
         </Revele>
       </div>

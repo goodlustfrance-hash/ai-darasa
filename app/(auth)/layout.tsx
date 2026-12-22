@@ -7,6 +7,7 @@ import { Embleme } from "@/components/landing/logo-anime";
 import { LanguageToggle } from "@/components/language-toggle";
 import "@/components/landing/darasa.css";
 import "@/components/landing/studio.css";
+import "@/components/landing/scenes.css";
 
 // ============================================================
 // Coque des pages de connexion et d'inscription.
@@ -55,7 +56,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </header>
 
       <main className="studio-acces drs-shell">
-        <div className="studio-acces-image" aria-hidden />
+        <div className="studio-acces-image" aria-hidden><img src="/images/premium/toque.webp" alt="" /></div>
         <div className="flex justify-center py-10">{children}</div>
       </main>
     </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { Academie } from "@/components/landing/academie";
+
 import * as React from "react";
 import { BlockRenderer } from "@/components/block-renderer";
 import { CoqueSite } from "@/components/landing/chrome";
@@ -44,6 +46,7 @@ export function PageStatique({
   return (
     <CoqueSite>
       <section className="drs-page-tete">
+        <Academie sujet="diplome" />
         <div className="drs-shell drs-entree">
           <h1 className="drs-h1">{titre}</h1>
           <p className="drs-chapeau">{sousTitre}</p>

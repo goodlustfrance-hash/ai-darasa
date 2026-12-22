@@ -1,11 +1,12 @@
 "use client";
 
+import { Academie } from "@/components/landing/academie";
+
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, CheckCircle2, Flame, Layers, Loader2, PlayCircle, Trophy } from "lucide-react";
-import { PageTransition, StaggerContainer, StaggerItem } from "@/components/animations";
+import { ArrowRight, BookOpen, CheckCircle2, Layers, Loader2, PlayCircle, Trophy } from "lucide-react";
+import { PageTransition } from "@/components/animations";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { CourseCard } from "@/components/course-card";
 import { courseProgress } from "@/lib/course-store";
@@ -36,6 +37,8 @@ interface PublicOrg {
 
 export default function StudentPage() {
   const [courses, setCourses] = React.useState<Course[]>([]);
+  const [progress, setProgress] = React.useState<Record<string, number>>({});
+  const progression = (course: Course) => progress[course.id] ?? courseProgress(course);
   const [availableOrgs, setAvailableOrgs] = React.useState<PublicOrg[]>([]);
   // Demandes déjà envoyées : la carte le rappelle, sinon l'étudiant repart
   // en boucle vers la fiche sans comprendre pourquoi rien ne bouge.
@@ -45,7 +48,8 @@ export default function StudentPage() {
 
   React.useEffect(() => {
     fetchMyCourses()
-      .then(({ courses: all, pendingIds, attentePaiementIds }) => {
+      .then(({ courses: all, progressByCourse, pendingIds, attentePaiementIds }) => {
+        setProgress(progressByCourse ?? {});
         setCourses(all.filter((c) => c.is_published && c.modules.length > 0));
         // Une demande déjà envoyée doit se voir : sinon l'étudiant la renvoie
         // en boucle sans comprendre pourquoi rien ne bouge.
@@ -80,85 +84,70 @@ export default function StudentPage() {
 
   return (
     <PageTransition className="mx-auto max-w-6xl space-y-8">
-      <div>
+      <div className="campus-banniere">
+        <Academie sujet="toque" />
         <h1 className="text-3xl font-bold tracking-tight">Mon espace apprenant</h1>
         <p className="mt-1 text-muted-foreground">
           Continuez votre apprentissage ou découvrez de nouvelles formations
         </p>
       </div>
 
-      {/* Bannière "Reprendre" avec visuel */}
+      <div className="campus-progressions">
       {courses[0] && (
         <Link
           href={`/student/player/${courses[0].id}`}
-          className="group relative block overflow-hidden rounded-xl bg-[#0c2237] transition-shadow hover:shadow-lg"
+          className="campus-reprise group relative flex items-center overflow-hidden rounded-xl bg-[#0c2237] transition-shadow hover:shadow-lg"
         >
           {(
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={courses[0].cover_image || "/vitrine/voix.jpg"}
+              src={courses[0].cover_image || "/images/premium/ecoute.webp"}
               alt=""
               className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
           )}
           <div className="absolute inset-0 bg-gradient-to-r from-[#0c2237] via-[#0c2237]/80 to-transparent" />
-          <div className="relative flex flex-col gap-3 p-8 md:p-10">
+          <div className="relative flex flex-col gap-3 p-5 md:p-10">
             <span className="flex w-fit items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
               <PlayCircle className="h-3.5 w-3.5" /> Continuer l&apos;apprentissage
             </span>
-            <h2 className="max-w-lg font-serif text-3xl leading-tight text-white md:text-4xl">
+            <h2 className="max-w-lg font-bold text-2xl leading-tight text-white md:text-4xl">
               {courses[0].title}
             </h2>
             <div className="flex max-w-sm items-center gap-3">
-              <Progress value={courseProgress(courses[0])} className="h-1.5 bg-white/20" />
+              <Progress value={progression(courses[0])} className="h-1.5 bg-white/20" />
               <span className="whitespace-nowrap text-sm font-medium text-white">
-                {courseProgress(courses[0])} %
+                {progression(courses[0])} %
               </span>
             </div>
           </div>
         </Link>
       )}
 
-      <StaggerContainer className="grid gap-4 sm:grid-cols-2">
-        <StaggerItem>
-          <Card className="glass border-0">
-            <CardContent className="flex items-center gap-4 p-6">
-              <span className="rounded-lg bg-orange-500/10 p-2.5 text-orange-500">
-                <Flame className="h-5 w-5" />
-              </span>
-              <div>
-                <p className="text-2xl font-bold tracking-tight">7 jours</p>
-                <p className="text-sm text-muted-foreground">Série d&apos;apprentissage</p>
-              </div>
-            </CardContent>
-          </Card>
-        </StaggerItem>
-        <StaggerItem>
-          <Card className="glass border-0">
-            <CardContent className="flex items-center gap-4 p-6">
-              <span className="rounded-lg bg-primary/10 p-2.5 text-primary">
-                <Trophy className="h-5 w-5" />
-              </span>
-              <div>
-                <p className="text-2xl font-bold tracking-tight">1 certificat</p>
-                <p className="text-sm text-muted-foreground">Obtenu ce mois-ci</p>
-              </div>
-            </CardContent>
-          </Card>
-        </StaggerItem>
-      </StaggerContainer>
+      <div className="campus-chiffres grid grid-cols-2 gap-3">
+        <a href={courses.length ? "#mes-cours" : "/formations"} className="glass flex items-center gap-3 p-4 hover:ring-1 hover:ring-primary">
+          <BookOpen aria-hidden className="text-primary" />
+          <div><strong className="text-2xl">{courses.length}</strong><p className="text-sm">Mes cours</p></div>
+        </a>
+        <Link href="/student/certificates" className="glass flex items-center gap-3 p-4 hover:ring-1 hover:ring-primary">
+          <Trophy aria-hidden className="text-orange-500" />
+          <div><strong className="text-2xl">{courses.filter(c => progression(c) >= 100).length}</strong><p className="text-sm">Mes certificats</p></div>
+        </Link>
+      </div>
+
+      </div>
 
       {/* Mes cours */}
       {courses.length > 0 && (
         <div>
-          <h2 className="mb-4 text-xl font-semibold tracking-tight">Mes cours</h2>
+          <h2 id="mes-cours" className="mb-4 scroll-mt-24 text-xl font-semibold tracking-tight">Mes cours</h2>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {courses.map((course) => (
               <CourseCard
                 key={course.id}
                 course={course}
                 href={`/student/player/${course.id}`}
-                progress={courseProgress(course)}
+                progress={progression(course)}
               />
             ))}
           </div>
@@ -192,12 +181,12 @@ export default function StudentPage() {
                     servant de fond pour les bandes latérales. Le format 16/9
                     remplace la hauteur figée pour laisser plus de place. */}
                 <div
-                  className={`relative aspect-video overflow-hidden bg-gradient-to-br ${course.cover_gradient ?? "from-violet-500 to-cyan-400"}`}
+                  className={`pointer-events-none relative aspect-video overflow-hidden bg-gradient-to-br ${course.cover_gradient ?? "from-[#16375a] to-[#081b32]"}`}
                 >
-                  {course.cover_image && (
+                  {(
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={course.cover_image}
+                      src={course.cover_image || '/images/premium/livres.webp'}
                       alt={course.title}
                       className="absolute inset-0 h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
                     />

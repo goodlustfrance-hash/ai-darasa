@@ -113,6 +113,7 @@ export async function GET() {
       .select({
         courseId: schema.enrollments.courseId,
         status: schema.enrollments.status,
+        completedIds: schema.enrollments.completedLessonIds,
         paymentConfirmedAt: schema.enrollments.paymentConfirmedAt,
       })
       .from(schema.enrollments)
@@ -140,8 +141,19 @@ export async function GET() {
       .filter((r) => !accessibles.includes(r))
       .map((r) => r.id);
 
+    const courses = accessibles.map((r) => toCourse(r, slugsOrg));
+    const completed = new Map(grants.map(g => [g.courseId, g.completedIds]));
+    // Même dénominateur que le lecteur, même après modification du programme.
+    const progress = courses.map(course => {
+      const ids = completed.get(course.id);
+      const done = new Set(Array.isArray(ids) ? ids : []);
+      const lessons = course.modules.flatMap(m => m.lessons);
+      const count = lessons.filter(l => done.has(l.id)).length;
+      return [course.id, lessons.length ? Math.round(100 * count / lessons.length) : 0];
+    });
     return NextResponse.json({
-      courses: accessibles.map((r) => toCourse(r, slugsOrg)),
+      progress_by_course: Object.fromEntries(progress),
+      courses,
       pending_ids: [...enAttente, ...bloquesParPaiement],
       // Attendre la validation du formateur et attendre le constat d'un
       // règlement ne sont pas la même attente : « En attente de validation »

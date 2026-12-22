@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { Academie } from "@/components/landing/academie";
+
 import * as React from "react";
 import { Award, Download, Lock } from "lucide-react";
 import { PageTransition, StaggerContainer, StaggerItem } from "@/components/animations";
@@ -10,13 +12,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { generateCertificatePdf } from "@/lib/certificate";
 import { courseProgress, dateDeFin } from "@/lib/course-store";
-import { fetchCourses } from "@/lib/course-service";
+import { fetchMyCourses } from "@/lib/course-service";
 import { fetchSessionUser } from "@/lib/role";
 import { libelleNiveau } from "@/lib/types";
 import type { Course } from "@/lib/types";
 
 export default function CertificatesPage() {
   const { branding } = useBranding();
+  const [progressById, setProgressById] = React.useState<Record<string, number>>({});
   const [courses, setCourses] = React.useState<Course[]>([]);
   /**
    * Titulaire du certificat.
@@ -27,13 +30,17 @@ export default function CertificatesPage() {
   const [nomEtudiant, setNomEtudiant] = React.useState("");
 
   React.useEffect(() => {
-    fetchCourses().then((all) => setCourses(all.filter((c) => c.is_published && c.modules.length > 0))).catch(() => setCourses([]));
+    fetchMyCourses().then(({ courses, progressByCourse }) => {
+      setProgressById(progressByCourse ?? {});
+      setCourses(courses.filter(c => c.is_published && c.modules.length > 0));
+    }).catch(() => setCourses([]));
     fetchSessionUser().then((u) => setNomEtudiant(u?.name || u?.email || ""));
   }, []);
 
   return (
     <PageTransition className="mx-auto max-w-4xl space-y-8">
-      <div>
+      <div className="campus-banniere">
+        <Academie sujet="diplome" />
         <h1 className="text-3xl font-bold tracking-tight">Mes certificats</h1>
         <p className="mt-1 text-muted-foreground">
           Terminez un cours à 100 % pour débloquer son certificat de réussite
@@ -42,7 +49,7 @@ export default function CertificatesPage() {
 
       <StaggerContainer className="space-y-4">
         {courses.map((course) => {
-          const progress = courseProgress(course);
+          const progress = progressById[course.id] ?? courseProgress(course);
           const unlocked = progress >= 100;
           return (
             <StaggerItem key={course.id}>

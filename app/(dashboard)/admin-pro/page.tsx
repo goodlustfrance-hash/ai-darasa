@@ -1,8 +1,10 @@
 "use client";
 
+import { Academie } from "@/components/landing/academie";
+
 import * as React from "react";
 import Link from "next/link";
-import { BookOpen, Copy, GraduationCap, Plus, Sparkles, Trash2, Users } from "lucide-react";
+import { BookOpen, Copy, GraduationCap, Plus, Sparkles, Trash2, Layers } from "lucide-react";
 import { PageTransition, StaggerContainer, StaggerItem } from "@/components/animations";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -63,14 +65,14 @@ export default function AdminProPage() {
         onClose={() => { setNewCourseOpen(false); reload(); }}
       />
 
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <div className="campus-pilotage">
+        <div className="campus-banniere">
+          <Academie sujet="livres" />
           <h1 className="text-3xl font-bold tracking-tight">Tableau de bord</h1>
           <p className="mt-1 text-muted-foreground">
             Gérez les cours et l&apos;expérience de vos étudiants
           </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="campus-actions flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setNewCourseOpen(true)}>
             <Plus className="h-4 w-4" /> Nouvelle formation
           </Button>
@@ -80,9 +82,10 @@ export default function AdminProPage() {
             </Link>
           </Button>
         </div>
+        </div>
       </div>
 
-      <StaggerContainer className="grid gap-4 sm:grid-cols-3">
+      <StaggerContainer className="campus-chiffres grid grid-cols-3 gap-2 sm:gap-4">
         {[
           { label: "Cours", value: String(courses.length), icon: BookOpen },
           {
@@ -93,7 +96,7 @@ export default function AdminProPage() {
           {
             label: "Leçons au total",
             value: String(courses.reduce((a, c) => a + countLessons(c), 0)),
-            icon: Users,
+            icon: Layers,
           },
         ].map((s) => (
           <StaggerItem key={s.label}>
@@ -115,9 +118,6 @@ export default function AdminProPage() {
       <div>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-semibold tracking-tight">Vos cours</h2>
-          <Button variant="outline" size="sm" onClick={() => setNewCourseOpen(true)}>
-            <Plus className="h-4 w-4" /> Nouveau cours
-          </Button>
         </div>
 
         {error && (

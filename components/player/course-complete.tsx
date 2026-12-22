@@ -14,7 +14,6 @@ import {
   Loader2,
   RotateCcw,
   Target,
-  Trophy,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -110,7 +109,7 @@ export function CourseComplete(props: FinDeFormation) {
               transition={{ delay: 0.15, type: "spring", stiffness: 220, damping: 14 }}
               className="flex h-24 w-24 items-center justify-center rounded-full border-[6px] border-card bg-gradient-to-br from-[hsl(var(--brand-primary))] to-[hsl(var(--brand-secondary))] text-white shadow-xl"
             >
-              <Trophy className="h-10 w-10" />
+              <img className="w-24 max-w-none" alt="" src="/images/premium/diplome.webp" />
             </motion.span>
           </div>
 
@@ -182,7 +181,7 @@ export function CourseComplete(props: FinDeFormation) {
             </Button>
           )}
 
-          <p className="mt-5 text-xs italic text-muted-foreground">
+          <p className="mt-5 text-xs text-muted-foreground">
             Chaque compétence acquise est un pas de plus vers l&apos;excellence.
           </p>
 

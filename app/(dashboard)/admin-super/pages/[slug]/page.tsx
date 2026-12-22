@@ -444,7 +444,7 @@ function BlockSpecificEditor({ block, onChange }: { block: PageBlock; onChange: 
         ))}
       </div>
       <div className="rounded-lg border p-3" style={{ background: block.bannerBg ?? "#fff7ed", borderLeftColor: block.bannerAccent ?? "#f97316", borderLeftWidth: 4 }}>
-        <p className="text-xs text-gray-400 italic">Aperçu de la bannière</p>
+        <p className="text-xs text-gray-400">Aperçu de la bannière</p>
         <div className="mt-1 text-sm prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: block.bannerHtml ?? "" }} />
       </div>
     </div>
