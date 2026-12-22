@@ -687,6 +687,20 @@ test("lien court : l'adresse est réservée, hors index, et ne s'encadre dans au
 
 // ── Reprendre sa formation sur un autre appareil ────────────────────────
 
+test("Reprise : la dernière leçon consultée prime sur la première leçon à faire", () => {
+  const { choisirReprise, lireReprise } = charger("lib/reprise.ts");
+  const cours = ["a", "b", "c"];
+  const repere = { lecon: "c", bloc: "texte", fraction: 0.6 };
+  assert.deepEqual(choisirReprise(cours, [], repere), repere);
+  assert.deepEqual(choisirReprise(cours, ["a"], { lecon: "a" }), { lecon: "a" });
+  assert.deepEqual(choisirReprise(cours, ["a"], null), { lecon: "b" });
+  assert.deepEqual(choisirReprise(cours, ["a"], { lecon: "supprimee" }), { lecon: "b" });
+  assert.deepEqual(choisirReprise(cours, cours, null), { lecon: "c" });
+  assert.equal(choisirReprise([], [], repere), null);
+  assert.equal(lireReprise({ lecon: "x".repeat(192) }), null);
+  assert.equal(lireReprise({ ...repere, fraction: 2 }).fraction, 1);
+});
+
 test("progression : les leçons connues du serveur s'ajoutent, sans rien retirer", () => {
   const memoire = new Map();
   global.window = {};

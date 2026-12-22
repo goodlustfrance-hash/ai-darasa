@@ -226,6 +226,14 @@ export const enrollments = mysqlTable(
   })
 );
 
+// Une position par inscription, indépendante des validations et du score.
+export const lessonBookmarks = mysqlTable("lesson_bookmarks", {
+  enrollmentId: char("enrollment_id", { length: 36 }).primaryKey(),
+  position: json("position_json").$type<import("../reprise").Reprise>().notNull(),
+  lecteur: varchar("lecteur", { length: 64 }).notNull(),
+  ordre: int("ordre").notNull(),
+});
+
 // ---------- Certificats ----------
 
 export const certificates = mysqlTable(

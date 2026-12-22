@@ -52,6 +52,8 @@ import { fetchSessionUser } from "@/lib/role";
 import { libelleNiveau } from "@/lib/types";
 import type { Course } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { choisirReprise } from "@/lib/reprise";
+import { useReprise } from "./use-reprise";
 
 // ============================================================
 // Lecteur de cours immersif — utilisé par l'app ET par l'embed.
@@ -72,7 +74,14 @@ export function CoursePlayer({
     () => course.modules.flatMap((m) => m.lessons),
     [course]
   );
-  const [lessonId, setLessonId] = React.useState(allLessons[0]?.id ?? null);
+  const [lessonId, setLessonId] = React.useState<string | null>(null);
+  const [charge, setCharge] = React.useState(false);
+  const { article, positionInitiale, noter } = useReprise(course.id, lessonId);
+  function ouvrirLecon(id: string) {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    setLessonId(id);
+    noter({ lecon: id });
+  }
   const [focusMode, setFocusMode] = React.useState(false);
   const [showOutline, setShowOutline] = React.useState(false);
   const [completedIds, setCompletedIds] = React.useState<string[]>([]);
@@ -158,11 +167,6 @@ export function CoursePlayer({
     return () => window.removeEventListener("resize", update);
   }, []);
 
-  // ── Remontée au début à chaque changement de leçon ──
-  React.useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-  }, [lessonId]);
-
   const voiceSettings = course.voice ?? DEFAULT_VOICE_SETTINGS;
 
   // ── Lecture par bloc — voix configurée dans le builder ──
@@ -225,23 +229,36 @@ export function CoursePlayer({
    */
   React.useEffect(() => {
     let actif = true;
+    const controle = new AbortController();
+    const limite = window.setTimeout(() => controle.abort(), 5000);
     fetch(`/api/enrollments/progression?course_id=${encodeURIComponent(course.id)}`, {
       cache: "no-store",
+      signal: controle.signal,
     })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { lecons_terminees?: unknown } | null) => {
-        if (!actif || !d || !Array.isArray(d.lecons_terminees)) return;
-        const duServeur = d.lecons_terminees.filter((v): v is string => typeof v === "string");
+      .catch(() => null)
+      .then((d: { lecons_terminees?: unknown; reprise?: unknown } | null) => {
+        if (!actif) return;
+        const duServeur = Array.isArray(d?.lecons_terminees)
+          ? d.lecons_terminees.filter((v): v is string => typeof v === "string") : [];
         const lecons = course.modules.flatMap((m) => m.lessons.map((l) => l.id));
-        if (!fusionnerLeconsTerminees(course.id, duServeur, lecons)) return;
-        setCompletedIds(loadProgress()[course.id]?.completedLessonIds ?? []);
+        fusionnerLeconsTerminees(course.id, duServeur, lecons);
+        const local = loadProgress()[course.id];
+        const faites = local?.completedLessonIds ?? duServeur;
+        const reprise = choisirReprise(lecons, faites, d?.reprise);
+        positionInitiale.current = reprise;
+        setLessonId(reprise?.lecon ?? null);
+        setCompletedIds(faites);
         setProgress(courseProgress(course));
+        setCharge(true);
       })
-      .catch(() => {});
+      .finally(() => window.clearTimeout(limite));
     return () => {
       actif = false;
+      controle.abort();
+      window.clearTimeout(limite);
     };
-  }, [course]);
+  }, [course, positionInitiale]);
 
   /**
    * Temps passé sur la formation.
@@ -308,7 +325,7 @@ export function CoursePlayer({
       setFinAffichee(true);
       return;
     }
-    if (!isLast) setLessonId(allLessons[lessonIndex + 1].id);
+    if (!isLast) ouvrirLecon(allLessons[lessonIndex + 1].id);
   }
 
   /** Cumul des QCM de la formation, pour l'écran de fin. */
@@ -346,8 +363,7 @@ export function CoursePlayer({
     setSecondes(0);
     setResultatsQuiz({});
     setFinAffichee(false);
-    if (allLessons[0]) setLessonId(allLessons[0].id);
-    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    if (allLessons[0]) ouvrirLecon(allLessons[0].id);
   }
 
   /** Un quiz vient d'être validé. */
@@ -365,6 +381,7 @@ export function CoursePlayer({
     [lesson]
   );
 
+  if (!charge) return <div aria-busy="true" className="min-h-screen" />;
   const themeStyle = themeToCss(course.theme);
   const hasCustomBg = course.theme?.background_type && course.theme.background_type !== "none";
 
@@ -455,7 +472,7 @@ export function CoursePlayer({
                             <button
                               key={l.id}
                               type="button"
-                              onClick={() => setLessonId(l.id)}
+                              onClick={() => ouvrirLecon(l.id)}
                               className={cn(
                                 "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors",
                                 active
@@ -518,7 +535,7 @@ export function CoursePlayer({
                             <button
                               key={l.id}
                               type="button"
-                              onClick={() => setLessonId(l.id)}
+                              onClick={() => ouvrirLecon(l.id)}
                               style={{
                                 color: active
                                   ? course.theme?.sidebar_active_color
@@ -555,6 +572,7 @@ export function CoursePlayer({
               <AnimatePresence mode="wait">
                 {lesson ? (
                   <motion.article
+                    ref={article}
                     key={lesson.id}
                     initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}

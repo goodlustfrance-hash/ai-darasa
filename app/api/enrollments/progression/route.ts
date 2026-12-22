@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, requireUser } from "@/lib/auth";
+import { lirePosition, noterPosition } from "@/lib/db/reprise";
+import { lireReprise } from "@/lib/reprise";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -55,13 +57,15 @@ export async function GET(req: NextRequest) {
 
     const [inscription] = await db
       .select({
+        id: schema.enrollments.id,
         completedLessonIds: schema.enrollments.completedLessonIds,
         progressPercentage: schema.enrollments.progressPercentage,
         completed: schema.enrollments.completed,
       })
       .from(schema.enrollments)
       .where(
-        and(eq(schema.enrollments.userId, me.id), eq(schema.enrollments.courseId, courseId))
+        and(eq(schema.enrollments.userId, me.id), eq(schema.enrollments.courseId, courseId),
+          eq(schema.enrollments.status, "APPROVED"))
       )
       .limit(1);
 
@@ -69,6 +73,10 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       inscrit: true,
+      reprise: await lirePosition(db, inscription.id).catch(e => {
+        console.error("Lecture de la position impossible", e);
+        return null;
+      }),
       lecons_terminees: Array.isArray(inscription.completedLessonIds)
         ? inscription.completedLessonIds.filter((v): v is string => typeof v === "string")
         : [],
@@ -106,13 +114,24 @@ export async function POST(req: NextRequest) {
       })
       .from(schema.enrollments)
       .where(
-        and(eq(schema.enrollments.userId, me.id), eq(schema.enrollments.courseId, courseId))
+        and(eq(schema.enrollments.userId, me.id), eq(schema.enrollments.courseId, courseId),
+          eq(schema.enrollments.status, "APPROVED"))
       )
       .limit(1);
 
     // Pas d'inscription : rien à enregistrer. Ce n'est pas une erreur — un
     // formateur qui relit sa propre formation passe par le même lecteur.
     if (!inscription) return NextResponse.json({ ok: true, enregistre: false });
+
+    if ("reprise" in body) {
+      const position = lireReprise(body.reprise);
+      const ordre = entier(body.ordre, 1, 2147483647);
+      if (!position || !ordre || typeof body.lecteur !== "string" || !/^[a-z0-9-]{1,64}$/i.test(body.lecteur)) {
+        return NextResponse.json({ ok: false }, { status: 400 });
+      }
+      await noterPosition(db, inscription.id, position, body.lecteur, ordre);
+      return NextResponse.json({ ok: true, enregistre: true });
+    }
 
     const patch: Record<string, unknown> = { lastActiveAt: new Date() };
 
