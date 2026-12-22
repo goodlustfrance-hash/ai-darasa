@@ -125,7 +125,7 @@ export default function StudentPage() {
       )}
 
       <div className="campus-chiffres grid grid-cols-2 gap-3">
-        <a href={courses.length ? "#mes-cours" : "/formations"} className="glass flex items-center gap-3 p-4 hover:ring-1 hover:ring-primary">
+        <a href={courses.length ? "#mes-cours" : available.length ? "#formations-disponibles" : "/formations"} className="glass flex items-center gap-3 p-4 hover:ring-1 hover:ring-primary">
           <BookOpen aria-hidden className="text-primary" />
           <div><strong className="text-2xl">{courses.length}</strong><p className="text-sm">Mes cours</p></div>
         </a>
@@ -157,7 +157,7 @@ export default function StudentPage() {
       {/* Catalogue — formations disponibles */}
       {available.length > 0 && (
         <div>
-          <h2 className="mb-1 text-xl font-semibold tracking-tight">Formations disponibles</h2>
+          <h2 id="formations-disponibles" className="mb-1 scroll-mt-24 text-xl font-semibold tracking-tight">Formations disponibles</h2>
           <p className="mb-4 text-sm text-muted-foreground">
             Découvrez d&apos;autres formations et demandez votre inscription.
           </p>

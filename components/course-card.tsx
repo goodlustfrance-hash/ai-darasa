@@ -49,7 +49,7 @@ export function CourseCard({
           )}
           <PlayCircle className="absolute bottom-3 right-3 h-8 w-8 text-white opacity-0 transition-all duration-300 group-hover:scale-110 group-hover:opacity-100" />
           {!course.is_published && (
-            <Badge variant="warning" className="absolute left-3 top-3 backdrop-blur">
+            <Badge variant="warning" className="absolute left-3 top-3 !bg-white !text-[#091e37] shadow-sm">
               Brouillon
             </Badge>
           )}

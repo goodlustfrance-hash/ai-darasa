@@ -511,6 +511,7 @@ html.i18n-attente body {
 .studio-sidebar .campus-logo {height:62px}
 .campus-marque {display:flex;align-items:center;gap:9px;font-weight:750;font-size:17px;color:#091e37;letter-spacing:-.035em;line-height:1.1;overflow-wrap:anywhere}
 .campus-marque svg {width:46px;flex:none}
+.campus-tiroir.glass-strong {--secondary-foreground:0 0% 100%}
 .campus-tiroir .campus-marque {color:white;font-size:15px}
 .campus-tiroir .campus-marque svg {width:38px}
 .studio-sidebar .overflow-y-auto {scrollbar-width:thin;scrollbar-color:#45596e transparent}
@@ -547,8 +548,8 @@ html.i18n-attente body {
   .campus-chiffres .glass>div.flex>span {padding:6px}
   .campus-chiffres .text-sm {font-size:.78rem;line-height:1.25}
   .campus-chiffres .glass.flex {padding:12px;gap:8px}
-  .campus-actions {width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-  .campus-actions>* {padding-inline:6px}
+  .campus-actions {width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}
+  .campus-actions>* {padding:10px 8px;height:auto;white-space:normal;text-align:center}
   .campus-bureau .campus-banniere h1 {font-size:clamp(1.28rem,5.6vw,1.82rem)}
   main.campus-retour {margin-inline:14px}
 }

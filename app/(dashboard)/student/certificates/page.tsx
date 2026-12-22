@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import Link from "next/link";
 import { Academie } from "@/components/landing/academie";
 
 import * as React from "react";
@@ -20,6 +21,7 @@ import type { Course } from "@/lib/types";
 export default function CertificatesPage() {
   const { branding } = useBranding();
   const [progressById, setProgressById] = React.useState<Record<string, number>>({});
+  const [loaded, setLoaded] = React.useState(false);
   const [courses, setCourses] = React.useState<Course[]>([]);
   /**
    * Titulaire du certificat.
@@ -33,6 +35,7 @@ export default function CertificatesPage() {
     fetchMyCourses().then(({ courses, progressByCourse }) => {
       setProgressById(progressByCourse ?? {});
       setCourses(courses.filter(c => c.is_published && c.modules.length > 0));
+      setLoaded(true);
     }).catch(() => setCourses([]));
     fetchSessionUser().then((u) => setNomEtudiant(u?.name || u?.email || ""));
   }, []);
@@ -47,6 +50,9 @@ export default function CertificatesPage() {
         </p>
       </div>
 
+      {loaded && !courses.length && (
+        <Button asChild><Link href="/student">Mes cours</Link></Button>
+      )}
       <StaggerContainer className="space-y-4">
         {courses.map((course) => {
           const progress = progressById[course.id] ?? courseProgress(course);

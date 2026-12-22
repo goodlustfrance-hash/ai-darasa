@@ -49,9 +49,9 @@ export function ConsultationBanner() {
   }
 
   return (
-    <div className="sticky top-0 z-50 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-amber-500/40 bg-amber-500/15 px-4 py-2 text-xs backdrop-blur">
+    <div className="relative z-10 grid grid-cols-[auto_minmax(0,1fr)] md:sticky md:top-0 md:flex md:flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-amber-500/40 bg-amber-500/15 px-4 py-2 text-xs backdrop-blur">
       <Eye className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-      <span className="min-w-0 flex-1 text-amber-900 dark:text-amber-200">
+      <span className="min-w-0 [overflow-wrap:anywhere] md:flex-[1_1_14rem] text-amber-900 dark:text-amber-200">
         Vous consultez le compte de <strong>{consultation.compte}</strong>
         {consultation.role === "STUDENT" ? " (étudiant)" : " (Admin PRO)"} — vos
         actions sont enregistrées à ce nom.
@@ -60,7 +60,7 @@ export function ConsultationBanner() {
         type="button"
         onClick={revenir}
         disabled={retour}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-600 px-3 py-1 font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+        className="col-span-2 inline-flex min-h-9 max-w-full justify-self-center shrink-0 items-center gap-1.5 rounded-full bg-amber-800 px-3 py-1 font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
       >
         {retour ? (
           <Loader2 className="h-3 w-3 animate-spin" />

@@ -76,7 +76,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           {/* Le Super Admin a dix-sept rubriques : c'est la LISTE qui défile,
               pas le panneau entier — sinon « Déconnexion » tombe sous
               l'écran et devient inatteignable. */}
-          <div className="glass-strong fixed left-0 top-14 z-40 flex h-[calc(100dvh-3.5rem)] w-64 flex-col border-r p-4 md:hidden">
+          <div className="campus-tiroir glass-strong fixed left-0 top-14 z-40 flex h-[calc(100dvh-3.5rem)] w-64 flex-col border-r p-4 md:hidden">
             <p className="mb-2 shrink-0 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               {nav.title}
             </p>
@@ -86,6 +86,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 return (
                   <Link
                     key={item.href}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setMenuOpen(false)}
                     href={item.href}
                     className={cn(
                       "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
