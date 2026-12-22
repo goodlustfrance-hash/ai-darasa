@@ -4,6 +4,7 @@ import { audit, createSession, getCurrentUser, hashPassword, validatePassword } 
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { TableLiensAbsente, formationDuLien } from "@/lib/db/liens-courts";
 import { emailVerificationAdresse } from "@/lib/email";
+import { domainesActifs } from "@/lib/domaines-formateurs";
 import { cheminLecteur, deciderAdhesion, deciderLien, lireCode } from "@/lib/lien-court";
 import { motDePasseCompromis } from "@/lib/motdepasse-compromis";
 import { estPayante } from "@/lib/paiement-formation";
@@ -226,7 +227,14 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
     // un envoi abandonné après la réponse ne partirait jamais.
     try {
       const jeton = await preparerVerification(userId);
-      if (jeton) await emailVerificationAdresse({ to: email, name, token: jeton });
+      if (jeton) await emailVerificationAdresse({
+        to: email, name, token: jeton,
+        formation: {
+          id: cours.id, titre: cours.title, code: lien.code,
+          slug: cours.slug, org_slug: trouve.organisme?.slug,
+          domaine_actif: !!trouve.organisme && domainesActifs().has(trouve.organisme.slug),
+        },
+      });
     } catch (e) {
       console.error("[EMAIL] Vérification après inscription par lien", e);
     }

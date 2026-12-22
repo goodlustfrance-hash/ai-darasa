@@ -788,8 +788,16 @@ export async function emailVerificationAdresse(opts: {
   to: string;
   name: string;
   token: string;
+  formation?: Formation & { titre: string; code: string };
 }) {
   const lien = `${EMAIL_BASE_URL}/verify-email?token=${encodeURIComponent(opts.token)}`;
+  const cours = opts.formation;
+  const acces = cours ? `
+    <div style="padding:20px;background:#f8fafc;border-radius:8px;text-align:center;">
+      <p style="margin:0 0 12px;color:#374151;">Après confirmation, retrouvez votre formation
+        <strong>${esc(cours.titre)}</strong> avec le lien ci-dessous. Si nécessaire, connectez-vous avec cette adresse e-mail.</p>
+      <a style="color:#1466cc;font-weight:700;" href="${esc(adresseApprenant(EMAIL_BASE_URL, cours, cours.code))}">Accéder à ma formation →</a>
+    </div>` : "";
   const body = `
     <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
       Bonjour <strong>${esc(opts.name)}</strong>,
@@ -801,14 +809,14 @@ export async function emailVerificationAdresse(opts: {
     <div style="background:#f8fafc;border-left:4px solid #94a3b8;border-radius:0 8px 8px 0;padding:14px 18px;margin:0 0 24px;">
       <p style="margin:0;color:#475569;font-size:13px;line-height:1.6;">
         Si vous n'êtes pas à l'origine de cette inscription, ignorez ce message :
-        sans confirmation, le compte ne sera jamais activé.
+        ${cours ? "ne confirmez pas cette adresse." : "sans confirmation, le compte ne sera jamais activé."}
       </p>
     </div>`;
 
   const html = tpl("Confirmez votre adresse email", body, {
     label: "Confirmer mon adresse →",
     href: lien,
-  });
+  }, acces);
   await send(opts.to, "Confirmez votre adresse email — AI Darasa", html);
 }
 

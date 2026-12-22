@@ -45,6 +45,28 @@ function charger(fichier, bouchons = {}) {
 
 const lire = (f) => fs.readFileSync(path.join(RACINE, f), "utf8");
 
+test("Le courriel de confirmation reprend le lien du cours sans y transmettre le jeton", async () => {
+  const messages = [];
+  const avant = process.env;
+  try {
+    process.env = { ...avant, NEXT_PUBLIC_APP_URL: "https://aidarasa.com", SMTP_HOST: "test.invalid", SMTP_USER: "test", SMTP_PASS: "test" };
+    const { emailVerificationAdresse } = charger("lib/email.ts", {
+      "@/lib/db": { getDb: () => null },
+      nodemailer: { createTransport: () => ({ sendMail: async m => { messages.push(m.html); return {}; } }) },
+    });
+    const compte = { name: "Test", to: "test@example.invalid", token: "verif+test" };
+    const formation = { id: "1", titre: "Dessin <test>", slug: "dessin", org_slug: "atelier-demo", domaine_actif: true, code: "abcd234567" };
+    await emailVerificationAdresse({ ...compte, formation });
+    await emailVerificationAdresse(compte);
+    assert.ok(messages[0].includes('href="https://aidarasa.com/verify-email?token=verif%2Btest"'));
+    assert.ok(messages[0].includes('href="https://atelier-demo.aidarasa.com/dessin/abcd234567"'));
+    assert.ok(messages[0].includes("Dessin &lt;test&gt;"));
+    assert.doesNotMatch(messages[1], /Accéder à ma formation|abcd234567/);
+  } finally {
+    process.env = avant;
+  }
+});
+
 test("Un nouveau cours et son invitation avec suivi sont enregistrés ensemble", async () => {
   const schema = { courses: "cours", shareLinks: "liens" };
   const { creerFormationAvecLien } = charger("lib/db/liens-courts.ts", { "@/lib/db": { schema } });
