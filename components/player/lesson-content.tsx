@@ -425,22 +425,32 @@ function QuizView({
   const [answers, setAnswers] = React.useState<Record<string, number>>({});
   const [submitted, setSubmitted] = React.useState(false);
 
+  const entete = React.useRef<HTMLDivElement>(null);
+  const recentrer = React.useRef(false);
+  React.useEffect(() => {
+    if (!recentrer.current) return;
+    recentrer.current = false;
+    entete.current?.focus({ preventScroll: true });
+    entete.current?.scrollIntoView({ block: "start" });
+  }, [submitted]);
+
   const total = block.questions.length;
   const answered = Object.keys(answers).length;
   const score = block.questions.filter((q) => answers[q.id] === q.correct_index).length;
 
   function submit() {
+    recentrer.current = true;
     setSubmitted(true);
     onComplete?.(score, total);
   }
 
   return (
     <div
-      className="space-y-5 rounded-xl border-2 border-primary/20 p-6"
+      className="space-y-5 rounded-xl border-2 border-primary/20 p-4 sm:p-6"
       style={containerStyle ?? { backdropFilter: "blur(24px)", backgroundColor: "hsl(var(--background) / 0.6)" }}
     >
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-bold">{block.title}</h3>
+      <div ref={entete} tabIndex={-1} className="flex scroll-mt-20 flex-wrap items-center justify-between gap-2 rounded-lg">
+        <h3 className="text-lg font-bold [overflow-wrap:anywhere]">{block.title}</h3>
         {submitted && (
           <Badge variant={score === total ? "success" : score >= total / 2 ? "warning" : "destructive"}>
             Score : {score}/{total}
@@ -501,8 +511,8 @@ function QuizView({
                   className={cn(
                     "rounded-lg p-3 text-sm",
                     isCorrect
-                      ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                      : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                      ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
+                      : "bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100"
                   )}
                 >
                   💡 {q.explanation}
@@ -514,13 +524,14 @@ function QuizView({
       })}
 
       {!submitted ? (
-        <Button variant="gradient" disabled={answered < total} onClick={submit}>
+        <Button className="h-auto max-w-full whitespace-normal py-3" variant="gradient" disabled={answered < total} onClick={submit}>
           Valider mes réponses ({answered}/{total})
         </Button>
       ) : (
         <Button
           variant="outline"
           onClick={() => {
+            recentrer.current = true;
             setAnswers({});
             setSubmitted(false);
           }}

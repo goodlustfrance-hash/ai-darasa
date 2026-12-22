@@ -21,7 +21,7 @@ export function Formateur({ course, lesson, contact }: { course: Course; lesson:
   const courseId = course.id;
   const corriger = useRef((texte: string) => texte);
   const dialogue = useRef<HTMLDialogElement>(null);
-  const fil = useRef<HTMLDivElement>(null);
+  const derniereReponse = useRef<HTMLParagraphElement>(null);
   const requete = useRef<AbortController | null>(null);
   const [historique, setHistorique] = useState<Echange[]>([]);
   const [texte, setTexte] = useState("");
@@ -50,7 +50,8 @@ export function Formateur({ course, lesson, contact }: { course: Course; lesson:
 
   useEffect(() => () => requete.current?.abort(), []);
   useEffect(() => {
-    if (fil.current) fil.current.scrollTop = fil.current.scrollHeight;
+    if (!dialogue.current?.open) return;
+    derniereReponse.current?.scrollIntoView({ block: "start" });
   }, [attente, historique, erreur]);
 
   async function demander(message: string, parler = oral) {
@@ -112,7 +113,7 @@ export function Formateur({ course, lesson, contact }: { course: Course; lesson:
       requete.current?.abort();
       if (attente) setTexte(attente);
     }}
-      className="fixed inset-0 m-auto h-[min(42rem,96dvh)] w-[min(27rem,96vw)] max-w-none rounded-2xl border bg-background p-0 text-foreground shadow-2xl backdrop:bg-black/40 sm:mr-5">
+      className="fixed inset-0 m-auto max-h-[96dvh] overscroll-contain h-[min(42rem,96dvh)] w-[min(27rem,96vw)] max-w-none rounded-2xl border bg-background p-0 text-foreground shadow-2xl backdrop:bg-black/40 sm:mr-5">
       <div className="flex h-full flex-col text-sm">
         <div className="campus-conseil flex items-center gap-3 border-b p-4">
           <img alt="" className="size-12 shrink-0" src={humain ? "/images/premium/toque.webp" : "/images/premium/casque.webp"} />
@@ -127,7 +128,7 @@ export function Formateur({ course, lesson, contact }: { course: Course; lesson:
           {humain ? "← Revenir au formateur virtuel" : "Écrire à mon formateur →"}
         </button>}
         {contact && <MessageFormateur visible={humain} courseId={courseId} lessonId={lesson.id} />}
-        <div hidden={humain} ref={fil} className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 [overflow-wrap:anywhere]">
+        <div hidden={humain} className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 [@media(max-height:480px)]:flex-none [@media(max-height:480px)]:overflow-visible [overflow-wrap:anywhere]">
           <p>Bonjour ! Travaillons ensemble sur « {lesson.title} ». Quelle partie souhaitez-vous approfondir ?</p>
           <div className="flex flex-col items-start gap-2">
             {pistes.map(p => <Button key={p} variant="outline" disabled={ecoute || !!attente || !!texte.trim()}
@@ -137,13 +138,13 @@ export function Formateur({ course, lesson, contact }: { course: Course; lesson:
           <div role="log" aria-label="Conversation" className="space-y-4 whitespace-pre-wrap">
             {historique.map((tour, i) => <div key={i} className="space-y-3">
               <p className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-sm bg-primary px-4 py-3 text-primary-foreground">{tour.question}</p>
-              <p className="rounded-2xl rounded-bl-sm bg-muted px-4 py-3 leading-relaxed">{tour.reponse}</p>
+              <p ref={!attente && !erreur && i === historique.length - 1 ? derniereReponse : undefined} className="scroll-mt-2 rounded-2xl rounded-bl-sm bg-muted px-4 py-3 leading-relaxed">{tour.reponse}</p>
               <Button size="sm" variant="ghost" disabled={ecoute || !!attente}
                 onClick={() => voix.lire(tour.reponse)}><Volume2 /> Écouter la réponse</Button>
             </div>)}
-            {attente && <div><p className="text-right">{attente}</p><p className="mt-3 text-muted-foreground">Je prépare ma réponse…</p></div>}
+            {attente && <div><p className="text-right">{attente}</p><p ref={derniereReponse} className="mt-3 text-muted-foreground">Je prépare ma réponse…</p></div>}
           </div>
-          {erreur && <p role="alert" className="text-destructive">{erreur}</p>}
+          {erreur && <p ref={derniereReponse} role="alert" className="text-destructive">{erreur}</p>}
           {passages.length > 0 && <details key={erreur} open={!!erreur} className="rounded-xl border p-3">
             <summary className="cursor-pointer font-medium">Réviser sans IA</summary>
             <p className="my-3 text-muted-foreground">Lisez cet extrait, puis reformulez-le de mémoire et trouvez un exemple.</p>
