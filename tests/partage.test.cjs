@@ -45,6 +45,59 @@ function charger(fichier, bouchons = {}) {
 
 const lire = (f) => fs.readFileSync(path.join(RACINE, f), "utf8");
 
+test("Un nouveau cours et son invitation avec suivi sont enregistrés ensemble", async () => {
+  const schema = { courses: "cours", shareLinks: "liens" };
+  const { creerFormationAvecLien } = charger("lib/db/liens-courts.ts", { "@/lib/db": { schema } });
+  const { lireCode } = charger("lib/lien-court.ts");
+  const cours = { id: "formation", orgId: "atelier", createdBy: "formateur" };
+  const ecritures = [];
+  let erreur = "ER_DUP_ENTRY";
+  let essais = 0;
+  let transaction = false;
+  const db = {
+    async execute() { assert.equal(transaction, false); },
+    async transaction(fn) {
+      const lot = [];
+      transaction = true;
+      try {
+        await fn({
+          insert(table) {
+            return { async values(valeur) {
+              if (table === schema.shareLinks) {
+                essais++;
+                if (erreur) {
+                  const code = erreur;
+                  erreur = null;
+                  throw { cause: { code } };
+                }
+              }
+              lot.push([table, valeur]);
+            } };
+          },
+        });
+        ecritures.push(...lot);
+      } finally {
+        transaction = false;
+      }
+    },
+  };
+  await creerFormationAvecLien(db, cours);
+  assert.equal(essais, 2, "nouveau tirage après collision");
+  assert.equal(ecritures.length, 2);
+  assert.deepEqual(ecritures[0], ["cours", cours]);
+  const code = ecritures[1][1].code;
+  assert.ok(code && lireCode(code) === code);
+  assert.deepEqual(ecritures[1], ["liens", {
+    code, courseId: cours.id, orgId: cours.orgId, createdBy: cours.createdBy, suivi: true,
+  }]);
+  erreur = "ER_ACCESS_DENIED_ERROR";
+  await assert.rejects(creerFormationAvecLien(db, { ...cours, id: "autre" }), /pas pu être créé/);
+  assert.equal(essais, 3);
+  assert.equal(ecritures.length, 2, "aucune formation partielle");
+  assert.match(lire("app/api/courses/route.ts"), /await creerFormationAvecLien\(db,/);
+  assert.doesNotMatch(lire("app/api/courses/[courseId]/route.ts"), /creerFormationAvecLien|creerLien\(/);
+});
+
 test("Domaines : noms publics courts, distincts et sans collision DNS", () => {
   const { nomDomaineValide, slugOrganisme } = charger("lib/slug.ts");
   assert.equal(slugOrganisme("École d’Art", []), "ecole-dart");

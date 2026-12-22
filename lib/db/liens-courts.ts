@@ -147,20 +147,37 @@ export async function formationDuLien(db: Db, code: string) {
   return { lien, cours, organisme: organisme ?? null };
 }
 
-/**
- * Crée le lien d'une formation, ou rend celui qu'elle a déjà.
- *
- * Deux codes identiques sont improbables au point de ne jamais arriver, mais
- * « jamais » ne se programme pas : sur un doublon, on retire.
- */
+type CibleLien = { courseId: string; orgId: string; userId: string };
+
+// MySQL valide implicitement une transaction lors d'un CREATE TABLE.
+// Préparer la table avant de grouper les deux écritures. Cette fonction
+// n'est appelée qu'à la création, jamais lors d'une modification du cours.
+export async function creerFormationAvecLien(
+  db: Db,
+  cours: typeof schema.courses.$inferInsert & { id: string; createdBy: string }
+) {
+  await garantirTableLiens(db);
+  await db.transaction(async (tx) => {
+    await tx.insert(schema.courses).values(cours);
+    await insererLien(tx, { courseId: cours.id, orgId: cours.orgId, userId: cours.createdBy });
+  });
+}
+
+/** Création manuelle, notamment après désactivation volontaire. */
 export async function creerLien(
   db: Db,
-  cible: { courseId: string; orgId: string; userId: string }
+  cible: CibleLien
 ): Promise<LigneLien> {
   const existant = await lienDuCours(db, cible.courseId);
   if (existant) return existant;
 
-  let derniere: unknown = null;
+  const code = await insererLien(db, cible);
+  const cree = await lienParCode(db, code);
+  if (!cree) throw new Error("Le lien court n'a pas pu être lu.");
+  return cree;
+}
+
+async function insererLien(db: Pick<Db, "insert">, cible: CibleLien): Promise<string> {
   for (let essai = 0; essai < 4; essai++) {
     const code = nouveauCode((n) => new Uint8Array(randomBytes(n)));
     try {
@@ -169,14 +186,17 @@ export async function creerLien(
         courseId: cible.courseId,
         orgId: cible.orgId,
         createdBy: cible.userId,
+        suivi: true,
       });
-      const cree = await lienParCode(db, code);
-      if (cree) return cree;
+      return code;
     } catch (e) {
-      derniere = e;
+      // Seule une collision de code justifie un nouveau tirage. Ne pas
+      // propager la requête SQL et son code d'accès dans les journaux.
+      const err = e as { code?: string; cause?: { code?: string } };
+      if ((err?.cause?.code ?? err?.code) !== "ER_DUP_ENTRY") break;
     }
   }
-  throw derniere instanceof Error ? derniere : new Error("Le lien court n'a pas pu être créé.");
+  throw new Error("Le lien court n'a pas pu être créé.");
 }
 
 /** Bascule un lien entre le suivi des apprenants et la lecture libre. L'adresse ne change pas. */

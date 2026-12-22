@@ -8,6 +8,7 @@ import { reglementEnRegle } from "@/lib/paiement-formation";
 import { normaliserModules } from "@/lib/normaliser-blocs";
 import { messageQuotaAtteint, quotaFormations } from "@/lib/quota-formations";
 import { slugPourFormation } from "@/lib/lien-formation";
+import { creerFormationAvecLien } from "@/lib/db/liens-courts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -204,7 +205,7 @@ export async function POST(req: NextRequest) {
     }
 
     const courseId = crypto.randomUUID();
-    await db.insert(schema.courses).values({
+    await creerFormationAvecLien(db, {
       id: courseId,
       orgId,
       createdBy: me.id,
@@ -233,6 +234,7 @@ export async function POST(req: NextRequest) {
     const [created] = await db.select().from(schema.courses).where(eq(schema.courses.id, courseId)).limit(1);
 
     await audit(me.id, "course.created", "course", created.id, { title: created.title });
+    await audit(me.id, "course.lien_court_cree", "course", created.id, { automatique: true });
     return NextResponse.json({ course: toCourse(created, await slugsOrganisations()) });
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
