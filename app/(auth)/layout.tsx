@@ -6,12 +6,13 @@ import { ArrowLeft } from "lucide-react";
 import { Embleme } from "@/components/landing/logo-anime";
 import { LanguageToggle } from "@/components/language-toggle";
 import "@/components/landing/darasa.css";
+import "@/components/landing/studio.css";
 
 // ============================================================
 // Coque des pages de connexion et d'inscription.
 //
 // La même charte que le site public, dont elles sont la suite immédiate :
-// fond de craie, feuille quadrillée, en-tête réduit à la marque. Pas de
+// fond ivoire, photographie, en-tête réduit à la marque. Pas de
 // menu — quelqu'un qui remplit un formulaire n'a besoin que d'une sortie.
 //
 // Les champs et les boutons du formulaire viennent de la bibliothèque du
@@ -26,8 +27,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     const html = document.documentElement;
     const { body } = document;
     const avant = { html: html.style.backgroundColor, body: body.style.backgroundColor };
-    html.style.backgroundColor = "#f5f7fb";
-    body.style.backgroundColor = "#f5f7fb";
+    html.style.backgroundColor = "#f8f6f0";
+    body.style.backgroundColor = "#f8f6f0";
     return () => {
       html.style.backgroundColor = avant.html;
       body.style.backgroundColor = avant.body;
@@ -35,7 +36,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   }, []);
 
   return (
-    <div className="drs-site drs-auth drs-quadrille flex min-h-screen flex-col">
+    <div className="drs-site drs-auth flex min-h-screen flex-col">
       <header className="drs-shell drs-entete-rang">
         <Link href="/" className="drs-marque" aria-label="AI Darasa, accueil">
           <Embleme className="drs-marque-embleme" />
@@ -53,7 +54,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-4 py-10">{children}</main>
+      <main className="studio-acces drs-shell">
+        <div className="studio-acces-image" aria-hidden />
+        <div className="flex justify-center py-10">{children}</div>
+      </main>
     </div>
   );
 }

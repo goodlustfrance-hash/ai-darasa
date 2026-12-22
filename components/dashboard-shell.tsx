@@ -125,7 +125,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       {/* ── Contenu principal ── */}
       <main
         className={cn(
-          "min-h-screen overflow-x-hidden",
+          "drs-espace min-h-screen overflow-x-hidden",
           isPlayer
             ? "p-0"
             : "pt-14 px-3 pb-8 md:pt-0 md:ml-64 md:px-8 md:py-10"

@@ -1,16 +1,15 @@
 "use client";
 
 import * as React from "react";
+import { Ouverture, Accompagnement } from "@/components/landing/studio";
 import { BlockRenderer } from "@/components/block-renderer";
 import type { PageBlock } from "@/lib/site-pages";
 import { CoqueSite } from "@/components/landing/chrome";
 import {
   AVosCouleurs,
   AvisFormateurs,
-  Bandeau,
   FinDeVisite,
   FormationsALaUne,
-  Heros,
   Offres,
   ProgressionVisite,
   Programme,
@@ -73,8 +72,8 @@ export default function Accueil() {
     <CoqueSite accent={accent}>
       <ProgressionVisite />
       <ZoneBlocs blocs={blocs["homepage-before-hero"] ?? []} />
-      <Heros />
-      <Bandeau />
+      <Ouverture />
+      <Accompagnement />
       <ZoneBlocs blocs={blocs["homepage-top"] ?? []} />
       {sections.features && <Programme />}
       {sections.courses && <FormationsALaUne />}

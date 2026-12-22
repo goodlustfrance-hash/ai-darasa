@@ -833,6 +833,15 @@ function paragraphe(texte: string) {
   return esc(texte).replace(/\n/g, "<br>");
 }
 
+export async function emailQuestionFormateur(
+  destinataire: string, email: string, formation: string, lecon: string, message: string
+) {
+  if (!courrielConfigure()) throw new Error("Envoi indisponible");
+  const corps = `<table>${row("Formation", formation)}${row("Leçon", lecon)}${row("Apprenant", email)}</table>
+    <p>${paragraphe(message)}</p><p>Répondez à ce courriel pour écrire directement à votre apprenant.</p>`;
+  await sendOne(destinataire, "AI Darasa — Question sur une leçon", tpl("Question d’un apprenant", corps), email);
+}
+
 /**
  * Envoyé aux formateurs quand un apprenant rend un exercice.
  *

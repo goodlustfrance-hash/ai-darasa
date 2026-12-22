@@ -91,22 +91,22 @@ export default function StudentPage() {
       {courses[0] && (
         <Link
           href={`/student/player/${courses[0].id}`}
-          className="group relative block overflow-hidden rounded-2xl border shadow-lg transition-shadow hover:shadow-2xl hover:shadow-primary/15"
+          className="group relative block overflow-hidden rounded-xl bg-[#0c2237] transition-shadow hover:shadow-lg"
         >
-          {courses[0].cover_image && (
+          {(
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={courses[0].cover_image}
+              src={courses[0].cover_image || "/vitrine/voix.jpg"}
               alt=""
               className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/20" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0c2237] via-[#0c2237]/80 to-transparent" />
           <div className="relative flex flex-col gap-3 p-8 md:p-10">
             <span className="flex w-fit items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
               <PlayCircle className="h-3.5 w-3.5" /> Continuer l&apos;apprentissage
             </span>
-            <h2 className="max-w-lg text-2xl font-bold text-white md:text-3xl">
+            <h2 className="max-w-lg font-serif text-3xl leading-tight text-white md:text-4xl">
               {courses[0].title}
             </h2>
             <div className="flex max-w-sm items-center gap-3">

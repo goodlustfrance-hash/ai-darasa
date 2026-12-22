@@ -15,8 +15,8 @@ interface Branding {
 const DEFAULT_BRANDING: Branding = {
   name: "AI Darasa",
   logoUrl: null,
-  primaryColor: "#8b5cf6",
-  secondaryColor: "#06b6d4",
+  primaryColor: "#17477b",
+  secondaryColor: "#f88539",
   domain: "",
 };
 

@@ -25,7 +25,7 @@ export function CourseCard({
     <TiltCard>
       <Link
         href={href}
-        className="group block overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-xl hover:shadow-primary/10"
+        className="group block overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md"
       >
         <div
           className={cn(
@@ -47,7 +47,7 @@ export function CourseCard({
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.15),transparent_60%)]" />
             </>
           )}
-          <PlayCircle className="absolute bottom-3 right-3 h-8 w-8 text-white/70 opacity-0 transition-all duration-300 group-hover:scale-110 group-hover:opacity-100" />
+          <PlayCircle className="absolute bottom-3 right-3 h-8 w-8 text-white opacity-0 transition-all duration-300 group-hover:scale-110 group-hover:opacity-100" />
           {!course.is_published && (
             <Badge variant="warning" className="absolute left-3 top-3 backdrop-blur">
               Brouillon

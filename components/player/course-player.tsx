@@ -418,7 +418,8 @@ export function CoursePlayer({
               </Button>
             )}
             <span className="min-w-0 flex-1 truncate text-sm font-semibold">{course.title}</span>
-            {lesson && <Formateur key={course.id + "/" + lesson.id} course={course} lesson={lesson} />}
+            {lesson && <Formateur key={course.id + "/" + lesson.id} course={course} lesson={lesson}
+              contact={exos.role === "apprenant"} />}
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <div className="flex w-20 items-center gap-1 sm:w-40">
                 <Progress value={progress} className="h-1.5" />

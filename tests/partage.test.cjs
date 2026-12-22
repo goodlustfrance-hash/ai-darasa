@@ -99,6 +99,40 @@ test("Le courriel de confirmation reprend le lien du cours sans y transmettre le
   }
 });
 
+test("Le message de l'apprenant va au responsable du cours, sans historique IA ni destinataire imposé", async () => {
+  const cours = { orgId: "o", createdBy: "b", title: "Dessin", modules: [{ lessons: [{ id: "l", title: "Couleurs" }] }] };
+  const equipe = [{ id: "a", email: "a@example.invalid" }, { id: "b", email: "b@example.invalid" }];
+  const schema = { courses: {}, users: {}, organizations: {} };
+  const db = { select: () => ({ from: table => ({ where: () => table === schema.users ? equipe : {
+    limit: () => table === schema.courses ? [cours] : [{ email: "contact@example.invalid" }]
+  } }) }) };
+  let ok = true;
+  const envois = [];
+  const { POST } = charger("app/api/enrollments/formateur/route.ts", {
+    "@/lib/auth": { getCurrentUser: async () => ({ id: "1", role: "STUDENT", status: "ACTIVE", email: "eleve@example.invalid" }) },
+    "@/lib/db": { getDb: () => db, schema },
+    "@/lib/db/acces-cours": { accesAuCours: async () => ({ ok }), ligneVersCours: c => c },
+    "@/lib/email": { emailQuestionFormateur: async (...args) => envois.push(args) },
+    "@/lib/rate-limit": { rateLimit: () => true },
+    "drizzle-orm": { eq() {}, and() {} },
+  });
+  const demande = (lessonId = "l", message = "Avis ?") => POST(new Request("https://example.invalid", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ courseId: "c", lessonId, message, to: "intrus@example.invalid", historique: "privé" }),
+  }));
+  assert.equal((await demande("l", " ")).status, 400);
+  assert.equal((await demande("autre")).status, 404);
+  ok = false;
+  assert.equal((await demande()).status, 404);
+  assert.equal(envois.length, 0);
+  ok = true;
+  assert.equal((await demande()).status, 204);
+  assert.deepEqual(envois[0], ["b@example.invalid", "eleve@example.invalid", "Dessin", "Couleurs", "Avis ?"]);
+  cours.createdBy = "ancien";
+  assert.equal((await demande()).status, 204);
+  assert.equal(envois[1][0], "contact@example.invalid");
+});
+
 test("Un nouveau cours et son invitation avec suivi sont enregistrés ensemble", async () => {
   const schema = { courses: "cours", shareLinks: "liens" };
   const { creerFormationAvecLien } = charger("lib/db/liens-courts.ts", { "@/lib/db": { schema } });

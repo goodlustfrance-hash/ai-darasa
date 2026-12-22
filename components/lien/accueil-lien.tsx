@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { cheminConnexionPuisLien } from "@/lib/lien-court";
 import { clearLocalSession, setActiveOrg, setRole } from "@/lib/role";
 import "@/components/landing/darasa.css";
+import "@/components/landing/studio.css";
 
 // ============================================================
 // Ce que voit l'apprenant en ouvrant le lien que son formateur lui a envoyé.
@@ -76,8 +77,8 @@ export function AccueilLien({
     const html = document.documentElement;
     const { body } = document;
     const avant = { html: html.style.backgroundColor, body: body.style.backgroundColor };
-    html.style.backgroundColor = "#f5f7fb";
-    body.style.backgroundColor = "#f5f7fb";
+    html.style.backgroundColor = "#f8f6f0";
+    body.style.backgroundColor = "#f8f6f0";
     return () => {
       html.style.backgroundColor = avant.html;
       body.style.backgroundColor = avant.body;
@@ -125,7 +126,7 @@ export function AccueilLien({
   const connexion = cheminConnexionPuisLien(code);
 
   return (
-    <div className="drs-site drs-auth drs-quadrille flex min-h-screen flex-col">
+    <div className="drs-site drs-auth flex min-h-screen flex-col">
       <header className="drs-shell drs-entete-rang">
         <Link href="/" className="drs-marque" aria-label="AI Darasa, accueil">
           <Embleme className="drs-marque-embleme" />

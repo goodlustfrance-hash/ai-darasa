@@ -15,7 +15,8 @@ const pistes = [
   "Pose-moi une question pour vérifier ma compréhension.",
 ];
 
-export function Formateur({ course, lesson }: { course: Course; lesson: Lesson }) {
+export function Formateur({ course, lesson, contact }: { course: Course; lesson: Lesson; contact?: boolean }) {
+  const [humain, setHumain] = useState(false);
   const langue = langueDuCours(course);
   const courseId = course.id;
   const corriger = useRef((texte: string) => texte);
@@ -116,12 +117,17 @@ export function Formateur({ course, lesson }: { course: Course; lesson: Lesson }
         <div className="flex items-center gap-3 border-b p-4">
           <GraduationCap className="size-9 shrink-0 rounded-xl bg-primary/10 p-2 text-primary" />
           <div className="min-w-0 flex-1">
-            <h2 id="titre-formateur" className="font-semibold">Formateur virtuel · IA</h2>
+            <h2 id="titre-formateur" className="font-semibold">{humain ? "Votre formateur" : "Formateur virtuel · IA"}</h2>
             <p className="truncate text-xs text-muted-foreground">{lesson.title}</p>
           </div>
           <Button variant="ghost" size="icon" aria-label="Fermer" onClick={() => dialogue.current?.close()}><X /></Button>
         </div>
-        <div ref={fil} className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 [overflow-wrap:anywhere]">
+        {contact && <button type="button" className="border-b bg-muted px-4 py-3 text-left font-semibold text-primary hover:underline disabled:opacity-50"
+          disabled={!!attente || ecoute} onClick={() => { voix.stop(); setHumain(!humain); }}>
+          {humain ? "← Revenir au formateur virtuel" : "Écrire à mon formateur →"}
+        </button>}
+        {contact && <MessageFormateur visible={humain} courseId={courseId} lessonId={lesson.id} />}
+        <div hidden={humain} ref={fil} className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 [overflow-wrap:anywhere]">
           <p>Bonjour ! Travaillons ensemble sur « {lesson.title} ». Quelle partie souhaitez-vous approfondir ?</p>
           <div className="flex flex-col items-start gap-2">
             {pistes.map(p => <Button key={p} variant="outline" disabled={ecoute || !!attente || !!texte.trim()}
@@ -146,7 +152,7 @@ export function Formateur({ course, lesson }: { course: Course; lesson: Lesson }
               onClick={() => setIndex((index + 1) % passages.length)}><span>Extrait suivant</span> · {index + 1}/{passages.length}</Button>}
           </details>}
         </div>
-        <form className="space-y-2 border-t p-3" onSubmit={e => { e.preventDefault(); if (!ecoute) demander(texte); }}>
+        <form hidden={humain} className="space-y-2 border-t p-3" onSubmit={e => { e.preventDefault(); if (!ecoute) demander(texte); }}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="flex items-center gap-2 text-xs font-medium">
               <input type="checkbox" checked={oral} disabled={ecoute || !!attente}
@@ -189,4 +195,35 @@ export function Formateur({ course, lesson }: { course: Course; lesson: Lesson }
       </div>
     </dialog>
   </>;
+}
+
+function MessageFormateur({ visible, courseId, lessonId }: { visible: boolean; courseId: string; lessonId: string }) {
+  const [message, modifier] = useState("");
+  const [etat, changer] = useState<"repos" | "envoi" | "envoye" | "limite" | "erreur">("repos");
+  if (!visible) return null;
+  return <form className="space-y-4 overflow-y-auto p-5 leading-relaxed" onSubmit={async e => {
+    e.preventDefault();
+    if (!message.trim() || etat === "envoi") return;
+    changer("envoi");
+    try {
+      const res = await fetch("/api/enrollments/formateur", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ courseId, lessonId, message }),
+      });
+      if (res.status === 204) { modifier(""); changer("envoye"); }
+      else changer(res.status === 429 ? "limite" : "erreur");
+    } catch { changer("erreur"); }
+  }}>
+    <p>Votre formateur ou son équipe recevra votre message, les titres du cours et de la leçon et votre adresse e-mail pour vous répondre. Votre conversation avec l’IA reste privée.</p>
+    <label className="block font-semibold">Votre message
+      <textarea required maxLength={2000} rows={6} className="mt-2 block w-full rounded-lg border bg-background p-3 text-base font-normal"
+        disabled={etat === "envoi"} value={message} onChange={e => { modifier(e.target.value); changer("repos"); }} />
+    </label>
+    <Button disabled={!message.trim() || etat === "envoi"}><Send />{etat === "envoi" ? "Envoi…" : "Envoyer par e-mail"}</Button>
+    <p role="status">
+      {etat === "envoye" && "Message envoyé. Vous recevrez la réponse par e-mail."}
+      {etat === "limite" && "Limite de messages atteinte. Réessayez dans une heure."}
+      {etat === "erreur" && "Envoi impossible. Réessayez plus tard ou contactez votre organisme."}
+    </p>
+  </form>;
 }

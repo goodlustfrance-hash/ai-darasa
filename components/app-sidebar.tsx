@@ -34,7 +34,7 @@ export function AppSidebar() {
   const nav = NAV[section];
 
   return (
-    <aside className="glass-strong fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r md:flex">
+    <aside className="studio-sidebar glass-strong fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r md:flex">
       {/* ── En-tête (logo + section) — fixe ── */}
       <div className="shrink-0 px-4 pt-4 pb-2">
         <Link href="/" className="mb-4 flex items-center px-2">
@@ -42,7 +42,7 @@ export function AppSidebar() {
           <img
             src={branding.logoUrl ?? "/logo.png"}
             alt={branding.name}
-            className="h-[7.5rem] w-auto max-w-full object-contain"
+            className="h-[5.5rem] w-auto max-w-full object-contain"
           />
         </Link>
         <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -59,17 +59,18 @@ export function AppSidebar() {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                   active
-                    ? "text-primary"
+                    ? "text-primary-foreground"
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 )}
               >
                 {active && (
                   <motion.span
                     layoutId="sidebar-active"
-                    className="absolute inset-0 rounded-lg bg-primary/10 ring-1 ring-primary/20"
+                    className="absolute inset-0 rounded-lg bg-primary"
                     transition={{ type: "spring", stiffness: 400, damping: 30 }}
                   />
                 )}

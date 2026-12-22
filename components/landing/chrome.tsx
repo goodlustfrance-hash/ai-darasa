@@ -9,6 +9,7 @@ import { LanguageToggle } from "@/components/language-toggle";
 import { clearLocalSession, fetchSessionUser } from "@/lib/role";
 import { ADRESSE_SOCIETE, SOCIETE } from "@/lib/societe";
 import "@/components/landing/darasa.css";
+import "./studio.css";
 
 // ============================================================
 // En-tête, pied de page et coque des pages publiques.
@@ -24,7 +25,8 @@ import "@/components/landing/darasa.css";
 
 const LIENS = [
   { href: "/formations", label: "Formations" },
-  { href: "/#fonctions", label: "La plateforme" },
+  { href: "/#formateur", label: "Formateur virtuel" },
+  { href: "/#fonctions", label: "Création" },
   { href: "/#tarifs", label: "Tarifs" },
   { href: "/contact", label: "Contact" },
 ];
@@ -308,8 +310,8 @@ export function CoqueSite({
     const html = document.documentElement;
     const { body } = document;
     const avant = { html: html.style.backgroundColor, body: body.style.backgroundColor };
-    html.style.backgroundColor = "#f5f7fb";
-    body.style.backgroundColor = "#f5f7fb";
+    html.style.backgroundColor = "#f8f6f0";
+    body.style.backgroundColor = "#f8f6f0";
     return () => {
       html.style.backgroundColor = avant.html;
       body.style.backgroundColor = avant.body;

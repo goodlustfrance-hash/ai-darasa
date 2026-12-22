@@ -471,56 +471,6 @@
   transform-origin: 100% 50%;
 }
 
-/* ── Héros ──────────────────────────────────────────────────── */
-
-.drs-heros {
-  position: relative;
-  padding: clamp(2.5rem, 6vw, 5rem) 0 clamp(3.5rem, 8vw, 6.5rem);
-  overflow: hidden;
-}
-.drs-heros::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(circle at 1px 1px, rgba(11, 31, 75, 0.11) 1px, transparent 0);
-  background-size: 26px 26px;
-  mask-image: linear-gradient(to bottom, #000 0, #000 55%, transparent 100%);
-  pointer-events: none;
-}
-.drs-heros-grille {
-  position: relative;
-  display: grid;
-  gap: clamp(2.5rem, 5vw, 4rem);
-  align-items: center;
-}
-@media (min-width: 1020px) {
-  .drs-heros-grille {
-    grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
-  }
-}
-.drs-heros-texte > * + * {
-  margin-top: 1.5rem;
-}
-.drs-heros-preuves {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.4rem;
-  margin-bottom: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.95rem;
-  font-weight: 550;
-  color: var(--drs-encre-2);
-}
-.drs-heros-preuves li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-.drs-heros-preuves svg {
-  color: var(--drs-juste);
-}
-
 /* L'entrée du héros : UNE séquence, au chargement, et c'est tout. */
 @keyframes drs-monte {
   from {
@@ -2228,100 +2178,6 @@
   will-change: transform;
 }
 
-/* Les étincelles du logo. */
-.drs-etincelles {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-@keyframes drs-scintille {
-  0%,
-  100% {
-    transform: scale(0.5) rotate(0deg);
-    opacity: 0.3;
-  }
-  50% {
-    transform: scale(1) rotate(45deg);
-    opacity: 1;
-  }
-}
-.drs-etincelles svg {
-  position: absolute;
-  animation: drs-scintille 3.8s ease-in-out infinite;
-  animation-delay: var(--drs-delai, 0s);
-}
-
-/* Le bandeau qui défile : ce qu'on dépose, ce qu'on obtient. */
-.drs-defilant {
-  display: grid;
-  gap: 0.75rem;
-  padding: 1.1rem 0;
-  border-block: 2px solid var(--drs-encre);
-  background: var(--drs-blanc);
-  overflow: hidden;
-}
-@keyframes drs-defile {
-  to {
-    transform: translateX(-50%);
-  }
-}
-@keyframes drs-defile-inverse {
-  to {
-    transform: translateX(50%);
-  }
-}
-.drs-defilant-rang {
-  display: flex;
-  width: max-content;
-  animation: drs-defile 46s linear infinite;
-}
-.drs-defilant-rang[data-sens="retour"] {
-  animation-direction: reverse;
-}
-[dir="rtl"] .drs-defilant-rang {
-  animation-name: drs-defile-inverse;
-}
-.drs-defilant:hover .drs-defilant-rang {
-  animation-play-state: paused;
-}
-.drs-defilant-suite {
-  display: flex;
-  flex: none;
-  gap: 0.7rem;
-  padding-inline-end: 0.7rem;
-}
-.drs-defilant-mot,
-.drs-defilant-titre {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  flex: none;
-  padding: 0.5rem 1rem;
-  border: 2px solid var(--drs-encre);
-  border-radius: 999px;
-  font-family: var(--drs-titre);
-  font-size: 1rem;
-  font-weight: 650;
-  white-space: nowrap;
-}
-.drs-defilant-mot {
-  background: var(--drs-craie);
-}
-.drs-defilant-rang[data-sens="retour"] .drs-defilant-mot {
-  background: var(--drs-ciel);
-}
-.drs-defilant-rang[data-sens="retour"] .drs-defilant-mot svg {
-  color: var(--drs-juste);
-}
-.drs-defilant-titre {
-  background: var(--drs-encre);
-  color: #fff;
-}
-.drs-defilant-rang[data-sens="retour"] .drs-defilant-titre {
-  background: var(--drs-accent);
-  color: var(--drs-encre);
-}
-
 /* L'aperçu de marque flotte doucement. */
 @keyframes drs-flotte {
   0%,
@@ -2337,15 +2193,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .drs-defilant-rang {
-    animation: none !important;
-    flex-wrap: wrap;
-    width: auto;
-    justify-content: center;
-  }
-  .drs-defilant-suite[aria-hidden="true"] {
-    display: none;
-  }
   .drs-inclinable {
     transform: none;
   }

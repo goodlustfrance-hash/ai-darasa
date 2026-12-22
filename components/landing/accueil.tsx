@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { Film, LivreAnime } from "./studio";
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import {
   AudioLines,
@@ -35,7 +36,7 @@ import type { HomepageSettings } from "@/lib/homepage-settings";
 // feront ses apprenants — c'est la meilleure description du produit.
 //
 // Le mouvement accompagne la lecture : chaque section arrive quand on y
-// parvient, la démonstration se penche sous le curseur, le bandeau défile,
+// parvient, la démonstration se penche sous le curseur,
 // le « 0 % » se décompte. Tout cela se tait pour qui a demandé moins de
 // mouvement, et rien n'est masqué tant que la page n'est pas vivante.
 // ============================================================
@@ -149,74 +150,6 @@ export function Revele({
   );
 }
 
-/** Les étincelles du logo, autour de la démonstration. Décor pur. */
-const ETINCELLES = [
-  { x: "-7%", y: "6%", t: 26, c: "var(--drs-accent)", d: 0 },
-  { x: "96%", y: "-6%", t: 34, c: "var(--drs-azur-vif)", d: 0.8 },
-  { x: "104%", y: "58%", t: 20, c: "var(--drs-accent)", d: 1.6 },
-  { x: "-10%", y: "70%", t: 18, c: "var(--drs-azur-vif)", d: 2.2 },
-  { x: "42%", y: "-11%", t: 16, c: "var(--drs-accent)", d: 1.1 },
-  { x: "78%", y: "104%", t: 24, c: "var(--drs-azur-vif)", d: 0.4 },
-];
-
-function Etincelles() {
-  return (
-    <div className="drs-etincelles" aria-hidden>
-      {ETINCELLES.map((e, i) => (
-        <svg
-          key={i}
-          viewBox="0 0 24 24"
-          width={e.t}
-          height={e.t}
-          style={{ left: e.x, top: e.y, color: e.c, "--drs-delai": `${e.d}s` } as React.CSSProperties}
-        >
-          <path fill="currentColor" d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12Z" />
-        </svg>
-      ))}
-    </div>
-  );
-}
-
-// ── Le bandeau : ce qu'on dépose, ce qu'on obtient ───────────────────────
-
-const DEPOSES = ["PDF", "Word", "Page web", "Vidéo YouTube", "Notes libres", "Vos images"];
-const OBTENUS = ["Plan du cours", "Leçons rédigées", "Quiz corrigés", "Voix off", "Diaporama commenté", "Certificat PDF", "Export SCORM"];
-
-function Rang({ titre, elements, sens }: { titre: string; elements: string[]; sens: "aller" | "retour" }) {
-  // La suite est écrite deux fois, bout à bout : quand la première a défilé
-  // en entier, la seconde est exactement à sa place — la boucle ne se voit pas.
-  const suite = (copie: number) => (
-    <div className="drs-defilant-suite" aria-hidden={copie > 0}>
-      {[0, 1].map((tour) => (
-        <React.Fragment key={tour}>
-          <span className="drs-defilant-titre">{titre}</span>
-          {elements.map((e) => (
-            <span key={`${tour}-${e}`} className="drs-defilant-mot">
-              {sens === "aller" ? <FileText size={15} aria-hidden /> : <Check size={15} strokeWidth={3} aria-hidden />}
-              {e}
-            </span>
-          ))}
-        </React.Fragment>
-      ))}
-    </div>
-  );
-  return (
-    <div className="drs-defilant-rang" data-sens={sens}>
-      {suite(0)}
-      {suite(1)}
-    </div>
-  );
-}
-
-export function Bandeau() {
-  return (
-    <section className="drs-defilant" aria-label="Ce que vous déposez et ce que vous obtenez">
-      <Rang titre="Vous déposez" elements={DEPOSES} sens="aller" />
-      <Rang titre="Vous obtenez" elements={OBTENUS} sens="retour" />
-    </section>
-  );
-}
-
 // ── Les formations déjà publiées ─────────────────────────────────────────
 
 interface FormationPubliee {
@@ -270,7 +203,7 @@ export function FormationsALaUne() {
       <div className="drs-shell">
         <Revele>
           <div className="drs-section-tete drs-section-tete--deux">
-            <h2 className="drs-h2">Elles sont déjà en ligne.</h2>
+            <h2 className="drs-h2">À découvrir au catalogue.</h2>
             <div>
               <p className="drs-chapeau">
                 Des formations publiées sur AI Darasa par leurs organismes. Ouvrez-en une : c&apos;est ce
@@ -348,48 +281,6 @@ export function ProgressionVisite() {
 }
 
 // ── Héros ────────────────────────────────────────────────────────────────
-
-export function Heros() {
-  return (
-    <section className="drs-heros">
-      <div className="drs-shell drs-heros-grille">
-        <div className="drs-heros-texte drs-entree">
-          <h1 className="drs-h1">Vos documents deviennent des formations que l&apos;on termine.</h1>
-          <p className="drs-chapeau">
-            Déposez un PDF, un support de cours ou quelques notes. AI Darasa en tire le plan, rédige
-            les leçons, prépare les quiz et la voix off. Vous relisez, vous corrigez, vous publiez
-            sous votre marque.
-          </p>
-          <div className="drs-actions">
-            <Link href="/register" className="drs-btn">
-              Créer mon académie
-            </Link>
-            <Link href="/formations" className="drs-btn drs-btn--clair">
-              Voir les formations
-            </Link>
-          </div>
-          <ul className="drs-heros-preuves">
-            <li>
-              <Check size={17} strokeWidth={3} aria-hidden />
-              Sans carte bancaire
-            </li>
-            <li>
-              <Check size={17} strokeWidth={3} aria-hidden />
-              Aucune commission sur vos ventes
-            </li>
-          </ul>
-        </div>
-
-        <div className="drs-entree-demo">
-          <Inclinable>
-            <Etincelles />
-            <Demonstration />
-          </Inclinable>
-        </div>
-      </div>
-    </section>
-  );
-}
 
 /**
  * Penche légèrement son contenu vers le curseur.
@@ -673,14 +564,19 @@ export function Programme() {
       <div className="drs-shell">
         <Revele>
           <div className="drs-section-tete drs-section-tete--deux">
-            <h2 className="drs-h2">Le programme, de votre document au certificat.</h2>
+            <h2 className="drs-h2">De vos notes au premier cours.</h2>
             <p className="drs-chapeau">
-              Six étapes, dans l&apos;ordre où vous les vivrez. Ouvrez celles qui vous intéressent.
+              Importez un support. AI Darasa propose le plan, rédige les leçons et prépare les quiz. Vous gardez la main sur chaque détail.
             </p>
           </div>
         </Revele>
 
-        <div className="drs-programme">
+        <div className="studio-atelier">
+          <div className="studio-essai">
+            <LivreAnime />
+            <div className="studio-commandes"><Film atelier /></div>
+          </div>
+          <div className="drs-programme">
           {PROGRAMME.map((chapitre, i) => (
             <Revele key={chapitre.titre} delai={i * 70} effet="gauche">
             <details className="drs-chapitre" name="drs-programme" open={i === 0}>
@@ -707,7 +603,12 @@ export function Programme() {
             </details>
             </Revele>
           ))}
+          </div>
         </div>
+        <details className="studio-quiz">
+          <summary>Essayer le quiz</summary>
+          <Inclinable><Demonstration /></Inclinable>
+        </details>
       </div>
     </section>
   );
@@ -747,7 +648,7 @@ export function AVosCouleurs() {
     <section id="experience" className="drs-section">
       <div className="drs-shell drs-marque-jeu">
         <div>
-          <h2 className="drs-h2">Votre académie porte votre nom, pas le nôtre.</h2>
+          <h2 className="drs-h2">Une académie à votre image.</h2>
           <p className="drs-chapeau" style={{ marginTop: "1rem" }}>
             Logo, couleurs, certificat : vos apprenants ne voient que votre marque. Essayez avec la
             vôtre.
@@ -1021,7 +922,7 @@ export function Offres() {
       <div className="drs-shell">
         <div className="drs-section-tete drs-section-tete--deux">
           <div>
-            <h2 className="drs-h2">Une formule par taille d&apos;académie.</h2>
+            <h2 className="drs-h2">Choisissez votre formule.</h2>
             <p className="drs-chapeau" style={{ marginTop: "1rem" }}>
               Un abonnement pour votre académie. Aucune commission AI Darasa sur vos nouvelles ventes de
               formations.
@@ -1148,7 +1049,7 @@ export function Questions() {
     <section className="drs-section">
       <div className="drs-shell drs-faq">
         <div>
-          <h2 className="drs-h2">Les questions qu&apos;on nous pose.</h2>
+          <h2 className="drs-h2">Questions fréquentes</h2>
           <p style={{ marginTop: "1.2rem" }}>
             <Link href="/contact" className="drs-lien">
               Une question sur votre projet ?
@@ -1184,7 +1085,7 @@ export function FinDeVisite() {
               <Award size={15} aria-hidden />
               Certificat de visite
             </span>
-            <h2 className="drs-h2">Vous avez fait le tour. À vous de transmettre.</h2>
+            <h2 className="drs-h2">À vous de transmettre.</h2>
             <p className="drs-chapeau">
               Votre première formation peut être en ligne cet après-midi : déposez un document, relisez,
               publiez.
