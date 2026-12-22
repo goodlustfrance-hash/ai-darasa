@@ -107,6 +107,26 @@ export default function ExportPage() {
 
   // Adresse publique de la formation choisie, lisible quand elle en a une.
   const choisie = courses.find((c) => c.id === courseId);
+  // Une première formation peut être prête avant son certificat. Actualiser
+  // seulement le statut du domaine, sans télécharger de nouveau les cours.
+  React.useEffect(() => {
+    const org = choisie?.org_slug;
+    if (!org || choisie?.domaine_actif !== false || appUrl !== "https://aidarasa.com") return;
+    const controller = new AbortController();
+    const timer = window.setInterval(async () => {
+      if (document.hidden) return;
+      try {
+        const res = await fetch("/api/public/organizations", { cache: "no-store", signal: controller.signal });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.organizations?.some((o: { slug: string; domaine_actif: boolean }) =>
+          o.slug === org && o.domaine_actif === true)) {
+          setCourses(all => all.map(c => c.org_slug === org ? { ...c, domaine_actif: true } : c));
+        }
+      } catch { /* Conserver le lien principal si le serveur est indisponible. */ }
+    }, 30000);
+    return () => { window.clearInterval(timer); controller.abort(); };
+  }, [choisie?.org_slug, choisie?.domaine_actif, appUrl]);
   const lienPartage = choisie ? adresseApprenant(appUrl, choisie) : "";
   const embedUrl = `${appUrl}/embed/${courseId}`;
 

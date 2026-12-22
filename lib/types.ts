@@ -442,6 +442,7 @@ export interface Course {
   slug?: string | null;
   /** Slug de l'organisation proprietaire, pour composer le lien public. */
   org_slug?: string | null;
+  domaine_actif?: boolean;
   title: string;
   description: string;
   objectives: string[];

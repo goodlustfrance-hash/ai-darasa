@@ -45,6 +45,29 @@ function charger(fichier, bouchons = {}) {
 
 const lire = (f) => fs.readFileSync(path.join(RACINE, f), "utf8");
 
+test("Domaines : noms publics courts, distincts et sans collision DNS", () => {
+  const { nomDomaineValide, slugOrganisme } = charger("lib/slug.ts");
+  assert.equal(slugOrganisme("École d’Art", []), "ecole-dart");
+  assert.equal(slugOrganisme("École d’Art", ["ecole-dart"]), "ecole-dart-2");
+  assert.equal(slugOrganisme("WWW", ["www-org"]), "www-org-2");
+  for (const nom of ["www", "formation", "api", "autodiscover", "autoconfig", "x.y", "a".repeat(64), "../a", ""]) {
+    assert.ok(!nomDomaineValide(nom));
+    assert.ok(nomDomaineValide(slugOrganisme(nom, [])));
+  }
+});
+
+test("Domaines : un organisme peut être activé sans recompilation", () => {
+  const { adresseApprenant } = charger("lib/adresse-apprenant.ts");
+  const site = "https://aidarasa.com";
+  const cours = { id: "abc", org_slug: "ecole-dart", slug: "dessin", domaine_actif: false };
+  assert.equal(adresseApprenant(site, cours), site + "/ecole-dart/dessin");
+  cours.domaine_actif = true;
+  assert.equal(adresseApprenant(site, cours), "https://ecole-dart.aidarasa.com/dessin");
+  assert.equal(adresseApprenant(site, cours, "k7m2x9qtbn"), "https://ecole-dart.aidarasa.com/dessin/k7m2x9qtbn");
+  cours.org_slug = "formation";
+  assert.equal(adresseApprenant(site, cours), site + "/formation/dessin");
+});
+
 test("Export : les invitations conservent leur code et seuls les domaines activés sont utilisés", () => {
   const { adresseApprenant, correspondAuLien } = charger("lib/adresse-apprenant.ts");
   const base = "https://aidarasa.com";

@@ -1,3 +1,4 @@
+import { domainesActifs } from "@/lib/domaines-formateurs";
 import { NextRequest, NextResponse } from "next/server";
 import { desc, eq, inArray } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
@@ -27,14 +28,16 @@ export const dynamic = "force-dynamic";
  * slug de son organisme, et le recharger cours par cours multiplierait les
  * allers-retours en base pour une table de trois lignes.
  */
-async function slugsOrganisations(): Promise<Map<string, string>> {
+type Org = { slug: string; actif: boolean };
+async function slugsOrganisations(): Promise<Map<string, Org>> {
   const db = getDb();
   if (!db) return new Map();
   try {
     const lignes = await db
       .select({ id: schema.organizations.id, slug: schema.organizations.slug })
       .from(schema.organizations);
-    return new Map(lignes.map((o) => [o.id, o.slug]));
+    const domaines = domainesActifs();
+    return new Map(lignes.map(o => [o.id, { slug: o.slug, actif: domaines.has(o.slug) }]));
   } catch {
     return new Map();
   }
@@ -43,14 +46,15 @@ async function slugsOrganisations(): Promise<Map<string, string>> {
 /** Ligne de base → entité Course du front. */
 function toCourse(
   row: typeof schema.courses.$inferSelect,
-  slugsOrg?: Map<string, string>
+  slugsOrg?: Map<string, Org>
 ): Course {
   const content = (row.contentJson ?? {}) as Record<string, unknown>;
   return {
     id: row.id,
     org_id: row.orgId,
     slug: row.slug ?? null,
-    org_slug: slugsOrg?.get(row.orgId) ?? null,
+    org_slug: slugsOrg?.get(row.orgId)?.slug ?? null,
+    domaine_actif: slugsOrg?.get(row.orgId)?.actif ?? false,
     title: row.title,
     description: row.description,
     objectives: row.objectives ?? [],

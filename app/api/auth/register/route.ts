@@ -3,8 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { audit, hashPassword, validatePassword } from "@/lib/auth";
 import { motDePasseCompromis } from "@/lib/motdepasse-compromis";
-import { slugify } from "@/lib/utils";
-import { segmentDisponible } from "@/lib/slug";
+import { slugOrganisme } from "@/lib/slug";
 import {
   emailCompteEnAttente,
   emailDemandeAbonnement,
@@ -261,19 +260,8 @@ export async function POST(req: NextRequest) {
 
     // L'organisation demandée est créée en attente, liée au demandeur
     if (accountType === "PRO_ADMIN" && !isFirstAccount && requestedOrgName) {
-      let slug = slugify(requestedOrgName) || "organisation";
-      const clash = await db
-        .select({ id: schema.organizations.id })
-        .from(schema.organizations)
-        .where(eq(schema.organizations.slug, slug))
-        .limit(1);
-      if (clash[0]) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
-      // Le slug ouvre aussi l'adresse publique des formations
-      // (`/<organisation>/<formation>`). Un slug qui heurterait une page du
-      // site — « formations », « contact », « login » — rendrait l'organisation
-      // inatteignable sans la moindre erreur, Next servant toujours le segment
-      // fixe en priorité. On le décale d'un suffixe avant que cela n'arrive.
-      if (!segmentDisponible(slug)) slug = `${slug}-org`;
+      const existants = await db.select({ slug: schema.organizations.slug }).from(schema.organizations);
+      const slug = slugOrganisme(requestedOrgName, existants.map(o => o.slug));
 
       const orgId2 = crypto.randomUUID();
       await db.insert(schema.organizations).values({

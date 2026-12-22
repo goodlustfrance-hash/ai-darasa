@@ -108,8 +108,7 @@ export async function slugPourFormation(
   titre: string,
   exclure?: string
 ): Promise<string | null> {
-  const souhaite = versSlug(titre);
-  if (!souhaite) return null;
+  const souhaite = versSlug(titre) || "formation";
 
   const db = getDb();
   if (!db) return souhaite;

@@ -67,6 +67,23 @@ export function segmentDisponible(slug: string): boolean {
   return slug.length > 0 && !SEGMENTS_RESERVES.has(slug);
 }
 
+// Services DNS existants et noms d'infrastructure non attribuables.
+const SERVICES = new Set([
+  "www", "formation", "autodiscover", "autoconfig", "mail", "smtp", "imap",
+  "pop", "pop3", "webmail", "ftp", "admin", "ns1", "ns2", "support", "cdn",
+]);
+
+export function nomDomaineValide(slug: string): boolean {
+  return slug.length <= 63 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
+    && segmentDisponible(slug) && !SERVICES.has(slug);
+}
+
+// Garder assez de place pour les suffixes en cas d'homonymie.
+export function slugOrganisme(nom: string, existants: Iterable<string>): string {
+  const base = versSlug(nom, 48) || "organisation";
+  return slugUnique(nomDomaineValide(base) ? base : base + "-org", existants);
+}
+
 /**
  * Adresse lisible d'une formation, avec repli sur l'identifiant.
  *

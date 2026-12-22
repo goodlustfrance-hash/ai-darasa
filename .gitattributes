@@ -3,3 +3,4 @@
 # avec une erreur trompeuse du genre « \r : commande introuvable ».
 *.sh text eol=lf
 *.conf text eol=lf
+deploy/domaines-formateurs.py text eol=lf

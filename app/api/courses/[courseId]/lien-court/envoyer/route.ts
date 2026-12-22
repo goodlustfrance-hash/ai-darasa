@@ -1,3 +1,4 @@
+import { domainesActifs } from "@/lib/domaines-formateurs";
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { AuthError, audit, requireUser } from "@/lib/auth";
@@ -127,7 +128,10 @@ export async function POST(req: NextRequest, { params }: { params: { courseId: s
       organisme: organisme?.name ?? null,
       formateur: me.name || organisme?.name || "Votre formateur",
       repondreA: me.email || null,
-      formation: { id: cours.id, slug: cours.slug, org_slug: organisme?.slug },
+      formation: {
+        id: cours.id, slug: cours.slug, org_slug: organisme?.slug,
+        domaine_actif: !!organisme && domainesActifs().has(organisme.slug),
+      },
       code: lien.code,
       message,
       suivi,

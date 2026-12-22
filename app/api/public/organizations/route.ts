@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { asc, eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
+import { domainesActifs } from "@/lib/domaines-formateurs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,7 +33,10 @@ export async function GET() {
       .where(eq(schema.organizations.status, "ACTIVE"))
       .orderBy(asc(schema.organizations.slug));
 
-    return NextResponse.json({ organizations: rows });
+    const actifs = domainesActifs();
+    return NextResponse.json({
+      organizations: rows.map(o => ({ ...o, domaine_actif: actifs.has(o.slug) })),
+    });
   } catch (e) {
     console.error("public organizations GET error:", e);
     return NextResponse.json({ organizations: [] });

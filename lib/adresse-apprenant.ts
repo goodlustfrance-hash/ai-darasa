@@ -1,13 +1,15 @@
 import { cheminLienCourt } from "./lien-court";
-import { cheminFormation, segmentDisponible } from "./slug";
+import { cheminFormation, nomDomaineValide, segmentDisponible } from "./slug";
 
-export type Formation = { id: string; org_slug?: string | null; slug?: string | null };
+export type Formation = { id: string; org_slug?: string | null; slug?: string | null; domaine_actif?: boolean };
 const segment = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 // Seuls les domaines provisionnés en HTTPS sont annoncés aux apprenants.
-export function domaineFormateur(org: string, configuration = process.env.NEXT_PUBLIC_DOMAINES_FORMATEURS ?? "") {
-  if (!segment.test(org) || org.length > 63 || org === "www" || !segmentDisponible(org)) return null;
-  return configuration.split(",").some(s => s.trim() === org) ? `https://${org}.aidarasa.com` : null;
+export function domaineFormateur(org: string, actif?: boolean) {
+  if (!nomDomaineValide(org)) return null;
+  const pret = actif ?? (process.env.NEXT_PUBLIC_DOMAINES_FORMATEURS ?? "")
+    .split(",").some(s => s.trim() === org);
+  return pret ? `https://${org}.aidarasa.com` : null;
 }
 
 export function adresseApprenant(origine: string, cours: Formation, code?: string) {
@@ -16,7 +18,7 @@ export function adresseApprenant(origine: string, cours: Formation, code?: strin
   if (!org || !slug || !segment.test(org) || !segmentDisponible(org) || !segment.test(slug)) {
     return site + (code ? cheminLienCourt(code) : cheminFormation({ id: cours.id }));
   }
-  const domaine = site === "https://aidarasa.com" && domaineFormateur(org);
+  const domaine = site === "https://aidarasa.com" && domaineFormateur(org, cours.domaine_actif);
   const base = domaine || `${site}/${org}`;
   return `${base}/${slug}${code ? "/" + code : ""}`;
 }

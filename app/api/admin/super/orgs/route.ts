@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { desc, eq, sql } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, audit, requireSuperAdmin } from "@/lib/auth";
-import { slugify } from "@/lib/utils";
-import { segmentDisponible } from "@/lib/slug";
+import { slugOrganisme } from "@/lib/slug";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -223,19 +222,8 @@ export async function POST(req: NextRequest) {
 
     // Le code d'inscription doit rester unique : il identifie l'organisme
     // auprès des étudiants.
-    let slug = slugify(name) || "organisation";
-    const [collision] = await db
-      .select({ id: schema.organizations.id })
-      .from(schema.organizations)
-      .where(eq(schema.organizations.slug, slug))
-      .limit(1);
-    if (collision) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
-    // Le slug ouvre aussi l'adresse publique des formations
-    // (`/<organisation>/<formation>`). Un slug qui heurterait une page du
-    // site — « formations », « contact », « login » — rendrait l'organisation
-    // inatteignable sans la moindre erreur, Next servant toujours le segment
-    // fixe en priorité. On le décale d'un suffixe avant que cela n'arrive.
-    if (!segmentDisponible(slug)) slug = `${slug}-org`;
+    const existants = await db.select({ slug: schema.organizations.slug }).from(schema.organizations);
+    const slug = slugOrganisme(name, existants.map(o => o.slug));
 
     const orgId = crypto.randomUUID();
     await db.insert(schema.organizations).values({
