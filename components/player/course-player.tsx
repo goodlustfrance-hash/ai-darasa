@@ -396,7 +396,7 @@ export function CoursePlayer({
       <div className={cn("relative z-10 flex min-h-screen flex-col", hasCustomBg && "")}>
 
         {/* Barre supérieure */}
-        <header className="glass sticky top-0 z-40 border-b">
+        <header data-barre-lecteur className="glass sticky top-0 z-40 border-b">
           <div className="flex h-14 items-center gap-1 px-3 sm:gap-3 sm:px-4">
             {!embedded && (
               <Button variant="ghost" size="icon" asChild aria-label="Retour" className="shrink-0">
@@ -574,7 +574,7 @@ export function CoursePlayer({
                   <motion.article
                     ref={article}
                     key={lesson.id}
-                    initial={{ opacity: 0, y: 16 }}
+                    initial={{ opacity: 0 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -12 }}
                     transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}

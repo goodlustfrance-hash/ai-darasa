@@ -1,12 +1,20 @@
-export type Reprise = { lecon: string; bloc?: string; fraction?: number };
+export type Ancre = { caractere: number; marge: number; longueur: number };
+export type Reprise = { lecon: string; bloc?: string; fraction?: number; ancre?: Ancre };
 
 export function lireReprise(valeur: unknown): Reprise | null {
   if (!valeur || typeof valeur !== "object") return null;
-  const { lecon, bloc, fraction } = valeur as Partial<Reprise>;
+  const { lecon, bloc, fraction, ancre } = valeur as Partial<Reprise>;
   if (typeof lecon !== "string" || !lecon || lecon.length > 191) return null;
   if (typeof bloc !== "string" || !bloc || bloc.length > 191) return { lecon };
-  return { lecon, bloc, fraction: typeof fraction === "number" && Number.isFinite(fraction)
+  const position: Reprise = { lecon, bloc, fraction: typeof fraction === "number" && Number.isFinite(fraction)
     ? Math.max(0, Math.min(1, fraction)) : 0 };
+  if (ancre && Number.isSafeInteger(ancre.caractere) && Number.isSafeInteger(ancre.longueur)
+    && ancre.caractere >= 0 && ancre.caractere < ancre.longueur
+    && Number.isFinite(ancre.marge) && ancre.marge >= 0 && ancre.marge <= 200) {
+    const { caractere, longueur, marge } = ancre;
+    position.ancre = { caractere, longueur, marge };
+  }
+  return position;
 }
 
 export function choisirReprise(lecons: string[], faites: string[], position: unknown): Reprise | null {

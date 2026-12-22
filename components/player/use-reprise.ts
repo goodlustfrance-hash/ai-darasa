@@ -1,8 +1,12 @@
 import * as React from "react";
 import type { Reprise } from "@/lib/reprise";
+import { ancreVisible, retrouverAncre } from "./ancre-texte";
 
-// Un repère relatif au bloc reste utilisable quand la largeur de l'écran change.
+// Compatibilité avec les positions enregistrées avant les ancres de texte.
 const HAUT = 80;
+function hautVisible() {
+  return Math.max(0, document.querySelector("[data-barre-lecteur]")?.getBoundingClientRect().bottom ?? 0);
+}
 
 export function useReprise(courseId: string, lecon: string | null) {
   const article = React.useRef<HTMLElement>(null);
@@ -25,27 +29,56 @@ export function useReprise(courseId: string, lecon: string | null) {
     const initiale = positionInitiale.current;
     positionInitiale.current = null;
     window.scrollTo({ top: 0, behavior: "instant" });
+    let precedent = window.scrollY;
+    let suivi: ResizeObserver | undefined;
+    let actif = true;
+    function liberer() {
+      actif = false;
+      suivi?.disconnect();
+    }
     if (initiale?.lecon === lecon && initiale.bloc) {
       const bloc = blocs().find(b => b.dataset.blockId === initiale.bloc);
       if (bloc) {
-        const rect = bloc.getBoundingClientRect();
-        window.scrollBy({ top: rect.top + rect.height * (initiale.fraction ?? 0) - HAUT, behavior: "instant" });
+        const texte = bloc.querySelector("[data-texte-lecon]");
+        const ancre = initiale.ancre;
+        const cible = texte && ancre && retrouverAncre(texte, ancre);
+        const placer = () => {
+          if (!actif) return;
+          const ligne = cible?.getBoundingClientRect();
+          const rect = bloc.getBoundingClientRect();
+          const top = ligne?.height && ancre
+            ? ligne.top - hautVisible() - ancre.marge
+            : rect.top + rect.height * (initiale.fraction ?? 0) - HAUT;
+          window.scrollBy({ top, behavior: "instant" });
+          precedent = window.scrollY;
+        };
+        placer();
+        // Les polices, les images et le plan latéral peuvent modifier la mise en page.
+        if (cible && article.current) {
+          suivi = new ResizeObserver(placer);
+          suivi.observe(article.current);
+          document.fonts.ready.then(placer);
+        }
       }
     }
 
     let attente: number | undefined;
-    let precedent = window.scrollY;
     function enregistrer() {
       if (attente === undefined || !lecon) return;
       clearTimeout(attente);
       attente = undefined;
-      const bloc = blocs().find(b => b.getBoundingClientRect().bottom > HAUT);
+      const haut = hautVisible();
+      const bloc = blocs().find(b => b.getBoundingClientRect().bottom > haut);
       if (!bloc || window.scrollY === 0) return noter({ lecon });
       const rect = bloc.getBoundingClientRect();
-      noter({ lecon, bloc: bloc.dataset.blockId, fraction: Math.max(0, (HAUT - rect.top) / Math.max(1, rect.height)) });
+      const texte = bloc.querySelector("[data-texte-lecon]");
+      const ancre = texte ? ancreVisible(texte, haut) : undefined;
+      noter({ lecon, bloc: bloc.dataset.blockId, ancre,
+        fraction: Math.max(0, Math.min(1, (HAUT - rect.top) / Math.max(1, rect.height))) });
     }
     function defiler() {
       if (window.scrollY === precedent) return;
+      liberer();
       precedent = window.scrollY;
       clearTimeout(attente);
       attente = window.setTimeout(enregistrer, 700);
@@ -54,6 +87,7 @@ export function useReprise(courseId: string, lecon: string | null) {
     window.addEventListener("pagehide", enregistrer);
     document.addEventListener("visibilitychange", enregistrer);
     return () => {
+      liberer();
       clearTimeout(attente);
       window.removeEventListener("scroll", defiler);
       window.removeEventListener("pagehide", enregistrer);

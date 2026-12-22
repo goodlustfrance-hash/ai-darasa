@@ -701,6 +701,51 @@ test("Reprise : la dernière leçon consultée prime sur la première leçon à 
   assert.equal(lireReprise({ ...repere, fraction: 2 }).fraction, 1);
 });
 
+test("Reprise : conservation du caractère, rejet des ancres invalides", () => {
+  const { choisirReprise } = charger("lib/reprise.ts");
+  const bloc = { lecon: "a", bloc: "b", fraction: 0.42 };
+  const ancre = { caractere: 120, marge: 4.5, longueur: 300 };
+  const lire = a => choisirReprise(["a"], [], { ...bloc, ancre: a });
+  assert.deepEqual(lire({ ...ancre, texte: "ignoré" }), { ...bloc, ancre });
+  for (const erreur of [{ caractere: -1 }, { caractere: 300 }, { marge: Infinity }, { longueur: 2.5 }]) {
+    assert.deepEqual(lire({ ...ancre, ...erreur }), bloc);
+  }
+});
+
+test("Reprise : même caractère après changement de largeur et de balisage", (t) => {
+  const { ancreVisible, retrouverAncre } = charger("components/player/ancre-texte.ts");
+  const texte = "0123456789".repeat(50);
+  let largeur = 60;
+  const element = coupe => ({ textContent: texte, noeuds: [
+    { nodeValue: texte.slice(0, coupe), base: 0 }, { nodeValue: texte.slice(coupe), base: coupe }
+  ] });
+  t.after(() => { delete global.document; delete global.NodeFilter; delete global.window; });
+  global.window = { innerHeight: 800 };
+  global.NodeFilter = { SHOW_TEXT: 4 };
+  global.document = {
+    createTreeWalker(el) {
+      const iter = el.noeuds.values();
+      return { nextNode: () => iter.next().value };
+    },
+    createRange: () => ({
+      selectNodeContents(n) { this.setStart(n, 0); this.setEnd(n, n.nodeValue.length); },
+      setStart(n, i) { this.debut = n.base + i; },
+      setEnd(n, i) { this.fin = n.base + i; },
+      getBoundingClientRect() {
+        const y = i => Math.floor(i / largeur) * 24 - 46;
+        return { top: y(this.debut), bottom: y(this.fin - 1) + 18, height: 18 };
+      }
+    })
+  };
+  const a = ancreVisible(element(80), 0);
+  assert.deepEqual(a, { caractere: 120, longueur: 500, marge: 2 });
+  largeur = 26;
+  const cible = retrouverAncre(element(120), a);
+  assert.equal(cible.debut, 120);
+  assert.equal(cible.getBoundingClientRect().top - a.marge, 48);
+  assert.equal(retrouverAncre(element(80), { ...a, longueur: 501 }), undefined);
+});
+
 test("progression : les leçons connues du serveur s'ajoutent, sans rien retirer", () => {
   const memoire = new Map();
   global.window = {};

@@ -180,11 +180,12 @@ function BlockView({
           {block.html ? (
             <div
               style={style}
+              data-texte-lecon
               className="rich-content space-y-4 leading-relaxed text-foreground/90"
               data-no-translate dangerouslySetInnerHTML={{ __html: sanitizeHtml(block.html) }}
             />
           ) : (
-            <div style={style} className="space-y-4 leading-relaxed text-foreground/90">
+            <div data-texte-lecon style={style} className="space-y-4 leading-relaxed text-foreground/90">
               {enTexte(block.content).split("\n\n").map((para, i) => (
                 <p key={i}>{para}</p>
               ))}
