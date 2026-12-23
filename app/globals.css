@@ -616,3 +616,17 @@ html.navigation-ouverte { overflow: hidden; overscroll-behavior: none }
   background:#0a203c; color:#ffab64; box-shadow:0 5px 18px #03142945;
 }
 .retour-haut:is(:hover,:focus-visible) {color:#061527;background:#ff994e}
+.retour-haut.retour-haut-inline {
+  position:static;
+  margin-inline-start:auto;
+  margin-block:1rem env(safe-area-inset-bottom,0px);
+}
+@media (max-width:767px) {
+  html:has(.messagerie) {scroll-padding-top:4rem}
+  .messagerie form button {min-height:44px;min-width:44px}
+}
+/* Sur écran bas, garder les commandes accessibles même au fort zoom. */
+@media (max-width:767px) and (max-height:480px) {
+  html:not(.navigation-ouverte):has(.messagerie) header.campus-tiroir {position:absolute}
+  html:has(.messagerie) {scroll-padding-top:0}
+}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, CheckCheck, MessagesSquare, Search, Send } from "lucide-react";
 import { refreshMessages } from "./message-notifications";
+import { RetourHaut } from "./navigation-mobile";
 import { cn } from "@/lib/utils";
 import { Attachment, MessageFiles, tooLarge, unsupported } from "./message-files";
 import type { FileMeta } from "@/lib/message-files";
@@ -72,7 +73,7 @@ export function Messagerie({student}: {student:boolean}) {
     context("");
     select(id);
   }
-  return <section className="mx-auto max-w-6xl py-4">
+  return <section className="messagerie mx-auto max-w-6xl py-4">
     <header className="mb-4 flex items-center gap-3">
       <span className="rounded-2xl bg-orange-400 p-3 text-slate-950"><MessagesSquare /></span>
       <div><h1 className="text-2xl font-bold">Messagerie</h1>
@@ -112,6 +113,7 @@ export function Messagerie({student}: {student:boolean}) {
             <MessagesSquare className="mx-auto text-orange-500" size={38}/>Sélectionnez une formation pour échanger.
           </div>}
       </div>}
+    <RetourHaut inline/>
   </section>;
 }
 
@@ -223,7 +225,7 @@ function Conversation({thread,close,lesson,clear,drafts}:{
           onChange={e=>{edit(e.target.value);drafts.set(thread.id,e.target.value);}}
           className="min-w-0 flex-1 resize-none rounded-xl border bg-background p-3 text-base"/>
         <button aria-label="Envoyer le message" disabled={sending || recording || (!body.trim() && !file) || !page || offline}
-          className="rounded-xl bg-orange-400 p-3 text-slate-950 disabled:opacity-50"><Send size={21}/></button>
+          className="shrink-0 rounded-xl bg-orange-400 p-3 text-slate-950 disabled:opacity-50"><Send size={21}/></button>
       </div>
     </form>}
   </div>;

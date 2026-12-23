@@ -24,17 +24,19 @@ export function useMenuMobile(ouvert: boolean, changer: (v: boolean) => void, la
   }, [ouvert, changer, largeur]);
 }
 
-export function RetourHaut() {
+export function RetourHaut({ inline = false }: { inline?: boolean } = {}) {
   const [visible, afficher] = useState(false);
   const chemin = usePathname();
+  const messagerie = /^\/(student|admin-pro)\/messages\/?$/.test(chemin);
   useEffect(() => {
+    if (inline || messagerie) return;
     const suivre = () => afficher(window.scrollY > Math.min(420, innerHeight * .7));
     suivre();
     window.addEventListener("scroll", suivre, { passive: true });
     return () => window.removeEventListener("scroll", suivre);
-  }, [chemin]);
-  if (!visible) return null;
-  return <button type="button" className="retour-haut" aria-label="Retour en haut de page"
+  }, [chemin, inline, messagerie]);
+  if (!inline && (!visible || messagerie)) return null;
+  return <button type="button" className={inline ? "retour-haut retour-haut-inline" : "retour-haut"} aria-label="Retour en haut de page"
     onClick={() => {
       const cible = document.body;
       if (!cible.hasAttribute("tabindex")) cible.tabIndex = -1;
