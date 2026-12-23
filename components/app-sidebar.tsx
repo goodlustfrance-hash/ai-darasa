@@ -1,4 +1,5 @@
 "use client";
+import { MessageBadge } from "./message-notifications";
 
 import { Embleme } from "@/components/landing/logo-anime";
 
@@ -77,6 +78,7 @@ export function AppSidebar() {
                 )}
                 <item.icon className="relative z-10 h-4 w-4" />
                 <span className="relative z-10">{item.label}</span>
+                <MessageBadge href={item.href} />
               </Link>
             );
           })}

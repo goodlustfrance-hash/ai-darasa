@@ -226,6 +226,22 @@ export const enrollments = mysqlTable(
   })
 );
 
+// Création additive à la première utilisation, voir lib/db/messages.ts.
+export const courseMessages = mysqlTable("course_messages", {
+  id: int("id", { unsigned: true }).autoincrement().primaryKey(),
+  enrollmentId: fk("enrollment_id").notNull().references(() => enrollments.id, { onDelete: "cascade" }),
+  orgId: fk("org_id").notNull(),
+  senderName: text("sender_name").notNull(),
+  fromStudent: boolean("from_student").notNull(),
+  body: text("body").notNull(),
+  lesson: text("lesson"),
+  sentAt: timestamp("sent_at").notNull().defaultNow(),
+  seenAt: timestamp("seen_at"),
+}, t => ({
+  thread: index("thread_idx").on(t.enrollmentId, t.orgId, t.id),
+  unread: index("unread_idx").on(t.orgId, t.fromStudent, t.seenAt, t.enrollmentId),
+}));
+
 // Une position par inscription, indépendante des validations et du score.
 export const lessonBookmarks = mysqlTable("lesson_bookmarks", {
   enrollmentId: char("enrollment_id", { length: 36 }).primaryKey(),

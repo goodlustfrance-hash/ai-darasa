@@ -227,7 +227,10 @@ function MessageFormateur({ visible, courseId, lessonId }: { visible: boolean; c
       else changer(res.status === 429 ? "limite" : "erreur");
     } catch { changer("erreur"); }
   }}>
-    <p>Votre formateur ou son équipe recevra votre message, les titres du cours et de la leçon et votre adresse e-mail pour vous répondre. Votre conversation avec l’IA reste privée.</p>
+    <a className="block rounded-xl bg-primary px-4 py-3 text-center font-semibold text-primary-foreground"
+      href={`/student/messages?${new URLSearchParams({ courseId, lessonId })}`}>Ouvrir la messagerie du cours →</a>
+    <p>Échangez ici avec l’équipe pédagogique sans e-mail. Vos échanges avec l’IA restent privés.</p>
+    <p className="border-t pt-4">Vous préférez un e-mail ? Le formulaire ci-dessous transmet votre adresse, votre message et les titres du cours et de la leçon.</p>
     <label className="block font-semibold">Votre message
       <textarea required maxLength={2000} rows={6} className="mt-2 block w-full rounded-lg border bg-background p-3 text-base font-normal"
         disabled={etat === "envoi"} value={message} onChange={e => { modifier(e.target.value); changer("repos"); }} />

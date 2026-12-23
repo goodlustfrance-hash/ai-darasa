@@ -1,5 +1,6 @@
 import {
   Award,
+  MessagesSquare,
   BarChart3,
   BookMarked,
   BookOpen,
@@ -67,6 +68,7 @@ export const NAV: Record<NavSection, { title: string; items: NavItem[] }> = {
     title: "Admin PRO",
     items: [
       { href: "/admin-pro", label: "Tableau de bord", icon: LayoutDashboard },
+      { href: "/admin-pro/messages", label: "Messagerie", icon: MessagesSquare },
       { href: "/admin-pro/approvals", label: "Validations", icon: UserCheck },
       { href: "/admin-pro/builder", label: "Course Builder", icon: Wand2 },
       { href: "/admin-pro/students", label: "Mes étudiants", icon: Users },
@@ -84,6 +86,7 @@ export const NAV: Record<NavSection, { title: string; items: NavItem[] }> = {
     title: "Espace Étudiant",
     items: [
       { href: "/student", label: "Mes cours", icon: BookOpen },
+      { href: "/student/messages", label: "Messagerie", icon: MessagesSquare },
       { href: "/student/certificates", label: "Certificats", icon: Award },
       { href: "/settings", label: "Paramètres", icon: Settings },
     ],

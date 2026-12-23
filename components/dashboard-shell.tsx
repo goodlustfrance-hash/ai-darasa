@@ -1,4 +1,5 @@
 "use client";
+import { MessageBadge, MobileBell } from "./message-notifications";
 
 import { useMenuMobile } from "@/components/navigation-mobile";
 
@@ -53,6 +54,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             )}
           </Link>
           <div className="ml-2 flex shrink-0 items-center gap-1">
+            <MobileBell section={section} />
             <ThemeToggle />
             <Button
               variant="ghost"
@@ -102,6 +104,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                   >
                     <item.icon className="h-4 w-4 shrink-0" />
                     {item.label}
+                    <MessageBadge href={item.href} />
                   </Link>
                 );
               })}
