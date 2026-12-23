@@ -78,7 +78,13 @@ export async function POST(req:Request) {
       if (!current || accountHash(current)!==entry.accountHash) return false;
       const [used] = await tx.delete(resets).where(and(valid,eq(resets.userId,user.id)));
       if (used.affectedRows !== 1) return false;
-      await tx.update(users).set({passwordHash,failedLoginCount:0,lockedUntil:null}).where(eq(users.id,user.id));
+      // Le lien a été envoyé à l'adresse exacte liée au compte, revérifiée
+      // sous verrou. Seule sa consommation confirme la possession du mail.
+      await tx.update(users).set({
+        passwordHash, failedLoginCount:0, lockedUntil:null,
+        emailVerifiedAt:sql`COALESCE(${users.emailVerifiedAt}, CURRENT_TIMESTAMP)`,
+        emailVerificationToken:null, emailVerificationExpires:null,
+      }).where(eq(users.id,user.id));
       await tx.update(sessions).set({revokedAt:new Date()}).where(and(eq(sessions.userId,user.id),isNull(sessions.revokedAt)));
       return true;
     });

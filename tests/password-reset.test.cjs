@@ -14,10 +14,11 @@ function load(path,imports={}) {
 const schema=load("lib/db/schema.ts"),crypto=load("lib/crypto.ts");
 function fixture(role="STUDENT") {
   const db=new DatabaseSync(":memory:");
-  db.exec(`CREATE TABLE users(id,email,name,password_hash,role,status,failed_login_count,locked_until);
+  db.exec(`CREATE TABLE users(id,email,name,password_hash,role,status,failed_login_count,locked_until,
+      email_verified_at,email_verification_token,email_verification_expires);
     CREATE TABLE sessions(user_id,revoked_at);
     INSERT INTO sessions VALUES('a',NULL),('b',NULL),('a',NULL);`);
-  db.prepare("INSERT INTO users VALUES('a','a@example.org','Alice','old',?,'PENDING',4,'locked')").run(role);
+  db.prepare("INSERT INTO users VALUES('a','a@example.org','Alice','old',?,'PENDING',4,'locked',NULL,'token','expiry')").run(role);
   // Seules les syntaxes propres à MySQL sont adaptées à SQLite.
   const client={async query({sql},params){
     const stmt=db.prepare(sql.replaceAll("DATE_ADD(NOW(), INTERVAL 30 MINUTE)","datetime('now','+30 minutes')")
@@ -61,12 +62,24 @@ for(const role of ["STUDENT","PRO_ADMIN","SUPER_ADMIN"])test(role+" : lien uniqu
   assert.equal((await post({action:"check",token}))[0],200);
   assert.equal((await reset(token,"short"))[0],400);
   assert.equal((await reset(token,"Compromis123"))[0],400);
+  assert.equal(db.prepare("select email_verified_at from users").get().email_verified_at,null);
   assert.equal((await reset(token))[0],200);
+  const account=db.prepare("select * from users").get();
+  assert.ok(account.email_verified_at);
+  assert.equal(account.email_verification_token,null);
+  assert.equal(account.email_verification_expires,null);
   assert.equal((await reset(token))[0],400);
   assert.deepEqual(changed,["a@example.org"]);
   assert.equal(db.prepare("select user_id from sessions where revoked_at is null").all().map(x=>x.user_id).join(),"b");
   assert.deepEqual({...db.prepare("select role,status,password_hash,locked_until,failed_login_count from users").get()},
     {role,status:"PENDING",password_hash:"newHash",locked_until:null,failed_login_count:0});
+});
+test("une adresse déjà confirmée conserve sa date initiale",async()=>{
+  const {db,mail,request,reset}=fixture();
+  db.exec("update users set email_verified_at='2025-05-01'");
+  await request();
+  assert.equal((await reset(mail[0]))[0],200);
+  assert.equal(db.prepare("select email_verified_at from users").get().email_verified_at,"2025-05-01");
 });
 test("renvoi, expiration et quota",async()=>{
   const {db,mail,reset,request,block}=fixture();

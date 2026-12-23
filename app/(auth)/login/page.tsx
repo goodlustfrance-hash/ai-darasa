@@ -31,6 +31,9 @@ export default function LoginPage() {
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
+  const [unverified, setUnverified] = React.useState("");
+  const [resending, setResending] = React.useState(false);
+  const [notice, setNotice] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [dbReady, setDbReady] = React.useState<boolean | null>(null);
 
@@ -41,8 +44,31 @@ export default function LoginPage() {
       .catch(() => setDbReady(false));
   }, []);
 
+  async function resendVerification() {
+    if (!unverified || resending) return;
+    setResending(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/auth/verify-email", {
+        method:"PUT", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({email:unverified}),
+      });
+      const result = await response.json();
+      if (response.ok) {
+        setUnverified("");
+        setError(null);
+      }
+      setNotice(result.message || result.error || "Connexion interrompue. Réessayez.");
+    } catch {
+      setNotice("Connexion interrompue. Réessayez.");
+    } finally { setResending(false); }
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (resending || loading) return;
+    setUnverified("");
+    setNotice("");
     setError(null);
     setPending(false);
     setLoading(true);
@@ -54,6 +80,7 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (!res.ok) {
+        if (data.unverified) setUnverified(email);
         setPending(Boolean(data.pending));
         throw new Error(data.error ?? "Connexion impossible.");
       }
@@ -94,7 +121,13 @@ export default function LoginPage() {
               type="email"
               placeholder="vous@entreprise.fr"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              disabled={resending || loading}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setUnverified("");
+                setNotice("");
+                setError(null);
+              }}
               required
             />
           </div>
@@ -129,7 +162,12 @@ export default function LoginPage() {
             </div>
           )}
 
-          <Button type="submit" variant="gradient" className="w-full" disabled={loading}>
+          {unverified && <Button type="button" variant="outline" className="w-full"
+            onClick={resendVerification} disabled={resending}>
+            {resending ? "Envoi en cours…" : "Demander un nouveau lien"}
+          </Button>}
+          {notice && <p role="status" className="text-sm">{notice}</p>}
+          <Button type="submit" variant="gradient" className="w-full" disabled={loading || resending}>
             <LogIn className="h-4 w-4" />
             {loading ? "Connexion…" : "Se connecter"}
           </Button>
