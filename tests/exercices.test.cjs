@@ -363,6 +363,12 @@ test("Formateur vocal — dictée finale unique, annulation et refus du micro", 
   micro.onerror({ error: "not-allowed" });
   assert.equal(incident, "permission");
   lancer();
+  for (const [error, attendu] of Object.entries({network:"reseau", "audio-capture":"appareil", "no-speech":"silence", "service-not-allowed":"permission"})) {
+    micro.onerror({ error });
+    assert.equal(incident, attendu);
+    assert.equal(etat, "repos");
+    lancer();
+  }
   micro.publier("a".repeat(801), true);
   assert.equal(incident, "longueur");
   assert.equal(questions.length, 1);

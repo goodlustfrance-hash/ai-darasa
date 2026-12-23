@@ -20,7 +20,7 @@ export function moteurDictee() {
 }
 
 export type EtatVoix = "repos" | "micro" | "chargement" | "lecture";
-export type ErreurVoix = "permission" | "micro" | "lecture" | "longueur";
+export type ErreurVoix = "permission" | "reseau" | "silence" | "appareil" | "micro" | "lecture" | "longueur";
 
 export function creerVoixFormateur(
   langue: VoiceLang,
@@ -71,7 +71,15 @@ export function creerVoixFormateur(
         clearTimeout(limite);
         micro.abort();
       });
-      micro.onerror = e => echec(["not-allowed", "service-not-allowed"].includes(e.error) ? "permission" : "micro");
+      micro.onerror = ({ error }) => {
+        switch (error) {
+          case "not-allowed": case "service-not-allowed": return echec("permission");
+          case "network": return echec("reseau");
+          case "no-speech": return echec("silence");
+          case "audio-capture": return echec("appareil");
+          default: return echec("micro");
+        }
+      };
       micro.onend = () => echec("micro");
       micro.onresult = e => {
         if (signal.aborted) return;
@@ -85,8 +93,8 @@ export function creerVoixFormateur(
         envoyer(texte);
       };
       micro.start();
-    } catch {
-      echec("micro");
+    } catch (cause) {
+      echec(cause instanceof DOMException && ["NotAllowedError", "SecurityError"].includes(cause.name) ? "permission" : "micro");
     }
   }
 

@@ -614,12 +614,12 @@ export function PeopleTable({
                                   className="flex flex-wrap items-center gap-3 rounded-lg border bg-background/60 p-3"
                                 >
                                   <span className="min-w-0 flex-1">
-                                    <Link
+                                    <a
                                       href={`/preview/${e.course_id}`}
                                       className="block truncate text-sm font-medium hover:text-primary"
                                     >
                                       {course?.title ?? "Cours supprimé"}
-                                    </Link>
+                                    </a>
                                     <span className="text-xs text-muted-foreground">
                                       {e.last_active
                                         ? `Dernière activité : ${formatDate(e.last_active)}`

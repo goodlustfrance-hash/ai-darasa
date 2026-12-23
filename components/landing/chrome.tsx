@@ -1,5 +1,7 @@
 "use client";
 
+import { useMenuMobile } from "@/components/navigation-mobile";
+
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -101,6 +103,7 @@ async function seDeconnecter() {
 export function EnTeteSite(_: { accent?: string; premium?: boolean } = {}) {
   const [defile, setDefile] = React.useState(false);
   const [ouvert, setOuvert] = React.useState(false);
+  useMenuMobile(ouvert, setOuvert, 980);
   const session = useSession();
   const chemin = usePathname();
 
@@ -116,14 +119,13 @@ export function EnTeteSite(_: { accent?: string; premium?: boolean } = {}) {
   // dans une page qu'on ne voit plus.
   React.useEffect(() => {
     if (!ouvert) return;
-    const origine = document.activeElement as HTMLElement | null;
+    const origine = document.querySelector<HTMLElement>(".drs-menu-bouton");
     const menu = document.getElementById("drs-menu");
     const atteignables = () =>
       Array.from(menu?.querySelectorAll<HTMLElement>("a[href], button") ?? []);
-    atteignables()[0]?.focus();
+    atteignables()[0]?.focus({ preventScroll: true });
 
     const surTouche = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOuvert(false);
       if (e.key !== "Tab") return;
       const elements = atteignables();
       const premier = elements[0];
@@ -136,13 +138,10 @@ export function EnTeteSite(_: { accent?: string; premium?: boolean } = {}) {
         premier?.focus();
       }
     };
-    const avant = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     document.addEventListener("keydown", surTouche);
     return () => {
-      document.body.style.overflow = avant;
       document.removeEventListener("keydown", surTouche);
-      origine?.focus();
+      origine?.focus({ preventScroll: true });
     };
   }, [ouvert]);
 

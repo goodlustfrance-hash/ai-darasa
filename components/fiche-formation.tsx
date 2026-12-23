@@ -346,9 +346,9 @@ export default function FicheFormation({ courseId: fourni }: { courseId?: string
     if (demande === "approved") {
       return (
         <Button asChild className={classes} style={{ backgroundColor: couleurSecondaire, color: encreSecondaire }}>
-          <Link href={`/student/player/${courseId}`}>
+          <a href={`/student/player/${courseId}`}>
             Ouvrir la formation <ChevronRight className="h-4 w-4" />
-          </Link>
+          </a>
         </Button>
       );
     }

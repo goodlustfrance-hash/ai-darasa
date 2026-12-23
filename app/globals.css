@@ -606,3 +606,13 @@ html.i18n-attente body {
 .objet-formation :is(img,canvas) {position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;transition:opacity .22s}
 .objet-formation canvas,.objet-formation canvas[data-pret]+img {opacity:0}
 .objet-formation canvas[data-pret] {opacity:1}
+
+html.navigation-ouverte { overflow: hidden; overscroll-behavior: none }
+.navigation-ouverte .retour-haut, body:has(dialog[open], [role=dialog][aria-modal=true]) .retour-haut { display:none }
+.retour-haut {
+  position:fixed; z-index:35; inset-inline-end:clamp(12px,2vw,32px);
+  bottom:calc(16px + env(safe-area-inset-bottom)); display:grid; place-items:center;
+  width:46px; height:46px; border:2px solid #fff; border-radius:50%;
+  background:#0a203c; color:#ffab64; box-shadow:0 5px 18px #03142945;
+}
+.retour-haut:is(:hover,:focus-visible) {color:#061527;background:#ff994e}

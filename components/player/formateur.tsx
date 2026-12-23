@@ -57,6 +57,7 @@ export function Formateur({ course, lesson, contact }: { course: Course; lesson:
   async function demander(message: string, parler = oral) {
     const question = message.trim();
     if (!question || requete.current) return;
+    if (question.length > 800) { setIncident("longueur"); return; }
     voix.stop();
     setIncident(null);
     const controller = new AbortController();
@@ -164,8 +165,11 @@ export function Formateur({ course, lesson, contact }: { course: Course; lesson:
               <Square /> {ecoute ? "Annuler" : "Arrêter"}
             </Button>}
           </div>
-          <div role="status" className="text-xs text-muted-foreground">
-            {incident === "permission" ? "Autorisez le micro dans votre navigateur pour parler."
+          <div role="status" className={incident ? "text-sm font-semibold text-destructive" : "text-xs text-muted-foreground"}>
+            {incident === "permission" ? "Micro bloqué. Autorisez le micro dans les réglages de ce site, puis réessayez."
+              : incident === "reseau" ? "Dictée hors ligne. Vérifiez votre connexion ou utilisez le micro du clavier."
+              : incident === "silence" ? "Aucune voix détectée. Appuyez sur le micro et parlez."
+              : incident === "appareil" ? "Micro indisponible. Fermez les autres applications qui utilisent le micro."
               : incident === "micro" ? "Je n’ai pas pu vous entendre. Réessayez ou écrivez votre question."
               : incident === "longueur" ? "Question trop longue. Reformulez en moins de 800 caractères."
               : incident === "lecture" ? "Lecture impossible. Utilisez le bouton Écouter la réponse."
@@ -173,22 +177,22 @@ export function Formateur({ course, lesson, contact }: { course: Course; lesson:
               : etat === "chargement" ? "Préparation de la voix…"
               : etat === "lecture" ? "Le formateur parle…"
               : microDisponible ? "Le micro envoie votre question après une pause et active la voix."
-              : "Dictée indisponible dans ce navigateur. Vous pouvez écrire votre question."}
+              : "Pour dicter, touchez la zone de texte puis le micro de votre clavier."}
           </div>
           <div className="flex items-center gap-2">
-            {microDisponible && <Button type="button" size="icon" variant={ecoute ? "destructive" : "secondary"}
+            {microDisponible && <Button type="button" size="icon" className="h-11 w-11 shrink-0" variant={ecoute ? "destructive" : "default"}
               aria-label={ecoute ? "Annuler la dictée" : "Parler au formateur"} aria-pressed={ecoute}
-              disabled={!!attente || !!texte.trim()} onClick={() => {
+              disabled={!!attente} onClick={() => {
                 if (ecoute) return voix.stop();
                 setTranscription("");
                 voix.dicter(setTranscription, question => {
                   setOral(true);
-                  void demander(question, true);
+                  void demander([texte.trim(), question].filter(Boolean).join(" "), true);
                 }, corriger.current);
               }}><Mic /></Button>}
             <input className="h-11 min-w-0 flex-1 rounded-lg border bg-background px-3 text-base"
               aria-label="Votre question ou réponse" placeholder="Votre question ou réponse…"
-              maxLength={800} value={ecoute ? transcription : texte} readOnly={ecoute || !!attente} onChange={e => setTexte(e.target.value)} />
+              maxLength={800} value={ecoute ? [texte.trim(), transcription].filter(Boolean).join(" ") : texte} readOnly={ecoute || !!attente} onChange={e => setTexte(e.target.value)} />
             <Button size="icon" aria-label="Envoyer" disabled={ecoute || !!attente || !texte.trim()}><Send /></Button>
           </div>
           <p className="text-xs text-muted-foreground">L’IA peut se tromper. Évitez les données personnelles. La discussion s’efface au changement de leçon.</p>

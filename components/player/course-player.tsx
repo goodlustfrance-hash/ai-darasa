@@ -1,5 +1,7 @@
 "use client";
 
+import { useMenuMobile } from "@/components/navigation-mobile";
+
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -78,12 +80,14 @@ export function CoursePlayer({
   const [charge, setCharge] = React.useState(false);
   const { article, positionInitiale, noter } = useReprise(course.id, lessonId);
   function ouvrirLecon(id: string) {
+    setShowOutline(false);
     window.scrollTo({ top: 0, behavior: "instant" });
     setLessonId(id);
     noter({ lecon: id });
   }
   const [focusMode, setFocusMode] = React.useState(false);
   const [showOutline, setShowOutline] = React.useState(false);
+  useMenuMobile(showOutline && !focusMode, setShowOutline, 1024);
   const [completedIds, setCompletedIds] = React.useState<string[]>([]);
   /**
    * Résultats de quiz de la session, cumulés sur toute la formation.
@@ -411,7 +415,7 @@ export function CoursePlayer({
                 variant="ghost"
                 size="icon"
                 onClick={() => setShowOutline((v) => !v)}
-                aria-label="Plan du cours"
+                aria-expanded={showOutline} aria-label="Plan du cours"
                 className="shrink-0 lg:hidden"
               >
                 {showOutline ? <X className="h-4 w-4" /> : <List className="h-4 w-4" />}
@@ -454,7 +458,7 @@ export function CoursePlayer({
                 animate={{ x: 0 }}
                 exit={{ x: "-100%" }}
                 transition={{ type: "spring", stiffness: 350, damping: 35 }}
-                className="scrollbar-thin fixed left-0 top-14 z-40 h-[calc(100dvh-3.5rem)] w-72 overflow-y-auto border-r bg-background/95 p-4 backdrop-blur-md lg:hidden"
+                className="scrollbar-thin fixed left-0 top-14 z-40 h-[calc(100dvh-3.5rem)] w-72 overflow-y-auto overscroll-contain border-r bg-background/95 p-4 backdrop-blur-md lg:hidden"
               >
                 <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Plan du cours

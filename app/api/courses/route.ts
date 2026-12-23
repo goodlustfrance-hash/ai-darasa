@@ -113,6 +113,7 @@ export async function GET() {
       .select({
         courseId: schema.enrollments.courseId,
         status: schema.enrollments.status,
+        lastActive: schema.enrollments.lastActiveAt,
         completedIds: schema.enrollments.completedLessonIds,
         paymentConfirmedAt: schema.enrollments.paymentConfirmedAt,
       })
@@ -141,6 +142,8 @@ export async function GET() {
       .filter((r) => !accessibles.includes(r))
       .map((r) => r.id);
 
+    const activite = new Map(grants.map(g => [g.courseId, g.lastActive?.getTime() ?? 0]));
+    accessibles.sort((a,b) => (activite.get(b.id) ?? 0) - (activite.get(a.id) ?? 0));
     const courses = accessibles.map((r) => toCourse(r, slugsOrg));
     const completed = new Map(grants.map(g => [g.courseId, g.completedIds]));
     // Même dénominateur que le lecteur, même après modification du programme.

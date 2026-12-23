@@ -1,3 +1,4 @@
+import { RetourHaut } from "@/components/navigation-mobile";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Caveat, Instrument_Sans, Inter } from "next/font/google";
 import { ThemeProvider } from "next-themes";
@@ -176,7 +177,7 @@ export default function RootLayout({
             {/* Traduit l'interface affichée dès qu'une autre langue est
                 choisie. Inerte en français : aucun coût, aucun effet. */}
             <AutoTranslate />
-            <BrandingProvider>{children}</BrandingProvider>
+            <BrandingProvider>{children}<RetourHaut /></BrandingProvider>
           </LangProvider>
         </ThemeProvider>
       </body>

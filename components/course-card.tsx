@@ -21,9 +21,11 @@ export function CourseCard({
   progress?: number;
   footer?: React.ReactNode;
 }) {
+  // Charger le document du lecteur avec sa propre politique de microphone.
+  const Destination = href.startsWith("/student/player/") ? "a" : Link;
   return (
     <TiltCard>
-      <Link
+      <Destination
         href={href}
         className="group block overflow-hidden rounded-3xl border bg-card transition-shadow hover:shadow-lg"
       >
@@ -61,7 +63,7 @@ export function CourseCard({
           <p className="line-clamp-2 text-sm text-muted-foreground">
             {course.description}
           </p>
-          <div className="flex items-center gap-4 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <Layers className="h-3.5 w-3.5" /> {course.modules.length} modules
             </span>
@@ -85,9 +87,9 @@ export function CourseCard({
               <Progress value={progress} />
             </div>
           )}
-          {footer}
         </div>
-      </Link>
+      </Destination>
+      {footer && <div className="px-2 pt-2">{footer}</div>}
     </TiltCard>
   );
 }

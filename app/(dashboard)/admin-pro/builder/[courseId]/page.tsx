@@ -483,10 +483,10 @@ export default function CourseEditorPage() {
               <span className="hidden sm:inline ml-1">SCORM</span>
             </Button>
             <Button variant="outline" size="sm" asChild>
-              <Link href={`/preview/${course.id}?from=${adminBase}`}>
+              <a href={`/preview/${course.id}?from=${adminBase}`}>
                 <Eye className="h-4 w-4" />
                 <span className="hidden sm:inline ml-1">Aperçu</span>
-              </Link>
+              </a>
             </Button>
           </div>
         </div>

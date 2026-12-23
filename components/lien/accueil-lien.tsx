@@ -165,11 +165,11 @@ export function AccueilLien({
                     </Button>
                   )}
                   <Button variant="outline" size="sm" className="bg-white" asChild>
-                    <Link
+                    <a
                       href={`/preview/${encodeURIComponent(coursId)}?from=${encodeURIComponent("/admin-pro/export")}`}
                     >
                       <PlayCircle className="h-4 w-4" /> Relire la formation
-                    </Link>
+                    </a>
                   </Button>
                   {publiee && (
                     <Button variant="outline" size="sm" className="bg-white" asChild>

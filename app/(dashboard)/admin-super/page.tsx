@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { Pilotage, publication, publications, useRecherche } from "@/components/pilotage";
 import { Academie } from "@/components/landing/academie";
 
 import * as React from "react";
@@ -121,6 +122,8 @@ export default function SuperAdminPage() {
       .catch(() => {});
   }, []);
 
+  const recherche = useRecherche();
+  const visibles = recherche.selection(courses, publication, c => orgs.find(o => o.id === c.org_id)?.name ?? "");
   const totalLessons = courses.reduce((acc, c) => acc + countLessons(c), 0);
   const published = courses.filter((c) => c.is_published).length;
 
@@ -165,6 +168,8 @@ export default function SuperAdminPage() {
         ))}
       </StaggerContainer>
 
+      <Pilotage personnes={people} />
+
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="glass border-0">
           <CardHeader>
@@ -204,15 +209,16 @@ export default function SuperAdminPage() {
           </CardContent>
         </Card>
 
-        <Card className="glass border-0" id="courses">
+        <Card className="glass border-0" id="courses" style={{scrollMarginTop: 90}}>
           <CardHeader>
             <CardTitle>Tous les cours de la plateforme</CardTitle>
             <CardDescription>
-              Accès Super Admin : édition et prévisualisation de n&apos;importe quel cours
+              Recherchez par titre ou par organisme.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {courses.map((course) => {
+            {courses.length > 0 && recherche.barre(publications, visibles.length)}
+            {visibles.map((course) => {
               const org = orgs.find((o) => o.id === course.org_id);
               return (
                 <div key={course.id} className="space-y-2 rounded-lg border p-3">
@@ -235,9 +241,9 @@ export default function SuperAdminPage() {
                       </Button>
                       <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" asChild>
                         {/* Aperçu formateur : ne bascule pas sur l'espace étudiant */}
-                        <Link href={`/preview/${course.id}?from=/admin-super`}>
+                        <a href={`/preview/${course.id}?from=/admin-super`}>
                           <Eye className="h-3 w-3" /> Voir
-                        </Link>
+                        </a>
                       </Button>
                     </div>
                   </div>

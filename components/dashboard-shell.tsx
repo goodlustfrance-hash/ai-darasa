@@ -1,5 +1,7 @@
 "use client";
 
+import { useMenuMobile } from "@/components/navigation-mobile";
+
 import { Embleme } from "@/components/landing/logo-anime";
 
 import * as React from "react";
@@ -20,6 +22,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const role = useRole();
   const [menuOpen, setMenuOpen] = React.useState(false);
 
+  useMenuMobile(menuOpen, setMenuOpen, 768);
   // Fermer le menu lors des changements de route
   React.useEffect(() => { setMenuOpen(false); }, [pathname]);
 
@@ -55,6 +58,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               variant="ghost"
               size="icon"
               onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={menuOpen}
               aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"}
             >
               {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -80,7 +84,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <p className="mb-2 shrink-0 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               {nav.title}
             </p>
-            <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1">
+            <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-1">
               {nav.items.map((item) => {
                 const active = estActif(item.href, pathname, section);
                 return (

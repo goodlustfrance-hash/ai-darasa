@@ -1,5 +1,6 @@
 "use client";
 
+import { Pilotage, publication, publications, useRecherche } from "@/components/pilotage";
 import { Academie } from "@/components/landing/academie";
 
 import * as React from "react";
@@ -25,6 +26,9 @@ export default function AdminProPage() {
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
 
+  const recherche = useRecherche();
+  const visibles = recherche.selection(courses, publication);
+
   async function deleteCourse(courseId: string) {
     if (!confirm("Supprimer cette formation ? Cette action est irréversible.")) return;
     setDeletingId(courseId);
@@ -43,10 +47,12 @@ export default function AdminProPage() {
     // `www.` retiré : le site répond sur les deux noms, un seul fait foi.
     const origine = origineCanonique();
     const url = adresseApprenant(origine, course);
+    const manuel = () => window.prompt("Copier le lien", url);
+    if (!navigator.clipboard) return manuel();
     navigator.clipboard.writeText(url).then(() => {
       setCopiedId(course.id);
       setTimeout(() => setCopiedId(null), 2000);
-    });
+    }).catch(manuel);
   }
 
   const reload = React.useCallback(() => {
@@ -115,11 +121,14 @@ export default function AdminProPage() {
         ))}
       </StaggerContainer>
 
+      <Pilotage />
+
       <div>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-semibold tracking-tight">Vos cours</h2>
         </div>
 
+        {courses.length > 0 && recherche.barre(publications, visibles.length)}
         {error && (
           <Card className="border-destructive/40 bg-destructive/5">
             <CardContent className="space-y-3 p-5">
@@ -156,14 +165,14 @@ export default function AdminProPage() {
         )}
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {courses.map((course) => (
+          {visibles.map((course) => (
             <CourseCard
               key={course.id}
               course={course}
               href={`/admin-pro/builder/${course.id}`}
               footer={
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <Button
+                  {course.is_published && <Button
                     variant="outline"
                     size="sm"
                     className="min-w-[7rem] flex-1 gap-1.5 text-xs"
@@ -171,8 +180,11 @@ export default function AdminProPage() {
                   >
                     <Copy className="h-3.5 w-3.5" />
                     {copiedId === course.id ? "Copié !" : "Partager"}
-                  </Button>
+                  </Button>}
                   <Button variant="outline" size="sm" className="min-w-[7rem] flex-1 gap-1.5 text-xs" asChild>
+                    <a href={`/preview/${course.id}?from=/admin-pro`}>Aperçu</a>
+                  </Button>
+                  {course.is_published && <Button variant="outline" size="sm" className="flex-1 text-xs" asChild>
                     <Link
                       href={cheminFormation({ id: course.id, slug: course.slug, organismeSlug: course.org_slug })}
                       target="_blank"
@@ -180,7 +192,7 @@ export default function AdminProPage() {
                     >
                       Aperçu public
                     </Link>
-                  </Button>
+                  </Button>}
                   <Button
                     variant="outline"
                     size="sm"

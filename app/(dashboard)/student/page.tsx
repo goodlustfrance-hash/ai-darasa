@@ -1,5 +1,6 @@
 "use client";
 
+import { useRecherche } from "@/components/pilotage";
 import { Academie } from "@/components/landing/academie";
 
 import * as React from "react";
@@ -82,6 +83,13 @@ export default function StudentPage() {
       .map((c) => ({ ...c, org_slug: o.slug ?? null }))
   );
 
+  const recherche = useRecherche();
+  const catalogue = useRecherche();
+  const categorie = (c: Course) => progression(c) >= 100 ? 3 : progression(c) > 0 ? 1 : 2;
+  const reprise = courses.find(c => progression(c) < 100) ?? courses[0];
+  const visibles = recherche.selection(courses, categorie);
+  const offres = catalogue.selection(available, c => enrollStatus[c.id] ? 1 : 2);
+
   return (
     <PageTransition className="mx-auto max-w-6xl space-y-8">
       <div className="campus-banniere">
@@ -93,15 +101,15 @@ export default function StudentPage() {
       </div>
 
       <div className="campus-progressions">
-      {courses[0] && (
-        <Link
-          href={`/student/player/${courses[0].id}`}
+      {reprise && (
+        <a
+          href={`/student/player/${reprise.id}`}
           className="campus-reprise group relative flex items-center overflow-hidden rounded-xl bg-[#0c2237] transition-shadow hover:shadow-lg"
         >
           {(
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={courses[0].cover_image || "/images/premium/ecoute.webp"}
+              src={reprise.cover_image || "/images/premium/ecoute.webp"}
               alt=""
               className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
@@ -109,19 +117,19 @@ export default function StudentPage() {
           <div className="absolute inset-0 bg-gradient-to-r from-[#0c2237] via-[#0c2237]/80 to-transparent" />
           <div className="relative flex flex-col gap-3 p-5 md:p-10">
             <span className="flex w-fit items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
-              <PlayCircle className="h-3.5 w-3.5" /> Continuer l&apos;apprentissage
+              <PlayCircle className="h-3.5 w-3.5" /> {progression(reprise) >= 100 ? "Revoir le cours" : "Continuer l’apprentissage"}
             </span>
             <h2 className="max-w-lg font-bold text-2xl leading-tight text-white md:text-4xl">
-              {courses[0].title}
+              {reprise.title}
             </h2>
             <div className="flex max-w-sm items-center gap-3">
-              <Progress value={progression(courses[0])} className="h-1.5 bg-white/20" />
+              <Progress value={progression(reprise)} className="h-1.5 bg-white/20" />
               <span className="whitespace-nowrap text-sm font-medium text-white">
-                {progression(courses[0])} %
+                {progression(reprise)} %
               </span>
             </div>
           </div>
-        </Link>
+        </a>
       )}
 
       <div className="campus-chiffres grid grid-cols-2 gap-3">
@@ -141,8 +149,9 @@ export default function StudentPage() {
       {courses.length > 0 && (
         <div>
           <h2 id="mes-cours" className="mb-4 scroll-mt-24 text-xl font-semibold tracking-tight">Mes cours</h2>
+          {recherche.barre(["Tous", "En cours", "À commencer", "Terminés"], visibles.length)}
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {courses.map((course) => (
+            {visibles.map((course) => (
               <CourseCard
                 key={course.id}
                 course={course}
@@ -161,8 +170,9 @@ export default function StudentPage() {
           <p className="mb-4 text-sm text-muted-foreground">
             Découvrez d&apos;autres formations et demandez votre inscription.
           </p>
+          {catalogue.barre(["Tous", "Mes demandes", "À découvrir"], offres.length)}
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {available.map((course) => (
+            {offres.map((course) => (
               <div
                 key={course.id}
                 className="group relative flex flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10"
