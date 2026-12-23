@@ -663,6 +663,8 @@
   "Copier le lien",
   "Copiez n'importe quelle URL : site web, carte, formulaire, vidéo, outil…",
   "Corail",
+  "Corbeille",
+  "Corbeille indisponible · Réessayer",
   "Correcte",
   "Correction de votre formateur",
   "Correction et explication immédiates",
@@ -807,6 +809,7 @@
   "Démarrer une conversation →",
   "Démonstration en trois temps",
   "Démonstrations vidéo",
+  "Déplacer cette formation dans la corbeille pour 30 jours ?",
   "Déposez un fichier PDF ou DOCX",
   "Depuis votre compte PayPal.",
   "Dernière mise à jour :",
@@ -987,6 +990,7 @@
   "Espace disponible",
   "Espace Étudiant",
   "Espace horizontal",
+  "Espace récupérable estimé",
   "Espace rendu à l'hébergeur.",
   "Espace vertical",
   "Espacement :",
@@ -1026,6 +1030,7 @@
   "Exercice ON",
   "Exercices à corriger",
   "Expert",
+  "Expiration",
   "Expiré",
   "Explication de la bonne réponse",
   "Explication de la bonne réponse.",
@@ -1270,6 +1275,7 @@
   "Intitulé",
   "Intitulé — ce que le chiffre mesure",
   "Introduction au Marketing Digital",
+  "Introuvable",
   "Invitations envoyées :",
   "irréversible",
   "Italique",
@@ -1317,6 +1323,7 @@
   "La connexion a été interrompue. Vous pouvez renvoyer votre question.",
   "La connexion SMTP échoue depuis le serveur alors qu'elle peut réussir depuis un poste personnel : Hostinger refuse probablement les IP de Vercel. Un service d'envoi transactionnel (Resend, Brevo, SendGrid) règle ce cas.",
   "La consommation de vos fournisseurs d’IA et les frais Stripe restent distincts de l’abonnement.",
+  "La corbeille est vide.",
   "La correction n'a pas pu être enregistrée.",
   "La couleur",
   "La couleur.pdf",
@@ -2010,6 +2017,7 @@
   "Résilié",
   "Résilier",
   "Ressources humaines",
+  "Restaurer",
   "Résultat",
   "Résultat attendu",
   "Résultats par formation",
@@ -2168,12 +2176,13 @@
   "Support technique",
   "Supports de cours",
   "Supports de cours téléchargeables",
+  "Suppression définitive après 30 jours. Les formations restaurées reviennent en brouillon.",
   "Suppression impossible.",
   "Suppression…",
   "Supprimer",
   "Supprimer cet avis",
-  "Supprimer cette formation ? Cette action est irréversible.",
   "Supprimer définitivement",
+  "Supprimer définitivement cette formation ? Cette action est irréversible.",
   "Supprimer l'option",
   "Supprimer la clé",
   "Supprimer la leçon",
@@ -3213,7 +3222,7 @@
    "cle": "{0#} Ko",
    "simple": "{0} Ko",
    "trous": [
-    "Math.ceil(bytes/1024)"
+    "Math.ceil(n/1024)"
    ]
   },
   {
@@ -4492,13 +4501,6 @@
    "simple": "Sujet: {0}",
    "trous": [
     "subject || \"—\""
-   ]
-  },
-  {
-   "cle": "Supprimer « {0} » ? Cette action est irréversible.",
-   "simple": "Supprimer « {0} » ? Cette action est irréversible.",
-   "trous": [
-    "title"
    ]
   },
   {

@@ -44,7 +44,7 @@ export function idsMediaDans(...valeurs: unknown[]): Set<string> {
  * image cassée en production. Le coût est celui d'une poignée de requêtes
  * sur des tables qui comptent quelques dizaines de lignes.
  */
-async function idsEncoreUtilises(): Promise<Set<string>> {
+export async function idsEncoreUtilises(exclure: string[] = []): Promise<Set<string>> {
   const db = getDb()!;
   const utilises = new Set<string>();
 
@@ -54,11 +54,11 @@ async function idsEncoreUtilises(): Promise<Set<string>> {
 
   const cours = await db
     .select({
-      contenu: schema.courses.contentJson,
+      id: schema.courses.id, contenu: schema.courses.contentJson,
       couverture: schema.courses.coverImage,
     })
     .from(schema.courses);
-  for (const c of cours) ajouter(idsMediaDans(c.contenu, c.couverture));
+  for (const c of cours) if (!exclure.includes(c.id)) ajouter(idsMediaDans(c.contenu, c.couverture));
 
   const orgs = await db
     .select({ logo: schema.organizations.logoUrl })

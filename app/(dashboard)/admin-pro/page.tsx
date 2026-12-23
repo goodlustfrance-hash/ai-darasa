@@ -1,4 +1,5 @@
 "use client";
+import { Corbeille } from "@/components/corbeille";
 
 import { SupportCours } from "@/components/support-cours";
 
@@ -32,7 +33,7 @@ export default function AdminProPage() {
   const visibles = recherche.selection(courses, publication);
 
   async function deleteCourse(courseId: string) {
-    if (!confirm("Supprimer cette formation ? Cette action est irréversible.")) return;
+    if (!confirm("Déplacer cette formation dans la corbeille pour 30 jours ?")) return;
     setDeletingId(courseId);
     try {
       const res = await fetch(`/api/courses/${courseId}`, { method: "DELETE" });
@@ -74,6 +75,7 @@ export default function AdminProPage() {
       />
 
       <VueCampus afficher={recherche.afficher} cours={courses} creer={() => setNewCourseOpen(true)} />
+      <Corbeille count={courses.length} />
       <Pilotage cours={courses} />
 
       <div>

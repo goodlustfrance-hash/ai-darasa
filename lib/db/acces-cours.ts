@@ -64,6 +64,7 @@ export type Acces =
  * la page d'intégration, qui décide selon le site hôte.
  */
 export async function accesAuCours(me: SessionUser, row: LigneCours): Promise<Acces> {
+  if(row.contentJson?._trashAt) return {ok:false,statut:404,message:"Cours introuvable."};
   // Un compte suspendu ou refusé APRÈS s'être connecté garde sa session
   // jusqu'à son expiration. La route ne regardait pas le statut : la
   // suspension coupait la connexion suivante, pas la lecture en cours.

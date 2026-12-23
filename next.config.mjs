@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
+    instrumentationHook: true,
     // Paquets Node.js utilisés uniquement dans les routes API
     serverComponentsExternalPackages: ["pdf-parse", "mammoth", "msedge-tts"],
   },

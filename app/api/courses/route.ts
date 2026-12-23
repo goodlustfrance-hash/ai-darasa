@@ -89,7 +89,7 @@ export async function GET() {
 
     if (me.role === "SUPER_ADMIN") {
       const rows = await db.select().from(schema.courses).orderBy(desc(schema.courses.updatedAt));
-      return NextResponse.json({ courses: rows.map((r) => toCourse(r, slugsOrg)) });
+      return NextResponse.json({ courses: rows.filter(r=>!r.contentJson?._trashAt).map((r) => toCourse(r, slugsOrg)) });
     }
 
     if (me.role === "PRO_ADMIN") {
@@ -99,7 +99,7 @@ export async function GET() {
         .from(schema.courses)
         .where(eq(schema.courses.orgId, me.orgId))
         .orderBy(desc(schema.courses.updatedAt));
-      return NextResponse.json({ courses: rows.map((r) => toCourse(r, slugsOrg)) });
+      return NextResponse.json({ courses: rows.filter(r=>!r.contentJson?._trashAt).map((r) => toCourse(r, slugsOrg)) });
     }
 
     // Étudiant : uniquement les cours publiés dont l'inscription est APPROUVÉE.

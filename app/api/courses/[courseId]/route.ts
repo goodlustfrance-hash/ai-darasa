@@ -1,13 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
-import { effacerEnvois } from "@/lib/db/exercices";
-import { effacerLiens } from "@/lib/db/liens-courts";
 import { AuthError, audit, getCurrentUser, requireUser } from "@/lib/auth";
 import type { Course } from "@/lib/types";
 import { accesAuCours, ligneVersCours } from "@/lib/db/acces-cours";
 import { slugPourFormation } from "@/lib/lien-formation";
-import { idsMediaDans, supprimerMediasOrphelins } from "@/lib/db/menage-medias";
+import { archive, actif } from "@/lib/db/corbeille";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,7 +54,7 @@ export async function GET(
     const [row] = await db
       .select()
       .from(schema.courses)
-      .where(eq(schema.courses.id, params.courseId))
+      .where(and(actif,eq(schema.courses.id, params.courseId)))
       .limit(1);
     if (!row) return NextResponse.json({ error: "Cours introuvable." }, { status: 404 });
 
@@ -95,7 +93,7 @@ export async function PUT(
     const [existing] = await db
       .select()
       .from(schema.courses)
-      .where(eq(schema.courses.id, params.courseId))
+      .where(and(actif,eq(schema.courses.id, params.courseId)))
       .limit(1);
     if (!existing) return NextResponse.json({ error: "Cours introuvable." }, { status: 404 });
 
@@ -177,9 +175,9 @@ export async function PUT(
         },
         updatedAt: new Date(),
       })
-      .where(eq(schema.courses.id, params.courseId));
+      .where(and(actif,eq(schema.courses.id, params.courseId)));
 
-    const [updated] = await db.select().from(schema.courses).where(eq(schema.courses.id, params.courseId)).limit(1);
+    const [updated] = await db.select().from(schema.courses).where(and(actif,eq(schema.courses.id, params.courseId))).limit(1);
 
     await audit(me.id, "course.updated", "course", updated.id, {
       published: updated.isPublished,
@@ -210,7 +208,7 @@ export async function DELETE(
     const [existing] = await db
       .select()
       .from(schema.courses)
-      .where(eq(schema.courses.id, params.courseId))
+      .where(and(actif,eq(schema.courses.id, params.courseId)))
       .limit(1);
     if (!existing) return NextResponse.json({ error: "Cours introuvable." }, { status: 404 });
 
@@ -218,36 +216,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Accès refusé à ce cours." }, { status: 403 });
     }
 
-    // Les fichiers de la formation, relevés AVANT de l'effacer : après, plus
-    // rien ne permettrait de les retrouver.
-    const candidats = idsMediaDans(existing.contentJson, existing.coverImage);
-
-    await db.delete(schema.courses).where(eq(schema.courses.id, params.courseId));
-    // Les réponses aux exercices de cette formation n'ont plus de leçon à
-    // laquelle se rattacher.
-    await effacerEnvois(db, { courseId: params.courseId });
-    // Son lien court non plus ne doit pas lui survivre.
-    await effacerLiens(db, params.courseId);
-
-    // Puis le ménage, une fois la formation partie — sinon ses propres
-    // fichiers se protégeraient eux-mêmes. Ceux qu'une autre formation, un
-    // logo d'organisation ou un réglage cite encore sont conservés.
-    //
-    // Un échec ici ne doit pas faire croire que la suppression a échoué :
-    // la formation, elle, est bien supprimée.
-    let menage = { supprimes: 0, octets: 0 };
-    try {
-      menage = await supprimerMediasOrphelins(candidats);
-    } catch (err) {
-      console.error("menage medias apres suppression:", err);
-    }
-
-    await audit(me.id, "course.deleted", "course", params.courseId, {
-      title: existing.title,
-      medias_supprimes: menage.supprimes,
-      octets_liberes: menage.octets,
-    });
-    return NextResponse.json({ ok: true, medias: menage });
+    return await archive(me, params.courseId);
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
     console.error("course DELETE error:", e);

@@ -70,7 +70,7 @@ export function scope(me: Actor, thread?: string): SQL {
     ${thread ? sql`AND e.id = ${thread}` : sql``}`;
 }
 
-export const roster = sql`enrollments e JOIN courses c ON c.id = e.course_id
+export const roster = sql`enrollments e JOIN courses c ON c.id = e.course_id AND JSON_EXTRACT(c.content_json, '$._trashAt') IS NULL
   JOIN users u ON u.id = e.user_id JOIN organizations o ON o.id = c.org_id`;
 export const match = sql`m.enrollment_id = e.id AND m.org_id = c.org_id`;
 

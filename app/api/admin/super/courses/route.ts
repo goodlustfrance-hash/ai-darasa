@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getDb, isDbConfigured, schema } from "@/lib/db";
 import { AuthError, requireSuperAdmin } from "@/lib/auth";
-import { idsMediaDans, supprimerMediasOrphelins } from "@/lib/db/menage-medias";
+import { archive, actif } from "@/lib/db/corbeille";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +37,7 @@ export async function GET() {
       })
       .from(schema.courses)
       .leftJoin(schema.organizations, eq(schema.courses.orgId, schema.organizations.id))
+      .where(actif)
       .orderBy(schema.courses.createdAt);
 
     const orgs = await db
@@ -59,31 +60,11 @@ export async function DELETE(req: NextRequest) {
   const db = getDb()!;
 
   try {
-    await requireSuperAdmin();
+    const me = await requireSuperAdmin();
     const courseId = req.nextUrl.searchParams.get("id");
     if (!courseId) return NextResponse.json({ error: "id manquant." }, { status: 400 });
 
-    // Mêmes précautions que sur la route du formateur : on relève les
-    // fichiers AVANT d'effacer la formation, et on ne supprime que ceux que
-    // plus rien ne cite.
-    const [avant] = await db
-      .select({ contenu: schema.courses.contentJson, couverture: schema.courses.coverImage })
-      .from(schema.courses)
-      .where(eq(schema.courses.id, courseId))
-      .limit(1);
-
-    await db.delete(schema.courses).where(eq(schema.courses.id, courseId));
-
-    let menage = { supprimes: 0, octets: 0 };
-    if (avant) {
-      try {
-        menage = await supprimerMediasOrphelins(idsMediaDans(avant.contenu, avant.couverture));
-      } catch (err) {
-        console.error("menage medias apres suppression (super):", err);
-      }
-    }
-
-    return NextResponse.json({ ok: true, medias: menage });
+    return await archive(me, courseId);
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
     console.error("super/courses DELETE error:", e);
@@ -105,7 +86,7 @@ export async function PATCH(req: NextRequest) {
     await db
       .update(schema.courses)
       .set({ orgId })
-      .where(eq(schema.courses.id, courseId));
+      .where(and(actif,eq(schema.courses.id,courseId)));
 
     return NextResponse.json({ ok: true });
   } catch (e) {

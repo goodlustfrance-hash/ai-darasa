@@ -1,4 +1,5 @@
 "use client";
+import { Corbeille } from "@/components/corbeille";
 
 import { SupportCours } from "@/components/support-cours";
 
@@ -62,7 +63,7 @@ export default function SuperCoursesPage() {
   React.useEffect(() => { load(); }, [load]);
 
   async function deleteCourse(id: string, title: string) {
-    if (!confirm(`Supprimer « ${title} » ? Cette action est irréversible.`)) return;
+    if (!confirm(`Déplacer cette formation dans la corbeille pour 30 jours ?`)) return;
     setDeletingId(id);
     try {
       const res = await fetch(`/api/admin/super/courses?id=${id}`, { method: "DELETE" });
@@ -112,6 +113,7 @@ export default function SuperCoursesPage() {
         </Button>
       </div>
 
+      {dbMode && <Corbeille count={courses.length} />}
       {!dbMode && !loading && (
         <Card className="border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30">
           <CardContent className="p-5 text-sm text-amber-800 dark:text-amber-300">

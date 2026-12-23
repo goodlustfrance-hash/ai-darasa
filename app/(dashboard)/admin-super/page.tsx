@@ -1,4 +1,5 @@
 ﻿"use client";
+import { Corbeille } from "@/components/corbeille";
 
 import { SupportCours } from "@/components/support-cours";
 
@@ -129,6 +130,7 @@ export default function SuperAdminPage() {
   return (
     <PageTransition className="mx-auto max-w-6xl space-y-8">
       <VueCampus afficher={recherche.afficher} cours={courses} clients={orgs.length} comptes={people.length} />
+      <Corbeille count={courses.length} />
       {disk ? <Card className="grid gap-5 p-5 sm:grid-cols-2 sm:gap-8">
         <div className="space-y-2">
           <h2 className="font-semibold">Stockage du serveur</h2>

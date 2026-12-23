@@ -54,7 +54,7 @@ export async function GET(
           .from(schema.courses)
           .where(eq(schema.courses.id, courseId))
           .limit(1);
-        if (rows[0]) {
+        if (rows[0] && !rows[0].contentJson?._trashAt) {
           const row = rows[0];
           const content = (row.contentJson ?? {}) as Record<string, unknown>;
 
