@@ -90,7 +90,7 @@ type Probe={endpoint:string,until:number,results:number[]};
 const runtime=globalThis as typeof globalThis & {darasaProbe?:Map<string,Probe>};
 export const probes=runtime.darasaProbe??=new Map<string,Probe>();
 export function registerProbe(endpoint:string){
-  for(const [key,p] of probes){
+  for(const [key,p] of Array.from(probes)){
     if(p.until<Date.now()) probes.delete(key);
     else if(endpoint===p.endpoint) return {code:key,results:p.results};
   }
