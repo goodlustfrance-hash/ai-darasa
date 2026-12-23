@@ -114,6 +114,13 @@ export const users = mysqlTable(
   })
 );
 
+export const passwordResets = mysqlTable("password_resets", {
+  userId: char("user_id", {length:36}).primaryKey(),
+  tokenHash: char("token_hash", {length:64}).notNull().unique(),
+  accountHash: char("account_hash", {length:64}).notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+});
+
 // ---------- Sessions ----------
 
 export const sessions = mysqlTable(

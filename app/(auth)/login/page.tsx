@@ -99,9 +99,15 @@ export default function LoginPage() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="password">Mot de passe</Label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label htmlFor="password">Mot de passe</Label>
+              <Link href="/forgot-password" className="text-sm font-medium underline underline-offset-4">
+                Mot de passe oublié ?
+              </Link>
+            </div>
             <Input
               id="password"
+              autoComplete="current-password"
               type="password"
               placeholder="••••••••"
               value={password}

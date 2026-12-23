@@ -775,6 +775,23 @@ export async function emailCompteRefuse(opts: {
   await send(opts.to, subject, html);
 }
 
+export async function emailResetPassword(to: string, token: string) {
+  // Le fragment reste côté navigateur, hors des journaux HTTP.
+  const href = `https://aidarasa.com/reset-password#${encodeURIComponent(token)}`;
+  const body = `<p>Vous avez demandé à changer votre mot de passe AI Darasa.</p>
+    <p>Ce lien personnel fonctionne une seule fois pendant <strong>30 minutes</strong>.
+    Seul le dernier lien demandé est valide. Ne le partagez avec personne.</p>
+    <p>Si vous n’avez pas fait cette demande, ignorez ce message. Votre mot de passe reste inchangé.</p>`;
+  await send(to, "Réinitialisez votre mot de passe — AI Darasa",
+    tpl("Mot de passe oublié", body, {label:"Choisir un nouveau mot de passe", href}));
+}
+
+export async function emailPasswordChanged(to: string) {
+  await send(to, "Mot de passe modifié — AI Darasa", tpl("Votre mot de passe a changé",
+    "<p>Vos sessions ont été fermées. Si vous n’avez pas effectué ce changement, demandez immédiatement un nouveau lien et contactez support@aidarasa.com.</p>",
+    {label:"Protéger mon compte",href:"https://aidarasa.com/forgot-password"}));
+}
+
 /**
  * Confirmation de l'adresse email, envoyée à l'inscription.
  *
