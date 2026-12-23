@@ -7,6 +7,7 @@ import { Embleme } from "@/components/landing/logo-anime";
 import { LanguageToggle } from "@/components/language-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { cheminConnexionPuisLien } from "@/lib/lien-court";
 import { clearLocalSession, setActiveOrg, setRole } from "@/lib/role";
@@ -249,9 +250,8 @@ export function AccueilLien({
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="lien-mdp">Choisissez un mot de passe</Label>
-                  <Input
+                  <PasswordInput
                     id="lien-mdp"
-                    type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="new-password"

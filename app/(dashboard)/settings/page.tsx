@@ -5,8 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Check,
-  Eye,
-  EyeOff,
   KeyRound,
   Loader2,
   ShieldCheck,
@@ -18,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { useRole } from "@/lib/role";
 
@@ -73,8 +72,6 @@ export default function SettingsPage() {
   const [current,     setCurrent]     = React.useState("");
   const [newPwd,      setNewPwd]      = React.useState("");
   const [confirm,     setConfirm]     = React.useState("");
-  const [showCurrent, setShowCurrent] = React.useState(false);
-  const [showNew,     setShowNew]     = React.useState(false);
   const [pwdSaving,   setPwdSaving]   = React.useState(false);
   const [pwdSuccess,  setPwdSuccess]  = React.useState(false);
   const [pwdError,    setPwdError]    = React.useState<string | null>(null);
@@ -216,27 +213,17 @@ export default function SettingsPage() {
             </p>
             <div className="space-y-1.5">
               <Label htmlFor="current">Mot de passe actuel</Label>
-              <div className="flex gap-2">
-                <Input id="current" type={showCurrent ? "text" : "password"} value={current}
-                  onChange={e => setCurrent(e.target.value)} autoComplete="current-password" required className="flex-1" />
-                <Button type="button" variant="outline" size="icon" onClick={() => setShowCurrent(v => !v)}>
-                  {showCurrent ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </Button>
-              </div>
+              <PasswordInput id="current" value={current}
+                  onChange={e => setCurrent(e.target.value)} autoComplete="current-password" required />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="new">Nouveau mot de passe</Label>
-              <div className="flex gap-2">
-                <Input id="new" type={showNew ? "text" : "password"} value={newPwd}
-                  onChange={e => setNewPwd(e.target.value)} autoComplete="new-password" required className="flex-1" />
-                <Button type="button" variant="outline" size="icon" onClick={() => setShowNew(v => !v)}>
-                  {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </Button>
-              </div>
+              <PasswordInput id="new" value={newPwd}
+                  onChange={e => setNewPwd(e.target.value)} autoComplete="new-password" required />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="confirm">Confirmer le nouveau mot de passe</Label>
-              <Input id="confirm" type="password" value={confirm}
+              <PasswordInput id="confirm" value={confirm}
                 onChange={e => setConfirm(e.target.value)} autoComplete="new-password" required />
             </div>
             {pwdError   && <p className="text-sm text-destructive">{pwdError}</p>}
@@ -283,9 +270,8 @@ export default function SettingsPage() {
                 </p>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-gray-600">Votre mot de passe actuel</Label>
-                  <Input
-                    type="password"
+                  <Label htmlFor="delete-password" className="text-xs text-gray-600">Votre mot de passe actuel</Label>
+                  <PasswordInput id="delete-password" autoComplete="current-password"
                     value={deletePassword}
                     onChange={e => setDeletePassword(e.target.value)}
                     placeholder="••••••••••"

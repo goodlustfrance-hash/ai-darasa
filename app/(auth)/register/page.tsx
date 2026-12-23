@@ -6,6 +6,7 @@ import { CheckCircle2, GraduationCap, ShieldCheck, Tag, UserPlus } from "lucide-
 import { PageTransition } from "@/components/animations";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import {
   CATALOGUE_DEFAUT, fetchCatalogue, formaterMontant, montant, planParId,
@@ -447,9 +448,9 @@ export default function RegisterPage() {
 
           <div className="space-y-2">
             <Label htmlFor="password">Mot de passe</Label>
-            <Input
+            <PasswordInput
               id="password"
-              type="password"
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="10 caractères minimum"

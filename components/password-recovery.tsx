@@ -5,6 +5,7 @@ import Link from "next/link";
 import { KeyRound, MailCheck, CircleCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 
 const offline = "Connexion interrompue. Réessayez.";
@@ -67,9 +68,9 @@ export function PasswordRecovery({reset}:{reset:boolean}) {
       {state==="form" && <form onSubmit={submit} className="space-y-4">
         {reset ? <>
           <div className="space-y-2"><Label htmlFor="password">Nouveau mot de passe</Label>
-            <Input required id="password" name="password" type="password" autoComplete="new-password" minLength={10} maxLength={72}/></div>
+            <PasswordInput required id="password" name="password" autoComplete="new-password" minLength={10} maxLength={72}/></div>
           <div className="space-y-2"><Label htmlFor="confirm">Confirmez le mot de passe</Label>
-            <Input required id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={10} maxLength={72}/></div>
+            <PasswordInput required id="confirm" name="confirm" autoComplete="new-password" minLength={10} maxLength={72}/></div>
         </> : <div className="space-y-2"><Label htmlFor="email">Email</Label>
           <Input required id="email" name="email" type="email" autoComplete="email" maxLength={255}/></div>}
         <Button type="submit" variant="gradient" disabled={busy} className="w-full">

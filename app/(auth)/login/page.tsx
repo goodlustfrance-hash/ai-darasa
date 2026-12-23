@@ -6,6 +6,7 @@ import { Clock, GraduationCap, LogIn, Palette, ShieldCheck } from "lucide-react"
 import { PageTransition } from "@/components/animations";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { clearLocalSession, setActiveOrg, setRole } from "@/lib/role";
 
@@ -138,10 +139,9 @@ export default function LoginPage() {
                 Mot de passe oublié ?
               </Link>
             </div>
-            <Input
+            <PasswordInput
               id="password"
               autoComplete="current-password"
-              type="password"
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
