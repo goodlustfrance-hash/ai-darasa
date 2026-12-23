@@ -58,6 +58,7 @@ const ACCENT = /[À-ÖØ-öø-ÿœŒ]/;
 
 /** Ce qu'aucun lecteur ne lit : classes CSS, chemins, identifiants, couleurs. */
 function technique(s) {
+  if (s.includes("\0")) return true; // Constantes binaires, notamment les libellés HKDF de Web Push
   if (/^(https?:|mailto:|tel:|data:|blob:|\/|\.\/|\.\.\/|#|@|\?|&)\S*$/.test(s)) return true;
   if (/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(s)) return true;
   if (/^[\w-]+(\.[\w-]+)+$/.test(s)) return true; // domaine, fichier, clé.pointée
