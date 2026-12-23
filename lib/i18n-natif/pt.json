@@ -2899,4 +2899,8 @@
 "Notifications indisponibles. Actualisez la page.":"Notificações indisponíveis. Atualize a página.",
 "Recevez une alerte même lorsque le site est fermé.":"Receba um alerta mesmo com o site fechado.",
 "Sur iPhone ou iPad, ajoutez AI Darasa à l’écran d’accueil depuis Safari, puis ouvrez son icône.":"No iPhone ou iPad, adicione AI Darasa à tela inicial pelo Safari e abra o ícone.",
-"Test envoyé. Vérifiez les notifications de cet appareil.":"Teste enviado. Confira as notificações deste dispositivo."}
+"Test envoyé. Vérifiez les notifications de cet appareil.":"Teste enviado. Confira as notificações deste dispositivo.",
+"Autorisation non confirmée. Ouvre cette page directement dans Chrome, touche Activer les notifications puis Autoriser.":"Permissão não confirmada. Abra esta página no Chrome, toque em Ativar notificações e depois em Permitir.",
+"Autorisation non confirmée. Réessayez et choisissez Autoriser.":"Permissão não confirmada. Tente novamente e escolha Permitir.",
+"Notifications activées sur cet appareil pour cette session.":"Notificações ativadas neste dispositivo para esta sessão.",
+"Notifications bloquées. Dans Chrome, ouvre les paramètres du site et autorise les notifications. Vérifie aussi les notifications de Chrome dans les réglages Android, puis réessaie.":"Notificações bloqueadas. Permita notificações nas configurações do site no Chrome. Confira as notificações do Chrome no Android e tente novamente."}

@@ -1,7 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BellRing, BellOff } from "lucide-react";
+import { BellRing, BellOff, CircleCheck } from "lucide-react";
+
+function permissionHelp(permission: NotificationPermission) {
+  if (/Android/i.test(navigator.userAgent)) {
+    return permission==="denied"
+      ? "Notifications bloquées. Dans Chrome, ouvre les paramètres du site et autorise les notifications. Vérifie aussi les notifications de Chrome dans les réglages Android, puis réessaie."
+      : "Autorisation non confirmée. Ouvre cette page directement dans Chrome, touche Activer les notifications puis Autoriser.";
+  }
+  return permission==="denied"
+    ? "Autorisez les notifications dans les paramètres du site et du téléphone."
+    : "Autorisation non confirmée. Réessayez et choisissez Autoriser.";
+}
 
 async function device(action:string, sub:PushSubscription) {
   const response=await fetch("/api/push",{method:"POST",headers:{"Content-Type":"application/json","X-Darasa-Push":"1"},
@@ -42,7 +53,8 @@ export function PushToggle() {
       if (!active) return;
       setKey(config.publicKey);
       const sub=await registration.pushManager.getSubscription();
-      if(sub && active) setEnabled(await device("status",sub));
+      if(sub && active && Notification.permission==="granted") setEnabled(await device("status",sub));
+      else if(active && Notification.permission==="denied") setInfo(permissionHelp("denied"));
     }
     check().catch(e=>{if(active)setInfo(e.message==="preview"?"Connectez-vous à votre propre compte pour activer les notifications.":"Notifications indisponibles. Actualisez la page.")})
       .finally(()=>{if(active)setBusy(false)});
@@ -54,9 +66,12 @@ export function PushToggle() {
     setBusy(true);
     setInfo("");
     try {
-      if (!enabled && await Notification.requestPermission()!=="granted") {
-        setInfo("Autorisez les notifications dans les paramètres du site et du téléphone.");
-        return;
+      if (!enabled && Notification.permission!=="granted") {
+        const permission=await Notification.requestPermission();
+        if(permission!=="granted"){
+          setInfo(permissionHelp(permission));
+          return;
+        }
       }
       const reg=await navigator.serviceWorker.ready;
       let sub=await reg.pushManager.getSubscription();
@@ -77,13 +92,20 @@ export function PushToggle() {
       }
     } catch(e) {
       const code=e instanceof Error ? e.message : "";
-      if(code==="expired")setEnabled(false);
+      if(code==="expired" || Notification.permission!=="granted")setEnabled(false);
       setInfo(code==="preview"?"Connectez-vous à votre propre compte pour activer les notifications.":
-        Notification.permission==="denied"?"Autorisez les notifications dans les paramètres du site et du téléphone.":
+        Notification.permission!=="granted"?permissionHelp(Notification.permission):
         "Échec des notifications. Vérifiez les autorisations puis réessayez.");
     } finally {setBusy(false);}
   }
   return <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+    <div role="status" aria-live="polite" className="w-full">
+      {enabled && <p className="flex items-center gap-2 rounded-xl bg-emerald-100 p-3 font-semibold text-emerald-950">
+        <CircleCheck aria-hidden="true" className="shrink-0" size={20}/>
+        Notifications activées sur cet appareil pour cette session.
+      </p>}
+      {info && <p className="mt-1 rounded-xl border bg-card p-3 text-card-foreground">{info}</p>}
+    </div>
     {supported && <button type="button" disabled={busy || !key} onClick={()=>toggle()}
       className="inline-flex min-h-11 items-center gap-2 rounded-xl border bg-card px-3 font-semibold disabled:opacity-60">
       {enabled?<BellOff size={17}/>:<BellRing size={17}/>}
@@ -91,7 +113,6 @@ export function PushToggle() {
     </button>}
     {enabled && <button type="button" disabled={busy} onClick={()=>toggle(true)}
       className="min-h-11 rounded-xl bg-orange-400 px-3 font-semibold text-slate-950">Envoyer un test</button>}
-    <p role="status" className="text-xs text-muted-foreground">{info || (enabled?
-      "Activées sur cet appareil pour cette session.":"Recevez une alerte même lorsque le site est fermé.")}</p>
+    {!info && !enabled && !busy && <p className="text-xs text-muted-foreground">Recevez une alerte même lorsque le site est fermé.</p>}
   </div>;
 }

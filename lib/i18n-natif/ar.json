@@ -2899,4 +2899,8 @@
 "Notifications indisponibles. Actualisez la page.":"الإشعارات غير متاحة. أعد تحميل الصفحة.",
 "Recevez une alerte même lorsque le site est fermé.":"تلقّ تنبيهًا حتى عند إغلاق الموقع.",
 "Sur iPhone ou iPad, ajoutez AI Darasa à l’écran d’accueil depuis Safari, puis ouvrez son icône.":"على iPhone أو iPad، أضف AI Darasa إلى الشاشة الرئيسية من Safari ثم افتح أيقونته.",
-"Test envoyé. Vérifiez les notifications de cet appareil.":"تم إرسال الاختبار. تحقق من إشعارات هذا الجهاز."}
+"Test envoyé. Vérifiez les notifications de cet appareil.":"تم إرسال الاختبار. تحقق من إشعارات هذا الجهاز.",
+"Autorisation non confirmée. Ouvre cette page directement dans Chrome, touche Activer les notifications puis Autoriser.":"لم يتأكد الإذن. افتح الصفحة مباشرة في Chrome واضغط على تفعيل الإشعارات ثم السماح.",
+"Autorisation non confirmée. Réessayez et choisissez Autoriser.":"لم يتأكد الإذن. حاول مجددًا واختر السماح.",
+"Notifications activées sur cet appareil pour cette session.":"تم تفعيل الإشعارات على هذا الجهاز لهذه الجلسة.",
+"Notifications bloquées. Dans Chrome, ouvre les paramètres du site et autorise les notifications. Vérifie aussi les notifications de Chrome dans les réglages Android, puis réessaie.":"الإشعارات محظورة. اسمح بها في إعدادات الموقع في Chrome. تحقق من إشعارات Chrome في إعدادات Android ثم حاول مجددًا."}
