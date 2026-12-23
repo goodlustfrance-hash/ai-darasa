@@ -1,11 +1,11 @@
 "use client";
 
 import { useRecherche } from "@/components/pilotage";
-import { Academie } from "@/components/landing/academie";
+import { VueCampus } from "@/components/vue-campus";
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, CheckCircle2, Layers, Loader2, PlayCircle, Trophy } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, Layers, Loader2, PlayCircle } from "lucide-react";
 import { PageTransition } from "@/components/animations";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -86,21 +86,15 @@ export default function StudentPage() {
   const recherche = useRecherche();
   const catalogue = useRecherche();
   const categorie = (c: Course) => progression(c) >= 100 ? 3 : progression(c) > 0 ? 1 : 2;
-  const reprise = courses.find(c => progression(c) < 100) ?? courses[0];
-  const visibles = recherche.selection(courses, categorie);
+  const reprise = courses.find(c => categorie(c) === 1) ?? courses.find(c => progression(c) < 100) ?? courses[0];
+  const visibles = recherche.selection(courses, c => categorie(c) === 3 ? 3 : [categorie(c), 4]);
   const offres = catalogue.selection(available, c => enrollStatus[c.id] ? 1 : 2);
 
   return (
     <PageTransition className="mx-auto max-w-6xl space-y-8">
-      <div className="campus-banniere">
-        <Academie sujet="toque" />
-        <h1 className="text-3xl font-bold tracking-tight">Mon espace apprenant</h1>
-        <p className="mt-1 text-muted-foreground">
-          Continuez votre apprentissage ou découvrez de nouvelles formations
-        </p>
-      </div>
+      <VueCampus afficher={recherche.afficher} cours={courses} progression={progression} />
 
-      <div className="campus-progressions">
+      <div>
       {reprise && (
         <a
           href={`/student/player/${reprise.id}`}
@@ -132,24 +126,13 @@ export default function StudentPage() {
         </a>
       )}
 
-      <div className="campus-chiffres grid grid-cols-2 gap-3">
-        <a href={courses.length ? "#mes-cours" : available.length ? "#formations-disponibles" : "/formations"} className="glass flex items-center gap-3 p-4 hover:ring-1 hover:ring-primary">
-          <BookOpen aria-hidden className="text-primary" />
-          <div><strong className="text-2xl">{courses.length}</strong><p className="text-sm">Mes cours</p></div>
-        </a>
-        <Link href="/student/certificates" className="glass flex items-center gap-3 p-4 hover:ring-1 hover:ring-primary">
-          <Trophy aria-hidden className="text-orange-500" />
-          <div><strong className="text-2xl">{courses.filter(c => progression(c) >= 100).length}</strong><p className="text-sm">Mes certificats</p></div>
-        </Link>
-      </div>
-
       </div>
 
       {/* Mes cours */}
       {courses.length > 0 && (
         <div>
           <h2 id="mes-cours" className="mb-4 scroll-mt-24 text-xl font-semibold tracking-tight">Mes cours</h2>
-          {recherche.barre(["Tous", "En cours", "À commencer", "Terminés"], visibles.length)}
+          {recherche.barre(["Tous", "En cours", "À commencer", "Terminés", "À terminer"], visibles.length)}
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {visibles.map((course) => (
               <CourseCard

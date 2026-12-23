@@ -1,5 +1,7 @@
 "use client";
 
+import { SupportCours } from "@/components/support-cours";
+
 import * as React from "react";
 import Link from "next/link";
 import { AlertTriangle, BookOpen, Check, Code2, Copy, Download, ExternalLink, FileText, Globe, GraduationCap, Link2, Link2Off, Mail, MessageCircle, Package, Send, ShieldCheck } from "lucide-react";
@@ -742,6 +744,7 @@ export default function ExportPage() {
                 </p>
               </div>
             </div>
+              {choisie && <SupportCours cours={choisie.id} />}
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="gradient"

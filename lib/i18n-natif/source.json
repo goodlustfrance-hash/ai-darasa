@@ -115,6 +115,7 @@
   "À propos de AI Darasa",
   "À qui s’adresse AI Darasa ?",
   "À reprendre",
+  "À terminer",
   "À valider",
   "à venir",
   "à vie",
@@ -404,6 +405,7 @@
   "Carré",
   "Carte bancaire",
   "Cascadia Code",
+  "Catalogue",
   "catalogue complet",
   "Catalogue des formations",
   "Catalogue public",
@@ -628,7 +630,6 @@
   "Continuer l’apprentissage",
   "Continuer le cours",
   "Continuer vers Stripe",
-  "Continuez votre apprentissage ou découvrez de nouvelles formations",
   "Conversation",
   "Coordonnées",
   "Coordonnées de contact",
@@ -679,7 +680,6 @@
   "Cours pas encore ouvert",
   "Cours suivis",
   "Cours supprimé",
-  "Cours sur la plateforme",
   "Cours terminés",
   "Cours vide",
   "Cours, illustrations (DALL·E 3 / gpt-image-1) et voix off",
@@ -988,6 +988,7 @@
   "Explication de la bonne réponse.",
   "Explique-moi cette leçon simplement.",
   "Export & Embed",
+  "Exporter CSV",
   "Exporter et intégrer les cours",
   "Exporter SCORM 1.2",
   "Exports PDF, HTML et SCORM",
@@ -1089,6 +1090,7 @@
   "Génération impossible.",
   "GenerationArretee",
   "Générer avec l'IA",
+  "Générer avec l’IA",
   "Générer la voix off (FR)",
   "Générer le cours avec l'IA",
   "Généreuse",
@@ -1096,7 +1098,6 @@
   "Gérer la facturation et la résiliation",
   "Gérer les organisations →",
   "Gérez cet abonnement dans Stripe. Les paiements et résiliations sont synchronisés automatiquement.",
-  "Gérez les cours et l'expérience de vos étudiants",
   "Gérez votre compte et votre sécurité.",
   "Gérez, supprimez ou réassignez les formations de toutes les organisations",
   "Go",
@@ -1176,6 +1177,7 @@
   "Impossible de créer le cours.",
   "Impossible de générer l'aperçu vocal (vérifiez la connexion réseau du serveur).",
   "Impossible de supprimer le cours.",
+  "Imprimer / PDF",
   "Inactif",
   "Indigo",
   "Indigo → Bleu",
@@ -1196,6 +1198,7 @@
   "Inscription impossible.",
   "Inscription introuvable.",
   "Inscription sans organisme. Une fois validé, ce compte pourra demander l'accès aux formations du catalogue ; le formateur concerné ouvrira l'accès.",
+  "Inscriptions",
   "Inscriptions aux cours",
   "Inscriptions cumulées sur 12 semaines",
   "Inscriptions validées par vous",
@@ -1735,6 +1738,7 @@
   "Pleine largeur",
   "Pleine page",
   "plus court, avec un exemple chiffré",
+  "Plus d’inscriptions",
   "plus direct, sans jargon",
   "PNG ou SVG, fond transparent recommandé.",
   "Points affichés — un par ligne, courts",
@@ -1786,6 +1790,8 @@
   "Profil mis à jour avec succès.",
   "Profils (Formateur / Étudiant)",
   "Progression",
+  "Progression (%)",
+  "Progression la plus faible",
   "Progression moyenne",
   "Progression moyenne de la promotion :",
   "Progression moyenne par cours",
@@ -1832,6 +1838,7 @@
   "Quitter le mode focus",
   "Quitter le plein écran",
   "Quiz",
+  "Quiz (%)",
   "Quota du fournisseur atteint — reprise automatique",
   "Quota Gemini dépassé — patientez une minute puis réessayez.",
   "Quota Gemini gratuit dépassé — patientez une minute puis réessayez.",
@@ -1856,6 +1863,7 @@
   "Redémarrez le serveur (",
   "Rédigez votre contenu…",
   "Redirection…",
+  "Réduire",
   "Réduit pour tenir dans la fenêtre",
   "Réessayer",
   "Refaire ce contenu avec l'IA de votre choix",
@@ -1925,6 +1933,7 @@
   "Ressources humaines",
   "Résultat",
   "Résultat attendu",
+  "Résultats par formation",
   "Résume chaque leçon en quelques diapositives.",
   "Rétablir",
   "Rétablir (Ctrl+Y)",
@@ -1986,6 +1995,7 @@
   "Sans organisme, votre compte est validé par l'équipe AI Darasa : vous pourrez ensuite demander l'accès aux formations du catalogue.",
   "Sans-serif",
   "Santé",
+  "Score de quiz le plus faible",
   "Score moyen aux quiz",
   "SCORM",
   "Se connecter",
@@ -2066,7 +2076,6 @@
   "Sujet",
   "Sujet de la vidéo",
   "Super Admin",
-  "Supervision de l'ensemble de la plateforme — accès complet à tous les clients et tous les cours",
   "Support par email sous 48 h",
   "Support prioritaire",
   "Support technique",
@@ -2109,6 +2118,7 @@
   "Téléchargeable",
   "Télécharger",
   "Télécharger en HTML autonome",
+  "Télécharger HTML",
   "Télécharger le cours entier",
   "Télécharger le PDF",
   "Télécharger mon certificat",
@@ -2803,13 +2813,6 @@
    ]
   },
   {
-   "cle": "{0} étudiants",
-   "simple": "{0} étudiants",
-   "trous": [
-    "people.filter((p) => p.role === \"STUDENT\").length"
-   ]
-  },
-  {
    "cle": "{0} fichier{1:s|} orphelin{2:s|} supprimé{3:s|}, {4} libéré{5:s|}.{6}",
    "simple": "{0} fichier{1} orphelin{2} supprimé{3}, {4} libéré{5}.{6}",
    "trous": [
@@ -2990,13 +2993,6 @@
    "trous": [
     "pct",
     "action"
-   ]
-  },
-  {
-   "cle": "{0} publiés",
-   "simple": "{0} publiés",
-   "trous": [
-    "published"
    ]
   },
   {
@@ -3784,6 +3780,14 @@
    "simple": "Inactif depuis {0} mois",
    "trous": [
     "Math.floor(jours / 30)"
+   ]
+  },
+  {
+   "cle": "Inscriptions · {0}   /   Terminés · {1}",
+   "simple": "Inscriptions · {0}   /   Terminés · {1}",
+   "trous": [
+    "n",
+    "finis"
    ]
   },
   {

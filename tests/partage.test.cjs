@@ -844,3 +844,16 @@ test("aperçu : le cadre garde la largeur de l'appareil, et se réduit pour teni
   assert.match(page, /\?cadre=1/);
   assert.match(page, /if \(dansLeCadre\) return <CoursePlayer/);
 });
+
+test("Support papier — tous les modules et quiz sans script ni corrigé", () => {
+  const { supportPapier } = charger("lib/course-export.ts");
+  const c = formation([MUET, { type:"embed", html:"<script>danger()</script>" }]);
+  c.modules.push({title:"Suite", lessons:[{title:"Vérification", blocks:[
+    {type:"quiz",title:"Examen",questions:[{question:"Pourquoi ?",options:["A & B","C"],correct_index:1,explanation:"SECRET"}]},
+    {type:"video",url:"/api/media/abc",title:"Démonstration"},
+    {type:"accordion",items:[{title:"Détails",content:"Voilà"}]}
+  ]}]});
+  const html = supportPapier(c,"https://aidarasa.com","Atelier <test>");
+  assert.match(html,/Atelier &lt;test&gt;.*Accueil.*Agent PMR.*sans voix.*Suite.*Vérification.*Pourquoi.*A &amp; B.*https:\/\/aidarasa.com\/api\/media\/abc.*Voilà/s);
+  assert.doesNotMatch(html,/<script|<iframe|SECRET|correct_index|<details/);
+});

@@ -1,5 +1,6 @@
 "use client";
 
+import { BilanCours } from "./vue-campus";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, BookOpenCheck, ChartColumn, ClipboardCheck, Search, Users, UserCheck } from "lucide-react";
@@ -13,10 +14,13 @@ export function useRecherche() {
   const [texte, saisir] = useState("");
   const [filtre, filtrer] = useState(0);
   const [ordre, trier] = useState("initial");
-  function selection<T extends { title: string }>(liste: T[], categorie: (c: T) => number, complement?: (c: T) => string) {
+  function selection<T extends { title: string }>(liste: T[], categorie: (c: T) => number | number[], complement?: (c: T) => string) {
     const motif = normaliser(texte);
-    const resultat = liste.filter(c => (!filtre || categorie(c) === filtre) &&
-      normaliser(c.title + " " + (complement?.(c) ?? "")).includes(motif));
+    const resultat = liste.filter(c => {
+      const groupe = categorie(c);
+      return (!filtre || (Array.isArray(groupe) ? groupe.includes(filtre) : groupe === filtre)) &&
+        normaliser(c.title + " " + (complement?.(c) ?? "")).includes(motif);
+    });
     if (ordre === "az") resultat.sort((a,b) => a.title.localeCompare(b.title, "fr", {numeric:true}));
     return resultat;
   }
@@ -43,13 +47,13 @@ export function useRecherche() {
       </div>}
     </div>;
   }
-  return { selection, barre };
+  return { selection, barre, afficher: (n: number) => { saisir(""); filtrer(n); } };
 }
 
 export const publication = (c: Course) => c.is_published ? 1 : 2;
 export const publications = ["Tous", "Publiés", "Brouillons"];
 
-export function Pilotage({ personnes }: { personnes?: Person[] }) {
+export function Pilotage({ cours, personnes }: { cours: Course[]; personnes?: Person[] }) {
   const [eleves, definir] = useState<Person[]>();
   const [demandes, compter] = useState<number>();
   const global = personnes !== undefined;
@@ -80,13 +84,14 @@ export function Pilotage({ personnes }: { personnes?: Person[] }) {
         <ClipboardCheck size={17} /> Exercices à corriger
       </Link>
     </div>
-    <div className="grid grid-cols-2 gap-2 rounded-3xl bg-[#091e37] p-2 text-white xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       {liens.map(({titre,url,valeur,Icone}) => <Link key={titre} href={base + url}
-        className="group rounded-2xl bg-white/5 p-3 transition-colors hover:bg-white/10 sm:p-5">
-        <div className="flex justify-between"><Icone className="size-5 text-[#ffac70]" /><ArrowUpRight className="size-4 text-slate-300 group-hover:text-white"/></div>
+        className="group rounded-2xl border bg-card p-3 transition-colors hover:border-orange-400 sm:p-5">
+        <div className="flex justify-between"><Icone className="size-5 text-orange-600" /><ArrowUpRight className="size-4 text-muted-foreground group-hover:text-orange-500"/></div>
         <strong className="mt-3 block text-2xl tabular-nums sm:text-3xl">{valeur ?? "—"}</strong>
-        <span className="text-sm text-slate-200">{titre}</span>
+        <span className="text-sm text-muted-foreground">{titre}</span>
       </Link>)}
     </div>
+    {inscrits && <BilanCours cours={cours} inscriptions={inscrits}/>}
   </section>;
 }

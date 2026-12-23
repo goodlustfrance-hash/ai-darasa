@@ -835,3 +835,46 @@ export async function downloadCourseHtml(
   a.click();
   URL.revokeObjectURL(url);
 }
+
+// Version linéaire sans scripts, également utilisée dans l'aperçu d'impression.
+export function supportPapier(original: Course, origine: string, organisme = "") {
+  const cours = absolutiserMedias(original, origine);
+  function ressource(nom: string, url: string) {
+    const titre = esc(nom);
+    return /^https?:\/\//i.test(url)
+      ? `<p><a href="${esc(url)}">${titre}</a><br><small>${esc(url)}</small></p>`
+      : `<p>${titre}</p>`;
+  }
+  function bloc(b: LessonBlock): string {
+    switch (b.type) {
+      case "quiz":
+        return `<h3>${esc(b.title || "Quiz")}</h3>` + b.questions.map((q,i) =>
+          `<section><strong>${i+1}. ${esc(q.question)}</strong>${q.options.map(v => "<div>□ &nbsp;" + esc(v) + "</div>").join("")}</section>`
+        ).join("");
+      case "accordion":
+        return b.items.map(v => "<h3>" + esc(v.title) + "</h3>" + sanitizeHtml(v.content)).join("");
+      case "embed": return "<p>" + esc(b.title || "Activité interactive à consulter en ligne") + "</p>";
+      case "pdf": case "slides": case "video": return ressource(b.title || b.type, b.url);
+      default: return renderBlock({ ...b, style: undefined }).replaceAll(' loading="lazy"', "");
+    }
+  }
+  return `<!doctype html><html lang="${esc(cours.lang || "fr")}" dir="auto"><head><meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: https: http:; base-uri 'none'; form-action 'none'">
+    <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(cours.title)}</title>
+    <style>
+      @page{margin:16mm}
+      body{margin:auto;max-width:48rem;padding:4%;font:16px/1.55 system-ui,sans-serif;color:#102a45;overflow-wrap:anywhere}
+      header{border-bottom:4px solid #fa893f;padding-bottom:1em}h1,h2,h3,h4{line-height:1.2;break-after:avoid}
+      h1{font-size:2.3em}h2{margin-top:1.8em}small,a{color:#26567b}
+      img{max-width:100%;max-height:55vh;object-fit:contain}pre{white-space:pre-wrap}
+      table{width:100%;border-collapse:collapse}td,th{border:1px solid #aaa;padding:.3em}
+      section,figure,.dia,.kpi-card{break-inside:avoid;margin:1em 0}section{border:1px solid #bccada;padding:1em;border-radius:10px}
+      .dia-n,.acc-chev{display:none}blockquote{border-left:3px solid #fa893f;padding-left:1em}
+      @media print{body{padding:0;font-size:11pt}article+article{break-before:page}img{max-height:14cm}}
+    </style></head><body><header><b>${esc(organisme || "AI Darasa")}</b><h1>${esc(cours.title)}</h1>
+    ${esc(cours.description || "")}</header>
+    ${(cours.objectives || []).length ? "<ul>"+cours.objectives.map(o=>"<li>"+esc(o)+"</li>").join("")+"</ul>" : ""}
+    ${cours.modules.map((m,i)=>`<article><h2>${i+1} · ${esc(m.title)}</h2>${m.lessons.map((l,j)=>
+      `<h3>${i+1}.${j+1} &nbsp; ${esc(l.title)}</h3>${l.blocks.length ? l.blocks.map(bloc).join("") : esc(l.text_content || "")}
+      ${(l.attachments || []).map(a=>ressource(a.name,a.url)).join("")}`).join("")}</article>`).join("")}</body></html>`;
+}

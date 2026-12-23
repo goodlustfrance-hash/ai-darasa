@@ -1,5 +1,7 @@
 "use client";
 
+import { SupportCours } from "@/components/support-cours";
+
 import * as React from "react";
 import { BookOpen, Building2, GraduationCap, RefreshCw, Trash2 } from "lucide-react";
 import { PageTransition, StaggerContainer, StaggerItem } from "@/components/animations";
@@ -184,6 +186,7 @@ export default function SuperCoursesPage() {
 
                   {/* Réassigner */}
                   <div className="flex flex-wrap items-center gap-2">
+                    <SupportCours cours={course.id} organisme={course.orgName ?? undefined}/>
                     <select
                       value={course.orgId}
                       disabled={reassigning === course.id}

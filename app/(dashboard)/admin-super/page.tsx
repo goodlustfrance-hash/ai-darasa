@@ -1,24 +1,23 @@
 ﻿"use client";
 
+import { SupportCours } from "@/components/support-cours";
+
 import { Pilotage, publication, publications, useRecherche } from "@/components/pilotage";
-import { Academie } from "@/components/landing/academie";
+import { VueCampus } from "@/components/vue-campus";
 
 import * as React from "react";
 import Link from "next/link";
 import {
-  BookOpen,
-  Building2,
   CheckCircle2,
   Database,
   Eye,
-  GraduationCap,
   Loader2,
   Mail,
   Pencil,
   Trash2,
   XCircle,
 } from "lucide-react";
-import { PageTransition, StaggerContainer, StaggerItem } from "@/components/animations";
+import { PageTransition } from "@/components/animations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -124,51 +123,10 @@ export default function SuperAdminPage() {
 
   const recherche = useRecherche();
   const visibles = recherche.selection(courses, publication, c => orgs.find(o => o.id === c.org_id)?.name ?? "");
-  const totalLessons = courses.reduce((acc, c) => acc + countLessons(c), 0);
-  const published = courses.filter((c) => c.is_published).length;
-
-  const stats = [
-    { label: "Clients PRO", value: String(orgs.length), sub: "organisations actives", icon: Building2, href: "/admin-super/clients" },
-    { label: "Comptes", value: String(people.length), sub: `${people.filter((p) => p.role === "STUDENT").length} étudiants`, icon: GraduationCap, href: "/admin-super/users" },
-    { label: "Cours sur la plateforme", value: String(courses.length), sub: `${published} publiés`, icon: BookOpen, href: "#courses" },
-    { label: "Leçons au total", value: String(totalLessons), sub: "tous clients confondus", icon: BookOpen, href: "#courses" },
-  ];
-
   return (
     <PageTransition className="mx-auto max-w-6xl space-y-8">
-      <div className="campus-banniere">
-        <Academie sujet="academie" />
-        <h1 className="text-3xl font-bold tracking-tight">Vue globale</h1>
-        <p className="mt-1 text-muted-foreground">
-          Supervision de l&apos;ensemble de la plateforme — accès complet à tous les
-          clients et tous les cours
-        </p>
-      </div>
-
-      <StaggerContainer className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map((s) => (
-          <StaggerItem key={s.label}>
-            <Link href={s.href} className="block">
-              <Card className="glass border-0 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/10">
-                <CardContent className="p-6">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="text-sm text-muted-foreground">{s.label}</p>
-                      <p className="mt-1 text-3xl font-bold tracking-tight">{s.value}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">{s.sub}</p>
-                    </div>
-                    <span className="rounded-lg bg-primary/10 p-2.5 text-primary">
-                      <s.icon className="h-5 w-5" />
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          </StaggerItem>
-        ))}
-      </StaggerContainer>
-
-      <Pilotage personnes={people} />
+      <VueCampus afficher={recherche.afficher} cours={courses} clients={orgs.length} comptes={people.length} />
+      <Pilotage cours={courses} personnes={people} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="glass border-0">
@@ -223,7 +181,7 @@ export default function SuperAdminPage() {
               return (
                 <div key={course.id} className="space-y-2 rounded-lg border p-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <p className="min-w-0 flex-1 truncate font-medium leading-tight">{course.title}</p>
+                    <p className="min-w-0 flex-1 font-medium leading-tight [overflow-wrap:anywhere]">{course.title}</p>
                     <Badge variant={course.is_published ? "success" : "warning"} className="shrink-0">
                       {course.is_published ? "Publié" : "Brouillon"}
                     </Badge>
@@ -247,6 +205,7 @@ export default function SuperAdminPage() {
                       </Button>
                     </div>
                   </div>
+                  <SupportCours cours={course} organisme={org?.name} />
                 </div>
               );
             })}

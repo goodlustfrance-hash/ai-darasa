@@ -1,19 +1,21 @@
 "use client";
 
+import { SupportCours } from "@/components/support-cours";
+
 import { Pilotage, publication, publications, useRecherche } from "@/components/pilotage";
-import { Academie } from "@/components/landing/academie";
+import { VueCampus } from "@/components/vue-campus";
 
 import * as React from "react";
 import Link from "next/link";
-import { BookOpen, Copy, GraduationCap, Plus, Sparkles, Trash2, Layers } from "lucide-react";
-import { PageTransition, StaggerContainer, StaggerItem } from "@/components/animations";
+import { Copy, Plus, Sparkles, Trash2 } from "lucide-react";
+import { PageTransition } from "@/components/animations";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { origineCanonique } from "@/lib/origine";
 import { CourseCard } from "@/components/course-card";
 import { NewCourseDialog } from "@/components/new-course-dialog";
 import { fetchCourses } from "@/lib/course-service";
-import { countLessons } from "@/lib/demo-data";
+
 import type { Course } from "@/lib/types";
 import { adresseApprenant } from "@/lib/adresse-apprenant";
 import { cheminFormation } from "@/lib/slug";
@@ -71,61 +73,12 @@ export default function AdminProPage() {
         onClose={() => { setNewCourseOpen(false); reload(); }}
       />
 
-      <div className="campus-pilotage">
-        <div className="campus-banniere">
-          <Academie sujet="livres" />
-          <h1 className="text-3xl font-bold tracking-tight">Tableau de bord</h1>
-          <p className="mt-1 text-muted-foreground">
-            Gérez les cours et l&apos;expérience de vos étudiants
-          </p>
-        <div className="campus-actions flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setNewCourseOpen(true)}>
-            <Plus className="h-4 w-4" /> Nouvelle formation
-          </Button>
-          <Button variant="gradient" asChild>
-            <Link href="/admin-pro/builder">
-              <Sparkles className="h-4 w-4" /> Générer avec l&apos;IA
-            </Link>
-          </Button>
-        </div>
-        </div>
-      </div>
-
-      <StaggerContainer className="campus-chiffres grid grid-cols-3 gap-2 sm:gap-4">
-        {[
-          { label: "Cours", value: String(courses.length), icon: BookOpen },
-          {
-            label: "Publiés",
-            value: String(courses.filter((c) => c.is_published).length),
-            icon: GraduationCap,
-          },
-          {
-            label: "Leçons au total",
-            value: String(courses.reduce((a, c) => a + countLessons(c), 0)),
-            icon: Layers,
-          },
-        ].map((s) => (
-          <StaggerItem key={s.label}>
-            <Card className="glass border-0">
-              <CardContent className="flex items-center gap-4 p-6">
-                <span className="rounded-lg bg-primary/10 p-2.5 text-primary">
-                  <s.icon className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="text-2xl font-bold tracking-tight">{s.value}</p>
-                  <p className="text-sm text-muted-foreground">{s.label}</p>
-                </div>
-              </CardContent>
-            </Card>
-          </StaggerItem>
-        ))}
-      </StaggerContainer>
-
-      <Pilotage />
+      <VueCampus afficher={recherche.afficher} cours={courses} creer={() => setNewCourseOpen(true)} />
+      <Pilotage cours={courses} />
 
       <div>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-semibold tracking-tight">Vos cours</h2>
+          <h2 id="courses" className="scroll-mt-24 text-xl font-semibold tracking-tight">Vos cours</h2>
         </div>
 
         {courses.length > 0 && recherche.barre(publications, visibles.length)}
@@ -172,6 +125,7 @@ export default function AdminProPage() {
               href={`/admin-pro/builder/${course.id}`}
               footer={
                 <div className="flex flex-wrap gap-2 pt-1">
+                  <SupportCours cours={course} />
                   {course.is_published && <Button
                     variant="outline"
                     size="sm"
