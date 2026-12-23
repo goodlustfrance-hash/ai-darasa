@@ -71,6 +71,7 @@ test("aucune lecture ni écriture hors du périmètre autorisé",()=>{
   blocked({...learner,id:"otherStudent"});
   blocked({...trainer,orgId:"other"});
   blocked({...trainer,status:"SUSPENDED"});
+  blocked({...trainer,status:"PENDING"});
   blocked({...trainer,role:"SUPER_ADMIN"});
   db.exec("UPDATE courses SET content_json = '{\"price\":50}'");
   blocked(learner);
@@ -92,4 +93,37 @@ test("pagination de l'historique sans perte de messages",()=>{
   const latest=q(history(learner,"e",100));
   assert.equal(latest.length,51);
   assert.equal(q(history(learner,"e",latest[49].id)).length,10);
+});
+
+test("un formateur sans abonnement actif conserve la messagerie mais pas les outils PRO",()=>{
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const source = readFileSync("components/subscription-gate.tsx", "utf8");
+  const compiled = ts.transpileModule(source, {compilerOptions:{
+    module:ts.ModuleKind.CommonJS, target:ts.ScriptTarget.ES2022, jsx:ts.JsxEmit.ReactJSX
+  }}).outputText;
+  for (const pending of [true,false]) {
+    let pathname;
+    const gate = {};
+    const mocks = {
+      "react": {...React, useEffect:()=>{}, useState:initial=>[initial===null ? false : pending,()=>{}]},
+      "next/navigation": {usePathname:()=>pathname},
+      "@/lib/role": {useServerRole:()=>"PRO_ADMIN"},
+      "next/link": {default:"a"},
+      "@/components/ui/button": {Button:({children})=>children},
+      "@/components/ui/card": {Card:"div",CardContent:"div",CardHeader:"header",CardTitle:"h2",CardDescription:"p"}
+    };
+    new Function("exports","require",compiled)(gate, name=>mocks[name]??require(name));
+    function render(route) {
+      pathname=route;
+      return renderToStaticMarkup(React.createElement(gate.SubscriptionGate,null,"CONTENU"));
+    }
+    assert.equal(render("/admin-pro/messages"),"CONTENU");
+    for (const route of ["/admin-pro","/admin-pro/builder","/admin-pro/export","/admin-pro/messages-extra"]) {
+      const page=render(route);
+      assert.doesNotMatch(page,/CONTENU/);
+      assert.match(page,pending ? /Abonnement en cours de validation/ : /Abonnement requis/);
+      assert.match(page,/href="\/admin-pro\/messages"/);
+    }
+  }
 });

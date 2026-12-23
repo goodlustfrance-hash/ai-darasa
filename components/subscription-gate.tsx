@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCard, Lock } from "lucide-react";
+import { CreditCard, Lock, MessagesSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useServerRole } from "@/lib/role";
@@ -17,9 +17,8 @@ import { useServerRole } from "@/lib/role";
 // Super Admin n'avait aucun moyen de retenir l'accès en attendant le
 // paiement.
 //
-// Ce verrou ne s'applique qu'aux Admin PRO. Le Super Admin passe partout, et
-// deux écrans restent toujours ouverts : « Mon abonnement », sans quoi il
-// serait impossible de régulariser, et les paramètres du compte.
+// La messagerie reste accessible aux formateurs sans abonnement actif.
+// Son API contrôle le compte, l'organisme et l'inscription à chaque requête.
 // ============================================================
 
 /** Écrans qu'une organisation sans abonnement doit garder. */
@@ -55,6 +54,7 @@ export function SubscriptionGate({ children }: { children: React.ReactNode }) {
   const ouvert =
     role !== "PRO_ADMIN" ||
     abonne !== false ||
+    pathname === "/admin-pro/messages" ||
     TOUJOURS_OUVERT.some((p) => pathname.startsWith(p));
 
   if (ouvert) return <>{children}</>;
@@ -79,6 +79,12 @@ export function SubscriptionGate({ children }: { children: React.ReactNode }) {
             rien n&apos;est supprimé, ils vous attendent.
           </p>
           <div className="flex flex-wrap gap-3">
+            <Button asChild variant="outline">
+              <Link href="/admin-pro/messages">
+                <MessagesSquare className="h-4 w-4" />
+                Messagerie
+              </Link>
+            </Button>
             <Button asChild variant="gradient">
               <Link href="/admin-pro/abonnement">
                 <CreditCard className="h-4 w-4" />
