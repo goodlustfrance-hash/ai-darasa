@@ -34,6 +34,7 @@ import type { Course, Organization } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 
 interface Stockage {
+  disk: { capacity: number; available: number; used: number; average: number | null; additional: number | null } | null;
   total_bytes: number;
   tables: { name: string; bytes: number; rows: number }[];
   media: { count: number; bytes: number };
@@ -121,11 +122,34 @@ export default function SuperAdminPage() {
       .catch(() => {});
   }, []);
 
+  const disk = stockage?.disk;
+  const percent = disk ? Math.round(1000 * disk.used / disk.capacity) / 10 : 0;
   const recherche = useRecherche();
   const visibles = recherche.selection(courses, publication, c => orgs.find(o => o.id === c.org_id)?.name ?? "");
   return (
     <PageTransition className="mx-auto max-w-6xl space-y-8">
       <VueCampus afficher={recherche.afficher} cours={courses} clients={orgs.length} comptes={people.length} />
+      {disk ? <Card className="grid gap-5 p-5 sm:grid-cols-2 sm:gap-8">
+        <div className="space-y-2">
+          <h2 className="font-semibold">Stockage du serveur</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <strong className="text-2xl tabular-nums">{percent.toLocaleString("fr-FR")} %</strong>
+            <span className="text-sm">{octets(disk.used)} / {octets(disk.capacity)}</span>
+          </div>
+          <Progress aria-label="Stockage du serveur" aria-valuenow={percent} value={percent}/>
+          <div className="flex flex-wrap justify-between gap-1 text-sm"><span>Espace disponible</span><b>{octets(disk.available)}</b></div>
+        </div>
+        <div className="space-y-2 border-t pt-4 sm:border-s sm:border-t-0 sm:ps-8 sm:pt-0">
+          <h2 className="font-semibold">Formations supplémentaires estimées</h2>
+          {disk.additional !== null && disk.average !== null ? <>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <strong className="text-2xl tabular-nums">≈ {disk.additional.toLocaleString("fr-FR")}</strong>
+              <span className="text-sm"><span>Base par formation</span> · {octets(disk.average)}</span>
+            </div>
+            <p className="text-sm text-muted-foreground">Estimation selon la taille moyenne de la base par formation, avec 10 % du disque en réserve. Les quotas IA sont distincts.</p>
+          </> : <p>Estimation indisponible</p>}
+        </div>
+      </Card> : stockage && <p>Stockage du serveur indisponible</p>}
       <Pilotage cours={courses} personnes={people} />
 
       <div className="grid gap-6 lg:grid-cols-2">

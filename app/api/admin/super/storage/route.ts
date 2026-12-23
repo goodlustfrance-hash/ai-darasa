@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { statfs } from "node:fs/promises";
 import { sql } from "drizzle-orm";
 import { getDb, isDbConfigured } from "@/lib/db";
 import { AuthError, audit, requireSuperAdmin } from "@/lib/auth";
@@ -58,8 +59,22 @@ export async function GET() {
 
     const m = enLignes(medias)[0] ?? {};
     const c = enLignes(cours)[0] ?? {};
+    const disk = await statfs(process.cwd()).then(({blocks,bsize,bavail,bfree}) => {
+      if (blocks <= 0 || bsize <= 0 || bfree > blocks || bfree < 0) return null;
+      const capacity = blocks * bsize;
+      const available = Math.max(0, Math.min(bfree, bavail)) * bsize;
+      const count = Number(c.n);
+      // Include media, indexes and other database tables in the observed footprint.
+      const average = total > 0 && count > 0 ? total / count : null;
+      return {
+        capacity, available, used: (blocks - bfree) * bsize,
+        average,
+        additional: average ? Math.floor(Math.max(0, available - capacity * 0.1) / average) : null,
+      };
+    }).catch(() => null);
 
     return NextResponse.json({
+      disk,
       total_bytes: total,
       tables: lignes.slice(0, 8).map((t) => ({
         name: String(t.nom),
