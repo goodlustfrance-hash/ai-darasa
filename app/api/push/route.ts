@@ -2,8 +2,8 @@ import { cookies } from "next/headers";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { getCurrentUser, enConsultation } from "@/lib/auth";
-import { encryptSecret, sha256 } from "@/lib/crypto";
-import { deliver, pushKeys, pushOrigin } from "@/lib/push";
+import { decryptSecret, encryptSecret, sha256 } from "@/lib/crypto";
+import { deliver, pushKeys, pushOrigin, validKeys } from "@/lib/push";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const dynamic="force-dynamic";
@@ -25,14 +25,15 @@ export async function POST(req:Request) {
     if (!db || !me || !token || me.status!=="ACTIVE" || !["STUDENT","PRO_ADMIN"].includes(me.role)) return reply({},403);
     if (enConsultation()) return reply({preview:true},403);
     if (!rateLimit("push:"+me.id,120,600000)) return reply({},429);
-    const {action,endpoint}=await req.json().catch(()=>null) ?? {};
+    const {action,endpoint,keys:client}=await req.json().catch(()=>null) ?? {};
     if (!pushOrigin(endpoint)) return reply({},400);
     const keys=await pushKeys(db);
     const hash=sha256(endpoint), session=sha256(token);
     const owned=sql`endpoint_hash=${hash} AND session_hash=${session}`;
+    const data=validKeys(client)?JSON.stringify({endpoint,keys:{p256dh:client.p256dh,auth:client.auth}}):endpoint;
     if (action==="enable") {
       if (!rateLimit("push-enable:"+me.id,15,600000)) return reply({},429);
-      const secret=encryptSecret(endpoint);
+      const secret=encryptSecret(data);
       await db.execute(sql`INSERT INTO push_devices (endpoint_hash,secret,session_hash)
         VALUES (${hash},${secret},${session}) ON DUPLICATE KEY UPDATE secret=${secret},session_hash=${session}`);
       return reply({enabled:true});
@@ -43,7 +44,11 @@ export async function POST(req:Request) {
     }
     const [rows]=await db.execute(sql`SELECT secret FROM push_devices WHERE ${owned} LIMIT 1`);
     const device=(rows as unknown as {secret:string}[])[0];
-    if (action==="status") return reply({enabled:!!device});
+    if (action==="status") {
+      if(device && validKeys(client) && decryptSecret(device.secret)!==data)
+        await db.execute(sql`UPDATE push_devices SET secret=${encryptSecret(data)} WHERE ${owned} AND secret=${device.secret}`);
+      return reply({enabled:!!device});
+    }
     if (action!=="test" || !device) return reply({},400);
     if (!rateLimit("push-test:"+me.id,5,600000)) return reply({},429);
     const status=await deliver(db,device.secret,keys);

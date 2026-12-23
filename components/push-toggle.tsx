@@ -17,7 +17,7 @@ function permissionHelp(permission: NotificationPermission) {
 
 async function device(action:string, sub:PushSubscription) {
   const response=await fetch("/api/push",{method:"POST",headers:{"Content-Type":"application/json","X-Darasa-Push":"1"},
-    body:JSON.stringify({action,endpoint:sub.endpoint})});
+    body:JSON.stringify({action,endpoint:sub.endpoint,keys:sub.toJSON().keys})});
   const result=await response.json();
   if (result.preview) throw Error("preview");
   if (!response.ok) throw Error(result.enabled===false?"expired":"failed");

@@ -1,4 +1,4 @@
-import { createPrivateKey, createPublicKey, generateKeyPairSync, sign, type KeyObject } from "node:crypto";
+import { createPrivateKey, createPublicKey, generateKeyPairSync, sign, createECDH, randomBytes, hkdfSync, createCipheriv, type KeyObject } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { getDb } from "@/lib/db";
 import { decryptSecret, encryptSecret, sha256 } from "@/lib/crypto";
@@ -51,8 +51,30 @@ export function pushOrigin(endpoint:unknown) {
   return null;
 }
 
-// RFC 8292. Signal sans charge utile : aucun nom, texte, fichier ou identifiant.
-export async function signal(endpoint:string, keys:Keys) {
+type SubscriptionKeys={auth:string; p256dh:string};
+export function validKeys(value:unknown):value is SubscriptionKeys {
+  const keys=value as SubscriptionKeys|undefined;
+  return typeof keys?.auth==="string" && typeof keys.p256dh==="string" &&
+    /^[\w-]{22}$/.test(keys.auth) && /^[\w-]{87}$/.test(keys.p256dh) &&
+    Buffer.from(keys.p256dh,"base64url")[0]===4;
+}
+
+// RFC 8291 / 8188 : un seul enregistrement, aucune donnée de conversation.
+export function encodeThread(keys:SubscriptionKeys,thread:string) {
+  const peer=Buffer.from(keys.p256dh,"base64url");
+  const sender=createECDH("prime256v1");
+  const pub=sender.generateKeys();
+  const info=Buffer.concat([Buffer.from("WebPush: info\0"),peer,pub]);
+  const ikm=Buffer.from(hkdfSync("sha256",sender.computeSecret(peer),Buffer.from(keys.auth,"base64url"),info,32));
+  const salt=randomBytes(16);
+  const key=Buffer.from(hkdfSync("sha256",ikm,salt,"Content-Encoding: aes128gcm\0",16));
+  const nonce=Buffer.from(hkdfSync("sha256",ikm,salt,"Content-Encoding: nonce\0",12));
+  const cipher=createCipheriv("aes-128-gcm",key,nonce);
+  return Buffer.concat([salt,Buffer.from([0,0,16,0,pub.length]),pub,
+    cipher.update(JSON.stringify({thread})+"\x02"),cipher.final(),cipher.getAuthTag()]);
+}
+
+export async function signal(endpoint:string, keys:Keys,body?:Buffer) {
   const aud=pushOrigin(endpoint);
   if (!aud) return 410;
   const encode=(o:object)=>Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -61,21 +83,26 @@ export async function signal(endpoint:string, keys:Keys) {
   });
   const signature=sign("sha256",Buffer.from(jwt),{key:keys.privateKey,dsaEncoding:"ieee-p1363"}).toString("base64url");
   const response=await fetch(endpoint,{method:"POST",redirect:"error",signal:AbortSignal.timeout(7000),
-    headers:{Authorization:"vapid t="+jwt+"."+signature+", k="+keys.publicKey,TTL:"3600",Urgency:"high"}});
+    body:body?new Uint8Array(body):undefined,
+    headers:{Authorization:"vapid t="+jwt+"."+signature+", k="+keys.publicKey,TTL:"3600",Urgency:"high",
+      ...(body?{"Content-Encoding":"aes128gcm","Content-Type":"application/octet-stream"}:{})}});
   await response.body?.cancel();
   return response.status;
 }
 
-export async function deliver(db:DB, secret:string, keys:Keys) {
-  const endpoint=decryptSecret(secret);
-  const status=await signal(endpoint,keys);
+export async function deliver(db:DB, secret:string, keys:Keys, thread?:string) {
+  const raw=decryptSecret(secret);
+  const sub=raw.startsWith("{")?JSON.parse(raw):{endpoint:raw};
+  const endpoint=sub.endpoint;
+  const body=thread && validKeys(sub.keys)?encodeThread(sub.keys,thread):undefined;
+  const status=await signal(endpoint,keys,body);
   if (status===404 || status===410)
     await db.execute(sql`DELETE FROM push_devices WHERE endpoint_hash=${sha256(endpoint)} AND secret=${secret}`);
   return status;
 }
 
 export function recipients(messageId:number) {
-  return sql`SELECT d.secret FROM ${roster} JOIN course_messages m ON ${match}
+  return sql`SELECT d.secret,e.id AS thread FROM ${roster} JOIN course_messages m ON ${match}
     JOIN users recipient ON (
       (m.from_student=1 AND recipient.role='PRO_ADMIN' AND recipient.org_id=m.org_id) OR
       (m.from_student=0 AND recipient.role='STUDENT' AND recipient.id=e.user_id))
@@ -89,9 +116,9 @@ export async function notifyMessage(db:DB,messageId:number) {
   try {
     const keys=await pushKeys(db);
     const [rows]=await db.execute(recipients(messageId));
-    const devices=rows as unknown as {secret:string}[];
+    const devices=rows as unknown as {secret:string;thread:string}[];
     await Promise.all(devices.map(async d=>{
-      const status=await deliver(db,d.secret,keys);
+      const status=await deliver(db,d.secret,keys,d.thread);
       if (status>=400) console.warn("Push refusé",status);
     }));
   } catch {console.warn("Notification push indisponible");}

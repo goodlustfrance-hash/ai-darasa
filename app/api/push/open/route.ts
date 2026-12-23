@@ -1,9 +1,12 @@
 import { getCurrentUser } from "@/lib/auth";
 
 export const dynamic="force-dynamic";
-export async function GET() {
+export async function GET(req:Request) {
   const user=await getCurrentUser();
-  const path=user?.role==="STUDENT" ? "/student/messages" :
-    user?.role==="PRO_ADMIN" ? "/admin-pro/messages" : "/login";
-  return new Response(null,{status:303,headers:{Location:path,"Cache-Control":"private, no-store"}});
+  const id=new URL(req.url).searchParams.get("thread");
+  const query=id && /^[\w-]{1,36}$/.test(id)?"?thread="+encodeURIComponent(id):"";
+  const path=user?.role==="STUDENT" ? "/student/messages"+query :
+    user?.role==="PRO_ADMIN" ? "/admin-pro/messages"+query :
+    !user && query ? "/login?next="+encodeURIComponent("/api/push/open"+query) : "/login";
+  return new Response(null,{status:303,headers:{Location:path,"Cache-Control":"private, no-store","Referrer-Policy":"no-referrer"}});
 }

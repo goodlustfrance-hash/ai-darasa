@@ -5,6 +5,7 @@ import { ArrowLeft, BookOpen, CheckCheck, MessagesSquare, Search, Send } from "l
 import { refreshMessages } from "./message-notifications";
 import { RetourHaut } from "./navigation-mobile";
 import { PushToggle } from "./push-toggle";
+import { threadTarget } from "@/lib/message-target";
 import { cn } from "@/lib/utils";
 import { Attachment, MessageFiles, tooLarge, unsupported } from "./message-files";
 import type { FileMeta } from "@/lib/message-files";
@@ -59,7 +60,10 @@ export function Messagerie({student}: {student:boolean}) {
         const params = new URLSearchParams(location.search);
         const course = params.get("courseId");
         const target = rows.find(r => r.courseId === course);
-        if (student && course) {
+        const requested=params.get("thread");
+        if (requested) {
+          select(threadTarget(rows,requested));
+        } else if (student && course) {
           select(target?.id ?? "missing");
           context(params.get("lessonId") || "");
         }
@@ -71,6 +75,12 @@ export function Messagerie({student}: {student:boolean}) {
   const visible = threads?.filter(t => (!unread || t.unread > 0) &&
     (t.contact + " " + t.title).toLowerCase().includes(filter.trim().toLowerCase()));
   function open(id:string) {
+    const url=new URL(location.href);
+    url.searchParams.delete("courseId");
+    url.searchParams.delete("lessonId");
+    if(id)url.searchParams.set("thread",id);
+    else url.searchParams.delete("thread");
+    window.history.replaceState(null,"",url);
     context("");
     select(id);
   }
