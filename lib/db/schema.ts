@@ -11,6 +11,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  varbinary,
   varchar,
 } from "drizzle-orm/mysql-core";
 
@@ -113,6 +114,17 @@ export const users = mysqlTable(
     statusIdx: index("users_status_idx").on(t.status),
   })
 );
+
+export const pushIdentity = mysqlTable("push_identity", {
+  id: int("id").primaryKey(),
+  secret: text("secret").notNull(),
+});
+
+export const pushDevices = mysqlTable("push_devices", {
+  endpointHash: char("endpoint_hash",{length:64}).primaryKey(),
+  secret: text("secret").notNull(),
+  sessionHash: varbinary("session_hash",{length:64}).notNull(),
+},t=>({session:index("push_session").on(t.sessionHash)}));
 
 export const passwordResets = mysqlTable("password_resets", {
   userId: char("user_id", {length:36}).primaryKey(),

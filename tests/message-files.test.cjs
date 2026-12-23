@@ -50,11 +50,13 @@ test("lecture audio par plages d’octets, y compris fin du fichier",async()=>{
 test("un envoi multipart passe par une transaction et n'accepte pas de fichier déguisé",async()=>{
   const me={role:"STUDENT",status:"ACTIVE",id:"student"};
   const writes=[];
+  const pushed=[];
   const db={transaction:async fn=>fn({
     execute:async command=>{writes.push(command);return [{affectedRows:1,insertId:42}]},
     insert:()=>({values:async v=>writes.push(v)})
   })};
   const route=load("app/api/messages/route.ts",{
+    "@/lib/push":{notifyMessage:async(_,id)=>pushed.push([id,writes.length])},
     "@/lib/auth":{getCurrentUser:async()=>me},
     "@/lib/db":{getDb:()=>db,schema:{courseMessageFiles:{}}},
     "@/lib/db/acces-cours":{},
@@ -77,6 +79,7 @@ test("un envoi multipart passe par une transaction et n'accepte pas de fichier d
   assert.deepEqual(writes[0],{thread:"abc",body:""});
   assert.equal(writes[1].messageId,42);
   assert.equal(writes[1].data.toString(),"Cours");
+  assert.deepEqual(pushed,[[42,2]]);
   me.status="SUSPENDED";
   assert.equal(await upload("document.txt"),403);
 });

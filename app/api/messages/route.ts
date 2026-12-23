@@ -6,6 +6,7 @@ import { attachment, ensureMessages, history, inbox, markRead, send } from "@/li
 import { inspectFile, serveFile } from "@/lib/db/message-files";
 import { MAX_FILE } from "@/lib/message-files";
 import { rateLimit } from "@/lib/rate-limit";
+import { notifyMessage } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 const empty = (status: number) => new Response(null, { status });
@@ -80,17 +81,24 @@ async function handle(req: Request) {
       if (!lesson) return empty(400);
     }
     const insert = send(me, thread, body.trim(), lesson);
+    let messageId: number;
     if (file) {
       const content = file;
-      return await db.transaction(async tx => {
+      messageId = await db.transaction(async tx => {
         const [result] = await tx.execute(insert);
-        if (!result.affectedRows) return empty(404);
+        if (!result.affectedRows) return 0;
         await tx.insert(schema.courseMessageFiles).values({messageId:result.insertId,...content});
-        return empty(204);
+        return result.insertId;
       });
+    } else {
+      const [result] = await db.execute(insert);
+      messageId = result.affectedRows ? result.insertId : 0;
     }
-    const [result] = await db.execute(insert);
-    return empty(result.affectedRows ? 204 : 404);
+    if (!messageId) return empty(404);
+    // Le serveur PM2 reste actif après la réponse. Un incident push ne
+    // doit ni ralentir l'envoi ni provoquer une seconde insertion.
+    void notifyMessage(db,messageId);
+    return empty(204);
   } catch {
     return empty(503);
   }

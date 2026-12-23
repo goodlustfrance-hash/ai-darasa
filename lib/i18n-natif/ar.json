@@ -2888,4 +2888,15 @@
 "Veuillez patienter…":"يرجى الانتظار…",
 "Vos sessions ont été fermées. Connectez-vous avec votre nouveau mot de passe.":"تم إنهاء جلساتك. سجّل الدخول بكلمة المرور الجديدة.",
 "Afficher le mot de passe":"إظهار كلمة المرور",
-"Masquer le mot de passe":"إخفاء كلمة المرور"}
+"Masquer le mot de passe":"إخفاء كلمة المرور",
+"Activées sur cet appareil pour cette session.":"مفعلة على هذا الجهاز لهذه الجلسة.",
+"Activer les notifications":"تفعيل الإشعارات",
+"Autorisez les notifications dans les paramètres du site et du téléphone.":"اسمح بالإشعارات في إعدادات الموقع والهاتف.",
+"Connectez-vous à votre propre compte pour activer les notifications.":"سجّل الدخول إلى حسابك لتفعيل الإشعارات.",
+"Désactiver les notifications":"تعطيل الإشعارات",
+"Échec des notifications. Vérifiez les autorisations puis réessayez.":"تعذّر إرسال الإشعارات. تحقق من الأذونات وحاول مجددًا.",
+"Notifications indisponibles dans ce navigateur. Ouvrez cette page dans Chrome, Edge, Firefox ou Safari.":"الإشعارات غير متاحة في هذا المتصفح. افتح الصفحة في Chrome أو Edge أو Firefox أو Safari.",
+"Notifications indisponibles. Actualisez la page.":"الإشعارات غير متاحة. أعد تحميل الصفحة.",
+"Recevez une alerte même lorsque le site est fermé.":"تلقّ تنبيهًا حتى عند إغلاق الموقع.",
+"Sur iPhone ou iPad, ajoutez AI Darasa à l’écran d’accueil depuis Safari, puis ouvrez son icône.":"على iPhone أو iPad، أضف AI Darasa إلى الشاشة الرئيسية من Safari ثم افتح أيقونته.",
+"Test envoyé. Vérifiez les notifications de cet appareil.":"تم إرسال الاختبار. تحقق من إشعارات هذا الجهاز."}

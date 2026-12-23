@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, CheckCheck, MessagesSquare, Search, Send } from "lucide-react";
 import { refreshMessages } from "./message-notifications";
 import { RetourHaut } from "./navigation-mobile";
+import { PushToggle } from "./push-toggle";
 import { cn } from "@/lib/utils";
 import { Attachment, MessageFiles, tooLarge, unsupported } from "./message-files";
 import type { FileMeta } from "@/lib/message-files";
@@ -80,6 +81,7 @@ export function Messagerie({student}: {student:boolean}) {
         <p className="text-sm text-muted-foreground">{student ? "Échangez avec l’équipe pédagogique de chaque formation." : "Boîte partagée avec les formateurs de votre organisme."}</p>
       </div>
     </header>
+    <PushToggle/>
     {error ? <p role="alert">Messagerie indisponible. Nouvelle tentative automatique dans quelques secondes.</p> :
       <div className="grid h-[max(26rem,calc(100dvh-14rem))] grid-cols-1 grid-rows-1 overflow-hidden rounded-3xl border bg-card shadow-sm lg:grid-cols-[35%_1fr]">
         <aside className={cn("min-h-0 flex-col border-r",active ? "hidden lg:flex":"flex")}>

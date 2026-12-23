@@ -40,6 +40,31 @@ function setup() {
   return {query,db};
 }
 
+test("push : seul le destinataire avec une session valide reçoit le signal",()=>{
+  const push={};
+  const source=ts.transpileModule(readFileSync("lib/push.ts","utf8"),{
+    compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
+  }).outputText;
+  new Function("exports","require",source)(push,k=>k==="@/lib/db/messages"?mod:k==="@/lib/crypto"?{}:require(k));
+  const {query:q,db}=setup();
+  db.exec(`CREATE TABLE push_devices(session_hash,secret);
+    CREATE TABLE sessions(user_id,token_hash,expires_at,revoked_at);
+    INSERT INTO users VALUES ('x','other','PRO_ADMIN','ACTIVE','Alex');
+    INSERT INTO sessions VALUES ('t','a','2099',NULL),('s','b','2099',NULL),('x','c','2099',NULL),('s','d','2001',NULL);
+    INSERT INTO push_devices VALUES ('a','formateur'),('b','élève'),('c','autre'),('d','expiré');`);
+  q(send(learner,"e","Question",null));
+  q(send(trainer,"e","Réponse",null));
+  const to=id=>q(push.recipients(id)).map(d=>d.secret);
+  assert.deepEqual(to(1),["formateur"]);
+  assert.deepEqual(to(2),["élève"]);
+  db.exec("UPDATE sessions SET revoked_at=CURRENT_TIMESTAMP WHERE token_hash='b';UPDATE course_messages SET seen_at=CURRENT_TIMESTAMP WHERE id=1");
+  assert.deepEqual(to(1),[]);
+  assert.deepEqual(to(2),[]);
+  assert.equal(push.pushOrigin("https://fcm.googleapis.com/fcm/send/token"),"https://fcm.googleapis.com");
+  assert.equal(push.pushOrigin("https://fcm.googleapis.com.example.org/fcm/send/token"),null);
+  assert.equal(push.pushOrigin("https://push.apple.com@localhost/token"),null);
+});
+
 test("aller-retour, badge non lu, accusé de lecture et course avec un nouvel envoi",()=>{
   const {query:q} = setup();
   assert.equal(q(inbox(learner,false))[0].contact,"École");
