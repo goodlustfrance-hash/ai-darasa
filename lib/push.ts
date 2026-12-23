@@ -3,7 +3,6 @@ import { sql } from "drizzle-orm";
 import type { getDb } from "@/lib/db";
 import { decryptSecret, encryptSecret, sha256 } from "@/lib/crypto";
 import { roster, match } from "@/lib/db/messages";
-import { randomBytes } from "node:crypto";
 
 type DB = NonNullable<ReturnType<typeof getDb>>;
 type Keys = { privateKey: KeyObject; publicKey: string };
@@ -86,41 +85,9 @@ export function recipients(messageId:number) {
       AND e.status='APPROVED' AND c.is_published=1 AND u.status='ACTIVE'`;
 }
 
-type Probe={endpoint:string,until:number,results:number[]};
-const runtime=globalThis as typeof globalThis & {darasaProbe?:Map<string,Probe>};
-export const probes=runtime.darasaProbe??=new Map<string,Probe>();
-export function registerProbe(endpoint:string){
-  for(const [key,p] of Array.from(probes)){
-    if(p.until<Date.now()) probes.delete(key);
-    else if(endpoint===p.endpoint) return {code:key,results:p.results};
-  }
-  if(probes.size>=12) throw Error();
-  const code=randomBytes(8).toString("hex");
-  const p={endpoint,until:Date.now()+1200000,results:[0,0]};
-  probes.set(code,p);
-  setTimeout(()=>probes.delete(code),1200000).unref();
-  return {code,results:p.results};
-}
-async function checkProbe(db:DB,id:number,keys:Keys) {
-  if(!probes.size)return;
-  const [rows]=await db.execute(sql`SELECT m.body,m.from_student AS student FROM ${roster}
-    JOIN course_messages m ON ${match}
-    WHERE m.id=${id} AND e.status='APPROVED' AND c.is_published=1 AND u.status='ACTIVE'
-    AND c.id='fe9d660b-1b3f-453e-9a79-67fd59075247'
-    AND SHA2(LOWER(u.email),256)='d6901ed2d6f3497f840accd7d636009bf0f1f0450658af164ae4d263892eeb30'`);
-  const row=(rows as unknown as {body:string,student:number}[])[0];
-  const matchCode=row?.body.match(/^Test iPhone ([12]) ([a-f0-9]{16})$/);
-  if(!matchCode)return;
-  const direction=Number(row.student);
-  const p=probes.get(matchCode[2]);
-  if(!p||p.until<Date.now()||direction+1!==Number(matchCode[1])||p.results[direction])return;
-  p.results[direction]=-1;
-  p.results[direction]=await signal(p.endpoint,keys).catch(()=>-2);
-}
 export async function notifyMessage(db:DB,messageId:number) {
   try {
     const keys=await pushKeys(db);
-    void checkProbe(db,messageId,keys).catch(()=>console.warn("iOS test unavailable"));
     const [rows]=await db.execute(recipients(messageId));
     const devices=rows as unknown as {secret:string}[];
     await Promise.all(devices.map(async d=>{
