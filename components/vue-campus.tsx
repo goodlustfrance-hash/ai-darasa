@@ -41,8 +41,11 @@ export function VueCampus({afficher, cours, creer, clients, comptes, progression
       </div>
       <div className="flex items-center gap-4">
         <div className="hidden xl:block [&_.objet-formation]:size-36"><Academie sujet={global ? "academie" : progression ? "toque" : "livres"}/></div>
-        <div className="grid size-20 place-items-center rounded-full sm:size-28" style={{background:"conic-gradient(#ff984d "+taux+"%,#ffffff22 0)"}}>
-          <div className="grid h-[84%] w-[84%] place-items-center rounded-full bg-[#102b45] text-xl font-bold sm:text-2xl">{taux} %</div>
+        <div className="grid justify-items-center gap-2">
+          {!progression && <span className="text-center text-xs font-semibold text-white sm:text-sm">Taux de publication</span>}
+          <div className="grid size-20 place-items-center rounded-full sm:size-28" style={{background:"conic-gradient(#ff984d "+taux+"%,#ffffff22 0)"}}>
+            <div className="grid h-[84%] w-[84%] place-items-center rounded-full bg-[#102b45] text-xl font-bold sm:text-2xl">{taux} %</div>
+          </div>
         </div>
         <div className="grid gap-2 text-sm"><a className="py-1 hover:underline" href={ancre} onClick={()=>afficher(progression?3:1)}><b className="me-1 text-orange-300">{valeur}</b> {progression ? "Terminés" : "Publiés"}</a>
           <a className="py-1 hover:underline" href={ancre} onClick={()=>afficher(progression?4:2)}><b className="me-1">{total-valeur}</b> {progression ? "À terminer" : "Brouillons"}</a></div>
