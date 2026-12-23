@@ -32,7 +32,7 @@ export function VueCampus({afficher, cours, creer, clients, comptes, progression
         <h1 className="text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">{global ? "Vue globale" : progression ? "Mes formations" : "Tableau de bord"}</h1>
         <div className="flex flex-wrap gap-2">
           {creer && <button className={action} onClick={creer}><Plus size={16}/>Nouvelle formation</button>}
-          {!global && <Link href={messages} className={action}><MessagesSquare size={16}/>Messagerie<MessageBadge href={messages}/></Link>}
+          {!global && <a href={messages} className={action}><MessagesSquare size={16}/>Messagerie<MessageBadge href={messages}/></a>}
           <Link href={progression ? "/student/certificates" : "/admin-pro/builder"} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#ff943f] px-4 text-sm font-bold text-[#091d31] hover:bg-orange-300">
             {progression ? <Award size={17}/> : <Sparkles size={17}/>}{progression ? "Mes certificats" : "Générer avec l’IA"}
           </Link>

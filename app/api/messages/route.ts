@@ -2,7 +2,9 @@ import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { ligneVersCours } from "@/lib/db/acces-cours";
-import { ensureMessages, history, inbox, markRead, send } from "@/lib/db/messages";
+import { attachment, ensureMessages, history, inbox, markRead, send } from "@/lib/db/messages";
+import { inspectFile, serveFile } from "@/lib/db/message-files";
+import { MAX_FILE } from "@/lib/message-files";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +22,14 @@ async function handle(req: Request) {
     if (req.method === "GET") {
       const params = new URL(req.url).searchParams;
       const thread = params.get("thread");
+      if (params.has("file")) {
+        const id = Number(params.get("file"));
+        if (!valid(thread) || !Number.isSafeInteger(id) || id < 1) return empty(400);
+        const [rows] = await db.execute(attachment(me,thread,id));
+        const file = (rows as unknown as {fileName:string; mime:string; data:Buffer}[])[0];
+        if (!file) return empty(404);
+        return serveFile(file,req.headers.get("range"),params.has("download"));
+      }
       if (!thread) {
         const [rows] = await db.execute(inbox(me, params.has("count")));
         return json(rows);
@@ -30,16 +40,34 @@ async function handle(req: Request) {
       if (!Array.isArray(rows)) return empty(503);
       return json({ more: rows.length > 50, items: rows.slice(0, 50).reverse() });
     }
-    if (req.headers.get("content-type")?.split(";")[0] !== "application/json") return empty(415);
-    if (Number(req.headers.get("content-length")) > 20000) return empty(413);
-    const { thread, body, lessonId, through } = await req.json().catch(() => null) ?? {};
+    const type = req.headers.get("content-type")?.split(";")[0];
+    const length = Number(req.headers.get("content-length"));
+    let file: ReturnType<typeof inspectFile> = null;
+    let payload;
+    if (type === "multipart/form-data" && req.method === "POST") {
+      if (req.headers.get("x-darasa-upload") !== "1") return empty(403);
+      if (!length || length > MAX_FILE + 32768) return empty(413);
+      if (!rateLimit("message-files:"+me.id, 20, 600000)) return empty(429);
+      const form = await req.formData().catch(()=>null);
+      const item = form?.get("file");
+      if (!form || !item || typeof item === "string" || form.getAll("file").length !== 1) return empty(400);
+      if (item.size > MAX_FILE) return empty(413);
+      file = inspectFile(item.name,Buffer.from(await item.arrayBuffer()));
+      if (!file) return empty(415);
+      payload = {thread:form.get("thread"),body:form.get("body") ?? "",lessonId:form.get("lessonId")};
+    } else {
+      if (type !== "application/json") return empty(415);
+      if (length > 20000) return empty(413);
+      payload = await req.json().catch(() => null);
+    }
+    const { thread, body, lessonId, through } = payload ?? {};
     if (!valid(thread)) return empty(400);
     if (req.method === "PATCH") {
       if (!Number.isSafeInteger(through) || through < 1) return empty(400);
       await db.execute(markRead(me, thread, through));
       return empty(204);
     }
-    if (typeof body !== "string" || !body.trim() || body.length > 2000) return empty(400);
+    if (typeof body !== "string" || (!body.trim() && !file) || body.length > 2000) return empty(400);
     if (!rateLimit("messages:" + me.id, 30, 60000)) return empty(429);
     let lesson: string | null = null;
     if (lessonId) {
@@ -51,7 +79,17 @@ async function handle(req: Request) {
       lesson = ligneVersCours(row.course).modules.flatMap(m => m.lessons).find(l => l.id === lessonId)?.title ?? null;
       if (!lesson) return empty(400);
     }
-    const [result] = await db.execute(send(me, thread, body.trim(), lesson));
+    const insert = send(me, thread, body.trim(), lesson);
+    if (file) {
+      const content = file;
+      return await db.transaction(async tx => {
+        const [result] = await tx.execute(insert);
+        if (!result.affectedRows) return empty(404);
+        await tx.insert(schema.courseMessageFiles).values({messageId:result.insertId,...content});
+        return empty(204);
+      });
+    }
+    const [result] = await db.execute(insert);
     return empty(result.affectedRows ? 204 : 404);
   } catch {
     return empty(503);

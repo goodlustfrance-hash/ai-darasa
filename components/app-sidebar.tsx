@@ -57,8 +57,10 @@ export function AppSidebar() {
         <nav className="flex flex-col gap-1">
           {nav.items.map((item) => {
             const active = estActif(item.href, pathname, section);
+            // Le navigateur applique la politique du micro au chargement du document.
+            const NavLink = item.href.endsWith("/messages") ? "a" : Link;
             return (
-              <Link
+              <NavLink
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
@@ -79,7 +81,7 @@ export function AppSidebar() {
                 <item.icon className="relative z-10 h-4 w-4" />
                 <span className="relative z-10">{item.label}</span>
                 <MessageBadge href={item.href} />
-              </Link>
+              </NavLink>
             );
           })}
         </nav>

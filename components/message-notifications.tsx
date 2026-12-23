@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import Link from "next/link";
 import { Bell } from "lucide-react";
 import { useServerRole } from "@/lib/role";
 
@@ -51,10 +50,10 @@ export function MessageNotifications({ children }: { children: ReactNode }) {
   return <Counts.Provider value={count}>
     {children}
     <div role="status" className="fixed bottom-6 left-1/2 z-[80] -translate-x-1/2">
-      {notice && count > 0 && <Link href={href} onClick={() => show(false)}
+      {notice && count > 0 && <a href={href} onClick={() => show(false)}
         className="flex items-center gap-3 whitespace-nowrap rounded-2xl bg-slate-950 px-5 py-4 text-sm font-semibold text-white shadow-xl">
         <Bell size={18} className="text-orange-400"/>{label(count)} →
-      </Link>}
+      </a>}
     </div>
   </Counts.Provider>;
 }
@@ -69,7 +68,7 @@ export function MessageBadge({ href }: { href: string }) {
 export function MobileBell({ section }: { section: string }) {
   const count = useContext(Counts);
   if (section === "admin-super") return null;
-  return <Link className="relative p-2" aria-label={"Messagerie, " + label(count)} href={`/${section}/messages`}>
+  return <a className="relative p-2" aria-label={"Messagerie, " + label(count)} href={`/${section}/messages`}>
     <Bell size={19}/>{count > 0 && <span className="absolute right-1 top-1 size-2.5 rounded-full bg-orange-500" />}
-  </Link>;
+  </a>;
 }

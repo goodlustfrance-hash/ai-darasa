@@ -242,6 +242,14 @@ export const courseMessages = mysqlTable("course_messages", {
   unread: index("unread_idx").on(t.orgId, t.fromStudent, t.seenAt, t.enrollmentId),
 }));
 
+export const courseMessageFiles = mysqlTable("course_message_files", {
+  messageId: int("message_id", { unsigned:true }).primaryKey().references(()=>courseMessages.id,{onDelete:"cascade"}),
+  fileName: varchar("file_name",{length:255}).notNull(),
+  mime: varchar("mime",{length:128}).notNull(),
+  bytes: int("bytes",{unsigned:true}).notNull(),
+  data: longblob("data").notNull(),
+});
+
 // Une position par inscription, indépendante des validations et du score.
 export const lessonBookmarks = mysqlTable("lesson_bookmarks", {
   enrollmentId: char("enrollment_id", { length: 36 }).primaryKey(),

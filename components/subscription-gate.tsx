@@ -80,10 +80,10 @@ export function SubscriptionGate({ children }: { children: React.ReactNode }) {
           </p>
           <div className="flex flex-wrap gap-3">
             <Button asChild variant="outline">
-              <Link href="/admin-pro/messages">
+              <a href="/admin-pro/messages">
                 <MessagesSquare className="h-4 w-4" />
                 Messagerie
-              </Link>
+              </a>
             </Button>
             <Button asChild variant="gradient">
               <Link href="/admin-pro/abonnement">

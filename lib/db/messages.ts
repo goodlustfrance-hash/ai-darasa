@@ -38,7 +38,22 @@ async function prepare(db: Db) {
 }
 
 export function ensureMessages(db: Db) {
-  return ready ??= prepare(db).catch(error => { ready = undefined; throw error; });
+  return ready ??= prepare(db).then(async () => {
+    try {
+      await db.execute(sql`SELECT message_id FROM course_message_files LIMIT 0`);
+    } catch (error) {
+      const e = error as { code?: string; cause?: { code?: string } };
+      if ((e.cause?.code ?? e.code) !== "ER_NO_SUCH_TABLE") throw error;
+      await db.execute(sql`CREATE TABLE IF NOT EXISTS course_message_files (
+        message_id INT UNSIGNED PRIMARY KEY,
+        file_name VARCHAR(255) NOT NULL,
+        mime VARCHAR(128) NOT NULL,
+        bytes INT UNSIGNED NOT NULL,
+        data LONGBLOB NOT NULL,
+        FOREIGN KEY (message_id) REFERENCES course_messages(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+    }
+  }).catch(error => { ready = undefined; throw error; });
 }
 
 // Une inscription approuvée donne accès au fil de son organisme actuel.
@@ -64,18 +79,27 @@ export function inbox(me: Actor, countOnly: boolean) {
   if (countOnly) return sql`SELECT COUNT(*) AS unread FROM ${roster}
     JOIN course_messages m ON ${match} WHERE ${scope(me)} AND m.from_student = ${incoming} AND m.seen_at IS NULL`;
   return sql`SELECT e.id, c.id AS courseId, c.title, ${me.role === "STUDENT" ? sql`o.name` : sql`u.name`} AS contact,
-    LEFT(lastMessage.body, 100) AS preview, UNIX_TIMESTAMP(lastMessage.sent_at) AS sent,
+    COALESCE(NULLIF(LEFT(lastMessage.body, 100), ''), f.file_name) AS preview, UNIX_TIMESTAMP(lastMessage.sent_at) AS sent,
     (SELECT COUNT(*) FROM course_messages m WHERE ${match} AND m.from_student = ${incoming} AND m.seen_at IS NULL) AS unread
     FROM ${roster} LEFT JOIN course_messages lastMessage ON lastMessage.id =
       (SELECT MAX(m.id) FROM course_messages m WHERE ${match})
+    LEFT JOIN course_message_files f ON f.message_id = lastMessage.id
     WHERE ${scope(me)} ORDER BY lastMessage.id DESC, contact, c.title`;
 }
 
 export function history(me: Actor, thread: string, before: number) {
   return sql`SELECT m.id, m.sender_name AS author, m.body, m.lesson, UNIX_TIMESTAMP(m.sent_at) AS sent,
+    f.file_name AS fileName, f.mime, f.bytes,
     m.from_student = ${me.role === "STUDENT" ? 1 : 0} AS mine, m.seen_at IS NOT NULL AS seen
     FROM ${roster} JOIN course_messages m ON ${match}
+    LEFT JOIN course_message_files f ON f.message_id = m.id
     WHERE ${scope(me, thread)} AND m.id < ${before} ORDER BY m.id DESC LIMIT 51`;
+}
+
+export function attachment(me: Actor, thread: string, id: number) {
+  return sql`SELECT f.file_name AS fileName, f.mime, f.data FROM ${roster}
+    JOIN course_messages m ON ${match} JOIN course_message_files f ON f.message_id = m.id
+    WHERE ${scope(me,thread)} AND m.id = ${id} LIMIT 1`;
 }
 
 export function send(me: Actor & { name: string }, thread: string, body: string, lesson: string | null) {

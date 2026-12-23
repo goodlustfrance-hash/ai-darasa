@@ -25,6 +25,7 @@ function setup() {
     CREATE TABLE courses(id,org_id,title,is_published,content_json);
     CREATE TABLE enrollments(id,user_id,course_id,status,payment_confirmed_at);
     CREATE TABLE course_messages(id INTEGER PRIMARY KEY,enrollment_id,org_id,sender_name,from_student,body,lesson,sent_at DEFAULT CURRENT_TIMESTAMP,seen_at);
+    CREATE TABLE course_message_files(message_id INTEGER PRIMARY KEY REFERENCES course_messages(id) ON DELETE CASCADE,file_name,mime,bytes,data);
     INSERT INTO organizations VALUES ('org','École'),('other','Autre');
     INSERT INTO users VALUES ('s','other','STUDENT','ACTIVE','Léa'),('t','org','PRO_ADMIN','ACTIVE','Ali');
     INSERT INTO courses VALUES ('c','org','Pilotage',1,'{}');
@@ -85,6 +86,25 @@ test("aucune lecture ni écriture hors du périmètre autorisé",()=>{
   db.exec("UPDATE courses SET org_id='org'; UPDATE enrollments SET status='REVOKED'");
   blocked(learner);
   blocked(trainer);
+});
+
+test("fichier privé lié au fil, accès révoqué et suppression en cascade",()=>{
+  const {db,query:q}=setup();
+  q(send(learner,"e","",null));
+  db.exec("INSERT INTO course_message_files VALUES(1,'photo.jpg','image/jpeg',3,X'FFD8FF')");
+  assert.equal(q(inbox(trainer,false))[0].preview,"photo.jpg");
+  assert.equal(q(history(trainer,"e",2))[0].bytes,3);
+  for(const actor of [trainer,learner]){
+    assert.equal(q(mod.attachment(actor,"e",1))[0].data.length,3);
+    assert.equal(q(mod.attachment(actor,"wrong",1)).length,0);
+  }
+  for(const actor of [{...trainer,orgId:"other"},{...learner,id:"other"},{...trainer,status:"SUSPENDED"}]){
+    assert.equal(q(mod.attachment(actor,"e",1)).length,0);
+  }
+  db.exec("UPDATE enrollments SET status='REVOKED'");
+  assert.equal(q(mod.attachment(learner,"e",1)).length,0);
+  db.exec("DELETE FROM course_messages");
+  assert.equal(db.prepare("SELECT * FROM course_message_files").all().length,0);
 });
 
 test("pagination de l'historique sans perte de messages",()=>{

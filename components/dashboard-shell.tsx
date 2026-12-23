@@ -89,8 +89,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-1">
               {nav.items.map((item) => {
                 const active = estActif(item.href, pathname, section);
+                const NavLink = item.href.endsWith("/messages") ? "a" : Link;
                 return (
-                  <Link
+                  <NavLink
                     key={item.href}
                     aria-current={active ? "page" : undefined}
                     onClick={() => setMenuOpen(false)}
@@ -105,7 +106,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                     <item.icon className="h-4 w-4 shrink-0" />
                     {item.label}
                     <MessageBadge href={item.href} />
-                  </Link>
+                  </NavLink>
                 );
               })}
             </nav>

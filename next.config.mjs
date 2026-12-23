@@ -36,8 +36,8 @@ const nextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
         ],
       },
-      // La dernière règle remplace l'en-tête général pour les lecteurs uniquement.
-      ...["/student/player/:id", "/preview/:id", "/embed/:id", "/l/:code",
+      // Autoriser le micro dans les lecteurs et les deux messageries.
+      ...["/student/messages", "/admin-pro/messages", "/student/player/:id", "/preview/:id", "/embed/:id", "/l/:code",
         "/:org([a-z0-9-]+)/:formation([a-z0-9-]+)/:code([23456789abcdefghjkmnpqrstuvwxyz]{10})"].map(source => ({
         source,
         headers: [

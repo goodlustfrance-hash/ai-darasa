@@ -4,9 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, CheckCheck, MessagesSquare, Search, Send } from "lucide-react";
 import { refreshMessages } from "./message-notifications";
 import { cn } from "@/lib/utils";
+import { Attachment, MessageFiles, tooLarge, unsupported } from "./message-files";
+import type { FileMeta } from "@/lib/message-files";
 
 type Thread = {id:string; courseId:string; title:string; contact:string; preview:string|null; sent:number|null; unread:number};
-type Message = {id:number; author:string; body:string; lesson:string|null; sent:number; mine:number; seen:number};
+type Message = Partial<FileMeta> & {id:number; author:string; body:string; lesson:string|null; sent:number; mine:number; seen:number};
 type Page = {items:Message[]; more:boolean};
 const date = (seconds:number) => new Date(seconds * 1000).toLocaleString("fr-FR", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"});
 const api = "/api/messages";
@@ -119,6 +121,8 @@ function Conversation({thread,close,lesson,clear,drafts}:{
   const [page, update] = useState<Page>();
   const [body, edit] = useState(drafts.get(thread.id) || "");
   const [sending, busy] = useState(false);
+  const [file, choose] = useState<File|null>(null);
+  const [recording, record] = useState(false);
   const [error, fail] = useState("");
   const [offline, disconnect] = useState(false);
   const [before, older] = useState<number[]>([]);
@@ -170,29 +174,40 @@ function Conversation({thread,close,lesson,clear,drafts}:{
       bottom.current = el.scrollHeight-el.scrollTop-el.clientHeight<24;
       if (bottom.current) notify(false);
     }}>
-      {page?.more && <button className="mb-4 w-full text-sm underline" onClick={()=>move([...before,page.items[0].id])}>Messages précédents</button>}
+      {page?.more && <button disabled={recording || sending} className="mb-4 w-full text-sm underline" onClick={()=>move([...before,page.items[0].id])}>Messages précédents</button>}
       {offline ? <p role="alert">Connexion interrompue. Nouvelle tentative en cours…</p> : !page ? "Chargement…" :
         !page.items.length ? <p className="py-6 text-center text-sm">Écrivez le premier message de cette conversation.</p> :
         <ol className="space-y-4" aria-label="Historique des messages">{page.items.map(m=>
           <li key={m.id} className={cn("w-fit max-w-[90%] rounded-2xl p-3 shadow-sm [overflow-wrap:anywhere]",m.mine?"ml-auto rounded-br-sm bg-[#13355b] text-white":"rounded-bl-sm border bg-card")}>
             <strong className="text-xs" data-no-translate>{m.mine ? "Vous" : m.author}</strong>
             {m.lesson && <p className="my-1 flex gap-1 text-xs"><BookOpen size={15} className="shrink-0"/>{m.lesson}</p>}
-            <p data-no-translate className="whitespace-pre-wrap py-1 text-sm">{m.body}</p>
+            {m.fileName && m.mime && m.bytes && <Attachment name={m.fileName} mime={m.mime}
+              bytes={m.bytes} url={url+"&file="+m.id}/>}
+            {m.body && <p data-no-translate className="whitespace-pre-wrap py-1 text-sm">{m.body}</p>}
             <span className="flex items-center justify-end gap-1 text-xs opacity-80">{date(m.sent)}
               {!!m.mine && (m.seen ? <><CheckCheck size={14}/> Lu</> : " · Envoyé")}</span>
           </li>)}</ol>}
     </div>
     {below && !cursor && <button onClick={scrollEnd} className="bg-muted py-2 text-sm">Nouveaux messages ↓</button>}
     {cursor ? <button onClick={()=>move(before.slice(0,-1))} className="p-4 underline">Messages plus récents</button> :
-    <form className="space-y-2 border-t p-3" onSubmit={async e=>{
+    <form className="max-h-[65%] shrink-0 space-y-2 overflow-y-auto border-t p-3" onSubmit={async e=>{
       e.preventDefault();
-      if (sending || !body.trim()) return;
+      if (sending || recording || (!body.trim() && !file)) return;
       busy(true);
       fail("");
       try {
-        const res = await fetch(api,{method:"POST",headers,body:JSON.stringify({thread:thread.id,body,lessonId:lesson})});
+        const payload = {thread:thread.id,body,lessonId:lesson};
+        const form = new FormData();
+        if (file) {
+          Object.entries(payload).forEach(([key,value])=>form.set(key,value));
+          form.set("file",file);
+        }
+        const res = await fetch(api,{method:"POST",headers:file?{"X-Darasa-Upload":"1"}:headers,body:file?form:JSON.stringify(payload)});
+        if (res.status===413) return fail(tooLarge);
+        if (res.status===415) return fail(unsupported);
         if (!res.ok) {fail(res.status===429?"Trop de messages. Réessayez dans une minute.":"Envoi impossible. Vérifiez votre accès à la formation.");return;}
         edit("");
+        choose(null);
         drafts.delete(thread.id);
         clear();
         bottom.current=true;
@@ -202,11 +217,12 @@ function Conversation({thread,close,lesson,clear,drafts}:{
     }}>
       {lesson && <button type="button" onClick={clear} className="text-xs underline">Leçon en cours jointe · Retirer</button>}
       {error && <p role="alert" className="text-sm">{error}</p>}
+      <MessageFiles file={file} choose={choose} locked={sending} recording={recording} record={record} error={fail}/>
       <div className="flex items-end gap-2">
-        <textarea rows={2} maxLength={2000} value={body} disabled={sending} aria-label="Votre message" placeholder="Écrire un message…"
+        <textarea rows={file?1:2} maxLength={2000} value={body} disabled={sending} aria-label="Votre message" placeholder="Écrire un message…"
           onChange={e=>{edit(e.target.value);drafts.set(thread.id,e.target.value);}}
           className="min-w-0 flex-1 resize-none rounded-xl border bg-background p-3 text-base"/>
-        <button aria-label="Envoyer le message" disabled={sending || !body.trim() || !page || offline}
+        <button aria-label="Envoyer le message" disabled={sending || recording || (!body.trim() && !file) || !page || offline}
           className="rounded-xl bg-orange-400 p-3 text-slate-950 disabled:opacity-50"><Send size={21}/></button>
       </div>
     </form>}
