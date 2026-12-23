@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BellRing, BellOff, CircleCheck } from "lucide-react";
+import { appleMobile, installed, InstallButton } from "./install-app";
 
 function permissionHelp(permission: NotificationPermission) {
   if (/Android/i.test(navigator.userAgent)) {
@@ -29,13 +30,20 @@ export function PushToggle() {
   const [info,setInfo]=useState("");
   const [supported,setSupported]=useState(true);
   const [key,setKey]=useState("");
+  const [needsInstall,setNeedsInstall]=useState(false);
   useEffect(()=>{
     let active=true;
     async function check() {
+      if(appleMobile() && !installed()){
+        setSupported(false);
+        setNeedsInstall(true);
+        setInfo("Sur iPhone ou iPad, ajoutez AI Darasa à l’écran d’accueil depuis Safari, puis ouvrez son icône.");
+        return;
+      }
       if (!("serviceWorker" in navigator && "PushManager" in window && "Notification" in window)) {
         setSupported(false);
-        setInfo(/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1)
-          ? "Sur iPhone ou iPad, ajoutez AI Darasa à l’écran d’accueil depuis Safari, puis ouvrez son icône."
+        setInfo(appleMobile()
+          ? "Les notifications nécessitent iOS ou iPadOS 16.4 ou une version plus récente."
           : "Notifications indisponibles dans ce navigateur. Ouvrez cette page dans Chrome, Edge, Firefox ou Safari.");
         return;
       }
@@ -106,6 +114,7 @@ export function PushToggle() {
       </p>}
       {info && <p className="mt-1 rounded-xl border bg-card p-3 text-card-foreground">{info}</p>}
     </div>
+    {needsInstall && <InstallButton />}
     {supported && <button type="button" disabled={busy || !key} onClick={()=>toggle()}
       className="inline-flex min-h-11 items-center gap-2 rounded-xl border bg-card px-3 font-semibold disabled:opacity-60">
       {enabled?<BellOff size={17}/>:<BellRing size={17}/>}

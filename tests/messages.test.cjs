@@ -63,6 +63,8 @@ test("push : seul le destinataire avec une session valide reçoit le signal",()=
   assert.equal(push.pushOrigin("https://fcm.googleapis.com/fcm/send/token"),"https://fcm.googleapis.com");
   assert.equal(push.pushOrigin("https://fcm.googleapis.com.example.org/fcm/send/token"),null);
   assert.equal(push.pushOrigin("https://push.apple.com@localhost/token"),null);
+  assert.equal(push.pushOrigin("https://web.push.apple.com/QTest"),"https://web.push.apple.com");
+  assert.equal(push.pushOrigin("https://web.push.apple.com.example.org/token"),null);
 });
 
 test("aller-retour, badge non lu, accusé de lecture et course avec un nouvel envoi",()=>{

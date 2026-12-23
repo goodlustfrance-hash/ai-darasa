@@ -15,6 +15,7 @@ import { NAV, estActif, sectionPour } from "@/lib/nav";
 import { clearLocalSession, useRole } from "@/lib/role";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { InstallButton } from "@/components/install-app";
 import { ConsultationBanner } from "@/components/consultation-banner";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -109,6 +110,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                   </NavLink>
                 );
               })}
+              <InstallButton />
             </nav>
             <div className="mt-2 shrink-0 space-y-1 border-t pt-3">
               <Link

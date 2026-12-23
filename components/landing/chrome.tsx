@@ -1,6 +1,7 @@
 "use client";
 
 import { useMenuMobile } from "@/components/navigation-mobile";
+import { InstallButton } from "@/components/install-app";
 
 import * as React from "react";
 import Link from "next/link";
@@ -211,6 +212,7 @@ export function EnTeteSite(_: { accent?: string; premium?: boolean } = {}) {
                 {l.label}
               </Link>
             ))}
+            <InstallButton />
             {session ? (
               <>
                 <Link href={espacePour(session.role)} className="drs-btn" onClick={fermer}>
@@ -260,6 +262,7 @@ export function PiedDePageSite(_: { societe?: string; premium?: boolean } = {}) 
               <Link href="/#fonctions">Découvrir AI Darasa</Link>
               <Link href="/#tarifs">Offres & abonnements</Link>
               <Link href="/login">Mon espace</Link>
+              <InstallButton />
             </nav>
           </div>
 

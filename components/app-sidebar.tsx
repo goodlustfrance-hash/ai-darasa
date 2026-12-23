@@ -9,6 +9,7 @@ import { Home, LogOut } from "lucide-react";
 import { motion } from "framer-motion";
 import { useBranding } from "@/components/branding-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { InstallButton } from "@/components/install-app";
 import { NAV, estActif, sectionPour } from "@/lib/nav";
 import { clearLocalSession, useRole } from "@/lib/role";
 import { cn } from "@/lib/utils";
@@ -84,6 +85,7 @@ export function AppSidebar() {
               </NavLink>
             );
           })}
+          <InstallButton />
         </nav>
       </div>
 

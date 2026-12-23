@@ -1,4 +1,5 @@
 import { RetourHaut } from "@/components/navigation-mobile";
+import { InstallDialog } from "@/components/install-app";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Caveat, Instrument_Sans, Inter } from "next/font/google";
 import { ThemeProvider } from "next-themes";
@@ -85,14 +86,11 @@ export const metadata: Metadata = {
       process.env.GOOGLE_SITE_VERIFICATION ||
       "2Gm_RX2ksDzb9xOaaU1CY3h5f8AgRIQKyB1nTJRafr0",
   },
-  // Icône d'onglet. `public/logo.png` n'est pas carré (1056 × 576) : les
-  // navigateurs le mettent à l'échelle sans le déformer. Pour un rendu plus
-  // net à 32 px, déposer un `logo-icon.png` carré dans `public/` et le
-  // référencer ici à la place.
+  appleWebApp: { capable:true, title:"AI Darasa", statusBarStyle:"default" },
   icons: {
     icon: [{ url: "/logo.png", type: "image/png" }],
     shortcut: "/logo.png",
-    apple: "/logo.png",
+    apple: [{url:"/darasa-180.png",sizes:"180x180",type:"image/png"}],
   },
 };
 
@@ -177,7 +175,7 @@ export default function RootLayout({
             {/* Traduit l'interface affichée dès qu'une autre langue est
                 choisie. Inerte en français : aucun coût, aucun effet. */}
             <AutoTranslate />
-            <BrandingProvider>{children}<RetourHaut /></BrandingProvider>
+            <BrandingProvider>{children}<RetourHaut /><InstallDialog /></BrandingProvider>
           </LangProvider>
         </ThemeProvider>
       </body>

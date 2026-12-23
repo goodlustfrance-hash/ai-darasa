@@ -2903,4 +2903,12 @@
 "Autorisation non confirmée. Ouvre cette page directement dans Chrome, touche Activer les notifications puis Autoriser.":"لم يتأكد الإذن. افتح الصفحة مباشرة في Chrome واضغط على تفعيل الإشعارات ثم السماح.",
 "Autorisation non confirmée. Réessayez et choisissez Autoriser.":"لم يتأكد الإذن. حاول مجددًا واختر السماح.",
 "Notifications activées sur cet appareil pour cette session.":"تم تفعيل الإشعارات على هذا الجهاز لهذه الجلسة.",
-"Notifications bloquées. Dans Chrome, ouvre les paramètres du site et autorise les notifications. Vérifie aussi les notifications de Chrome dans les réglages Android, puis réessaie.":"الإشعارات محظورة. اسمح بها في إعدادات الموقع في Chrome. تحقق من إشعارات Chrome في إعدادات Android ثم حاول مجددًا."}
+"Notifications bloquées. Dans Chrome, ouvre les paramètres du site et autorise les notifications. Vérifie aussi les notifications de Chrome dans les réglages Android, puis réessaie.":"الإشعارات محظورة. اسمح بها في إعدادات الموقع في Chrome. تحقق من إشعارات Chrome في إعدادات Android ثم حاول مجددًا.",
+"Dans Chrome ou Edge, clique sur l’icône d’installation dans la barre d’adresse, puis sur Installer.":"في Chrome أو Edge، انقر على أيقونة التثبيت في شريط العنوان ثم على تثبيت.",
+"Dans Chrome, ouvre le menu ⋮, choisis Ajouter à l’écran d’accueil, puis Installer.":"في Chrome، افتح قائمة ⋮ واختر الإضافة إلى الشاشة الرئيسية ثم تثبيت.",
+"Dans Safari sous macOS Sonoma ou plus récent, choisis Fichier puis Ajouter au Dock. Dans Chrome, utilise l’icône d’installation dans la barre d’adresse.":"في Safari على macOS Sonoma أو أحدث، اختر ملف ثم إضافة إلى Dock. في Chrome استخدم أيقونة التثبيت في شريط العنوان.",
+"Dans Safari, touche Partager, puis Sur l’écran d’accueil. Active Ouvrir comme app web si proposé, puis touche Ajouter.":"في Safari، اضغط على مشاركة ثم إضافة إلى الشاشة الرئيسية. فعّل الفتح كتطبيق ويب إن توفر ثم اضغط على إضافة.",
+"Installer AI Darasa":"تثبيت AI Darasa",
+"Installer maintenant":"تثبيت الآن",
+"Les notifications nécessitent iOS ou iPadOS 16.4 ou une version plus récente.":"تتطلب الإشعارات iOS أو iPadOS بإصدار 16.4 أو أحدث.",
+"Ouvre AI Darasa depuis son icône, connecte-toi et active les notifications dans la messagerie. Une connexion Internet est nécessaire.":"افتح AI Darasa من الأيقونة وسجّل الدخول وفعّل الإشعارات في الرسائل. يلزم الاتصال بالإنترنت."}

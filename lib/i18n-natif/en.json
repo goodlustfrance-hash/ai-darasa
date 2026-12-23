@@ -2903,4 +2903,12 @@
 "Autorisation non confirmée. Ouvre cette page directement dans Chrome, touche Activer les notifications puis Autoriser.":"Permission not confirmed. Open this page directly in Chrome, tap Enable notifications, then Allow.",
 "Autorisation non confirmée. Réessayez et choisissez Autoriser.":"Permission not confirmed. Try again and choose Allow.",
 "Notifications activées sur cet appareil pour cette session.":"Notifications enabled on this device for this session.",
-"Notifications bloquées. Dans Chrome, ouvre les paramètres du site et autorise les notifications. Vérifie aussi les notifications de Chrome dans les réglages Android, puis réessaie.":"Notifications blocked. Allow notifications in Chrome site settings. Check Chrome notifications in Android settings, then try again."}
+"Notifications bloquées. Dans Chrome, ouvre les paramètres du site et autorise les notifications. Vérifie aussi les notifications de Chrome dans les réglages Android, puis réessaie.":"Notifications blocked. Allow notifications in Chrome site settings. Check Chrome notifications in Android settings, then try again.",
+"Dans Chrome ou Edge, clique sur l’icône d’installation dans la barre d’adresse, puis sur Installer.":"In Chrome or Edge, click the install icon in the address bar, then Install.",
+"Dans Chrome, ouvre le menu ⋮, choisis Ajouter à l’écran d’accueil, puis Installer.":"In Chrome, open the ⋮ menu, choose Add to Home screen, then Install.",
+"Dans Safari sous macOS Sonoma ou plus récent, choisis Fichier puis Ajouter au Dock. Dans Chrome, utilise l’icône d’installation dans la barre d’adresse.":"In Safari on macOS Sonoma or later, choose File then Add to Dock. In Chrome, use the install icon in the address bar.",
+"Dans Safari, touche Partager, puis Sur l’écran d’accueil. Active Ouvrir comme app web si proposé, puis touche Ajouter.":"In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if available, then tap Add.",
+"Installer AI Darasa":"Install AI Darasa",
+"Installer maintenant":"Install now",
+"Les notifications nécessitent iOS ou iPadOS 16.4 ou une version plus récente.":"Notifications require iOS or iPadOS 16.4 or later.",
+"Ouvre AI Darasa depuis son icône, connecte-toi et active les notifications dans la messagerie. Une connexion Internet est nécessaire.":"Open AI Darasa from its icon, sign in and enable notifications in Messages. An internet connection is required."}

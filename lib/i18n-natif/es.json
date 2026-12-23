@@ -2903,4 +2903,12 @@
 "Autorisation non confirmée. Ouvre cette page directement dans Chrome, touche Activer les notifications puis Autoriser.":"Permiso sin confirmar. Abre esta página en Chrome, pulsa Activar notificaciones y luego Permitir.",
 "Autorisation non confirmée. Réessayez et choisissez Autoriser.":"Permiso sin confirmar. Inténtalo de nuevo y elige Permitir.",
 "Notifications activées sur cet appareil pour cette session.":"Notificaciones activadas en este dispositivo para esta sesión.",
-"Notifications bloquées. Dans Chrome, ouvre les paramètres du site et autorise les notifications. Vérifie aussi les notifications de Chrome dans les réglages Android, puis réessaie.":"Notificaciones bloqueadas. Permítelas en los ajustes del sitio en Chrome. Comprueba las notificaciones de Chrome en Android e inténtalo de nuevo."}
+"Notifications bloquées. Dans Chrome, ouvre les paramètres du site et autorise les notifications. Vérifie aussi les notifications de Chrome dans les réglages Android, puis réessaie.":"Notificaciones bloqueadas. Permítelas en los ajustes del sitio en Chrome. Comprueba las notificaciones de Chrome en Android e inténtalo de nuevo.",
+"Dans Chrome ou Edge, clique sur l’icône d’installation dans la barre d’adresse, puis sur Installer.":"En Chrome o Edge, haz clic en el icono de instalación de la barra de direcciones y luego en Instalar.",
+"Dans Chrome, ouvre le menu ⋮, choisis Ajouter à l’écran d’accueil, puis Installer.":"En Chrome, abre el menú ⋮, elige Añadir a pantalla de inicio y luego Instalar.",
+"Dans Safari sous macOS Sonoma ou plus récent, choisis Fichier puis Ajouter au Dock. Dans Chrome, utilise l’icône d’installation dans la barre d’adresse.":"En Safari con macOS Sonoma o posterior, elige Archivo y Añadir al Dock. En Chrome, usa el icono de instalación de la barra de direcciones.",
+"Dans Safari, touche Partager, puis Sur l’écran d’accueil. Active Ouvrir comme app web si proposé, puis touche Ajouter.":"En Safari, toca Compartir y Añadir a pantalla de inicio. Activa Abrir como app web si aparece y toca Añadir.",
+"Installer AI Darasa":"Instalar AI Darasa",
+"Installer maintenant":"Instalar ahora",
+"Les notifications nécessitent iOS ou iPadOS 16.4 ou une version plus récente.":"Las notificaciones requieren iOS o iPadOS 16.4 o posterior.",
+"Ouvre AI Darasa depuis son icône, connecte-toi et active les notifications dans la messagerie. Une connexion Internet est nécessaire.":"Abre AI Darasa desde su icono, inicia sesión y activa las notificaciones en Mensajes. Se requiere conexión a Internet."}

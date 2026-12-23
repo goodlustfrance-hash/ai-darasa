@@ -5,7 +5,7 @@ self.addEventListener("push", event => {
   const messages = {fr:"Nouveau message",en:"New message",es:"Nuevo mensaje",pt:"Nova mensagem",ar:"رسالة جديدة"};
   const lang = self.navigator.language.split("-")[0];
   event.waitUntil(self.registration.showNotification("AI Darasa", {
-    body:messages[lang] || messages.fr, icon:"/logo.png",
+    body:messages[lang] || messages.fr, icon:"/darasa-192.png",
     tag:"aidarasa-messages", renotify:true
   }));
 });
