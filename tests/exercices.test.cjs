@@ -334,6 +334,38 @@ test("Formateur — seule la leçon demandée est transmise, sans corrigé", asy
   assert.doesNotMatch(appels[0].prompt, /SECRET|correct_index/);
 });
 
+test("Formateur — coordonnées de la bonne organisation, sans appel IA ni envoi automatique", async () => {
+  cache.delete(path.resolve(RACINE, "app/api/ai/formateur/route.ts"));
+  const { demandeContact } = charger("lib/formateur.ts");
+  for (const q of ["Contacte le formateur réel", "Comment joindre ma formatrice ?", "Je voudrais parler à un humain", "Son adresse e-mail ?", "Les coordonnées de mon organisme"]) assert.ok(demandeContact(q), q);
+  for (const q of ["Que se passe-t-il dans le corps humain ?", "Quel est le rôle du formateur ?", "Explique le contact cutané"]) assert.ok(!demandeContact(q), q);
+  const cours = { orgId: "ecole", modules: [{ lessons: [{ id: "l" }] }] };
+  const schema = { courses: {}, organizations: { id: "orgId" } };
+  const org = { nom: "Ecole", telephone: "+33 1 00 00 00 00", email: "ecole@example.org" };
+  const db = { select: () => ({ from: table => ({ where: id => ({
+    limit: () => table === schema.courses ? [cours] : id === "ecole" ? [org] : []
+  }) }) }) };
+  let autorise = false, role = "STUDENT";
+  const { POST } = charger("app/api/ai/formateur/route.ts", {
+    "@/lib/auth": { getCurrentUser: () => ({ id: "client", role }) },
+    "@/lib/db": { getDb: () => db, schema },
+    "drizzle-orm": { eq: (_, id) => id },
+    "@/lib/db/acces-cours": { accesAuCours: () => ({ ok: autorise }), ligneVersCours: r => r },
+    "@/lib/ai-parsers/generate-json": { generateCourseJson: () => assert.fail() },
+  });
+  const demander = () => POST(new Request("https://example.org", { method: "POST", body: JSON.stringify({
+    question: "Peux-tu contacter le formateur réel ?", oral: true, courseId: "c", lessonId: "l", orgId: "intrus", historique: []
+  }) }));
+  assert.equal((await demander()).status, 404);
+  autorise = true;
+  assert.deepEqual((await (await demander()).json()).contact, { ...org, ecrire: true });
+  role = "PRO_ADMIN";
+  assert.deepEqual((await (await demander()).json()).contact, { ...org, ecrire: false });
+  org.email = "intrus@example.org?bcc=abc";
+  org.telephone = "invalide";
+  assert.deepEqual((await (await demander()).json()).contact, { nom: "Ecole", email: "", telephone: "", ecrire: false });
+});
+
 test("Formateur vocal — dictée finale unique, annulation et refus du micro", t => {
   const { creerVoixFormateur } = charger("lib/formateur-voix.ts");
   let micro, etat, incident;

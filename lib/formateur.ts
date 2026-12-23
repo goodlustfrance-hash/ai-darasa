@@ -1,6 +1,16 @@
 import { blockSpeechText } from "./texte-bloc";
 import type { Lesson } from "./types";
 
+export type ContactCours = { nom: string; email: string; telephone: string; ecrire: boolean };
+
+export function demandeContact(question: string) {
+  const q = question.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\u064b-\u065f]/g, "");
+  const personne = /\b(formateurs?|formatrices?|professeurs?|profs?|enseignante?s?|organisme|ecole|centre de formation|trainer|teacher|instructor|tutor|profesor[a]?|formador[a]?|instrutor[a]?|organizacao|organization)\b|مدرب|استاذ|مؤسسة/.test(q);
+  const moyen = /\b(contact\w*|joindre|joignable|appeler|appelle|parler|discuter|echanger|ecrire|envoyer|transmettre|passer|mettre en relation|met\w* en contact|coordonnees|numero|tel|telephone|portable|mail|email|adresse|whatsapp|message|reach|speak|talk|call|phone|hablar|llamar|correo|telefono|falar|contato|ligar|telefone)\b|تواصل|اتصل|بريد|هاتف/.test(q);
+  return (personne && moyen) || /^(?:les |ses |vos )?(?:coordonnees|contact|e-?mail|telephone)(?: svp)?[ ?.!]*$/.test(q)
+    || /\b(parler a (?:un |une |quelqu.un de )?humaine?|le contacter|la contacter|le joindre|la joindre|lui ecrire|son numero de telephone|son adresse e-?mail|parler a quelqu.un)\b/.test(q);
+}
+
 export interface Echange {
   question: string;
   reponse: string;

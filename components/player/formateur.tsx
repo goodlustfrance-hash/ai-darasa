@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GraduationCap, Mic, Send, Square, Volume2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { extraits, type Echange } from "@/lib/formateur";
+import { extraits, type ContactCours, type Echange } from "@/lib/formateur";
 import type { Course, Lesson } from "@/lib/types";
 import { langueDuCours } from "@/lib/langue-formation";
 import { preparerDictee } from "@/lib/lexique-dictee";
@@ -23,7 +23,7 @@ export function Formateur({ course, lesson, contact }: { course: Course; lesson:
   const dialogue = useRef<HTMLDialogElement>(null);
   const derniereReponse = useRef<HTMLParagraphElement>(null);
   const requete = useRef<AbortController | null>(null);
-  const [historique, setHistorique] = useState<Echange[]>([]);
+  const [historique, setHistorique] = useState<(Echange & { contact?: ContactCours })[]>([]);
   const [texte, setTexte] = useState("");
   const [attente, setAttente] = useState("");
   const [erreur, setErreur] = useState("");
@@ -35,6 +35,7 @@ export function Formateur({ course, lesson, contact }: { course: Course; lesson:
   const [oral, setOral] = useState(false);
   const [transcription, setTranscription] = useState("");
   const voix = useMemo(() => creerVoixFormateur(langue, setEtat, setIncident), [langue]);
+  const peutEcrire = contact || historique.some(t => t.contact?.ecrire);
   const ecoute = etat === "micro";
   const lecture = etat === "lecture" || etat === "chargement";
 
@@ -69,7 +70,7 @@ export function Formateur({ course, lesson, contact }: { course: Course; lesson:
       const res = await fetch("/api/ai/formateur", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ courseId, lessonId: lesson.id, question, oral: parler, historique: historique.slice(-4) }),
+        body: JSON.stringify({ courseId, lessonId: lesson.id, question, oral: parler, historique: historique.filter(t => !t.contact).slice(-4) }),
         signal: controller.signal,
       });
       if (!res.ok) {
@@ -81,9 +82,9 @@ export function Formateur({ course, lesson, contact }: { course: Course; lesson:
         setTexte(question);
         return;
       }
-      const { reponse } = await res.json();
+      const { reponse, contact: fiche } = await res.json();
       if (!reponse) throw new Error();
-      setHistorique(avant => [...avant, { question, reponse }]);
+      setHistorique(avant => [...avant, { question, reponse, contact: fiche }]);
       if (parler && dialogue.current?.open && !document.hidden && !controller.signal.aborted) {
         void voix.lire(reponse);
       }
@@ -124,11 +125,11 @@ export function Formateur({ course, lesson, contact }: { course: Course; lesson:
           </div>
           <Button variant="ghost" size="icon" aria-label="Fermer" onClick={() => dialogue.current?.close()}><X /></Button>
         </div>
-        {contact && <button type="button" className="border-b bg-muted px-4 py-3 text-left font-semibold text-primary hover:underline disabled:opacity-50"
+        {peutEcrire && <button type="button" className="border-b bg-muted px-4 py-3 text-left font-semibold text-primary hover:underline disabled:opacity-50"
           disabled={!!attente || ecoute} onClick={() => { voix.stop(); setHumain(!humain); }}>
           {humain ? "← Revenir au formateur virtuel" : "Écrire à mon formateur →"}
         </button>}
-        {contact && <MessageFormateur visible={humain} courseId={courseId} lessonId={lesson.id} />}
+        {peutEcrire && <MessageFormateur visible={humain} courseId={courseId} lessonId={lesson.id} />}
         <div hidden={humain} className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 [@media(max-height:480px)]:flex-none [@media(max-height:480px)]:overflow-visible [overflow-wrap:anywhere]">
           <p>Bonjour ! Travaillons ensemble sur « {lesson.title} ». Quelle partie souhaitez-vous approfondir ?</p>
           <div className="flex flex-col items-start gap-2">
@@ -140,6 +141,13 @@ export function Formateur({ course, lesson, contact }: { course: Course; lesson:
             {historique.map((tour, i) => <div key={i} className="space-y-3">
               <p className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-sm bg-primary px-4 py-3 text-primary-foreground">{tour.question}</p>
               <p ref={!attente && !erreur && i === historique.length - 1 ? derniereReponse : undefined} className="scroll-mt-2 rounded-2xl rounded-bl-sm bg-muted px-4 py-3 leading-relaxed">{tour.reponse}</p>
+              {tour.contact && <div className="grid gap-2 rounded-xl border p-3">
+                <strong>{tour.contact.nom}</strong>
+                {tour.contact.email && <a className="py-1 underline" href={"mailto:" + tour.contact.email}>{tour.contact.email}</a>}
+                {tour.contact.telephone && <a className="py-1 underline" href={"tel:" + tour.contact.telephone.replace(/[^+\d]/g, "")}>{tour.contact.telephone}</a>}
+                {tour.contact.ecrire && <Button disabled={ecoute || !!attente} className="h-auto whitespace-normal"
+                  onClick={() => { voix.stop(); setHumain(true); }}>Écrire à mon formateur →</Button>}
+              </div>}
               <Button size="sm" variant="ghost" disabled={ecoute || !!attente}
                 onClick={() => voix.lire(tour.reponse)}><Volume2 /> Écouter la réponse</Button>
             </div>)}

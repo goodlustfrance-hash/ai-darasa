@@ -150,3 +150,12 @@ export const INTITULES: Record<
     aChoisir: "للاختيار",
   },
 };
+
+// Réponses lues à voix haute dans la langue du cours.
+export const contactParLangue = {
+  fr: ["Voici les coordonnées de votre organisme de formation.", "Vous pouvez écrire au formateur depuis cette leçon. Rédigez votre message puis confirmez l’envoi.", "Dans cet aperçu, l’envoi est réservé aux apprenants inscrits."],
+  en: ["Here are your training provider’s contact details.", "You can write to your instructor here. Compose your message and confirm to send it.", "Only enrolled learners can send messages. This is a preview."],
+  es: ["Estos son los datos de contacto de tu centro.", "Puedes escribir a tu formador aquí. Redacta el mensaje y confirma el envío.", "En esta vista previa solo los alumnos inscritos pueden enviar mensajes."],
+  pt: ["Estes são os contatos da instituição.", "Pode escrever ao formador aqui. Escreva a mensagem e confirme o envio.", "Nesta prévia, apenas alunos inscritos podem enviar mensagens."],
+  ar: ["إليك بيانات الاتصال بمؤسسة التدريب.", "يمكنك مراسلة المدرب هنا. اكتب رسالتك ثم أكد الإرسال.", "هذه معاينة. الإرسال متاح للمتعلمين المسجلين فقط."],
+};

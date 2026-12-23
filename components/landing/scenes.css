@@ -129,7 +129,7 @@
 .scene-parcours[data-etape="2"] img:not(:last-of-type) {translate:-22% 0}
 .drs-site .drs-entete-rang .drs-marque-embleme {background:var(--papier);padding:4px;border-radius:10px}
 .drs-site .drs-page-tete .drs-champ {color:var(--nuit)}
-.drs-site .drs-filtre:not([aria-pressed=true]) {background:#ffffff14;border-color:#ffffff66;color:white}
+.drs-site .drs-page-tete .drs-filtre:not([aria-pressed=true]) {background:#ffffff14;border-color:#ffffff66;color:white}
 .drs-site .drs-filtre[aria-pressed=true] {color:var(--nuit);background:var(--feu);border-color:transparent}
 @media(min-width:1050px) {
   .drs-site .drs-shell div:has(>.drs-organisme) {display:grid;grid-template-columns:22% 1fr;gap:4%;align-items:start}
